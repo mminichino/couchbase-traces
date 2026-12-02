@@ -1236,6 +1236,9 @@ function KubernetesDashboardPage() {
     useJsonColumns(
       logSource && {
         databaseName: logSource.from.databaseName,
+        ...(logSource.from.scopeName != null
+          ? { scopeName: logSource.from.scopeName }
+          : {}),
         tableName: logSource.from.tableName,
         connectionId: logSource.connection,
       },

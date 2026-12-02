@@ -254,6 +254,9 @@ export const KubernetesFilters: React.FC<KubernetesFiltersProps> = ({
     () => ({
       from: {
         databaseName: metricSource.from.databaseName,
+        ...(metricSource.from.scopeName != null
+          ? { scopeName: metricSource.from.scopeName }
+          : {}),
         tableName: metricSource.metricTables?.gauge || '',
       },
       where: facetWhere,
@@ -272,6 +275,9 @@ export const KubernetesFilters: React.FC<KubernetesFiltersProps> = ({
   const gaugeTableConnection = useMemo(
     () => ({
       databaseName: metricSource.from.databaseName,
+      ...(metricSource.from.scopeName != null
+        ? { scopeName: metricSource.from.scopeName }
+        : {}),
       tableName: metricSource.metricTables?.gauge || '',
       connectionId: metricSource.connection,
     }),

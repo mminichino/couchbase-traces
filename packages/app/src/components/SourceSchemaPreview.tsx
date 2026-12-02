@@ -58,17 +58,20 @@ const SourceSchemaInfoIcon = ({
 
 interface TableSchemaPreviewProps {
   databaseName: string;
+  scopeName?: string;
   tableName: string;
   connectionId: string;
 }
 
 const TableSchemaPreview = ({
   databaseName,
+  scopeName,
   tableName,
   connectionId,
 }: TableSchemaPreviewProps) => {
   const { data, isLoading } = useTableMetadata({
     databaseName,
+    scopeName,
     tableName,
     connectionId,
   });
@@ -171,6 +174,9 @@ function getSourceSchemaTables(
         .filter(({ tableName }) => !!tableName)
         .map(({ metricType, tableName }) => ({
           databaseName: source.from.databaseName,
+          ...(source.from.scopeName != null
+            ? { scopeName: source.from.scopeName }
+            : {}),
           tableName: tableName!,
           connectionId: source.connection,
           title: METRIC_TYPE_NAMES[metricType],
@@ -179,6 +185,9 @@ function getSourceSchemaTables(
   } else if (source.from.tableName) {
     tables.push({
       databaseName: source.from.databaseName,
+      ...(source.from.scopeName != null
+        ? { scopeName: source.from.scopeName }
+        : {}),
       tableName: source.from.tableName,
       connectionId: source.connection,
       title: source.name ?? source.from.tableName,

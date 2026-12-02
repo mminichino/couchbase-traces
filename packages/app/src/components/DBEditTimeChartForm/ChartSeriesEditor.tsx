@@ -261,6 +261,9 @@ export function ChartSeriesEditor({
   const tableConnection = useMemo(
     () => ({
       databaseName,
+      ...(tableSource?.from.scopeName != null
+        ? { scopeName: tableSource.from.scopeName }
+        : {}),
       tableName: tableName ?? '',
       connectionId: connectionId ?? '',
       metricName:

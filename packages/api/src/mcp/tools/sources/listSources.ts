@@ -75,6 +75,7 @@ async function attachMetricNamePreviews({
   entries: Array<{
     summary: Record<string, unknown>;
     databaseName: string;
+    scopeName?: string;
     connectionId: string;
     timestampValueExpression: string;
     metricTables: Record<string, string>;
@@ -131,6 +132,7 @@ async function attachMetricNamePreviews({
         const cacheKey = JSON.stringify([
           entry.connectionId,
           entry.databaseName,
+          entry.scopeName ?? '',
           tableName,
           entry.timestampValueExpression,
         ]);
@@ -140,6 +142,7 @@ async function attachMetricNamePreviews({
             metadata: client.metadata,
             dataClient: client.dataClient,
             databaseName: entry.databaseName,
+            ...(entry.scopeName != null ? { scopeName: entry.scopeName } : {}),
             tableName,
             connectionId: entry.connectionId,
             now,
@@ -225,6 +228,7 @@ export function registerListSources({
       const metricPreviewEntries: Array<{
         summary: Record<string, unknown>;
         databaseName: string;
+        scopeName?: string;
         connectionId: string;
         timestampValueExpression: string;
         metricTables: Record<string, string>;
@@ -260,7 +264,10 @@ export function registerListSources({
         }
         if (!onPrometheusEndpoint) {
           if (s.kind !== SourceKind.Metric && s.from.tableName) {
-            meta.table = `${quoteIdentifierIfNeeded(s.from.databaseName)}.${quoteIdentifierIfNeeded(s.from.tableName)}`;
+            meta.table =
+              s.from.scopeName && s.from.scopeName !== 'default'
+                ? `${quoteIdentifierIfNeeded(s.from.databaseName)}.${quoteIdentifierIfNeeded(s.from.scopeName)}.${quoteIdentifierIfNeeded(s.from.tableName)}`
+                : `${quoteIdentifierIfNeeded(s.from.databaseName)}.${quoteIdentifierIfNeeded(s.from.tableName)}`;
           } else {
             meta.database = quoteIdentifierIfNeeded(s.from.databaseName);
           }
@@ -311,6 +318,9 @@ export function registerListSources({
             metricPreviewEntries.push({
               summary: meta,
               databaseName: s.from.databaseName,
+              ...(s.from.scopeName != null
+                ? { scopeName: s.from.scopeName }
+                : {}),
               connectionId: s.connection.toString(),
               timestampValueExpression: s.timestampValueExpression,
               metricTables: tables,

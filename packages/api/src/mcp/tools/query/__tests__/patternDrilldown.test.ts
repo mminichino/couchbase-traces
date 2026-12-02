@@ -229,4 +229,28 @@ describe('userWhereAsSql', () => {
       }),
     ).toBe("ServiceName = 'a'");
   });
+
+  it('forwards non-default scopeName to metadata.getColumns', async () => {
+    const getColumns = jest.fn(async () => [
+      { name: 'ServiceName', type: 'String' },
+      { name: 'Body', type: 'String' },
+    ]);
+    await userWhereAsSql({
+      where: 'ServiceName:svc-a',
+      whereLanguage: 'lucene',
+      metadata: { getColumns },
+      databaseName: 'logs',
+      scopeName: 'app',
+      tableName: 'events',
+      connectionId: 'c1',
+    });
+    expect(getColumns).toHaveBeenCalledWith(
+      expect.objectContaining({
+        databaseName: 'logs',
+        scopeName: 'app',
+        tableName: 'events',
+        connectionId: 'c1',
+      }),
+    );
+  });
 });

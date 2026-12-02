@@ -284,6 +284,9 @@ const buildChartConfigFromRequest = async (
     connection: connection._id.toString(),
     from: {
       databaseName: source.from.databaseName,
+      ...(source.from.scopeName != null
+        ? { scopeName: source.from.scopeName }
+        : {}),
       tableName: !isMetricSource ? source.from.tableName : '',
     },
     ...(source.kind === SourceKind.Metric && {

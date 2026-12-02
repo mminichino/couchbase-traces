@@ -87,6 +87,9 @@ function ServiceSelectControlled({
     timestampValueExpression: source?.timestampValueExpression || '',
     from: {
       databaseName: source?.from.databaseName || '',
+      ...(source?.from.scopeName != null
+        ? { scopeName: source.from.scopeName }
+        : {}),
       tableName: source?.from.tableName || '',
     },
     connection: source?.connection || '',

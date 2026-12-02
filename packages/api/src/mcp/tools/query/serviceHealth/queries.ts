@@ -43,7 +43,7 @@ export type HealthSource = Pick<
   | 'metricSourceId'
 > & {
   connection: string;
-  from: { databaseName: string; tableName: string };
+  from: { databaseName: string; scopeName?: string; tableName: string };
   serviceNameExpression: string;
   statusCodeExpression: string;
   querySettings: QuerySettings | undefined;

@@ -376,6 +376,7 @@ export interface SourceResponse {
   connection: string;
   from: {
     databaseName: string;
+    scopeName?: string;
     tableName: string;
   };
   timestampValueExpression?: string;

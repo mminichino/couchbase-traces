@@ -101,16 +101,20 @@ export async function getAIMetadata(source: ISource) {
   const metadata = getMetadata(dataClient);
 
   const databaseName = source.from.databaseName;
+  const scopeName = source.from.scopeName;
+  const scopeArg = scopeName != null ? { scopeName } : {};
   const tableName = source.from.tableName;
 
   const tableMetadata = await metadata.getTableMetadata({
     databaseName,
+    ...scopeArg,
     tableName,
     connectionId,
   });
 
   const allFields = await metadata.getAllFields({
     databaseName,
+    ...scopeArg,
     tableName,
     connectionId,
     timestampValueExpression: source.timestampValueExpression,
@@ -144,6 +148,7 @@ export async function getAIMetadata(source: ISource) {
     select: '',
     from: {
       databaseName,
+      ...scopeArg,
       tableName,
     },
     connection: connectionId,
@@ -276,6 +281,9 @@ export function getChartConfigFromResolvedConfig(
     from: {
       tableName: source.from.tableName,
       databaseName: source.from.databaseName,
+      ...(source.from.scopeName != null
+        ? { scopeName: source.from.scopeName }
+        : {}),
     },
     source: source.id,
     connection: source.connection.toString(),

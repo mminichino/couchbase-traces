@@ -34,6 +34,7 @@ export function ExpressionFormRow({
   sourceKind: SourceKind;
   tableConnection: {
     databaseName: string;
+    scopeName?: string;
     tableName: string;
     connectionId: string;
   };

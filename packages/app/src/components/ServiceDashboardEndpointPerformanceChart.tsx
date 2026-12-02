@@ -28,6 +28,9 @@ export default function ServiceDashboardEndpointPerformanceChart({
 }) {
   const { data: jsonColumns = [] } = useJsonColumns({
     databaseName: source?.from?.databaseName || '',
+    ...(source?.from?.scopeName != null
+      ? { scopeName: source.from.scopeName }
+      : {}),
     tableName: source?.from?.tableName || '',
     connectionId: source?.connection || '',
   });

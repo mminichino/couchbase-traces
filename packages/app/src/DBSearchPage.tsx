@@ -1440,6 +1440,7 @@ function DBSearchPageContent() {
   const { data: inputSourceColumns } = useColumns(
     {
       databaseName: inputSourceObj?.from?.databaseName ?? '',
+      scopeName: inputSourceObj?.from?.scopeName,
       tableName: inputSourceObj?.from?.tableName ?? '',
       connectionId: inputSourceObj?.connection ?? '',
     },
@@ -1475,6 +1476,7 @@ function DBSearchPageContent() {
   const { data: watchedSourceColumns } = useColumns(
     {
       databaseName: watchedSourceObj?.from?.databaseName ?? '',
+      scopeName: watchedSourceObj?.from?.scopeName,
       tableName: watchedSourceObj?.from?.tableName ?? '',
       connectionId: watchedSourceObj?.connection ?? '',
     },

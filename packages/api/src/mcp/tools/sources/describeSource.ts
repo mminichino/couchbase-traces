@@ -236,6 +236,8 @@ async function describeSourceSchema(
   const dataClient = new DataClient(MCP_DATA_CLIENT_OPTIONS);
   const metadata = getMetadata(dataClient);
   const databaseName = source.from.databaseName;
+  const scopeName = source.from.scopeName;
+  const scopeArg = scopeName != null ? { scopeName } : {};
   const tableName = discoveryTableName;
   // Track which sampling stages were skipped due to timeout
   const skippedStages: string[] = [];
@@ -252,6 +254,7 @@ async function describeSourceSchema(
   // An empty OTel collection reports its declared schema (Q25).
   const { columns } = await describeColumns(metadata, {
     databaseName,
+    ...scopeArg,
     tableName,
     connectionId,
   });
@@ -315,6 +318,7 @@ async function describeSourceSchema(
         try {
           const keys = await metadata.getMapKeys({
             databaseName,
+            ...scopeArg,
             tableName,
             column: col.name,
             maxKeys: 50,
@@ -359,6 +363,7 @@ async function describeSourceSchema(
     try {
       const results = await metadata.getAllKeyValues({
         databaseName,
+        ...scopeArg,
         tableName,
         keyExpressions: lcColumns.map(col => col.name),
         maxValuesPerKey: MAX_LC_VALUES,
@@ -404,6 +409,7 @@ async function describeSourceSchema(
     try {
       const results = await metadata.getAllKeyValues({
         databaseName,
+        ...scopeArg,
         tableName,
         keyExpressions: keyExprs,
         maxValuesPerKey: MAX_MAP_KEY_VALUES,
@@ -451,6 +457,7 @@ async function describeSourceSchema(
             metadata,
             dataClient,
             databaseName,
+            ...scopeArg,
             tableName: kindTableName,
             connectionId,
             now,

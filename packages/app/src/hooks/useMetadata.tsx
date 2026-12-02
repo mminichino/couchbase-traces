@@ -83,10 +83,12 @@ export function useMetadataWithSettings() {
 export function useColumns(
   {
     databaseName,
+    scopeName,
     tableName,
     connectionId,
   }: {
     databaseName: string;
+    scopeName?: string;
     tableName: string;
     connectionId: string;
   },
@@ -96,11 +98,17 @@ export function useColumns(
   return useQuery<ColumnMeta[]>({
     queryKey: [
       'useMetadata.useColumns',
-      { connectionId, databaseName, tableName },
+      {
+        connectionId,
+        databaseName,
+        ...(scopeName != null ? { scopeName } : {}),
+        tableName,
+      },
     ],
     queryFn: async () => {
       return metadata.getColumns({
         databaseName,
+        ...(scopeName != null ? { scopeName } : {}),
         tableName,
         connectionId,
       });
@@ -287,6 +295,7 @@ export function useMultipleAllFields(
           try {
             columns = await metadata.getColumns({
               databaseName: tc.databaseName,
+              ...(tc.scopeName != null ? { scopeName: tc.scopeName } : {}),
               tableName: tc.tableName,
               connectionId: tc.connectionId,
             });
@@ -384,10 +393,12 @@ export function useAllFields(
 export function useTableMetadata(
   {
     databaseName,
+    scopeName,
     tableName,
     connectionId,
   }: {
     databaseName: string;
+    scopeName?: string;
     tableName: string;
     connectionId: string;
   },
@@ -397,11 +408,17 @@ export function useTableMetadata(
   return useQuery<TableMetadata | undefined>({
     queryKey: [
       'useMetadata.useTableMetadata',
-      { connectionId, databaseName, tableName },
+      {
+        connectionId,
+        databaseName,
+        ...(scopeName != null ? { scopeName } : {}),
+        tableName,
+      },
     ],
     queryFn: async () => {
       return await metadata.getTableMetadata({
         databaseName,
+        ...(scopeName != null ? { scopeName } : {}),
         tableName,
         connectionId,
       });
@@ -589,6 +606,9 @@ export function useMultipleGetKeyValues(
         lookups.map(({ chartConfig }) =>
           metadata.getAllKeyValues({
             databaseName: chartConfig.from.databaseName,
+            ...(chartConfig.from.scopeName != null
+              ? { scopeName: chartConfig.from.scopeName }
+              : {}),
             tableName: chartConfig.from.tableName,
             connectionId: chartConfig.connection,
             keyExpressions: limitedKeys,
@@ -696,6 +716,7 @@ export function useGetKeyValues(
 export function useGetMetricNames(
   {
     databaseName,
+    scopeName,
     tableName,
     connectionId,
     dateRange,
@@ -703,6 +724,7 @@ export function useGetMetricNames(
     namePattern,
   }: {
     databaseName: string;
+    scopeName?: string;
     tableName: string;
     connectionId: string;
     dateRange: [Date, Date];
@@ -717,6 +739,7 @@ export function useGetMetricNames(
       'useMetadata.useGetMetricNames',
       {
         databaseName,
+        ...(scopeName != null ? { scopeName } : {}),
         tableName,
         connectionId,
         dateRange,
@@ -727,6 +750,7 @@ export function useGetMetricNames(
     queryFn: async () =>
       metadata.getMetricNames({
         databaseName,
+        ...(scopeName != null ? { scopeName } : {}),
         tableName,
         connectionId,
         dateRange,

@@ -783,6 +783,7 @@ export function DBTraceWaterfallChartContainer({
   const { data: logColumns, isLoading: isLogColumnsLoading } = useColumns(
     {
       databaseName: logTableSource?.from.databaseName ?? '',
+      scopeName: logTableSource?.from.scopeName,
       tableName: logTableSource?.from.tableName ?? '',
       connectionId: logTableSource?.connection ?? '',
     },

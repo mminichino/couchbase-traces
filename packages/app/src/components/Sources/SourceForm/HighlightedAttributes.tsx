@@ -22,6 +22,7 @@ type HighlightedAttributeRowProps = Omit<TableModelProps, 'setValue'> & {
   id: string;
   index: number;
   databaseName: string;
+  scopeName?: string;
   name:
     | 'highlightedTraceAttributeExpressions'
     | 'highlightedRowAttributeExpressions';
@@ -35,6 +36,7 @@ function HighlightedAttributeRow({
   index,
   control,
   databaseName,
+  scopeName,
   name,
   tableName,
   connectionId,
@@ -50,6 +52,13 @@ function HighlightedAttributeRow({
     name: `${name}.${index}.alias`,
   });
 
+  const tableConnection = {
+    databaseName,
+    ...(scopeName != null ? { scopeName } : {}),
+    tableName,
+    connectionId,
+  };
+
   const {
     isLoading: isExplainLoading,
     validateNow,
@@ -60,7 +69,7 @@ function HighlightedAttributeRow({
   } = useExpressionValidation({
     expression: expressionInput,
     alias: aliasInput,
-    tableConnection: { databaseName, tableName, connectionId },
+    tableConnection,
   });
 
   return (
@@ -71,11 +80,7 @@ function HighlightedAttributeRow({
           data-name={`${name}.${index}.sqlExpression`}
         >
           <SQLInlineEditorControlled
-            tableConnection={{
-              databaseName,
-              tableName,
-              connectionId,
-            }}
+            tableConnection={tableConnection}
             control={control}
             name={`${name}.${index}.sqlExpression`}
             disableKeywordAutocomplete
@@ -178,6 +183,7 @@ export function HighlightedAttributeExpressionsFormRow({
     name: 'from.databaseName',
     defaultValue: DEFAULT_DATABASE,
   });
+  const scopeName = useWatch({ control, name: 'from.scopeName' });
   const tableName = useWatch({ control, name: 'from.tableName' });
   const connectionId = useWatch({ control, name: 'connection' });
 
@@ -202,6 +208,7 @@ export function HighlightedAttributeExpressionsFormRow({
               name,
               control,
               databaseName,
+              scopeName,
               tableName,
               connectionId,
               removeHighlightedAttribute,

@@ -284,12 +284,14 @@ type InferredSourceConfig =
 
 export async function inferTableSourceConfig({
   databaseName,
+  scopeName,
   tableName,
   connectionId,
   kind,
   metadata,
 }: {
   databaseName: string;
+  scopeName?: string;
   tableName: string;
   connectionId: string;
   kind: Exclude<SourceKind, SourceKind.Promql>;
@@ -297,6 +299,7 @@ export async function inferTableSourceConfig({
 }): Promise<InferredSourceConfig> {
   const columns = await metadata.getColumns({
     databaseName,
+    ...(scopeName != null ? { scopeName } : {}),
     tableName,
     connectionId,
   });
@@ -304,6 +307,7 @@ export async function inferTableSourceConfig({
   const primaryKeys = (
     await metadata.getTableMetadata({
       databaseName,
+      ...(scopeName != null ? { scopeName } : {}),
       tableName,
       connectionId,
     })
@@ -391,11 +395,13 @@ export async function inferTableSourceConfig({
           const [keyMeta, kvMeta] = await Promise.all([
             metadata.getTableMetadata({
               databaseName,
+              ...(scopeName != null ? { scopeName } : {}),
               tableName: `${tableName}_key_rollup_15m`,
               connectionId,
             }),
             metadata.getTableMetadata({
               databaseName,
+              ...(scopeName != null ? { scopeName } : {}),
               tableName: `${tableName}_kv_rollup_15m`,
               connectionId,
             }),
@@ -843,12 +849,14 @@ const ReqMetricTableColumns = {
 
 export async function isValidMetricTable({
   databaseName,
+  scopeName,
   tableName,
   connectionId,
   metricType,
   metadata,
 }: {
   databaseName: string;
+  scopeName?: string;
   tableName?: string;
   connectionId: string;
   metricType: MetricsDataType | 'series';
@@ -860,6 +868,7 @@ export async function isValidMetricTable({
 
   const columns = await metadata.getColumns({
     databaseName,
+    ...(scopeName != null ? { scopeName } : {}),
     tableName,
     connectionId,
   });
@@ -878,11 +887,13 @@ export async function isValidMetricTable({
 
 export async function isValidSessionsTable({
   databaseName,
+  scopeName,
   tableName,
   connectionId,
   metadata,
 }: {
   databaseName: string;
+  scopeName?: string;
   tableName?: string;
   connectionId: string;
   metadata: Metadata;
@@ -893,6 +904,7 @@ export async function isValidSessionsTable({
 
   const columns = await metadata.getColumns({
     databaseName,
+    ...(scopeName != null ? { scopeName } : {}),
     tableName,
     connectionId,
   });

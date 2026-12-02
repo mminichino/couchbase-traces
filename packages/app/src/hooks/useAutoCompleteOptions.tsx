@@ -25,6 +25,7 @@ function chartConfigFromTableConnection(
     from: {
       tableName: tc.tableName,
       databaseName: tc.databaseName,
+      ...(tc.scopeName != null ? { scopeName: tc.scopeName } : {}),
     },
     connection: tc.connectionId,
     source: undefined,
