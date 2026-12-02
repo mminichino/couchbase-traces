@@ -4417,3 +4417,21 @@ In the fresh stack, the app's self-telemetry logged `ECONNREFUSED` to
 `buildOtelCollectorConfig` adds the `otlp/cbt` receiver to pipelines only when
 a team API key exists, so the collector does not listen on 4317/4318 yet.
 
+## v1.1.2: non-default Couchbase `scopeName` propagation (2026-12-02, `#62`)
+
+When telemetry lived in a non-default Couchbase scope (for example
+`logs.app.events`), main search and trace waterfall queries forwarded
+`source.from.scopeName`, while metadata hooks, search filter facet value
+queries, autocomplete, source forms, dashboards, alert preview charts,
+External API v2 chart queries, the AI assistant controller, MCP source/query
+tools, and `cbt` CLI helpers constructed `{ databaseName, tableName }` objects
+without `scopeName` — falling back to `default:<bucket>.default` and raising
+Couchbase Server error 12021 (`Scope not found in CB datastore`).
+
+Propagated `scopeName` conditionally (`...(scopeName != null ? { scopeName } : {})`)
+across `packages/app`, `packages/api`, `packages/cli`, and
+`packages/common-utils` (`SelectSQLStatement['from']`), and included
+`scopeName ?? ''` in React Query metadata cache keys so collections sharing a
+name across scopes do not collide.
+
+

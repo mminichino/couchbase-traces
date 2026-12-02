@@ -2,6 +2,24 @@
 
 Release-level highlights. Upstream history is in docs/upstream/CHANGELOG.md.
 
+## v1.1.2 — 2026-12-02
+
+<!-- cbt-release-notes version=1.1.2 inputs=v112-release -->
+
+**Couchbase Traces 1.1.2**
+
+A bug-fix release for deployments that store telemetry in a non-default
+Couchbase scope (for example `logs.app.events`).
+
+### 🐛 Bug Fixes
+
+- **Non-default Couchbase scopes**: metadata inspection, search filters and
+  facet value lists, search-bar autocomplete, source configuration forms,
+  dashboards, alert preview charts, Kubernetes and Services views, External API
+  v2 chart queries, the AI assistant, MCP source and query tools, and the `cbt`
+  CLI now forward `source.from.scopeName` instead of falling back to `default`
+  and failing with `Scope not found in CB datastore default:<bucket>.default`.
+
 ## v1.1.1 — 2026-11-27
 
 <!-- cbt-release-notes version=1.1.1 inputs=v111-release -->

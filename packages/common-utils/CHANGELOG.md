@@ -1,5 +1,12 @@
 # @couchbase-traces/common-utils
 
+## 1.1.2
+
+### Patch Changes
+
+- Include optional `scopeName` on `SelectSQLStatement['from']` so non-default
+  Couchbase scopes type-check cleanly across shared SQL helpers.
+
 ## 1.1.1
 
 ### Patch Changes

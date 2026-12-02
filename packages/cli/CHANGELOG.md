@@ -1,5 +1,12 @@
 # @couchbase-traces/cli
 
+## 1.1.2
+
+### Patch Changes
+
+- Propagate `source.from.scopeName` in `resolveTileConfig` and CLI metadata/query
+  requests for sources in non-default Couchbase scopes.
+
 ## 1.1.1
 
 ### Patch Changes

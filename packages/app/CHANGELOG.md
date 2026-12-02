@@ -1,5 +1,14 @@
 # @couchbase-traces/app
 
+## 1.1.2
+
+### Patch Changes
+
+- Propagate `source.from.scopeName` across metadata hooks (including React Query
+  cache keys), search filter facet value queries, autocomplete, source forms,
+  dashboards, alert preview charts, and Kubernetes/Services views so sources in
+  non-default Couchbase scopes no longer query `<bucket>.default`.
+
 ## 1.1.1
 
 ### Patch Changes
