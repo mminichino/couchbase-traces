@@ -755,6 +755,9 @@ export async function runConfigTile(
       ...granularityOverride,
       from: {
         databaseName: source.from.databaseName,
+        ...(source.from.scopeName != null
+          ? { scopeName: source.from.scopeName }
+          : {}),
         tableName: isMetricSource ? '' : source.from.tableName,
       },
       ...(isMetricSource && {

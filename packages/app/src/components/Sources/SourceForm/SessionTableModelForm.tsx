@@ -20,6 +20,7 @@ export function SessionTableModelForm({ control }: TableModelProps) {
     name: 'from.databaseName',
     defaultValue: DEFAULT_DATABASE,
   });
+  const scopeName = useWatch({ control, name: 'from.scopeName' });
   const connectionId = useWatch({ control, name: 'connection' });
   const tableName = useWatch({ control, name: 'from.tableName' });
   const prevTableNameRef = useRef(tableName);
@@ -32,6 +33,7 @@ export function SessionTableModelForm({ control }: TableModelProps) {
           prevTableNameRef.current = tableName;
           const isValid = await isValidSessionsTable({
             databaseName,
+            ...(scopeName != null ? { scopeName } : {}),
             tableName,
             connectionId,
             metadata,
@@ -52,7 +54,14 @@ export function SessionTableModelForm({ control }: TableModelProps) {
         });
       }
     })();
-  }, [tableName, databaseName, connectionId, metadata]);
+  }, [tableName, databaseName, scopeName, connectionId, metadata]);
+
+  const tableConnection = {
+    databaseName,
+    ...(scopeName != null ? { scopeName } : {}),
+    tableName,
+    connectionId,
+  };
 
   return (
     <>
@@ -68,11 +77,7 @@ export function SessionTableModelForm({ control }: TableModelProps) {
           helpText="DateTime column or expression that is part of your table's primary key."
         >
           <SQLInlineEditorControlled
-            tableConnection={{
-              databaseName,
-              tableName,
-              connectionId,
-            }}
+            tableConnection={tableConnection}
             control={control}
             name="timestampValueExpression"
             disableKeywordAutocomplete
@@ -80,11 +85,7 @@ export function SessionTableModelForm({ control }: TableModelProps) {
         </FormRow>
         <FormRow label={'Resource Attributes Expression'}>
           <SQLInlineEditorControlled
-            tableConnection={{
-              databaseName,
-              tableName,
-              connectionId,
-            }}
+            tableConnection={tableConnection}
             control={control}
             name="resourceAttributesExpression"
             placeholder="ResourceAttributes"

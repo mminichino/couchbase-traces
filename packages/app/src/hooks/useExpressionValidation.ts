@@ -6,6 +6,7 @@ import { useExplainQuery } from '@/hooks/useExplainQuery';
 
 export type TableConnectionLike = {
   databaseName: string;
+  scopeName?: string;
   tableName: string;
   connectionId: string;
 };
@@ -37,11 +38,15 @@ export function useExpressionValidation({
     setExplainParamsDebounced({ expression, alias });
   }, [expression, alias]);
 
-  const { databaseName, tableName, connectionId } = tableConnection;
+  const { databaseName, scopeName, tableName, connectionId } = tableConnection;
 
   const { data, error, isLoading } = useExplainQuery(
     {
-      from: { databaseName, tableName },
+      from: {
+        databaseName,
+        ...(scopeName != null ? { scopeName } : {}),
+        tableName,
+      },
       connection: connectionId,
       select: [
         {

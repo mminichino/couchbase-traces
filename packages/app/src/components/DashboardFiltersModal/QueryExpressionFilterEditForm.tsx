@@ -68,6 +68,9 @@ export const QueryExpressionFilterEditForm = ({
     ? {
         connectionId: source.connection,
         databaseName: source.from.databaseName,
+        ...(source.from.scopeName != null
+          ? { scopeName: source.from.scopeName }
+          : {}),
         tableName,
       }
     : undefined;

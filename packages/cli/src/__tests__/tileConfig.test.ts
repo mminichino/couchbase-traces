@@ -96,6 +96,25 @@ describe('resolveTileConfig', () => {
     ).toBeUndefined();
   });
 
+  it('preserves non-default scopeName on source.from', () => {
+    const result = resolveTileConfig({
+      config: builderConfig,
+      source: {
+        ...logSource,
+        from: { databaseName: 'logs', scopeName: 'app', tableName: 'events' },
+      },
+      dateRange,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.config.from).toEqual({
+      databaseName: 'logs',
+      scopeName: 'app',
+      tableName: 'events',
+    });
+  });
+
   it('sets sampleWeightExpression for trace sources', () => {
     const result = resolveTileConfig({
       config: { ...builderConfig, source: 'src-2' },

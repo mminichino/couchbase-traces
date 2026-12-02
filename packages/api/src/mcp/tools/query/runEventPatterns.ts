@@ -208,6 +208,9 @@ export async function mineWindowPatterns(
           variables: options.variables,
           metadata,
           databaseName: source.from.databaseName,
+          ...(source.from.scopeName != null
+            ? { scopeName: source.from.scopeName }
+            : {}),
           tableName: source.from.tableName,
           connectionId: source.connection.toString(),
           implicitColumnExpression: implicitColumn,

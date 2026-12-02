@@ -25,6 +25,9 @@ const metricNamesQueryArgs = ({
 
   return {
     databaseName: metricSource.from.databaseName,
+    ...(metricSource.from.scopeName != null
+      ? { scopeName: metricSource.from.scopeName }
+      : {}),
     // Empty when this source has no table for the kind, which disables the query
     // rather than emitting `FROM db.``` and failing on every render.
     tableName: metricSource.metricTables?.[metricType] ?? '',

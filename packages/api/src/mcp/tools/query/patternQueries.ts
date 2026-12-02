@@ -11,7 +11,7 @@ import {
 export type PatternQuerySource = {
   id: string;
   connection: string;
-  from: { databaseName: string; tableName: string };
+  from: { databaseName: string; scopeName?: string; tableName: string };
   timestampValueExpression: string;
   implicitColumnExpression?: string;
   useTextIndexForImplicitColumn?: UseTextIndex;
@@ -56,7 +56,7 @@ export function patternTotal(rows: PatternRow[] | undefined): number {
 export function patternQuerySource(source: {
   _id: { toString(): string };
   connection: { toString(): string };
-  from: { databaseName: string; tableName: string };
+  from: { databaseName: string; scopeName?: string; tableName: string };
   timestampValueExpression: string;
   implicitColumnExpression?: string;
   useTextIndexForImplicitColumn?: UseTextIndex;
@@ -66,6 +66,9 @@ export function patternQuerySource(source: {
     connection: source.connection.toString(),
     from: {
       databaseName: source.from.databaseName,
+      ...(source.from.scopeName != null
+        ? { scopeName: source.from.scopeName }
+        : {}),
       tableName: source.from.tableName,
     },
     timestampValueExpression: source.timestampValueExpression,

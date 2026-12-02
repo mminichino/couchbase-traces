@@ -6,6 +6,7 @@ import {
   PATTERN_TOTAL_ALIAS,
   patternQueryConfigs,
   type PatternQuerySource,
+  patternQuerySource,
 } from '@/mcp/tools/query/patternQueries';
 
 export const logSource: PatternQuerySource = {
@@ -77,5 +78,28 @@ describe('D2 pattern sample and count queries', () => {
       expect(await render(config)).toContain("ServiceName != 'svc-b'");
     }
     expect(await render(countConfig)).toContain("ServiceName = 'api'");
+  });
+
+  it('preserves non-default scopeName through patternQuerySource into rendered SQL++', async () => {
+    const scopedSource = patternQuerySource({
+      _id: 'src-scoped',
+      connection: 'conn-1',
+      from: { databaseName: 'logs', scopeName: 'app', tableName: 'events' },
+      timestampValueExpression: 'TimestampTime, Timestamp',
+      implicitColumnExpression: 'Body',
+    });
+    expect(scopedSource.from).toEqual({
+      databaseName: 'logs',
+      scopeName: 'app',
+      tableName: 'events',
+    });
+
+    const { sampleConfig, countConfig } = patternQueryConfigs(scopedSource, {
+      bodyColumn: 'Body',
+      sampleSize: 10,
+      dateRange,
+    });
+    expect(await render(sampleConfig)).toContain('`logs`.`app`.`events`');
+    expect(await render(countConfig)).toContain('`logs`.`app`.`events`');
   });
 });

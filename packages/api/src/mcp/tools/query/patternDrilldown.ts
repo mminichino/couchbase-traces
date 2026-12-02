@@ -64,6 +64,7 @@ export async function userWhereAsSql({
   variables,
   metadata,
   databaseName,
+  scopeName,
   tableName,
   connectionId,
   implicitColumnExpression,
@@ -78,6 +79,7 @@ export async function userWhereAsSql({
     ) => Promise<{ name: string; type: string }[]>;
   };
   databaseName: string;
+  scopeName?: string;
   tableName: string;
   connectionId: string;
   implicitColumnExpression?: string;
@@ -95,7 +97,7 @@ export async function userWhereAsSql({
     tc: {
       connectionId,
       databaseName,
-      scopeName: 'default',
+      scopeName: scopeName || 'default',
       tableName,
     },
     // Matches the keyspace alias of the SQL++ search query (render/from.ts).

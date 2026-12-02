@@ -16,11 +16,13 @@ import { FormRow } from './FormRow';
 export function OrderByFormRow({
   control,
   databaseName,
+  scopeName,
   tableName,
   connectionId,
 }: {
   control: Control<TSource>;
   databaseName: string;
+  scopeName?: string;
   tableName: string;
   connectionId: string;
 }) {
@@ -45,7 +47,11 @@ export function OrderByFormRow({
     isLoading: explainLoading,
   } = useExplainQuery(
     {
-      from: { databaseName, tableName },
+      from: {
+        databaseName,
+        ...(scopeName != null ? { scopeName } : {}),
+        tableName,
+      },
       connection: connectionId,
       select: '*',
       where: '',
@@ -79,6 +85,7 @@ export function OrderByFormRow({
             <SQLInlineEditorControlled
               tableConnection={{
                 databaseName,
+                ...(scopeName != null ? { scopeName } : {}),
                 tableName,
                 connectionId,
               }}

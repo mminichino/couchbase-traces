@@ -188,6 +188,14 @@ const mcpSaveSourceSchema = z.object({
       'Couchbase bucket containing the collection (stored as from.databaseName). ' +
         'For promql sources, use a placeholder such as "prometheus".',
     ),
+  scopeName: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      'Couchbase scope containing the collection (stored as from.scopeName). ' +
+        'Omit to default to "default".',
+    ),
   tableName: z
     .string()
     .describe(
@@ -476,7 +484,7 @@ export function buildMcpSaveSourceSchema(promqlEnabled: boolean) {
 export function buildSourceInput(
   input: McpSaveSourceInput,
 ): Record<string, unknown> {
-  const { id: _id, databaseName, tableName, ...rest } = input;
+  const { id: _id, databaseName, scopeName, tableName, ...rest } = input;
 
   const defined = Object.fromEntries(
     Object.entries(rest).filter(([, value]) => value !== undefined),
@@ -484,7 +492,11 @@ export function buildSourceInput(
 
   return {
     ...defined,
-    from: { databaseName, tableName },
+    from: {
+      databaseName,
+      ...(scopeName !== undefined ? { scopeName } : {}),
+      tableName,
+    },
   };
 }
 
@@ -499,6 +511,7 @@ export function extractSourceConfig(
 ): Record<string, unknown> {
   const from = (source.from ?? {}) as {
     databaseName?: string;
+    scopeName?: string;
     tableName?: string;
   };
 
@@ -512,6 +525,8 @@ export function extractSourceConfig(
         return source.connection?.toString();
       case 'databaseName':
         return from.databaseName;
+      case 'scopeName':
+        return from.scopeName;
       case 'tableName':
         return from.tableName;
       case 'metricTables':

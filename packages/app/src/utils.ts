@@ -1394,6 +1394,9 @@ export function getAllMetricTables(source: TSource): TableConnection[] {
               metricType as unknown as keyof TMetricSource['metricTables']
             ],
           databaseName: source.from.databaseName,
+          ...(source.from.scopeName != null
+            ? { scopeName: source.from.scopeName }
+            : {}),
           connectionId: source.connection,
         }) satisfies TableConnection,
     );

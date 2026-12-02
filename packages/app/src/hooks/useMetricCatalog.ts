@@ -80,6 +80,7 @@ export function useMetricCatalog({
 }) {
   const metadata = useMetadataWithSettings();
   const databaseName = source.from.databaseName;
+  const scopeName = source.from.scopeName;
   const connectionId = source.connection;
   const timestampExpression = source.timestampValueExpression || 'TimeUnix';
 
@@ -95,6 +96,7 @@ export function useMetricCatalog({
       'useMetricCatalog',
       connectionId,
       databaseName,
+      ...(scopeName != null ? [scopeName] : []),
       tables,
       timestampExpression,
       dateRange,
@@ -116,6 +118,7 @@ export function useMetricCatalog({
           // them unconditionally would fail the whole catalog.
           const columns = await metadata.getColumns({
             databaseName,
+            ...(scopeName != null ? { scopeName } : {}),
             tableName,
             connectionId,
           });

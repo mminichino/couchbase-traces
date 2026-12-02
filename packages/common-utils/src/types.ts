@@ -564,7 +564,7 @@ type Limit = { limit?: number; offset?: number };
 
 export type SelectSQLStatement = {
   select: SelectList;
-  from: { databaseName: string; tableName: string };
+  from: { databaseName: string; scopeName?: string; tableName: string };
   where: SearchCondition;
   whereLanguage?: SearchConditionLanguage;
   groupBy?: SelectList;

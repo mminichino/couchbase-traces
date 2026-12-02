@@ -1261,5 +1261,53 @@ describe('useFetchFacets', () => {
 
       expect(result.current.extraFacetKeys.size).toBe(0);
     });
+
+    it('forwards non-default scopeName to getAllKeyValues when loading more facets', async () => {
+      setupDefaultMocks({ withMVs: false });
+      mockSourceQuery({
+        ...makeLogSource({ withMVs: false }),
+        from: { databaseName: 'logs', scopeName: 'app', tableName: 'events' },
+      } as unknown as SourceQueryResult['data']);
+      const getAllKeyValues = jest
+        .fn()
+        .mockResolvedValue([{ key: 'ServiceName', value: ['logstash'] }]);
+      mockMetadata({
+        getKeyValuesWithMVs: jest.fn(),
+        getAllKeyValues,
+      });
+
+      const { wrapper } = makeWrapper();
+      const { result } = renderHook(
+        () =>
+          useFetchFacets({
+            chartConfig: {
+              ...CHART_CONFIG,
+              from: {
+                databaseName: 'logs',
+                scopeName: 'app',
+                tableName: 'events',
+              },
+            },
+            sourceId: 'source1',
+            dateRange: DATE_RANGE,
+            mode: 'all',
+          }),
+        { wrapper },
+      );
+
+      await act(async () => {
+        await result.current.loadMoreFacetsForKey('ServiceName');
+      });
+
+      expect(getAllKeyValues).toHaveBeenCalledWith(
+        expect.objectContaining({
+          databaseName: 'logs',
+          scopeName: 'app',
+          tableName: 'events',
+          connectionId: 'conn1',
+          keyExpressions: ['ServiceName'],
+        }),
+      );
+    });
   });
 });

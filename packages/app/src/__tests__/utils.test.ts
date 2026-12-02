@@ -301,6 +301,22 @@ describe('getAllMetricTables', () => {
 
     expect(getAllMetricTables(source)).toEqual([]);
   });
+
+  it('preserves scopeName when present on source.from', () => {
+    const source: TSource = {
+      ...createMetricSource({ Gauge: 'gauge_table' }),
+      from: { databaseName: 'logs', scopeName: 'app', tableName: '' },
+    };
+
+    expect(getAllMetricTables(source)).toEqual([
+      {
+        tableName: 'gauge_table',
+        databaseName: 'logs',
+        scopeName: 'app',
+        connectionId: 'test-conn',
+      },
+    ]);
+  });
 });
 
 describe('formatNumber', () => {

@@ -202,6 +202,9 @@ export function resolveTileConfig({
         timestampValueExpression: source.timestampValueExpression ?? '',
         from: {
           databaseName: source.from?.databaseName || 'default',
+          ...(source.from?.scopeName != null
+            ? { scopeName: source.from.scopeName }
+            : {}),
           tableName: tableName || '',
         },
         implicitColumnExpression: isLogOrTrace

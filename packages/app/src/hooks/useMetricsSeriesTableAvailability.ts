@@ -59,11 +59,13 @@ export function useMetricsSeriesTableAvailability({
   metricTables,
   seriesTable,
   databaseName,
+  scopeName,
   connectionId,
 }: {
   metricTables: Partial<Record<MetricsDataType, string>> | undefined;
   seriesTable: string | undefined;
   databaseName: string;
+  scopeName?: string;
   connectionId: string;
 }): MetricsSeriesTableAvailability {
   const { data: team } = api.useTeam();
@@ -78,11 +80,13 @@ export function useMetricsSeriesTableAvailability({
       'metricsSeriesTable.seriesValid',
       connectionId,
       databaseName,
+      ...(scopeName != null ? [scopeName] : []),
       seriesTable,
     ],
     queryFn: () =>
       isValidMetricTable({
         databaseName,
+        ...(scopeName != null ? { scopeName } : {}),
         tableName: seriesTable,
         connectionId,
         metricType: 'series',
@@ -104,10 +108,16 @@ export function useMetricsSeriesTableAvailability({
         'metricsSeriesTable.seriesHashColumn',
         connectionId,
         databaseName,
+        ...(scopeName != null ? [scopeName] : []),
         tableName,
       ],
       queryFn: () =>
-        metadata.getColumns({ databaseName, tableName, connectionId }),
+        metadata.getColumns({
+          databaseName,
+          ...(scopeName != null ? { scopeName } : {}),
+          tableName,
+          connectionId,
+        }),
       enabled: canQuery,
     })),
   });

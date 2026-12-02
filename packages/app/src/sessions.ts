@@ -99,6 +99,9 @@ export async function fetchServiceScopeFilters({
   try {
     const columns = await metadata.getColumns({
       databaseName: sessionSource.from.databaseName,
+      ...(sessionSource.from.scopeName != null
+        ? { scopeName: sessionSource.from.scopeName }
+        : {}),
       tableName: sessionSource.from.tableName,
       connectionId: sessionSource.connection,
     });
@@ -551,6 +554,9 @@ export async function getRRWebTimestampExpression(
   try {
     const column = await metadata.getColumn({
       databaseName: source.from.databaseName,
+      ...(source.from.scopeName != null
+        ? { scopeName: source.from.scopeName }
+        : {}),
       tableName: source.from.tableName,
       column: SESSION_PRECISE_TIMESTAMP_COLUMN,
       connectionId: source.connection,

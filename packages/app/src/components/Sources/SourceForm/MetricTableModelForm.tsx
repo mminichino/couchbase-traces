@@ -38,6 +38,7 @@ export function MetricTableModelForm({
     name: 'from.databaseName',
     defaultValue: DEFAULT_DATABASE,
   });
+  const scopeName = useWatch({ control, name: 'from.scopeName' });
   const connectionId = useWatch({ control, name: 'connection' });
   const metricTables = useWatch({ control, name: 'metricTables' });
   const seriesTable = useWatch({ control, name: 'seriesTable' });
@@ -50,6 +51,7 @@ export function MetricTableModelForm({
     metricTables,
     seriesTable,
     databaseName,
+    scopeName,
     connectionId,
   });
 
@@ -77,6 +79,7 @@ export function MetricTableModelForm({
             if (newValue && newValue !== prevValue) {
               const isValid = await isValidMetricTable({
                 databaseName,
+                ...(scopeName != null ? { scopeName } : {}),
                 tableName: newValue as string,
                 connectionId,
                 metricType,
@@ -100,7 +103,7 @@ export function MetricTableModelForm({
         });
       }
     })();
-  }, [metricTables, databaseName, connectionId, metadata]);
+  }, [metricTables, databaseName, scopeName, connectionId, metadata]);
 
   useEffect(() => {
     (async () => {
@@ -112,6 +115,7 @@ export function MetricTableModelForm({
         ) {
           const isValid = await isValidMetricTable({
             databaseName,
+            ...(scopeName != null ? { scopeName } : {}),
             tableName: seriesTable,
             connectionId,
             metricType: 'series',
@@ -136,6 +140,7 @@ export function MetricTableModelForm({
   }, [
     seriesTable,
     databaseName,
+    scopeName,
     connectionId,
     metadata,
     isMetricsSeriesTableEnabled,
@@ -215,6 +220,7 @@ export function MetricTableModelForm({
         try {
           const valid = await isValidMetricTable({
             databaseName,
+            ...(scopeName != null ? { scopeName } : {}),
             tableName,
             connectionId,
             metricType,

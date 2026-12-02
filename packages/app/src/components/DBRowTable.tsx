@@ -1590,6 +1590,7 @@ export function useConfigWithAdditionalSelect(
 ) {
   const { data: tableMetadata } = useTableMetadata({
     databaseName: config.from.databaseName,
+    scopeName: config.from.scopeName,
     tableName: config.from.tableName,
     connectionId: config.connection,
   });
@@ -1599,6 +1600,7 @@ export function useConfigWithAdditionalSelect(
   const { data: columns } = useColumns(
     {
       databaseName: config.from.databaseName,
+      scopeName: config.from.scopeName,
       tableName: config.from.tableName,
       connectionId: config.connection,
     },

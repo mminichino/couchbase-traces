@@ -47,6 +47,9 @@ export function useAvailableMetricNames({
       select: [] as [],
       from: {
         databaseName: metricSource.from.databaseName,
+        ...(metricSource.from.scopeName != null
+          ? { scopeName: metricSource.from.scopeName }
+          : {}),
         tableName: gaugeTable,
       },
       where: correlationWhere

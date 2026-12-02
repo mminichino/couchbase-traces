@@ -426,6 +426,9 @@ export function buildGroupByConnectionProps({
     seen.add(key);
     connections.push({
       databaseName: tableSource.from.databaseName,
+      ...(tableSource.from.scopeName != null
+        ? { scopeName: tableSource.from.scopeName }
+        : {}),
       tableName: metricTable,
       connectionId: tableSource.connection,
       metricName: s.metricName,

@@ -241,6 +241,9 @@ function useFacets({
         }
         const newKeyVals = await metadata.getAllKeyValues({
           databaseName: tableConnection.databaseName,
+          ...(tableConnection.scopeName != null
+            ? { scopeName: tableConnection.scopeName }
+            : {}),
           tableName: tableConnection.tableName,
           connectionId: tableConnection.connectionId,
           keyExpressions: [sqlKey],

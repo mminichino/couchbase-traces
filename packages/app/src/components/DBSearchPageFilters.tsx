@@ -1237,6 +1237,7 @@ const DBSearchPageFiltersComponent = ({
 
   const { data: columns } = useColumns({
     databaseName: chartConfig.from.databaseName,
+    scopeName: chartConfig.from.scopeName,
     tableName: chartConfig.from.tableName,
     connectionId: chartConfig.connection,
   });

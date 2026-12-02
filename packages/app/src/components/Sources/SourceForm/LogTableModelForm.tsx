@@ -32,15 +32,17 @@ export function LogTableModelForm(props: TableModelProps) {
     name: 'from.databaseName',
     defaultValue: DEFAULT_DATABASE,
   });
+  const scopeName = useWatch({ control, name: 'from.scopeName' });
   const tableName = useWatch({ control, name: 'from.tableName' });
   const connectionId = useWatch({ control, name: 'connection' });
 
-  const tableConnection = { databaseName, tableName, connectionId };
-  const { data: columns } = useColumns({
+  const tableConnection = {
     databaseName,
+    ...(scopeName != null ? { scopeName } : {}),
     tableName,
     connectionId,
-  });
+  };
+  const { data: columns } = useColumns(tableConnection);
 
   const [showOptionalFields, setShowOptionalFields] = useState(false);
 
@@ -52,11 +54,7 @@ export function LogTableModelForm(props: TableModelProps) {
           helpText="DateTime column or expression that is part of your table's primary key."
         >
           <SQLInlineEditorControlled
-            tableConnection={{
-              databaseName,
-              tableName,
-              connectionId,
-            }}
+            tableConnection={tableConnection}
             control={control}
             name="timestampValueExpression"
             disableKeywordAutocomplete
@@ -67,11 +65,7 @@ export function LogTableModelForm(props: TableModelProps) {
           helpText="Default columns selected in search results (this can be customized per search later)"
         >
           <SQLInlineEditorControlled
-            tableConnection={{
-              databaseName,
-              tableName,
-              connectionId,
-            }}
+            tableConnection={tableConnection}
             control={control}
             name="defaultTableSelectExpression"
             placeholder="Timestamp, Body"
@@ -196,11 +190,7 @@ export function LogTableModelForm(props: TableModelProps) {
           helpText="This DateTime column is used to display and order search results."
         >
           <SQLInlineEditorControlled
-            tableConnection={{
-              databaseName,
-              tableName,
-              connectionId,
-            }}
+            tableConnection={tableConnection}
             control={control}
             name="displayedTimestampValueExpression"
             disableKeywordAutocomplete
@@ -270,11 +260,7 @@ export function LogTableModelForm(props: TableModelProps) {
           helpText={KNOWN_COLUMNS_EXPRESSION_HELP_TEXT}
         >
           <SQLInlineEditorControlled
-            tableConnection={{
-              databaseName,
-              tableName,
-              connectionId,
-            }}
+            tableConnection={tableConnection}
             control={control}
             name="knownColumnsListExpression"
             placeholder="Timestamp, Body, ServiceName"
@@ -299,6 +285,7 @@ export function LogTableModelForm(props: TableModelProps) {
         <OrderByFormRow
           control={control}
           databaseName={databaseName}
+          scopeName={scopeName}
           tableName={tableName}
           connectionId={connectionId}
         />

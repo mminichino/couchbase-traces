@@ -73,6 +73,7 @@ export async function loadHealthSource(
     connection: doc.connection.toString(),
     from: {
       databaseName: doc.from.databaseName,
+      ...(doc.from.scopeName != null ? { scopeName: doc.from.scopeName } : {}),
       tableName: doc.from.tableName,
     },
     timestampValueExpression: doc.timestampValueExpression,
