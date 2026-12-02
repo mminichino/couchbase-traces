@@ -1,5 +1,14 @@
 # @couchbase-traces/api
 
+## 1.1.2
+
+### Patch Changes
+
+- Propagate non-default `source.from.scopeName` across External API v2 chart
+  queries, the AI assistant controller, and MCP source and query tools
+  (`save_source`, `list_sources`, `describe_source`, event patterns, event
+  deltas, and service health).
+
 ## 1.1.1
 
 ### Patch Changes
