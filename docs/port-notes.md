@@ -61,518 +61,687 @@ Generated: 2026-11-12T19:09:07Z. Status: pass.
 <!-- phase1:end -->
 
 <!-- phase2:start -->
+
 ## Phase 2: Inventory
 
 Inventory of commit adcb75c16715. Full detail is in `port/state/inventory/`.
 
 ### Workspace map
 
-| Package | Directory | Role | Languages | Source files | Test files | CI targets |
-|---|---|---|---|---|---|---|
-| @couchbase-traces/api | packages/api | API server and tasks | javascript, typescript | 233 | 141 | ci:int, ci:lint, ci:unit |
-| @couchbase-traces/app | packages/app | web UI | javascript, typescript | 673 | 492 | ci:lint, ci:unit |
-| @couchbase-traces/cli | packages/cli | command-line client | javascript, typescript | 61 | 5 | ci:build, ci:lint, ci:unit |
-| @couchbase-traces/common-utils | packages/common-utils | shared query and data layer | javascript, typescript | 116 | 50 | ci:build, ci:int, ci:lint, ci:unit |
-| @couchbase-traces/hdx-eval | packages/hdx-eval | evaluation harness | javascript, typescript | 56 | 31 | ci:lint, ci:unit |
-| @couchbase-traces/ingest | packages/ingest | ingestion service | javascript, typescript | 37 | 8 | ci:lint, ci:unit |
-| @couchbase-traces/otel-collector | packages/otel-collector | ingestion collector |  | 0 | 0 |  |
+| Package                          | Directory               | Role                        | Languages              | Source files | Test files | CI targets                         |
+| -------------------------------- | ----------------------- | --------------------------- | ---------------------- | ------------ | ---------- | ---------------------------------- |
+| @couchbase-traces/api            | packages/api            | API server and tasks        | javascript, typescript | 233          | 141        | ci:int, ci:lint, ci:unit           |
+| @couchbase-traces/app            | packages/app            | web UI                      | javascript, typescript | 673          | 492        | ci:lint, ci:unit                   |
+| @couchbase-traces/cli            | packages/cli            | command-line client         | javascript, typescript | 61           | 5          | ci:build, ci:lint, ci:unit         |
+| @couchbase-traces/common-utils   | packages/common-utils   | shared query and data layer | javascript, typescript | 116          | 50         | ci:build, ci:int, ci:lint, ci:unit |
+| @couchbase-traces/hdx-eval       | packages/hdx-eval       | evaluation harness          | javascript, typescript | 56           | 31         | ci:lint, ci:unit                   |
+| @couchbase-traces/ingest         | packages/ingest         | ingestion service           | javascript, typescript | 37           | 8          | ci:lint, ci:unit                   |
+| @couchbase-traces/otel-collector | packages/otel-collector | ingestion collector         |                        | 0            | 0          |                                    |
 
 ### Entry points
 
-| Kind | Count |
-|---|---|
-| app_page | 24 |
-| app_api_route | 2 |
-| api_route | 112 |
-| mcp_tool | 31 |
-| task | 3 |
-| cli_command | 24 |
-| ingestion | 1 |
+| Kind          | Count |
+| ------------- | ----- |
+| app_page      | 24    |
+| app_api_route | 2     |
+| api_route     | 112   |
+| mcp_tool      | 31    |
+| task          | 3     |
+| cli_command   | 24    |
+| ingestion     | 1     |
 
 ### Data layer
 
-| Module | Reasons | Exports | Importers | Server-side |
-|---|---|---|---|---|
-| `packages/common-utils/src/types.ts` | seed, sql_builder | 365 | 652 | yes |
-| `packages/common-utils/src/core/metadata.ts` | seed | 23 | 93 | yes |
-| `packages/api/src/fixtures.ts` | sql_builder | 44 | 55 | yes |
-| `packages/common-utils/src/filters.ts` | sql_builder | 47 | 52 | yes |
-| `packages/common-utils/src/couchbase/sqlpp.ts` | seed | 8 | 37 | yes |
-| `packages/common-utils/src/couchbase/metadata.ts` | seed | 1 | 36 | yes |
-| `packages/common-utils/src/couchbase/errors.ts` | seed | 14 | 33 | yes |
-| `packages/app/src/components/DBRowSidePanel.tsx` | clickhouse_client | 8 | 28 | no |
-| `packages/app/src/hooks/useRowWhere.tsx` | sql_builder | 6 | 27 | no |
-| `packages/api/src/mcp/tools/query/helpers.ts` | sql_builder | 20 | 26 | yes |
-| `packages/common-utils/src/query/sqlExpr.ts` | sql_builder | 10 | 23 | yes |
-| `packages/app/src/llm/lib/expressions.ts` | sql_builder | 8 | 19 | no |
-| `packages/common-utils/src/couchbase/types.ts` | seed | 15 | 19 | yes |
-| `packages/common-utils/src/couchbase/render/index.ts` | seed, sql_builder | 9 | 18 | yes |
-| `packages/app/src/components/TimePicker/TimePicker.tsx` | clickhouse_client, sql_builder | 1 | 13 | no |
-| `packages/common-utils/src/couchbase/node.ts` | seed | 16 | 13 | yes |
-| `packages/common-utils/src/core/renderChartConfig.ts` | seed | 1 | 12 | yes |
-| `packages/common-utils/src/couchbase/nodeCluster.ts` | seed | 12 | 12 | yes |
-| `packages/app/src/components/DBHeatmapChart/heatmapQueries.ts` | sql_builder | 8 | 11 | no |
-| `packages/common-utils/src/couchbase/nodeClusterCache.ts` | seed | 4 | 11 | yes |
-| `packages/common-utils/src/couchbase/time.ts` | seed, sql_builder | 9 | 11 | no |
-| `packages/app/src/serviceDashboard.ts` | sql_builder | 5 | 10 | no |
-| `packages/api/src/mcp/tools/query/schemas.ts` | sql_builder | 14 | 9 | yes |
-| `packages/common-utils/src/macros.ts` | sql_builder | 12 | 9 | yes |
-| `packages/hdx-eval/src/store/schema.ts` | sql_builder | 8 | 9 | no |
-| `packages/common-utils/src/couchbase/render.ts` | seed | 8 | 8 | yes |
-| `packages/common-utils/src/couchbase/render/rowId.ts` | seed, sql_builder | 6 | 8 | yes |
-| `packages/api/src/mcp/tools/dashboards/schemas.ts` | sql_builder | 13 | 7 | yes |
-| `packages/app/src/components/DBRowJsonViewer.tsx` | sql_builder | 3 | 7 | no |
-| `packages/common-utils/src/couchbase/connstr.ts` | seed | 7 | 7 | yes |
-| `packages/common-utils/src/couchbase/fn/scalar.ts` | seed, sql_builder | 46 | 7 | no |
-| `packages/app/src/DBSearchPage.tsx` | sql_builder | 7 | 6 | no |
-| `packages/app/src/components/ExceptionSubpanel.tsx` | clickhouse_client | 3 | 6 | no |
-| `packages/common-utils/src/couchbase/nodeTest.ts` | seed | 4 | 6 | yes |
-| `packages/common-utils/src/couchbase/serializer.ts` | seed, sql_builder | 4 | 6 | yes |
-| `packages/common-utils/src/couchbase/settings.ts` | seed | 6 | 6 | no |
-| `packages/common-utils/src/queryParser.ts` | seed, sql_builder | 9 | 6 | yes |
-| `packages/api/src/mcp/tools/query/serviceHealth/errorGroups.ts` | sql_builder | 6 | 5 | yes |
-| `packages/app/src/components/Iac/TerraformHelperPanel.tsx` | clickhouse_client, sql_builder | 2 | 5 | no |
-| `packages/app/src/couchbase/dialectExpr.ts` | sql_builder | 7 | 5 | no |
-| `packages/app/src/hooks/useServiceMap.tsx` | sql_builder | 6 | 5 | no |
-| `packages/common-utils/src/couchbase/fn/quantile.ts` | seed, sql_builder | 4 | 5 | no |
-| `packages/common-utils/src/couchbase/source.ts` | seed | 3 | 5 | yes |
-| `packages/api/src/mcp/tools/query/runEventPatterns.ts` | sql_builder | 4 | 4 | yes |
-| `packages/app/src/KubernetesDashboardPage.tsx` | clickhouse_client, sql_builder | 3 | 4 | no |
-| `packages/app/src/components/AppNav/AppNav.components.tsx` | clickhouse_client | 4 | 4 | no |
-| `packages/app/src/components/ContactSupportText.tsx` | clickhouse_client | 1 | 4 | no |
-| `packages/app/src/components/KubeComponents.tsx` | clickhouse_client | 3 | 4 | no |
-| `packages/app/src/components/Sources/SourcesList.tsx` | clickhouse_client, sql_builder | 2 | 4 | no |
-| `packages/app/src/components/alerts/AlertStateBadge.tsx` | clickhouse_client | 1 | 4 | no |
-| `packages/app/src/components/infraCorrelations.ts` | sql_builder | 4 | 4 | no |
-| `packages/app/src/llm/lib/cost.ts` | sql_builder | 4 | 4 | no |
-| `packages/app/src/utils/browserTelemetry.ts` | clickhouse_client | 2 | 4 | no |
-| `packages/common-utils/src/couchbase/browser.ts` | seed | 5 | 4 | no |
-| `packages/common-utils/src/couchbase/inferMeta.ts` | seed, sql_builder | 7 | 4 | no |
-| `packages/common-utils/src/couchbase/nodeExecute.ts` | seed | 1 | 4 | yes |
-| `packages/common-utils/src/couchbase/render/where.ts` | seed, sql_builder | 4 | 4 | no |
-| `packages/common-utils/src/couchbase/statement.ts` | seed, sql_builder | 4 | 4 | yes |
-| `packages/api/src/mcp/tools/query/table.ts` | sql_builder | 3 | 3 | yes |
-| `packages/app/src/ServicesDashboardPage/HttpTab.tsx` | sql_builder | 2 | 3 | no |
-| `packages/app/src/components/AppNav/AppNav.tsx` | clickhouse_client | 1 | 3 | no |
-| `packages/app/src/components/AppNav/InstanceLabel.tsx` | clickhouse_client | 1 | 3 | no |
-| `packages/app/src/components/AppNav/WhatsNewHighlightRow.tsx` | clickhouse_client | 1 | 3 | no |
-| `packages/app/src/components/ChartDisplaySettingsDrawer.tsx` | clickhouse_client, sql_builder | 2 | 3 | no |
-| `packages/app/src/components/DBEditTimeChartForm/TileAlertEditor.tsx` | clickhouse_client | 1 | 3 | no |
-| `packages/app/src/components/SearchTotalCountChart.tsx` | sql_builder | 2 | 3 | no |
-| `packages/app/src/components/TeamSettings/IacMigrationSection.tsx` | clickhouse_client, sql_builder | 3 | 3 | no |
-| `packages/app/src/hooks/useMetricCatalog.ts` | sql_builder | 2 | 3 | no |
-| `packages/app/src/llm/dashboard/LLMSessionPanel.tsx` | clickhouse_client | 2 | 3 | no |
-| `packages/app/src/sessions.ts` | sql_builder | 7 | 3 | no |
-| `packages/common-utils/src/couchbase/defaultSources.ts` | seed | 5 | 3 | yes |
-| `packages/common-utils/src/couchbase/rawSqlLimit.ts` | seed | 3 | 3 | yes |
-| `packages/common-utils/src/couchbase/render/metrics/expHistogram.ts` | seed, sql_builder | 2 | 3 | no |
-| `packages/common-utils/src/couchbase/render/metrics/histogram.ts` | seed, sql_builder | 10 | 3 | no |
-| `packages/common-utils/src/couchbase/render/select.ts` | seed, sql_builder | 7 | 3 | no |
-| `packages/common-utils/src/couchbase/resultset.ts` | seed, sql_builder | 2 | 3 | no |
-| `packages/hdx-eval/src/scenarios/metric-saturation/generate.ts` | sql_builder | 1 | 3 | no |
-| `packages/api/src/mcp/prompts/dashboards/content.ts` | sql_builder | 4 | 2 | yes |
-| `packages/api/src/mcp/tools/query/sqlDescriptions.ts` | sql_builder | 2 | 2 | yes |
-| `packages/api/src/mcp/tools/sources/listMetricsQueries.ts` | sql_builder | 2 | 2 | yes |
-| `packages/api/src/mcp/tools/sources/metricNames.ts` | sql_builder | 3 | 2 | yes |
-| `packages/api/src/mcp/tools/sources/schemas.ts` | sql_builder | 4 | 2 | yes |
-| `packages/api/src/server.ts` | clickhouse_client | 1 | 2 | yes |
-| `packages/app/src/ThemeWrapper.tsx` | clickhouse_client | 1 | 2 | no |
-| `packages/app/src/UserPreferencesModal.tsx` | clickhouse_client | 1 | 2 | no |
-| `packages/app/src/components/AppNav/WhatsNewDrawer.tsx` | clickhouse_client | 2 | 2 | no |
-| `packages/app/src/components/ChartEditor/constants.tsx` | sql_builder | 2 | 2 | no |
-| `packages/app/src/components/DBEditTimeChartForm/ChartSeriesEditor.tsx` | clickhouse_client | 1 | 2 | no |
-| `packages/app/src/components/ListingCard.tsx` | clickhouse_client | 1 | 2 | no |
-| `packages/app/src/components/ListingListRow.tsx` | clickhouse_client | 1 | 2 | no |
-| `packages/app/src/components/MetricAttributeHelperPanel.tsx` | clickhouse_client | 6 | 2 | no |
-| `packages/app/src/components/NetworkPropertyPanel.tsx` | clickhouse_client | 1 | 2 | no |
-| `packages/app/src/components/RequestLine.tsx` | clickhouse_client | 4 | 2 | no |
-| `packages/app/src/components/SQLEditor/constants.ts` | sql_builder | 4 | 2 | no |
-| `packages/app/src/components/SeriesNumberFormatDrawer.tsx` | clickhouse_client | 1 | 2 | no |
-| `packages/app/src/components/ServiceMap/ServiceMapTooltip.tsx` | clickhouse_client, sql_builder | 1 | 2 | no |
-| `packages/app/src/components/TeamSettings/ApiKeysSection.tsx` | clickhouse_client | 1 | 2 | no |
-| `packages/app/src/components/TeamSettings/McpServerSection.tsx` | clickhouse_client | 1 | 2 | no |
-| `packages/app/src/components/TeamSettings/OrgApiKeysSection.tsx` | clickhouse_client | 1 | 2 | no |
-| `packages/app/src/components/TeamSettings/TeamQueryConfigSection.tsx` | clickhouse_client, sql_builder | 1 | 2 | no |
+| Module                                                                  | Reasons                        | Exports | Importers | Server-side |
+| ----------------------------------------------------------------------- | ------------------------------ | ------- | --------- | ----------- |
+| `packages/common-utils/src/types.ts`                                    | seed, sql_builder              | 365     | 652       | yes         |
+| `packages/common-utils/src/core/metadata.ts`                            | seed                           | 23      | 93        | yes         |
+| `packages/api/src/fixtures.ts`                                          | sql_builder                    | 44      | 55        | yes         |
+| `packages/common-utils/src/filters.ts`                                  | sql_builder                    | 47      | 52        | yes         |
+| `packages/common-utils/src/couchbase/sqlpp.ts`                          | seed                           | 8       | 37        | yes         |
+| `packages/common-utils/src/couchbase/metadata.ts`                       | seed                           | 1       | 36        | yes         |
+| `packages/common-utils/src/couchbase/errors.ts`                         | seed                           | 14      | 33        | yes         |
+| `packages/app/src/components/DBRowSidePanel.tsx`                        | clickhouse_client              | 8       | 28        | no          |
+| `packages/app/src/hooks/useRowWhere.tsx`                                | sql_builder                    | 6       | 27        | no          |
+| `packages/api/src/mcp/tools/query/helpers.ts`                           | sql_builder                    | 20      | 26        | yes         |
+| `packages/common-utils/src/query/sqlExpr.ts`                            | sql_builder                    | 10      | 23        | yes         |
+| `packages/app/src/llm/lib/expressions.ts`                               | sql_builder                    | 8       | 19        | no          |
+| `packages/common-utils/src/couchbase/types.ts`                          | seed                           | 15      | 19        | yes         |
+| `packages/common-utils/src/couchbase/render/index.ts`                   | seed, sql_builder              | 9       | 18        | yes         |
+| `packages/app/src/components/TimePicker/TimePicker.tsx`                 | clickhouse_client, sql_builder | 1       | 13        | no          |
+| `packages/common-utils/src/couchbase/node.ts`                           | seed                           | 16      | 13        | yes         |
+| `packages/common-utils/src/core/renderChartConfig.ts`                   | seed                           | 1       | 12        | yes         |
+| `packages/common-utils/src/couchbase/nodeCluster.ts`                    | seed                           | 12      | 12        | yes         |
+| `packages/app/src/components/DBHeatmapChart/heatmapQueries.ts`          | sql_builder                    | 8       | 11        | no          |
+| `packages/common-utils/src/couchbase/nodeClusterCache.ts`               | seed                           | 4       | 11        | yes         |
+| `packages/common-utils/src/couchbase/time.ts`                           | seed, sql_builder              | 9       | 11        | no          |
+| `packages/app/src/serviceDashboard.ts`                                  | sql_builder                    | 5       | 10        | no          |
+| `packages/api/src/mcp/tools/query/schemas.ts`                           | sql_builder                    | 14      | 9         | yes         |
+| `packages/common-utils/src/macros.ts`                                   | sql_builder                    | 12      | 9         | yes         |
+| `packages/hdx-eval/src/store/schema.ts`                                 | sql_builder                    | 8       | 9         | no          |
+| `packages/common-utils/src/couchbase/render.ts`                         | seed                           | 8       | 8         | yes         |
+| `packages/common-utils/src/couchbase/render/rowId.ts`                   | seed, sql_builder              | 6       | 8         | yes         |
+| `packages/api/src/mcp/tools/dashboards/schemas.ts`                      | sql_builder                    | 13      | 7         | yes         |
+| `packages/app/src/components/DBRowJsonViewer.tsx`                       | sql_builder                    | 3       | 7         | no          |
+| `packages/common-utils/src/couchbase/connstr.ts`                        | seed                           | 7       | 7         | yes         |
+| `packages/common-utils/src/couchbase/fn/scalar.ts`                      | seed, sql_builder              | 46      | 7         | no          |
+| `packages/app/src/DBSearchPage.tsx`                                     | sql_builder                    | 7       | 6         | no          |
+| `packages/app/src/components/ExceptionSubpanel.tsx`                     | clickhouse_client              | 3       | 6         | no          |
+| `packages/common-utils/src/couchbase/nodeTest.ts`                       | seed                           | 4       | 6         | yes         |
+| `packages/common-utils/src/couchbase/serializer.ts`                     | seed, sql_builder              | 4       | 6         | yes         |
+| `packages/common-utils/src/couchbase/settings.ts`                       | seed                           | 6       | 6         | no          |
+| `packages/common-utils/src/queryParser.ts`                              | seed, sql_builder              | 9       | 6         | yes         |
+| `packages/api/src/mcp/tools/query/serviceHealth/errorGroups.ts`         | sql_builder                    | 6       | 5         | yes         |
+| `packages/app/src/components/Iac/TerraformHelperPanel.tsx`              | clickhouse_client, sql_builder | 2       | 5         | no          |
+| `packages/app/src/couchbase/dialectExpr.ts`                             | sql_builder                    | 7       | 5         | no          |
+| `packages/app/src/hooks/useServiceMap.tsx`                              | sql_builder                    | 6       | 5         | no          |
+| `packages/common-utils/src/couchbase/fn/quantile.ts`                    | seed, sql_builder              | 4       | 5         | no          |
+| `packages/common-utils/src/couchbase/source.ts`                         | seed                           | 3       | 5         | yes         |
+| `packages/api/src/mcp/tools/query/runEventPatterns.ts`                  | sql_builder                    | 4       | 4         | yes         |
+| `packages/app/src/KubernetesDashboardPage.tsx`                          | clickhouse_client, sql_builder | 3       | 4         | no          |
+| `packages/app/src/components/AppNav/AppNav.components.tsx`              | clickhouse_client              | 4       | 4         | no          |
+| `packages/app/src/components/ContactSupportText.tsx`                    | clickhouse_client              | 1       | 4         | no          |
+| `packages/app/src/components/KubeComponents.tsx`                        | clickhouse_client              | 3       | 4         | no          |
+| `packages/app/src/components/Sources/SourcesList.tsx`                   | clickhouse_client, sql_builder | 2       | 4         | no          |
+| `packages/app/src/components/alerts/AlertStateBadge.tsx`                | clickhouse_client              | 1       | 4         | no          |
+| `packages/app/src/components/infraCorrelations.ts`                      | sql_builder                    | 4       | 4         | no          |
+| `packages/app/src/llm/lib/cost.ts`                                      | sql_builder                    | 4       | 4         | no          |
+| `packages/app/src/utils/browserTelemetry.ts`                            | clickhouse_client              | 2       | 4         | no          |
+| `packages/common-utils/src/couchbase/browser.ts`                        | seed                           | 5       | 4         | no          |
+| `packages/common-utils/src/couchbase/inferMeta.ts`                      | seed, sql_builder              | 7       | 4         | no          |
+| `packages/common-utils/src/couchbase/nodeExecute.ts`                    | seed                           | 1       | 4         | yes         |
+| `packages/common-utils/src/couchbase/render/where.ts`                   | seed, sql_builder              | 4       | 4         | no          |
+| `packages/common-utils/src/couchbase/statement.ts`                      | seed, sql_builder              | 4       | 4         | yes         |
+| `packages/api/src/mcp/tools/query/table.ts`                             | sql_builder                    | 3       | 3         | yes         |
+| `packages/app/src/ServicesDashboardPage/HttpTab.tsx`                    | sql_builder                    | 2       | 3         | no          |
+| `packages/app/src/components/AppNav/AppNav.tsx`                         | clickhouse_client              | 1       | 3         | no          |
+| `packages/app/src/components/AppNav/InstanceLabel.tsx`                  | clickhouse_client              | 1       | 3         | no          |
+| `packages/app/src/components/AppNav/WhatsNewHighlightRow.tsx`           | clickhouse_client              | 1       | 3         | no          |
+| `packages/app/src/components/ChartDisplaySettingsDrawer.tsx`            | clickhouse_client, sql_builder | 2       | 3         | no          |
+| `packages/app/src/components/DBEditTimeChartForm/TileAlertEditor.tsx`   | clickhouse_client              | 1       | 3         | no          |
+| `packages/app/src/components/SearchTotalCountChart.tsx`                 | sql_builder                    | 2       | 3         | no          |
+| `packages/app/src/components/TeamSettings/IacMigrationSection.tsx`      | clickhouse_client, sql_builder | 3       | 3         | no          |
+| `packages/app/src/hooks/useMetricCatalog.ts`                            | sql_builder                    | 2       | 3         | no          |
+| `packages/app/src/llm/dashboard/LLMSessionPanel.tsx`                    | clickhouse_client              | 2       | 3         | no          |
+| `packages/app/src/sessions.ts`                                          | sql_builder                    | 7       | 3         | no          |
+| `packages/common-utils/src/couchbase/defaultSources.ts`                 | seed                           | 5       | 3         | yes         |
+| `packages/common-utils/src/couchbase/rawSqlLimit.ts`                    | seed                           | 3       | 3         | yes         |
+| `packages/common-utils/src/couchbase/render/metrics/expHistogram.ts`    | seed, sql_builder              | 2       | 3         | no          |
+| `packages/common-utils/src/couchbase/render/metrics/histogram.ts`       | seed, sql_builder              | 10      | 3         | no          |
+| `packages/common-utils/src/couchbase/render/select.ts`                  | seed, sql_builder              | 7       | 3         | no          |
+| `packages/common-utils/src/couchbase/resultset.ts`                      | seed, sql_builder              | 2       | 3         | no          |
+| `packages/hdx-eval/src/scenarios/metric-saturation/generate.ts`         | sql_builder                    | 1       | 3         | no          |
+| `packages/api/src/mcp/prompts/dashboards/content.ts`                    | sql_builder                    | 4       | 2         | yes         |
+| `packages/api/src/mcp/tools/query/sqlDescriptions.ts`                   | sql_builder                    | 2       | 2         | yes         |
+| `packages/api/src/mcp/tools/sources/listMetricsQueries.ts`              | sql_builder                    | 2       | 2         | yes         |
+| `packages/api/src/mcp/tools/sources/metricNames.ts`                     | sql_builder                    | 3       | 2         | yes         |
+| `packages/api/src/mcp/tools/sources/schemas.ts`                         | sql_builder                    | 4       | 2         | yes         |
+| `packages/api/src/server.ts`                                            | clickhouse_client              | 1       | 2         | yes         |
+| `packages/app/src/ThemeWrapper.tsx`                                     | clickhouse_client              | 1       | 2         | no          |
+| `packages/app/src/UserPreferencesModal.tsx`                             | clickhouse_client              | 1       | 2         | no          |
+| `packages/app/src/components/AppNav/WhatsNewDrawer.tsx`                 | clickhouse_client              | 2       | 2         | no          |
+| `packages/app/src/components/ChartEditor/constants.tsx`                 | sql_builder                    | 2       | 2         | no          |
+| `packages/app/src/components/DBEditTimeChartForm/ChartSeriesEditor.tsx` | clickhouse_client              | 1       | 2         | no          |
+| `packages/app/src/components/ListingCard.tsx`                           | clickhouse_client              | 1       | 2         | no          |
+| `packages/app/src/components/ListingListRow.tsx`                        | clickhouse_client              | 1       | 2         | no          |
+| `packages/app/src/components/MetricAttributeHelperPanel.tsx`            | clickhouse_client              | 6       | 2         | no          |
+| `packages/app/src/components/NetworkPropertyPanel.tsx`                  | clickhouse_client              | 1       | 2         | no          |
+| `packages/app/src/components/RequestLine.tsx`                           | clickhouse_client              | 4       | 2         | no          |
+| `packages/app/src/components/SQLEditor/constants.ts`                    | sql_builder                    | 4       | 2         | no          |
+| `packages/app/src/components/SeriesNumberFormatDrawer.tsx`              | clickhouse_client              | 1       | 2         | no          |
+| `packages/app/src/components/ServiceMap/ServiceMapTooltip.tsx`          | clickhouse_client, sql_builder | 1       | 2         | no          |
+| `packages/app/src/components/TeamSettings/ApiKeysSection.tsx`           | clickhouse_client              | 1       | 2         | no          |
+| `packages/app/src/components/TeamSettings/McpServerSection.tsx`         | clickhouse_client              | 1       | 2         | no          |
+| `packages/app/src/components/TeamSettings/OrgApiKeysSection.tsx`        | clickhouse_client              | 1       | 2         | no          |
+| `packages/app/src/components/TeamSettings/TeamQueryConfigSection.tsx`   | clickhouse_client, sql_builder | 1       | 2         | no          |
 
 Plus 71 more in datalayer.json.
 
 ### Server-side data-store callers
 
 - `packages/api/scripts/seed-alerts.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/controllers/ai.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/common-utils/src/core/metadata.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/controllers/aiPrompts.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/controllers/aiSummarize.ts`: `packages/common-utils/src/couchbase/render.ts`, `packages/common-utils/src/couchbase/render/rowId.ts`
-- `packages/api/src/controllers/aiValidation.ts`: `packages/common-utils/src/couchbase/metadata.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/controllers/alertHistory.ts`: `packages/common-utils/src/types.ts`
+- `packages/api/src/controllers/ai.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/common-utils/src/core/metadata.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/controllers/aiPrompts.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/controllers/aiSummarize.ts`:
+  `packages/common-utils/src/couchbase/render.ts`,
+  `packages/common-utils/src/couchbase/render/rowId.ts`
+- `packages/api/src/controllers/aiValidation.ts`:
+  `packages/common-utils/src/couchbase/metadata.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/controllers/alertHistory.ts`:
+  `packages/common-utils/src/types.ts`
 - `packages/api/src/controllers/alerts.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/controllers/alertsPage.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/controllers/connection.ts`: `packages/common-utils/src/couchbase/node.ts`, `packages/common-utils/src/couchbase/nodeCluster.ts`
-- `packages/api/src/controllers/dashboard.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/controllers/orgApiKey.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/controllers/pinnedFilter.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/controllers/presetDashboardFilters.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/controllers/savedSearch.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/controllers/sources.ts`: `packages/common-utils/src/types.ts`
+- `packages/api/src/controllers/alertsPage.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/controllers/connection.ts`:
+  `packages/common-utils/src/couchbase/node.ts`,
+  `packages/common-utils/src/couchbase/nodeCluster.ts`
+- `packages/api/src/controllers/dashboard.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/controllers/orgApiKey.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/controllers/pinnedFilter.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/controllers/presetDashboardFilters.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/controllers/savedSearch.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/controllers/sources.ts`:
+  `packages/common-utils/src/types.ts`
 - `packages/api/src/controllers/team.ts`: `packages/common-utils/src/types.ts`
 - `packages/api/src/controllers/user.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/controllers/webhook.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/dataClient.ts`: `packages/common-utils/src/couchbase/node.ts`, `packages/common-utils/src/couchbase/nodeCluster.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/fixtures.ts`: `packages/api/src/server.ts`, `packages/common-utils/src/types.ts`
+- `packages/api/src/controllers/webhook.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/dataClient.ts`:
+  `packages/common-utils/src/couchbase/node.ts`,
+  `packages/common-utils/src/couchbase/nodeCluster.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/fixtures.ts`: `packages/api/src/server.ts`,
+  `packages/common-utils/src/types.ts`
 - `packages/api/src/index.ts`: `packages/api/src/server.ts`
-- `packages/api/src/mcp/prompts/dashboards/index.ts`: `packages/api/src/mcp/prompts/dashboards/content.ts`
-- `packages/api/src/mcp/tools/alerts/getAlert.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/alerts/saveAlert.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/alerts/saveWebhook.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/alerts/schemas.ts`: `packages/api/src/mcp/tools/dashboards/schemas.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/dashboards/index.ts`: `packages/api/src/mcp/tools/dashboards/schemas.ts`
-- `packages/api/src/mcp/tools/dashboards/patchDashboard.ts`: `packages/api/src/mcp/tools/dashboards/schemas.ts`
-- `packages/api/src/mcp/tools/dashboards/queryTile.ts`: `packages/api/src/mcp/tools/query/helpers.ts`
-- `packages/api/src/mcp/tools/dashboards/queryTiles.ts`: `packages/api/src/mcp/tools/query/helpers.ts`
-- `packages/api/src/mcp/tools/dashboards/saveDashboard.ts`: `packages/api/src/mcp/tools/dashboards/schemas.ts`, `packages/common-utils/src/filters.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/dashboards/schemas.ts`: `packages/api/src/mcp/tools/query/schemas.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/dashboards/searchDashboards.ts`: `packages/api/src/mcp/tools/dashboards/schemas.ts`
-- `packages/api/src/mcp/tools/dashboards/validation.ts`: `packages/api/src/mcp/tools/dashboards/schemas.ts`, `packages/common-utils/src/filters.ts`, `packages/common-utils/src/macros.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/dashboards/variables.ts`: `packages/common-utils/src/filters.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/query/denoise.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/query/emergingSignals.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/api/src/mcp/tools/query/runEventPatterns.ts`, `packages/api/src/mcp/tools/query/schemas.ts`
-- `packages/api/src/mcp/tools/query/eventDeltas.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/common-utils/src/couchbase/render/index.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/query/eventPatterns.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/api/src/mcp/tools/query/runEventPatterns.ts`, `packages/api/src/mcp/tools/query/schemas.ts`
-- `packages/api/src/mcp/tools/query/helpers.ts`: `packages/api/src/mcp/tools/query/runEventPatterns.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/query/index.ts`: `packages/api/src/mcp/tools/query/eventPatterns.ts`, `packages/api/src/mcp/tools/query/table.ts`
-- `packages/api/src/mcp/tools/query/patternDrilldown.ts`: `packages/common-utils/src/core/metadata.ts`, `packages/common-utils/src/couchbase/metadata.ts`, `packages/common-utils/src/couchbase/serializer.ts`, `packages/common-utils/src/queryParser.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/query/prepareSql.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/common-utils/src/couchbase/rawSqlLimit.ts`, `packages/common-utils/src/macros.ts`
-- `packages/api/src/mcp/tools/query/runEventPatterns.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/query/search.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/api/src/mcp/tools/query/schemas.ts`
-- `packages/api/src/mcp/tools/query/serviceHealth/collect.ts`: `packages/api/src/mcp/tools/query/serviceHealth/errorGroups.ts`
-- `packages/api/src/mcp/tools/query/serviceHealth/index.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/api/src/mcp/tools/query/serviceHealth/errorGroups.ts`
-- `packages/api/src/mcp/tools/query/serviceHealth/queries.ts`: `packages/common-utils/src/core/metadata.ts`, `packages/common-utils/src/couchbase/metadata.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/query/serviceHealth/report.ts`: `packages/api/src/mcp/tools/query/serviceHealth/errorGroups.ts`
-- `packages/api/src/mcp/tools/query/serviceHealth/schema.ts`: `packages/api/src/mcp/tools/query/schemas.ts`
-- `packages/api/src/mcp/tools/query/serviceHealth/source.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/query/serviceHealth/summary.ts`: `packages/api/src/mcp/tools/query/serviceHealth/errorGroups.ts`
-- `packages/api/src/mcp/tools/query/sql.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/api/src/mcp/tools/query/schemas.ts`, `packages/api/src/mcp/tools/query/sqlDescriptions.ts`
-- `packages/api/src/mcp/tools/query/sqlBatch.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/api/src/mcp/tools/query/sqlDescriptions.ts`
-- `packages/api/src/mcp/tools/query/table.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/api/src/mcp/tools/query/schemas.ts`
-- `packages/api/src/mcp/tools/query/timeseries.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/api/src/mcp/tools/query/schemas.ts`, `packages/api/src/mcp/tools/query/table.ts`, `packages/common-utils/src/core/renderChartConfig.ts`
-- `packages/api/src/mcp/tools/savedSearches/schemas.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/sources/describeMetric.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/common-utils/src/query/sqlExpr.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/sources/describeSource.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/api/src/mcp/tools/sources/metricNames.ts`, `packages/api/src/mcp/tools/sources/schemas.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/sources/describeTable.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/api/src/mcp/tools/sources/describeTableCouchbase.ts`
-- `packages/api/src/mcp/tools/sources/describeTableCouchbase.ts`: `packages/common-utils/src/couchbase/sqlpp.ts`
-- `packages/api/src/mcp/tools/sources/index.ts`: `packages/api/src/mcp/tools/sources/describeMetric.ts`
-- `packages/api/src/mcp/tools/sources/listMetrics.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/api/src/mcp/tools/sources/listMetricsQueries.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/sources/listMetricsQueries.ts`: `packages/common-utils/src/query/sqlExpr.ts`
-- `packages/api/src/mcp/tools/sources/listSources.ts`: `packages/api/src/mcp/tools/sources/metricNames.ts`, `packages/common-utils/src/core/metadata.ts`, `packages/common-utils/src/couchbase/metadata.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/sources/metricKinds.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/sources/metricNames.ts`: `packages/common-utils/src/core/metadata.ts`, `packages/common-utils/src/couchbase/metadata.ts`, `packages/common-utils/src/query/sqlExpr.ts`
-- `packages/api/src/mcp/tools/sources/saveSource.ts`: `packages/api/src/mcp/tools/sources/schemas.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/sources/schemas.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/trace/breakdown.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/common-utils/src/query/sqlExpr.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/trace/index.ts`: `packages/api/src/mcp/tools/trace/waterfall.ts`
-- `packages/api/src/mcp/tools/trace/shared.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/common-utils/src/core/metadata.ts`, `packages/common-utils/src/couchbase/metadata.ts`, `packages/common-utils/src/query/sqlExpr.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/tools/trace/waterfall.ts`: `packages/api/src/mcp/tools/query/helpers.ts`, `packages/common-utils/src/query/sqlExpr.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/mcp/utils/legacySourceKinds.ts`: `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/prompts/dashboards/index.ts`:
+  `packages/api/src/mcp/prompts/dashboards/content.ts`
+- `packages/api/src/mcp/tools/alerts/getAlert.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/alerts/saveAlert.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/alerts/saveWebhook.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/alerts/schemas.ts`:
+  `packages/api/src/mcp/tools/dashboards/schemas.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/dashboards/index.ts`:
+  `packages/api/src/mcp/tools/dashboards/schemas.ts`
+- `packages/api/src/mcp/tools/dashboards/patchDashboard.ts`:
+  `packages/api/src/mcp/tools/dashboards/schemas.ts`
+- `packages/api/src/mcp/tools/dashboards/queryTile.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`
+- `packages/api/src/mcp/tools/dashboards/queryTiles.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`
+- `packages/api/src/mcp/tools/dashboards/saveDashboard.ts`:
+  `packages/api/src/mcp/tools/dashboards/schemas.ts`,
+  `packages/common-utils/src/filters.ts`, `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/dashboards/schemas.ts`:
+  `packages/api/src/mcp/tools/query/schemas.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/dashboards/searchDashboards.ts`:
+  `packages/api/src/mcp/tools/dashboards/schemas.ts`
+- `packages/api/src/mcp/tools/dashboards/validation.ts`:
+  `packages/api/src/mcp/tools/dashboards/schemas.ts`,
+  `packages/common-utils/src/filters.ts`, `packages/common-utils/src/macros.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/dashboards/variables.ts`:
+  `packages/common-utils/src/filters.ts`, `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/query/denoise.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/query/emergingSignals.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/api/src/mcp/tools/query/runEventPatterns.ts`,
+  `packages/api/src/mcp/tools/query/schemas.ts`
+- `packages/api/src/mcp/tools/query/eventDeltas.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/common-utils/src/couchbase/render/index.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/query/eventPatterns.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/api/src/mcp/tools/query/runEventPatterns.ts`,
+  `packages/api/src/mcp/tools/query/schemas.ts`
+- `packages/api/src/mcp/tools/query/helpers.ts`:
+  `packages/api/src/mcp/tools/query/runEventPatterns.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/query/index.ts`:
+  `packages/api/src/mcp/tools/query/eventPatterns.ts`,
+  `packages/api/src/mcp/tools/query/table.ts`
+- `packages/api/src/mcp/tools/query/patternDrilldown.ts`:
+  `packages/common-utils/src/core/metadata.ts`,
+  `packages/common-utils/src/couchbase/metadata.ts`,
+  `packages/common-utils/src/couchbase/serializer.ts`,
+  `packages/common-utils/src/queryParser.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/query/prepareSql.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/common-utils/src/couchbase/rawSqlLimit.ts`,
+  `packages/common-utils/src/macros.ts`
+- `packages/api/src/mcp/tools/query/runEventPatterns.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/query/search.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/api/src/mcp/tools/query/schemas.ts`
+- `packages/api/src/mcp/tools/query/serviceHealth/collect.ts`:
+  `packages/api/src/mcp/tools/query/serviceHealth/errorGroups.ts`
+- `packages/api/src/mcp/tools/query/serviceHealth/index.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/api/src/mcp/tools/query/serviceHealth/errorGroups.ts`
+- `packages/api/src/mcp/tools/query/serviceHealth/queries.ts`:
+  `packages/common-utils/src/core/metadata.ts`,
+  `packages/common-utils/src/couchbase/metadata.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/query/serviceHealth/report.ts`:
+  `packages/api/src/mcp/tools/query/serviceHealth/errorGroups.ts`
+- `packages/api/src/mcp/tools/query/serviceHealth/schema.ts`:
+  `packages/api/src/mcp/tools/query/schemas.ts`
+- `packages/api/src/mcp/tools/query/serviceHealth/source.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/query/serviceHealth/summary.ts`:
+  `packages/api/src/mcp/tools/query/serviceHealth/errorGroups.ts`
+- `packages/api/src/mcp/tools/query/sql.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/api/src/mcp/tools/query/schemas.ts`,
+  `packages/api/src/mcp/tools/query/sqlDescriptions.ts`
+- `packages/api/src/mcp/tools/query/sqlBatch.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/api/src/mcp/tools/query/sqlDescriptions.ts`
+- `packages/api/src/mcp/tools/query/table.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/api/src/mcp/tools/query/schemas.ts`
+- `packages/api/src/mcp/tools/query/timeseries.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/api/src/mcp/tools/query/schemas.ts`,
+  `packages/api/src/mcp/tools/query/table.ts`,
+  `packages/common-utils/src/core/renderChartConfig.ts`
+- `packages/api/src/mcp/tools/savedSearches/schemas.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/sources/describeMetric.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/common-utils/src/query/sqlExpr.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/sources/describeSource.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/api/src/mcp/tools/sources/metricNames.ts`,
+  `packages/api/src/mcp/tools/sources/schemas.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/sources/describeTable.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/api/src/mcp/tools/sources/describeTableCouchbase.ts`
+- `packages/api/src/mcp/tools/sources/describeTableCouchbase.ts`:
+  `packages/common-utils/src/couchbase/sqlpp.ts`
+- `packages/api/src/mcp/tools/sources/index.ts`:
+  `packages/api/src/mcp/tools/sources/describeMetric.ts`
+- `packages/api/src/mcp/tools/sources/listMetrics.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/api/src/mcp/tools/sources/listMetricsQueries.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/sources/listMetricsQueries.ts`:
+  `packages/common-utils/src/query/sqlExpr.ts`
+- `packages/api/src/mcp/tools/sources/listSources.ts`:
+  `packages/api/src/mcp/tools/sources/metricNames.ts`,
+  `packages/common-utils/src/core/metadata.ts`,
+  `packages/common-utils/src/couchbase/metadata.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/sources/metricKinds.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/sources/metricNames.ts`:
+  `packages/common-utils/src/core/metadata.ts`,
+  `packages/common-utils/src/couchbase/metadata.ts`,
+  `packages/common-utils/src/query/sqlExpr.ts`
+- `packages/api/src/mcp/tools/sources/saveSource.ts`:
+  `packages/api/src/mcp/tools/sources/schemas.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/sources/schemas.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/trace/breakdown.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/common-utils/src/query/sqlExpr.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/trace/index.ts`:
+  `packages/api/src/mcp/tools/trace/waterfall.ts`
+- `packages/api/src/mcp/tools/trace/shared.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/common-utils/src/core/metadata.ts`,
+  `packages/common-utils/src/couchbase/metadata.ts`,
+  `packages/common-utils/src/query/sqlExpr.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/tools/trace/waterfall.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`,
+  `packages/common-utils/src/query/sqlExpr.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/mcp/utils/legacySourceKinds.ts`:
+  `packages/common-utils/src/types.ts`
 - `packages/api/src/middleware/auth.ts`: `packages/common-utils/src/types.ts`
 - `packages/api/src/models/alert.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/models/alertHistory.ts`: `packages/common-utils/src/types.ts`
+- `packages/api/src/models/alertHistory.ts`:
+  `packages/common-utils/src/types.ts`
 - `packages/api/src/models/dashboard.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/models/pinnedFilter.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/models/presetDashboardFilter.ts`: `packages/common-utils/src/types.ts`
+- `packages/api/src/models/pinnedFilter.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/models/presetDashboardFilter.ts`:
+  `packages/common-utils/src/types.ts`
 - `packages/api/src/models/savedSearch.ts`: `packages/common-utils/src/types.ts`
 - `packages/api/src/models/source.ts`: `packages/common-utils/src/types.ts`
 - `packages/api/src/models/team.ts`: `packages/common-utils/src/types.ts`
 - `packages/api/src/models/user.ts`: `packages/common-utils/src/types.ts`
 - `packages/api/src/models/webhook.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/routers/api/ai.ts`: `packages/api/src/mcp/tools/query/helpers.ts`
+- `packages/api/src/routers/api/ai.ts`:
+  `packages/api/src/mcp/tools/query/helpers.ts`
 - `packages/api/src/routers/api/alerts.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/routers/api/connections.ts`: `packages/common-utils/src/couchbase/node.ts`, `packages/common-utils/src/couchbase/nodeClusterCache.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/routers/api/couchbase.ts`: `packages/common-utils/src/couchbase/connstr.ts`, `packages/common-utils/src/couchbase/errors.ts`, `packages/common-utils/src/couchbase/node.ts`, `packages/common-utils/src/couchbase/nodeCluster.ts`, `packages/common-utils/src/couchbase/nodeExecute.ts`, `packages/common-utils/src/couchbase/nodeTest.ts`, `packages/common-utils/src/couchbase/statement.ts`, `packages/common-utils/src/couchbase/types.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/routers/api/couchbaseCluster.ts`: `packages/common-utils/src/couchbase/cluster.ts`, `packages/common-utils/src/couchbase/management.ts`, `packages/common-utils/src/couchbase/node.ts`, `packages/common-utils/src/couchbase/nodeExecute.ts`, `packages/common-utils/src/couchbase/sqlpp.ts`, `packages/common-utils/src/types.ts`
-- `packages/api/src/routers/api/dashboards.ts`: `packages/common-utils/src/filters.ts`, `packages/common-utils/src/types.ts`
+- `packages/api/src/routers/api/connections.ts`:
+  `packages/common-utils/src/couchbase/node.ts`,
+  `packages/common-utils/src/couchbase/nodeClusterCache.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/routers/api/couchbase.ts`:
+  `packages/common-utils/src/couchbase/connstr.ts`,
+  `packages/common-utils/src/couchbase/errors.ts`,
+  `packages/common-utils/src/couchbase/node.ts`,
+  `packages/common-utils/src/couchbase/nodeCluster.ts`,
+  `packages/common-utils/src/couchbase/nodeExecute.ts`,
+  `packages/common-utils/src/couchbase/nodeTest.ts`,
+  `packages/common-utils/src/couchbase/statement.ts`,
+  `packages/common-utils/src/couchbase/types.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/routers/api/couchbaseCluster.ts`:
+  `packages/common-utils/src/couchbase/cluster.ts`,
+  `packages/common-utils/src/couchbase/management.ts`,
+  `packages/common-utils/src/couchbase/node.ts`,
+  `packages/common-utils/src/couchbase/nodeExecute.ts`,
+  `packages/common-utils/src/couchbase/sqlpp.ts`,
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/routers/api/dashboards.ts`:
+  `packages/common-utils/src/filters.ts`, `packages/common-utils/src/types.ts`
 - `packages/api/src/routers/api/iac.ts`: `packages/common-utils/src/types.ts`
 - `packages/api/src/routers/api/me.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/routers/api/orgApiKeys.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/routers/api/pinnedFilters.ts`: `packages/common-utils/src/types.ts`
+- `packages/api/src/routers/api/orgApiKeys.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/routers/api/pinnedFilters.ts`:
+  `packages/common-utils/src/types.ts`
 - `packages/api/src/routers/api/root.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/routers/api/savedSearch.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/routers/api/sources.ts`: `packages/common-utils/src/couchbase/source.ts`, `packages/common-utils/src/types.ts`
+- `packages/api/src/routers/api/savedSearch.ts`:
+  `packages/common-utils/src/types.ts`
+- `packages/api/src/routers/api/sources.ts`:
+  `packages/common-utils/src/couchbase/source.ts`,
+  `packages/common-utils/src/types.ts`
 - `packages/api/src/routers/api/team.ts`: `packages/common-utils/src/types.ts`
-- `packages/api/src/routers/api/webhooks.ts`: `packages/common-utils/src/types.ts`
+- `packages/api/src/routers/api/webhooks.ts`:
+  `packages/common-utils/src/types.ts`
 
 Plus 29 more in datalayer.json.
 
 ### UI code with raw SQL or ClickHouse type names
 
-| File | SQL literals | Type names |
-|---|---|---|
-| `packages/app/src/components/Sources/SourceForm/TraceTableModelForm.tsx` | 12 | 16 |
-| `packages/app/src/KubernetesDashboardPage.tsx` | 22 | 0 |
-| `packages/app/src/components/ChartEditor/constants.tsx` | 4 | 9 |
-| `packages/app/src/ServicesDashboardPage/HttpTab.tsx` | 9 | 0 |
-| `packages/app/src/components/AppNav/KeyboardShortcutsModal.tsx` | 9 | 0 |
-| `packages/app/src/llm/lib/expressions.ts` | 9 | 0 |
-| `packages/app/src/utils/sourceFieldSuggestions.tsx` | 0 | 9 |
-| `packages/app/src/components/SearchInput/SyntaxReferenceModal.tsx` | 5 | 2 |
-| `packages/app/src/hooks/useRowWhere.tsx` | 6 | 1 |
-| `packages/app/src/hooks/useServiceMap.tsx` | 6 | 1 |
-| `packages/app/src/components/SQLEditor/constants.ts` | 6 | 0 |
-| `packages/app/src/components/ServiceMap/ServiceMapTooltip.tsx` | 6 | 0 |
-| `packages/app/src/hdxMTViews.ts` | 2 | 4 |
-| `packages/app/src/hooks/__fixtures__/browserTraceEvents.ts` | 0 | 6 |
-| `packages/app/src/hooks/useMetricCatalog.ts` | 4 | 2 |
-| `packages/app/src/sessions.ts` | 5 | 1 |
-| `packages/app/src/components/ChartDisplaySettingsDrawer.tsx` | 5 | 0 |
-| `packages/app/src/components/TimePicker/TimePicker.tsx` | 5 | 0 |
-| `packages/app/src/hooks/useFetchMetricAttributeValues.tsx` | 3 | 2 |
-| `packages/app/src/sessionsListQuery.ts` | 5 | 0 |
-| `packages/app/src/DBSearchPage.tsx` | 4 | 0 |
-| `packages/app/src/ServicesDashboardPage/DatabaseTab.tsx` | 4 | 0 |
-| `packages/app/src/components/DBEditTimeChartForm/OnClickForm/OnClickDrawer.tsx` | 4 | 0 |
-| `packages/app/src/components/DBRowDataPanel.tsx` | 0 | 4 |
-| `packages/app/src/components/MetricExplorer/MetricDetailPanel.tsx` | 4 | 0 |
-| `packages/app/src/components/SearchTotalCountChart.tsx` | 4 | 0 |
-| `packages/app/src/components/ServiceDashboardEndpointPerformanceChart.tsx` | 4 | 0 |
-| `packages/app/src/components/TeamSettings/TeamQueryConfigSection.tsx` | 4 | 0 |
-| `packages/app/src/components/deltaChartUtils.ts` | 0 | 4 |
-| `packages/app/src/couchbase/dialectExpr.ts` | 3 | 1 |
-| `packages/app/src/couchbase/sessionsList.ts` | 4 | 0 |
-| `packages/app/src/NodeDetailsSidePanel.tsx` | 3 | 0 |
-| `packages/app/src/components/DBEditTimeChartForm/ChartEditorControls.tsx` | 3 | 0 |
-| `packages/app/src/components/DBEditTimeChartForm/ChartFormulaEditor.tsx` | 3 | 0 |
-| `packages/app/src/components/DBHeatmapChart/heatmapQueries.ts` | 3 | 0 |
-| `packages/app/src/components/DBRowJsonViewer.tsx` | 3 | 0 |
-| `packages/app/src/components/Iac/TerraformHelperPanel.tsx` | 3 | 0 |
-| `packages/app/src/components/MaterializedViews/MVOptimizationModal.tsx` | 3 | 0 |
-| `packages/app/src/components/Sources/SourcesList.tsx` | 3 | 0 |
-| `packages/app/src/components/TeamSettings/IacMigrationSection.tsx` | 3 | 0 |
-| `packages/app/src/components/infraCorrelations.ts` | 3 | 0 |
-| `packages/app/src/hooks/useFetchMetricMetadata.tsx` | 1 | 2 |
-| `packages/app/src/hooks/useFetchMetricResourceAttrs.tsx` | 1 | 2 |
-| `packages/app/src/llm/lib/cost.ts` | 3 | 0 |
-| `packages/app/src/serviceDashboard.ts` | 3 | 0 |
-| `packages/app/src/source.ts` | 1 | 2 |
-| `packages/app/src/utils/materializedViews.ts` | 1 | 2 |
-| `packages/app/src/BenchmarkPage.tsx` | 1 | 1 |
-| `packages/app/src/NamespaceDetailsSidePanel.tsx` | 2 | 0 |
-| `packages/app/src/SessionSubpanel.tsx` | 2 | 0 |
-| `packages/app/src/components/DBDeltaChart.tsx` | 2 | 0 |
-| `packages/app/src/components/DBEditTimeChartForm/TileAlertEditor.tsx` | 2 | 0 |
-| `packages/app/src/components/DBRowSidePanel.tsx` | 2 | 0 |
-| `packages/app/src/components/DBSearchPageFilters.tsx` | 2 | 0 |
-| `packages/app/src/components/DBTable/TableSearchInput.tsx` | 2 | 0 |
-| `packages/app/src/components/MaterializedViews/MVOptimizationIndicator.tsx` | 2 | 0 |
-| `packages/app/src/components/MetricAttributeHelperPanel.tsx` | 2 | 0 |
-| `packages/app/src/components/PatternSidePanel.tsx` | 0 | 2 |
-| `packages/app/src/components/Search/DBSearchHeatmapChart.tsx` | 2 | 0 |
-| `packages/app/src/components/SearchResultsToolbar/ColumnsPopover.tsx` | 2 | 0 |
-| `packages/app/src/components/SearchResultsToolbar/SortPopover.tsx` | 2 | 0 |
-| `packages/app/src/components/alerts/AlertDetails.tsx` | 2 | 0 |
-| `packages/app/src/hdxDebug.ts` | 2 | 0 |
-| `packages/app/src/llm/dashboard/SessionsTab.tsx` | 2 | 0 |
-| `packages/app/src/useUserPreferences.tsx` | 1 | 1 |
-| `packages/app/src/utils/resourceTimingMarkers.ts` | 2 | 0 |
-| `packages/app/public/pyodide/pyodide.asm.js` | 0 | 1 |
-| `packages/app/src/ClickhousePage.tsx` | 1 | 0 |
-| `packages/app/src/DBDashboardPage.tsx` | 1 | 0 |
-| `packages/app/src/DBServiceMapPage.tsx` | 1 | 0 |
-| `packages/app/src/UserPreferencesModal.tsx` | 1 | 0 |
-| `packages/app/src/clickhouse.ts` | 1 | 0 |
-| `packages/app/src/components/DBEditTimeChartForm/ChartActionBar.tsx` | 1 | 0 |
-| `packages/app/src/components/DBEditTimeChartForm/ChartPreviewPanel.tsx` | 1 | 0 |
-| `packages/app/src/components/DBEditTimeChartForm/ChartSeriesEditor.tsx` | 1 | 0 |
-| `packages/app/src/components/DBEditTimeChartForm/EditTimeChartForm.tsx` | 1 | 0 |
-| `packages/app/src/components/DBEditTimeChartForm/HeatmapSeriesEditor.tsx` | 1 | 0 |
-| `packages/app/src/components/DBRowOverviewPanel.tsx` | 1 | 0 |
-| `packages/app/src/components/DBRowTable.tsx` | 1 | 0 |
-| `packages/app/src/components/DBSearchPageFilters/hooks.ts` | 0 | 1 |
-| `packages/app/src/components/DBSearchPageFilters/utils.ts` | 0 | 1 |
-| `packages/app/src/components/DBSessionPanel.tsx` | 1 | 0 |
-| `packages/app/src/components/ExceptionSubpanel.tsx` | 1 | 0 |
-| `packages/app/src/components/HeatmapSettingsDrawer.tsx` | 1 | 0 |
-| `packages/app/src/components/OnboardingModal.tsx` | 1 | 0 |
-| `packages/app/src/components/Patterns/PatternColumnSelector.tsx` | 1 | 0 |
-| `packages/app/src/components/SearchInput/SearchWhereInput.tsx` | 1 | 0 |
-| `packages/app/src/components/ServiceMap/ServiceMapSidePanel.tsx` | 1 | 0 |
-| `packages/app/src/components/Sources/SourceForm/LogTableModelForm.tsx` | 1 | 0 |
-| `packages/app/src/components/Sources/SourceForm/MaterializedViews.tsx` | 1 | 0 |
-| `packages/app/src/components/Sources/SourceForm/OrderByFormRow.tsx` | 1 | 0 |
-| `packages/app/src/components/Sources/SourceForm/UseTextIndexFormRow.tsx` | 1 | 0 |
-| `packages/app/src/components/Sources/SourceForm/constants.ts` | 1 | 0 |
-| `packages/app/src/components/TeamSettings/TeamMembersSection.tsx` | 1 | 0 |
-| `packages/app/src/components/charts/HiddenSeriesIndicator.tsx` | 1 | 0 |
-| `packages/app/src/components/linkedSpans.tsx` | 1 | 0 |
-| `packages/app/src/couchbase/serviceMap.ts` | 1 | 0 |
-| `packages/app/src/hooks/useAutoCompleteOptions.tsx` | 0 | 1 |
-| `packages/app/src/hooks/useResultColumnFilterKeys.ts` | 1 | 0 |
-| `packages/app/src/llm/__fixtures__/sources.ts` | 1 | 0 |
+| File                                                                            | SQL literals | Type names |
+| ------------------------------------------------------------------------------- | ------------ | ---------- |
+| `packages/app/src/components/Sources/SourceForm/TraceTableModelForm.tsx`        | 12           | 16         |
+| `packages/app/src/KubernetesDashboardPage.tsx`                                  | 22           | 0          |
+| `packages/app/src/components/ChartEditor/constants.tsx`                         | 4            | 9          |
+| `packages/app/src/ServicesDashboardPage/HttpTab.tsx`                            | 9            | 0          |
+| `packages/app/src/components/AppNav/KeyboardShortcutsModal.tsx`                 | 9            | 0          |
+| `packages/app/src/llm/lib/expressions.ts`                                       | 9            | 0          |
+| `packages/app/src/utils/sourceFieldSuggestions.tsx`                             | 0            | 9          |
+| `packages/app/src/components/SearchInput/SyntaxReferenceModal.tsx`              | 5            | 2          |
+| `packages/app/src/hooks/useRowWhere.tsx`                                        | 6            | 1          |
+| `packages/app/src/hooks/useServiceMap.tsx`                                      | 6            | 1          |
+| `packages/app/src/components/SQLEditor/constants.ts`                            | 6            | 0          |
+| `packages/app/src/components/ServiceMap/ServiceMapTooltip.tsx`                  | 6            | 0          |
+| `packages/app/src/hdxMTViews.ts`                                                | 2            | 4          |
+| `packages/app/src/hooks/__fixtures__/browserTraceEvents.ts`                     | 0            | 6          |
+| `packages/app/src/hooks/useMetricCatalog.ts`                                    | 4            | 2          |
+| `packages/app/src/sessions.ts`                                                  | 5            | 1          |
+| `packages/app/src/components/ChartDisplaySettingsDrawer.tsx`                    | 5            | 0          |
+| `packages/app/src/components/TimePicker/TimePicker.tsx`                         | 5            | 0          |
+| `packages/app/src/hooks/useFetchMetricAttributeValues.tsx`                      | 3            | 2          |
+| `packages/app/src/sessionsListQuery.ts`                                         | 5            | 0          |
+| `packages/app/src/DBSearchPage.tsx`                                             | 4            | 0          |
+| `packages/app/src/ServicesDashboardPage/DatabaseTab.tsx`                        | 4            | 0          |
+| `packages/app/src/components/DBEditTimeChartForm/OnClickForm/OnClickDrawer.tsx` | 4            | 0          |
+| `packages/app/src/components/DBRowDataPanel.tsx`                                | 0            | 4          |
+| `packages/app/src/components/MetricExplorer/MetricDetailPanel.tsx`              | 4            | 0          |
+| `packages/app/src/components/SearchTotalCountChart.tsx`                         | 4            | 0          |
+| `packages/app/src/components/ServiceDashboardEndpointPerformanceChart.tsx`      | 4            | 0          |
+| `packages/app/src/components/TeamSettings/TeamQueryConfigSection.tsx`           | 4            | 0          |
+| `packages/app/src/components/deltaChartUtils.ts`                                | 0            | 4          |
+| `packages/app/src/couchbase/dialectExpr.ts`                                     | 3            | 1          |
+| `packages/app/src/couchbase/sessionsList.ts`                                    | 4            | 0          |
+| `packages/app/src/NodeDetailsSidePanel.tsx`                                     | 3            | 0          |
+| `packages/app/src/components/DBEditTimeChartForm/ChartEditorControls.tsx`       | 3            | 0          |
+| `packages/app/src/components/DBEditTimeChartForm/ChartFormulaEditor.tsx`        | 3            | 0          |
+| `packages/app/src/components/DBHeatmapChart/heatmapQueries.ts`                  | 3            | 0          |
+| `packages/app/src/components/DBRowJsonViewer.tsx`                               | 3            | 0          |
+| `packages/app/src/components/Iac/TerraformHelperPanel.tsx`                      | 3            | 0          |
+| `packages/app/src/components/MaterializedViews/MVOptimizationModal.tsx`         | 3            | 0          |
+| `packages/app/src/components/Sources/SourcesList.tsx`                           | 3            | 0          |
+| `packages/app/src/components/TeamSettings/IacMigrationSection.tsx`              | 3            | 0          |
+| `packages/app/src/components/infraCorrelations.ts`                              | 3            | 0          |
+| `packages/app/src/hooks/useFetchMetricMetadata.tsx`                             | 1            | 2          |
+| `packages/app/src/hooks/useFetchMetricResourceAttrs.tsx`                        | 1            | 2          |
+| `packages/app/src/llm/lib/cost.ts`                                              | 3            | 0          |
+| `packages/app/src/serviceDashboard.ts`                                          | 3            | 0          |
+| `packages/app/src/source.ts`                                                    | 1            | 2          |
+| `packages/app/src/utils/materializedViews.ts`                                   | 1            | 2          |
+| `packages/app/src/BenchmarkPage.tsx`                                            | 1            | 1          |
+| `packages/app/src/NamespaceDetailsSidePanel.tsx`                                | 2            | 0          |
+| `packages/app/src/SessionSubpanel.tsx`                                          | 2            | 0          |
+| `packages/app/src/components/DBDeltaChart.tsx`                                  | 2            | 0          |
+| `packages/app/src/components/DBEditTimeChartForm/TileAlertEditor.tsx`           | 2            | 0          |
+| `packages/app/src/components/DBRowSidePanel.tsx`                                | 2            | 0          |
+| `packages/app/src/components/DBSearchPageFilters.tsx`                           | 2            | 0          |
+| `packages/app/src/components/DBTable/TableSearchInput.tsx`                      | 2            | 0          |
+| `packages/app/src/components/MaterializedViews/MVOptimizationIndicator.tsx`     | 2            | 0          |
+| `packages/app/src/components/MetricAttributeHelperPanel.tsx`                    | 2            | 0          |
+| `packages/app/src/components/PatternSidePanel.tsx`                              | 0            | 2          |
+| `packages/app/src/components/Search/DBSearchHeatmapChart.tsx`                   | 2            | 0          |
+| `packages/app/src/components/SearchResultsToolbar/ColumnsPopover.tsx`           | 2            | 0          |
+| `packages/app/src/components/SearchResultsToolbar/SortPopover.tsx`              | 2            | 0          |
+| `packages/app/src/components/alerts/AlertDetails.tsx`                           | 2            | 0          |
+| `packages/app/src/hdxDebug.ts`                                                  | 2            | 0          |
+| `packages/app/src/llm/dashboard/SessionsTab.tsx`                                | 2            | 0          |
+| `packages/app/src/useUserPreferences.tsx`                                       | 1            | 1          |
+| `packages/app/src/utils/resourceTimingMarkers.ts`                               | 2            | 0          |
+| `packages/app/public/pyodide/pyodide.asm.js`                                    | 0            | 1          |
+| `packages/app/src/ClickhousePage.tsx`                                           | 1            | 0          |
+| `packages/app/src/DBDashboardPage.tsx`                                          | 1            | 0          |
+| `packages/app/src/DBServiceMapPage.tsx`                                         | 1            | 0          |
+| `packages/app/src/UserPreferencesModal.tsx`                                     | 1            | 0          |
+| `packages/app/src/clickhouse.ts`                                                | 1            | 0          |
+| `packages/app/src/components/DBEditTimeChartForm/ChartActionBar.tsx`            | 1            | 0          |
+| `packages/app/src/components/DBEditTimeChartForm/ChartPreviewPanel.tsx`         | 1            | 0          |
+| `packages/app/src/components/DBEditTimeChartForm/ChartSeriesEditor.tsx`         | 1            | 0          |
+| `packages/app/src/components/DBEditTimeChartForm/EditTimeChartForm.tsx`         | 1            | 0          |
+| `packages/app/src/components/DBEditTimeChartForm/HeatmapSeriesEditor.tsx`       | 1            | 0          |
+| `packages/app/src/components/DBRowOverviewPanel.tsx`                            | 1            | 0          |
+| `packages/app/src/components/DBRowTable.tsx`                                    | 1            | 0          |
+| `packages/app/src/components/DBSearchPageFilters/hooks.ts`                      | 0            | 1          |
+| `packages/app/src/components/DBSearchPageFilters/utils.ts`                      | 0            | 1          |
+| `packages/app/src/components/DBSessionPanel.tsx`                                | 1            | 0          |
+| `packages/app/src/components/ExceptionSubpanel.tsx`                             | 1            | 0          |
+| `packages/app/src/components/HeatmapSettingsDrawer.tsx`                         | 1            | 0          |
+| `packages/app/src/components/OnboardingModal.tsx`                               | 1            | 0          |
+| `packages/app/src/components/Patterns/PatternColumnSelector.tsx`                | 1            | 0          |
+| `packages/app/src/components/SearchInput/SearchWhereInput.tsx`                  | 1            | 0          |
+| `packages/app/src/components/ServiceMap/ServiceMapSidePanel.tsx`                | 1            | 0          |
+| `packages/app/src/components/Sources/SourceForm/LogTableModelForm.tsx`          | 1            | 0          |
+| `packages/app/src/components/Sources/SourceForm/MaterializedViews.tsx`          | 1            | 0          |
+| `packages/app/src/components/Sources/SourceForm/OrderByFormRow.tsx`             | 1            | 0          |
+| `packages/app/src/components/Sources/SourceForm/UseTextIndexFormRow.tsx`        | 1            | 0          |
+| `packages/app/src/components/Sources/SourceForm/constants.ts`                   | 1            | 0          |
+| `packages/app/src/components/TeamSettings/TeamMembersSection.tsx`               | 1            | 0          |
+| `packages/app/src/components/charts/HiddenSeriesIndicator.tsx`                  | 1            | 0          |
+| `packages/app/src/components/linkedSpans.tsx`                                   | 1            | 0          |
+| `packages/app/src/couchbase/serviceMap.ts`                                      | 1            | 0          |
+| `packages/app/src/hooks/useAutoCompleteOptions.tsx`                             | 0            | 1          |
+| `packages/app/src/hooks/useResultColumnFilterKeys.ts`                           | 1            | 0          |
+| `packages/app/src/llm/__fixtures__/sources.ts`                                  | 1            | 0          |
 
 Plus 6 more in sql-catalog.json.
 
 ### ClickHouse constructs without a SQL++ mapping
 
-| Category | Name | Occurrences | Files |
-|---|---|---|---|
-| type | `JSON` | 131 | 41 |
-| type | `String` | 94 | 20 |
-| type | `Int64` | 58 | 12 |
-| function | `fromUnixTimestamp64Milli` | 56 | 14 |
-| function | `var` | 43 | 15 |
-| function | `IFNULL` | 40 | 8 |
-| function | `toString` | 40 | 23 |
-| function | `TONUMBER` | 39 | 9 |
-| parameter_type | `Int64` | 39 | 7 |
-| function | `ARRAY_LENGTH` | 36 | 6 |
-| type | `Map` | 35 | 16 |
-| function | `if` | 33 | 15 |
-| type | `Array` | 31 | 10 |
-| type | `Float64` | 31 | 9 |
-| clause | `INTERVAL` | 27 | 11 |
-| type | `LowCardinality` | 27 | 13 |
-| function | `CAST` | 23 | 4 |
-| function | `toDateTime` | 23 | 7 |
-| setting | `max_execution_time` | 22 | 14 |
-| function | `__filter` | 20 | 1 |
-| type | `DateTime64` | 19 | 13 |
-| type | `Nullable` | 18 | 7 |
-| clause | `->` | 17 | 5 |
-| function | `ARRAY_RANGE` | 17 | 4 |
-| function | `match` | 17 | 8 |
-| function | `toStartOfFifteenMinutes` | 17 | 1 |
-| function | `__timeFilter` | 13 | 5 |
-| function | `SUBSTR` | 12 | 1 |
-| function | `__timeInterval` | 12 | 5 |
-| setting | `timeout_overflow_mode` | 12 | 6 |
-| type | `DateTime` | 12 | 7 |
-| type | `UInt32` | 12 | 6 |
-| function | `MILLIS_TO_UTC` | 11 | 3 |
-| function | `STR_TO_MILLIS` | 11 | 2 |
-| function | `rate` | 11 | 2 |
-| parameter_type | `String` | 11 | 3 |
-| type | `UInt64` | 11 | 6 |
-| function | `tiles` | 10 | 1 |
-| function | `toDateTime64` | 10 | 6 |
-| function | `ARRAY_AGG` | 9 | 5 |
-| function | `column` | 9 | 2 |
-| function | `last_value` | 9 | 4 |
-| function | `tile` | 9 | 3 |
-| setting | `max_rows_to_read` | 9 | 1 |
-| type | `Int32` | 9 | 3 |
-| function | `groupUniqArray` | 8 | 3 |
-| function | `range` | 8 | 3 |
-| function | `toInt64` | 8 | 1 |
-| function | `toJSONString` | 8 | 2 |
-| type | `Date` | 8 | 5 |
-| dynamic_suffix | `arrayExists` | 7 | 1 |
-| function | `ARRAY_SUM` | 7 | 2 |
-| function | `arrayElement` | 7 | 2 |
-| function | `arraySum` | 7 | 2 |
-| function | `has` | 7 | 5 |
-| function | `map` | 7 | 4 |
-| function | `multiIf` | 7 | 2 |
-| clause | `::` | 6 | 1 |
-| function | `META` | 6 | 3 |
-| function | `OBJECT_NAMES` | 6 | 4 |
-| function | `__conditionalAll` | 6 | 1 |
-| function | `age` | 6 | 2 |
-| function | `arrayConcat` | 6 | 3 |
-| function | `cityHash64` | 6 | 4 |
-| function | `clause` | 6 | 5 |
-| function | `increase` | 6 | 3 |
-| function | `log` | 6 | 1 |
-| function | `sumMap` | 6 | 2 |
-| function | `toDate` | 6 | 4 |
-| parameter_type | `Identifier` | 6 | 1 |
-| function | `ARRAY_SORT` | 5 | 4 |
-| function | `NULLIF` | 5 | 3 |
-| function | `anyLast` | 5 | 3 |
-| function | `calc` | 5 | 2 |
-| function | `columns` | 5 | 1 |
-| function | `mapKeys` | 5 | 4 |
-| function | `notEmpty` | 5 | 3 |
-| function | `only` | 5 | 1 |
-| function | `rand` | 5 | 3 |
-| function | `replaceRegexpAll` | 5 | 1 |
-| function | `series` | 5 | 2 |
-| function | `toFloat64` | 5 | 3 |
-| parameter_type | `UInt32` | 5 | 3 |
-| setting | `allow_experimental_time_series_table` | 5 | 3 |
-| setting | `wait_end_of_query` | 5 | 2 |
-| type | `UInt8` | 5 | 3 |
-| function | `IFMISSINGORNULL` | 4 | 3 |
-| function | `TOSTRING` | 4 | 3 |
-| function | `arrayMap` | 4 | 3 |
-| function | `arrayZip` | 4 | 3 |
-| function | `cbt_describe_source` | 4 | 3 |
-| function | `emptyArrayInt64` | 4 | 1 |
-| function | `exp2` | 4 | 1 |
-| function | `hasAllTokens` | 4 | 2 |
-| function | `isNull` | 4 | 2 |
-| function | `mapContains` | 4 | 2 |
-| function | `mergeTreeTextIndex` | 4 | 1 |
-| function | `rotate` | 4 | 2 |
-| function | `time` | 4 | 2 |
-| function | `toFloat64OrZero` | 4 | 4 |
+| Category       | Name                                   | Occurrences | Files |
+| -------------- | -------------------------------------- | ----------- | ----- |
+| type           | `JSON`                                 | 131         | 41    |
+| type           | `String`                               | 94          | 20    |
+| type           | `Int64`                                | 58          | 12    |
+| function       | `fromUnixTimestamp64Milli`             | 56          | 14    |
+| function       | `var`                                  | 43          | 15    |
+| function       | `IFNULL`                               | 40          | 8     |
+| function       | `toString`                             | 40          | 23    |
+| function       | `TONUMBER`                             | 39          | 9     |
+| parameter_type | `Int64`                                | 39          | 7     |
+| function       | `ARRAY_LENGTH`                         | 36          | 6     |
+| type           | `Map`                                  | 35          | 16    |
+| function       | `if`                                   | 33          | 15    |
+| type           | `Array`                                | 31          | 10    |
+| type           | `Float64`                              | 31          | 9     |
+| clause         | `INTERVAL`                             | 27          | 11    |
+| type           | `LowCardinality`                       | 27          | 13    |
+| function       | `CAST`                                 | 23          | 4     |
+| function       | `toDateTime`                           | 23          | 7     |
+| setting        | `max_execution_time`                   | 22          | 14    |
+| function       | `__filter`                             | 20          | 1     |
+| type           | `DateTime64`                           | 19          | 13    |
+| type           | `Nullable`                             | 18          | 7     |
+| clause         | `->`                                   | 17          | 5     |
+| function       | `ARRAY_RANGE`                          | 17          | 4     |
+| function       | `match`                                | 17          | 8     |
+| function       | `toStartOfFifteenMinutes`              | 17          | 1     |
+| function       | `__timeFilter`                         | 13          | 5     |
+| function       | `SUBSTR`                               | 12          | 1     |
+| function       | `__timeInterval`                       | 12          | 5     |
+| setting        | `timeout_overflow_mode`                | 12          | 6     |
+| type           | `DateTime`                             | 12          | 7     |
+| type           | `UInt32`                               | 12          | 6     |
+| function       | `MILLIS_TO_UTC`                        | 11          | 3     |
+| function       | `STR_TO_MILLIS`                        | 11          | 2     |
+| function       | `rate`                                 | 11          | 2     |
+| parameter_type | `String`                               | 11          | 3     |
+| type           | `UInt64`                               | 11          | 6     |
+| function       | `tiles`                                | 10          | 1     |
+| function       | `toDateTime64`                         | 10          | 6     |
+| function       | `ARRAY_AGG`                            | 9           | 5     |
+| function       | `column`                               | 9           | 2     |
+| function       | `last_value`                           | 9           | 4     |
+| function       | `tile`                                 | 9           | 3     |
+| setting        | `max_rows_to_read`                     | 9           | 1     |
+| type           | `Int32`                                | 9           | 3     |
+| function       | `groupUniqArray`                       | 8           | 3     |
+| function       | `range`                                | 8           | 3     |
+| function       | `toInt64`                              | 8           | 1     |
+| function       | `toJSONString`                         | 8           | 2     |
+| type           | `Date`                                 | 8           | 5     |
+| dynamic_suffix | `arrayExists`                          | 7           | 1     |
+| function       | `ARRAY_SUM`                            | 7           | 2     |
+| function       | `arrayElement`                         | 7           | 2     |
+| function       | `arraySum`                             | 7           | 2     |
+| function       | `has`                                  | 7           | 5     |
+| function       | `map`                                  | 7           | 4     |
+| function       | `multiIf`                              | 7           | 2     |
+| clause         | `::`                                   | 6           | 1     |
+| function       | `META`                                 | 6           | 3     |
+| function       | `OBJECT_NAMES`                         | 6           | 4     |
+| function       | `__conditionalAll`                     | 6           | 1     |
+| function       | `age`                                  | 6           | 2     |
+| function       | `arrayConcat`                          | 6           | 3     |
+| function       | `cityHash64`                           | 6           | 4     |
+| function       | `clause`                               | 6           | 5     |
+| function       | `increase`                             | 6           | 3     |
+| function       | `log`                                  | 6           | 1     |
+| function       | `sumMap`                               | 6           | 2     |
+| function       | `toDate`                               | 6           | 4     |
+| parameter_type | `Identifier`                           | 6           | 1     |
+| function       | `ARRAY_SORT`                           | 5           | 4     |
+| function       | `NULLIF`                               | 5           | 3     |
+| function       | `anyLast`                              | 5           | 3     |
+| function       | `calc`                                 | 5           | 2     |
+| function       | `columns`                              | 5           | 1     |
+| function       | `mapKeys`                              | 5           | 4     |
+| function       | `notEmpty`                             | 5           | 3     |
+| function       | `only`                                 | 5           | 1     |
+| function       | `rand`                                 | 5           | 3     |
+| function       | `replaceRegexpAll`                     | 5           | 1     |
+| function       | `series`                               | 5           | 2     |
+| function       | `toFloat64`                            | 5           | 3     |
+| parameter_type | `UInt32`                               | 5           | 3     |
+| setting        | `allow_experimental_time_series_table` | 5           | 3     |
+| setting        | `wait_end_of_query`                    | 5           | 2     |
+| type           | `UInt8`                                | 5           | 3     |
+| function       | `IFMISSINGORNULL`                      | 4           | 3     |
+| function       | `TOSTRING`                             | 4           | 3     |
+| function       | `arrayMap`                             | 4           | 3     |
+| function       | `arrayZip`                             | 4           | 3     |
+| function       | `cbt_describe_source`                  | 4           | 3     |
+| function       | `emptyArrayInt64`                      | 4           | 1     |
+| function       | `exp2`                                 | 4           | 1     |
+| function       | `hasAllTokens`                         | 4           | 2     |
+| function       | `isNull`                               | 4           | 2     |
+| function       | `mapContains`                          | 4           | 2     |
+| function       | `mergeTreeTextIndex`                   | 4           | 1     |
+| function       | `rotate`                               | 4           | 2     |
+| function       | `time`                                 | 4           | 2     |
+| function       | `toFloat64OrZero`                      | 4           | 4     |
 
 Plus 352 more in sql-catalog.json.
 
 ### Mapped constructs in use
 
-| Name | Occurrences | SQL++ approach |
-|---|---|---|
-| `ARRAY JOIN` | 7 | UNNEST over the array field |
-| `FORMAT` | 24 | Omit; the SDK returns JSON rows |
-| `PREWHERE` | 3 | WHERE; the query planner chooses the access path |
-| `SAMPLE` | 3 | WHERE RANDOM() < rate, or omit |
-| `SETTINGS` | 17 | Query options passed through the SDK (timeout, scan consistency, named parameters); drop engine-specific settings |
-| `If` | 1 | COUNT(*) FILTER (WHERE cond) |
-| `JSONExtract` | 4 | Field path access on the JSON document, with TONUMBER, TOSTRING, or TOBOOLEAN for typing |
-| `JSONExtractString` | 8 | Field path access on the JSON document, with TONUMBER, TOSTRING, or TOBOOLEAN for typing |
-| `any` | 17 | ARRAY_AGG(expr)[0], or MIN(expr) when any value is acceptable |
-| `argMax` | 5 | FIRST_VALUE(value) OVER (PARTITION BY group ORDER BY key DESC), or a subquery ordered by key DESC LIMIT 1 |
-| `arrayJoin` | 5 | UNNEST over the array field |
-| `count()` | 54 | COUNT(*) |
-| `countIf` | 3 | COUNT(*) FILTER (WHERE cond) |
-| `hasToken` | 3 | SEARCH(field, token) over a Search index, or REGEXP_CONTAINS(field, word-boundary pattern) |
-| `quantile` | 10 | PERCENTILE_CONT(expr, p) aggregate; MEDIAN for p = 0.5 |
-| `quantileIf` | 1 | PERCENTILE_CONT(expr, p) aggregate; MEDIAN for p = 0.5 |
-| `quantileTDigestWeighted` | 1 | PERCENTILE_CONT(expr, p) aggregate; MEDIAN for p = 0.5 |
-| `quantileTDigestWeightedIf` | 1 | PERCENTILE_CONT(expr, p) aggregate; MEDIAN for p = 0.5 |
-| `quantiles` | 2 | PERCENTILE_CONT(expr, p) aggregate; MEDIAN for p = 0.5 |
-| `sumIf` | 6 | SUM(expr) FILTER (WHERE cond) |
-| `toStartOfInterval` | 15 | Bucket epoch milliseconds: FLOOR(MILLIS(ts) / interval_ms) * interval_ms, converted back with MILLIS_TO_UTC; DATE_TRUNC_STR for calendar units |
-| `uniqExact` | 1 | COUNT(DISTINCT expr) |
+| Name                        | Occurrences | SQL++ approach                                                                                                                                  |
+| --------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ARRAY JOIN`                | 7           | UNNEST over the array field                                                                                                                     |
+| `FORMAT`                    | 24          | Omit; the SDK returns JSON rows                                                                                                                 |
+| `PREWHERE`                  | 3           | WHERE; the query planner chooses the access path                                                                                                |
+| `SAMPLE`                    | 3           | WHERE RANDOM() < rate, or omit                                                                                                                  |
+| `SETTINGS`                  | 17          | Query options passed through the SDK (timeout, scan consistency, named parameters); drop engine-specific settings                               |
+| `If`                        | 1           | COUNT(\*) FILTER (WHERE cond)                                                                                                                   |
+| `JSONExtract`               | 4           | Field path access on the JSON document, with TONUMBER, TOSTRING, or TOBOOLEAN for typing                                                        |
+| `JSONExtractString`         | 8           | Field path access on the JSON document, with TONUMBER, TOSTRING, or TOBOOLEAN for typing                                                        |
+| `any`                       | 17          | ARRAY_AGG(expr)[0], or MIN(expr) when any value is acceptable                                                                                   |
+| `argMax`                    | 5           | FIRST_VALUE(value) OVER (PARTITION BY group ORDER BY key DESC), or a subquery ordered by key DESC LIMIT 1                                       |
+| `arrayJoin`                 | 5           | UNNEST over the array field                                                                                                                     |
+| `count()`                   | 54          | COUNT(\*)                                                                                                                                       |
+| `countIf`                   | 3           | COUNT(\*) FILTER (WHERE cond)                                                                                                                   |
+| `hasToken`                  | 3           | SEARCH(field, token) over a Search index, or REGEXP_CONTAINS(field, word-boundary pattern)                                                      |
+| `quantile`                  | 10          | PERCENTILE_CONT(expr, p) aggregate; MEDIAN for p = 0.5                                                                                          |
+| `quantileIf`                | 1           | PERCENTILE_CONT(expr, p) aggregate; MEDIAN for p = 0.5                                                                                          |
+| `quantileTDigestWeighted`   | 1           | PERCENTILE_CONT(expr, p) aggregate; MEDIAN for p = 0.5                                                                                          |
+| `quantileTDigestWeightedIf` | 1           | PERCENTILE_CONT(expr, p) aggregate; MEDIAN for p = 0.5                                                                                          |
+| `quantiles`                 | 2           | PERCENTILE_CONT(expr, p) aggregate; MEDIAN for p = 0.5                                                                                          |
+| `sumIf`                     | 6           | SUM(expr) FILTER (WHERE cond)                                                                                                                   |
+| `toStartOfInterval`         | 15          | Bucket epoch milliseconds: FLOOR(MILLIS(ts) / interval_ms) \* interval_ms, converted back with MILLIS_TO_UTC; DATE_TRUNC_STR for calendar units |
+| `uniqExact`                 | 1           | COUNT(DISTINCT expr)                                                                                                                            |
 
 ### Schema
 
-| Table | Columns | Engine | Order by | TTL |
-|---|---|---|---|---|
-| `hyperdx_sessions` | 18 | MergeTree | (ServiceName, TimestampTime, Timestamp) | TimestampTime + SESSIONS_TTL |
-| `metrics_ts` | 0 | TimeSeries |  |  |
-| `otel_logs` | 25 | MergeTree | (toStartOfFiveMinutes(Timestamp), ServiceName, Timestamp) | toDateTime(Timestamp) + LOGS_TTL |
-| `otel_logs_kv_rollup_15m` | 5 | SummingMergeTree | (ColumnIdentifier, Key, Timestamp, Value) | Timestamp + LOGS_TTL |
-| `otel_metrics_exponential_histogram` | 31 | MergeTree | (ServiceName, MetricName, toStartOfHour(TimeUnix), cityHash64(Attributes), TimeUnix) | toDateTime(TimeUnix) + METRICS_TTL |
-| `otel_metrics_gauge` | 21 | MergeTree | (ServiceName, MetricName, toStartOfHour(TimeUnix), cityHash64(Attributes), TimeUnix) | toDateTime(TimeUnix) + METRICS_TTL |
-| `otel_metrics_histogram` | 27 | MergeTree | (ServiceName, MetricName, toStartOfHour(TimeUnix), cityHash64(Attributes), TimeUnix) | toDateTime(TimeUnix) + METRICS_TTL |
-| `otel_metrics_sum` | 23 | MergeTree | (ServiceName, MetricName, toStartOfHour(TimeUnix), cityHash64(Attributes), TimeUnix) | toDateTime(TimeUnix) + METRICS_TTL |
-| `otel_metrics_summary` | 19 | MergeTree | (ServiceName, MetricName, toStartOfHour(TimeUnix), cityHash64(Attributes), TimeUnix) | toDateTime(TimeUnix) + METRICS_TTL |
-| `otel_traces` | 24 | MergeTree | (ServiceName, SpanName, toDateTime(Timestamp)) | toDate(Timestamp) + TRACES_TTL |
-| `otel_traces_kv_rollup_15m` | 5 | SummingMergeTree | (ColumnIdentifier, Key, Timestamp, Value) | Timestamp + TRACES_TTL |
+| Table                                | Columns | Engine           | Order by                                                                             | TTL                                |
+| ------------------------------------ | ------- | ---------------- | ------------------------------------------------------------------------------------ | ---------------------------------- |
+| `hyperdx_sessions`                   | 18      | MergeTree        | (ServiceName, TimestampTime, Timestamp)                                              | TimestampTime + SESSIONS_TTL       |
+| `metrics_ts`                         | 0       | TimeSeries       |                                                                                      |                                    |
+| `otel_logs`                          | 25      | MergeTree        | (toStartOfFiveMinutes(Timestamp), ServiceName, Timestamp)                            | toDateTime(Timestamp) + LOGS_TTL   |
+| `otel_logs_kv_rollup_15m`            | 5       | SummingMergeTree | (ColumnIdentifier, Key, Timestamp, Value)                                            | Timestamp + LOGS_TTL               |
+| `otel_metrics_exponential_histogram` | 31      | MergeTree        | (ServiceName, MetricName, toStartOfHour(TimeUnix), cityHash64(Attributes), TimeUnix) | toDateTime(TimeUnix) + METRICS_TTL |
+| `otel_metrics_gauge`                 | 21      | MergeTree        | (ServiceName, MetricName, toStartOfHour(TimeUnix), cityHash64(Attributes), TimeUnix) | toDateTime(TimeUnix) + METRICS_TTL |
+| `otel_metrics_histogram`             | 27      | MergeTree        | (ServiceName, MetricName, toStartOfHour(TimeUnix), cityHash64(Attributes), TimeUnix) | toDateTime(TimeUnix) + METRICS_TTL |
+| `otel_metrics_sum`                   | 23      | MergeTree        | (ServiceName, MetricName, toStartOfHour(TimeUnix), cityHash64(Attributes), TimeUnix) | toDateTime(TimeUnix) + METRICS_TTL |
+| `otel_metrics_summary`               | 19      | MergeTree        | (ServiceName, MetricName, toStartOfHour(TimeUnix), cityHash64(Attributes), TimeUnix) | toDateTime(TimeUnix) + METRICS_TTL |
+| `otel_traces`                        | 24      | MergeTree        | (ServiceName, SpanName, toDateTime(Timestamp))                                       | toDate(Timestamp) + TRACES_TTL     |
+| `otel_traces_kv_rollup_15m`          | 5       | SummingMergeTree | (ColumnIdentifier, Key, Timestamp, Value)                                            | Timestamp + TRACES_TTL             |
 
 Materialized views:
 
-- `otel_logs_attr_kv_rollup_15m_mv` → `otel_logs_kv_rollup_15m`, from `elements`, `otel_logs`.
-- `otel_traces_kv_rollup_15m_mv` → `otel_traces_kv_rollup_15m`, from `elements`, `otel_traces`.
+- `otel_logs_attr_kv_rollup_15m_mv` → `otel_logs_kv_rollup_15m`, from
+  `elements`, `otel_logs`.
+- `otel_traces_kv_rollup_15m_mv` → `otel_traces_kv_rollup_15m`, from `elements`,
+  `otel_traces`.
 
 ### Ingestion
 
 Collector components, pipelines, ClickHouse exporters, and management code.
 
 - Builder manifest `packages/otel-collector/builder-config.yaml`: no components.
-- Collector config `docker/otel-collector/config.standalone.auth.yaml`: 1 receivers, 0 processors, 0 exporters; pipelines: none.
-- Collector config `docker/otel-collector/config.standalone.oidc.yaml`: 1 receivers, 0 processors, 0 exporters; pipelines: none.
-- Collector config `docker/otel-collector/config.standalone.yaml`: 1 receivers, 0 processors, 2 exporters; pipelines: logs/in, logs/out-default, logs/out-rrweb, metrics, traces.
-- Collector config `docker/otel-collector/config.yaml`: 0 receivers, 5 processors, 0 exporters; pipelines: logs/out-default, logs/out-rrweb, metrics, traces.
-- Collector config `docker/otel-collector/custom.config.yaml`: 1 receivers, 0 processors, 0 exporters; pipelines: none.
+- Collector config `docker/otel-collector/config.standalone.auth.yaml`: 1
+  receivers, 0 processors, 0 exporters; pipelines: none.
+- Collector config `docker/otel-collector/config.standalone.oidc.yaml`: 1
+  receivers, 0 processors, 0 exporters; pipelines: none.
+- Collector config `docker/otel-collector/config.standalone.yaml`: 1 receivers,
+  0 processors, 2 exporters; pipelines: logs/in, logs/out-default,
+  logs/out-rrweb, metrics, traces.
+- Collector config `docker/otel-collector/config.yaml`: 0 receivers, 5
+  processors, 0 exporters; pipelines: logs/out-default, logs/out-rrweb, metrics,
+  traces.
+- Collector config `docker/otel-collector/custom.config.yaml`: 1 receivers, 0
+  processors, 0 exporters; pipelines: none.
 - Management code `packages/api/src/config.ts`.
 - Management code `packages/api/src/opamp/app.ts`.
 - Management code `packages/api/src/opamp/controllers/opampController.ts`.
@@ -583,44 +752,45 @@ Collector components, pipelines, ClickHouse exporters, and management code.
 - Management code `packages/api/src/server.ts`.
 - Management code `packages/app/src/components/ExceptionSubpanel.tsx`.
 - Management code `packages/app/src/components/Iac/TerraformHelperPanel.tsx`.
-- Management code `packages/app/src/components/TeamSettings/McpServerSection.tsx`.
+- Management code
+  `packages/app/src/components/TeamSettings/McpServerSection.tsx`.
 - Management code `packages/app/src/config.ts`.
 - Management code `packages/app/src/stories/docs/AgentDoc.tsx`.
 
 ### Integration test dependencies
 
-| Workspace | Script | Command |
-|---|---|---|
-| @couchbase-traces/api | `ci:int` | `DOTENV_CONFIG_PATH=.env.test DOTENV_CONFIG_OVERRIDE=true jest --config jest.int.config.js --runInBand --ci --forceExit --passWithNoTests` |
-| @couchbase-traces/api | `dev:int` | `DOTENV_CONFIG_PATH=.env.test DOTENV_CONFIG_OVERRIDE=true jest --config jest.int.config.js --runInBand --coverage --forceExit` |
-| @couchbase-traces/common-utils | `ci:int` | `DOTENV_CONFIG_PATH=.env.test jest --config jest.int.config.js --runInBand --ci --coverage --passWithNoTests` |
-| @couchbase-traces/common-utils | `dev:int` | `DOTENV_CONFIG_PATH=.env.test jest --config jest.int.config.js --watchAll --runInBand` |
+| Workspace                      | Script    | Command                                                                                                                                    |
+| ------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| @couchbase-traces/api          | `ci:int`  | `DOTENV_CONFIG_PATH=.env.test DOTENV_CONFIG_OVERRIDE=true jest --config jest.int.config.js --runInBand --ci --forceExit --passWithNoTests` |
+| @couchbase-traces/api          | `dev:int` | `DOTENV_CONFIG_PATH=.env.test DOTENV_CONFIG_OVERRIDE=true jest --config jest.int.config.js --runInBand --coverage --forceExit`             |
+| @couchbase-traces/common-utils | `ci:int`  | `DOTENV_CONFIG_PATH=.env.test jest --config jest.int.config.js --runInBand --ci --coverage --passWithNoTests`                              |
+| @couchbase-traces/common-utils | `dev:int` | `DOTENV_CONFIG_PATH=.env.test jest --config jest.int.config.js --watchAll --runInBand`                                                     |
 
 ### Branding
 
-| Category | hyperdx | clickstack | clickhouse | deploysentinel | hdx |
-|---|---|---|---|---|---|
-| package_names | 0 | 0 | 0 | 0 | 1 |
-| external_dependencies | 7 | 18 | 85 | 0 | 0 |
-| env_vars | 6 | 7 | 203 | 0 | 35 |
-| telemetry_endpoints | 18 | 0 | 26 | 0 | 2 |
-| assets | 0 | 0 | 0 | 0 | 3 |
-| docker | 39 | 0 | 0 | 0 | 18 |
-| docs | 480 | 282 | 1188 | 2 | 208 |
-| ui_strings | 6 | 5 | 44 | 0 | 122 |
-| code_identifiers | 98 | 12 | 267 | 0 | 420 |
-| other | 536 | 170 | 486 | 2 | 1123 |
+| Category              | hyperdx | clickstack | clickhouse | deploysentinel | hdx  |
+| --------------------- | ------- | ---------- | ---------- | -------------- | ---- |
+| package_names         | 0       | 0          | 0          | 0              | 1    |
+| external_dependencies | 7       | 18         | 85         | 0              | 0    |
+| env_vars              | 6       | 7          | 203        | 0              | 35   |
+| telemetry_endpoints   | 18      | 0          | 26         | 0              | 2    |
+| assets                | 0       | 0          | 0          | 0              | 3    |
+| docker                | 39      | 0          | 0          | 0              | 18   |
+| docs                  | 480     | 282        | 1188       | 2              | 208  |
+| ui_strings            | 6       | 5          | 44         | 0              | 122  |
+| code_identifiers      | 98      | 12         | 267        | 0              | 420  |
+| other                 | 536     | 170        | 486        | 2              | 1123 |
 
 ### Feature status
 
-| Status | Features |
-|---|---|
-| not_started | 0 |
-| in_progress | 0 |
-| ported | 51 |
-| needs_decision | 0 |
-| dropped | 2 |
-| replaced | 2 |
+| Status         | Features |
+| -------------- | -------- |
+| not_started    | 0        |
+| in_progress    | 0        |
+| ported         | 51       |
+| needs_decision | 0        |
+| dropped        | 2        |
+| replaced       | 2        |
 
 ### Plan corrections
 
@@ -628,131 +798,137 @@ Collector components, pipelines, ClickHouse exporters, and management code.
 
 ### Warnings
 
-- W_DYNAMIC_IMPORT: 6 occurrences. First: Non-literal dynamic import at line 10 (packages/app/public/pyodide/pyodide.asm.js)
-- W_FILE_TOO_LARGE: 1 occurrences. First: File is 3004059 bytes, over the 2 MB limit; skipped (.yarn/releases/yarn-4.13.0.cjs)
-- W_PLAN_MISSING: 1 occurrences. First: COUCHBASE_PORT_PLAN.md not found at the project root; plan check skipped (COUCHBASE_PORT_PLAN.md)
-- W_UNRESOLVED_IMPORT: 1 occurrences. First: Cannot resolve "@couchbase-traces/api/build/serverless" (packages/app/pages/api/[...all].ts)
-- W_UNRESOLVED_MOUNT: 1 occurrences. First: Cannot resolve router for mount "/v1/opamp" at line 13 (packages/api/src/opamp/app.ts)
+- W_DYNAMIC_IMPORT: 6 occurrences. First: Non-literal dynamic import at line 10
+  (packages/app/public/pyodide/pyodide.asm.js)
+- W_FILE_TOO_LARGE: 1 occurrences. First: File is 3004059 bytes, over the 2 MB
+  limit; skipped (.yarn/releases/yarn-4.13.0.cjs)
+- W_PLAN_MISSING: 1 occurrences. First: COUCHBASE_PORT_PLAN.md not found at the
+  project root; plan check skipped (COUCHBASE_PORT_PLAN.md)
+- W_UNRESOLVED_IMPORT: 1 occurrences. First: Cannot resolve
+  "@couchbase-traces/api/build/serverless" (packages/app/pages/api/[...all].ts)
+- W_UNRESOLVED_MOUNT: 1 occurrences. First: Cannot resolve router for mount
+"/v1/opamp" at line 13 (packages/api/src/opamp/app.ts)
 <!-- phase2:end -->
 
 <!-- phase3:start -->
+
 ## Phase 3: Rebrand
 
 ### Package renames
 
-| From | To | Directory |
-|---|---|---|
-| `@hyperdx/api` | `@couchbase-traces/api` | `packages/api` |
-| `@hyperdx/app` | `@couchbase-traces/app` | `packages/app` |
-| `@hyperdx/cli` | `@couchbase-traces/cli` | `packages/cli` |
-| `@hyperdx/common-utils` | `@couchbase-traces/common-utils` | `packages/common-utils` |
-| `@hyperdx/hdx-eval` | `@couchbase-traces/hdx-eval` | `packages/hdx-eval` |
+| From                      | To                                 | Directory                 |
+| ------------------------- | ---------------------------------- | ------------------------- |
+| `@hyperdx/api`            | `@couchbase-traces/api`            | `packages/api`            |
+| `@hyperdx/app`            | `@couchbase-traces/app`            | `packages/app`            |
+| `@hyperdx/cli`            | `@couchbase-traces/cli`            | `packages/cli`            |
+| `@hyperdx/common-utils`   | `@couchbase-traces/common-utils`   | `packages/common-utils`   |
+| `@hyperdx/hdx-eval`       | `@couchbase-traces/hdx-eval`       | `packages/hdx-eval`       |
 | `@hyperdx/otel-collector` | `@couchbase-traces/otel-collector` | `packages/otel-collector` |
 
 ### Environment variable map
 
-| From | To |
-|---|---|
-| `HDX_CI_API_PORT` | `CBT_CI_API_PORT` |
-| `HDX_CI_CH_PORT` | `CBT_CI_CH_PORT` |
-| `HDX_CI_HISTORY_DIR` | `CBT_CI_HISTORY_DIR` |
-| `HDX_CI_LOGS_DIR` | `CBT_CI_LOGS_DIR` |
-| `HDX_CI_MONGO_PORT` | `CBT_CI_MONGO_PORT` |
-| `HDX_CI_OPAMP_PORT` | `CBT_CI_OPAMP_PORT` |
-| `HDX_CI_PROJECT` | `CBT_CI_PROJECT` |
-| `HDX_CI_SLOT` | `CBT_CI_SLOT` |
-| `HDX_DEV_API_PORT` | `CBT_DEV_API_PORT` |
-| `HDX_DEV_BRANCH` | `CBT_DEV_BRANCH` |
-| `HDX_DEV_CH_HTTP_PORT` | `CBT_DEV_CH_HTTP_PORT` |
-| `HDX_DEV_CH_NATIVE_PORT` | `CBT_DEV_CH_NATIVE_PORT` |
-| `HDX_DEV_LOGS_DIR` | `CBT_DEV_LOGS_DIR` |
-| `HDX_DEV_MONGO_PORT` | `CBT_DEV_MONGO_PORT` |
-| `HDX_DEV_OTEL_GRPC_PORT` | `CBT_DEV_OTEL_GRPC_PORT` |
-| `HDX_DEV_OTEL_HEALTH_PORT` | `CBT_DEV_OTEL_HEALTH_PORT` |
-| `HDX_DEV_OTEL_HTTP_PORT` | `CBT_DEV_OTEL_HTTP_PORT` |
-| `HDX_DEV_OTEL_JSON_HTTP_PORT` | `CBT_DEV_OTEL_JSON_HTTP_PORT` |
-| `HDX_DEV_OTEL_METRICS_PORT` | `CBT_DEV_OTEL_METRICS_PORT` |
-| `HDX_DEV_OTEL_STATSD_PORT` | `CBT_DEV_OTEL_STATSD_PORT` |
-| `HDX_DEV_PROJECT` | `CBT_DEV_PROJECT` |
-| `HDX_DEV_PROMETHEUS_PORT` | `CBT_DEV_PROMETHEUS_PORT` |
-| `HDX_DEV_SLOT` | `CBT_DEV_SLOT` |
-| `HDX_DEV_SLOTS_DIR` | `CBT_DEV_SLOTS_DIR` |
-| `HDX_DEV_WORKTREE` | `CBT_DEV_WORKTREE` |
-| `HDX_E2E_API_PORT` | `CBT_E2E_API_PORT` |
-| `HDX_E2E_APP_LOCAL_PORT` | `CBT_E2E_APP_LOCAL_PORT` |
-| `HDX_E2E_APP_PORT` | `CBT_E2E_APP_PORT` |
-| `HDX_E2E_CH_NATIVE_PORT` | `CBT_E2E_CH_NATIVE_PORT` |
-| `HDX_E2E_CH_PORT` | `CBT_E2E_CH_PORT` |
-| `HDX_E2E_LOGS_DIR` | `CBT_E2E_LOGS_DIR` |
-| `HDX_E2E_MONGO_PORT` | `CBT_E2E_MONGO_PORT` |
-| `HDX_E2E_OPAMP_PORT` | `CBT_E2E_OPAMP_PORT` |
-| `HDX_E2E_REPORT_PORT` | `CBT_E2E_REPORT_PORT` |
-| `HDX_E2E_SLOT` | `CBT_E2E_SLOT` |
-| `HDX_E2E_SLOTS_DIR` | `CBT_E2E_SLOTS_DIR` |
-| `HDX_EVAL_API_URL` | `CBT_EVAL_API_URL` |
-| `HDX_EVAL_CH_URL` | `CBT_EVAL_CH_URL` |
-| `HDX_EXPORTER_ENABLED` | `CBT_EXPORTER_ENABLED` |
-| `HDX_IMAGE_REPO` | `CBT_IMAGE_REPO` |
-| `HDX_INLINE_API_STRIP_PREFIX` | `CBT_INLINE_API_STRIP_PREFIX` |
-| `HDX_PORTAL_PID` | `CBT_PORTAL_PID` |
-| `HDX_PORTAL_PORT` | `CBT_PORTAL_PORT` |
-| `HDX_PREVIEW_INLINE_API` | `CBT_PREVIEW_INLINE_API` |
-| `HDX_SLOT_FROM` | `CBT_SLOT_FROM` |
-| `HYPERDX_API_KEY` | `CBT_API_KEY` |
-| `HYPERDX_API_PORT` | `CBT_API_PORT` |
-| `HYPERDX_APP_LISTEN_HOSTNAME` | `CBT_APP_LISTEN_HOSTNAME` |
-| `HYPERDX_APP_PORT` | `CBT_APP_PORT` |
-| `HYPERDX_APP_URL` | `CBT_APP_URL` |
-| `HYPERDX_BASE_PATH` | `CBT_BASE_PATH` |
-| `HYPERDX_IMAGE` | `CBT_IMAGE` |
-| `HYPERDX_LOG_LEVEL` | `CBT_LOG_LEVEL` |
-| `HYPERDX_OPAMP_PORT` | `CBT_OPAMP_PORT` |
-| `HYPERDX_OTEL_BATCH_SEND_BATCH_MAX_SIZE` | `CBT_OTEL_BATCH_SEND_BATCH_MAX_SIZE` |
-| `HYPERDX_OTEL_BATCH_SEND_BATCH_SIZE` | `CBT_OTEL_BATCH_SEND_BATCH_SIZE` |
-| `HYPERDX_OTEL_BATCH_TIMEOUT` | `CBT_OTEL_BATCH_TIMEOUT` |
-| `HYPERDX_OTEL_EXPORTER_CLICKHOUSE_DATABASE` | `CBT_OTEL_EXPORTER_CLICKHOUSE_DATABASE` |
-| `HYPERDX_OTEL_EXPORTER_CLICKHOUSE_JSON_ENABLE` | `CBT_OTEL_EXPORTER_CLICKHOUSE_JSON_ENABLE` |
-| `HYPERDX_OTEL_EXPORTER_CREATE_LEGACY_SCHEMA` | `CBT_OTEL_EXPORTER_CREATE_LEGACY_SCHEMA` |
-| `HYPERDX_OTEL_EXPORTER_LOGS_TTL` | `CBT_OTEL_EXPORTER_LOGS_TTL` |
-| `HYPERDX_OTEL_EXPORTER_METRICS_TTL` | `CBT_OTEL_EXPORTER_METRICS_TTL` |
-| `HYPERDX_OTEL_EXPORTER_RECONCILE_TABLE_TTL` | `CBT_OTEL_EXPORTER_RECONCILE_TABLE_TTL` |
-| `HYPERDX_OTEL_EXPORTER_SESSIONS_TTL` | `CBT_OTEL_EXPORTER_SESSIONS_TTL` |
-| `HYPERDX_OTEL_EXPORTER_TABLES_TTL` | `CBT_OTEL_EXPORTER_TABLES_TTL` |
-| `HYPERDX_OTEL_EXPORTER_TIMEOUT` | `CBT_OTEL_EXPORTER_TIMEOUT` |
-| `HYPERDX_OTEL_EXPORTER_TRACES_TTL` | `CBT_OTEL_EXPORTER_TRACES_TTL` |
-| `HYPERDX_PROMETHEUS_SCHEME` | `CBT_PROMETHEUS_SCHEME` |
-| `HYPERDX_PROMETHEUS_TLS_INSECURE` | `CBT_PROMETHEUS_TLS_INSECURE` |
-| `HYPERDX_SERVICE_KEY` | `CBT_SERVICE_KEY` |
-| `NEXT_PUBLIC_HDX_LOCAL_DEFAULT_CONNECTIONS` | `NEXT_PUBLIC_CBT_LOCAL_DEFAULT_CONNECTIONS` |
-| `NEXT_PUBLIC_HDX_LOCAL_DEFAULT_SOURCES` | `NEXT_PUBLIC_CBT_LOCAL_DEFAULT_SOURCES` |
-| `NEXT_PUBLIC_HYPERDX_BASE_PATH` | `NEXT_PUBLIC_CBT_BASE_PATH` |
+| From                                           | To                                          |
+| ---------------------------------------------- | ------------------------------------------- |
+| `HDX_CI_API_PORT`                              | `CBT_CI_API_PORT`                           |
+| `HDX_CI_CH_PORT`                               | `CBT_CI_CH_PORT`                            |
+| `HDX_CI_HISTORY_DIR`                           | `CBT_CI_HISTORY_DIR`                        |
+| `HDX_CI_LOGS_DIR`                              | `CBT_CI_LOGS_DIR`                           |
+| `HDX_CI_MONGO_PORT`                            | `CBT_CI_MONGO_PORT`                         |
+| `HDX_CI_OPAMP_PORT`                            | `CBT_CI_OPAMP_PORT`                         |
+| `HDX_CI_PROJECT`                               | `CBT_CI_PROJECT`                            |
+| `HDX_CI_SLOT`                                  | `CBT_CI_SLOT`                               |
+| `HDX_DEV_API_PORT`                             | `CBT_DEV_API_PORT`                          |
+| `HDX_DEV_BRANCH`                               | `CBT_DEV_BRANCH`                            |
+| `HDX_DEV_CH_HTTP_PORT`                         | `CBT_DEV_CH_HTTP_PORT`                      |
+| `HDX_DEV_CH_NATIVE_PORT`                       | `CBT_DEV_CH_NATIVE_PORT`                    |
+| `HDX_DEV_LOGS_DIR`                             | `CBT_DEV_LOGS_DIR`                          |
+| `HDX_DEV_MONGO_PORT`                           | `CBT_DEV_MONGO_PORT`                        |
+| `HDX_DEV_OTEL_GRPC_PORT`                       | `CBT_DEV_OTEL_GRPC_PORT`                    |
+| `HDX_DEV_OTEL_HEALTH_PORT`                     | `CBT_DEV_OTEL_HEALTH_PORT`                  |
+| `HDX_DEV_OTEL_HTTP_PORT`                       | `CBT_DEV_OTEL_HTTP_PORT`                    |
+| `HDX_DEV_OTEL_JSON_HTTP_PORT`                  | `CBT_DEV_OTEL_JSON_HTTP_PORT`               |
+| `HDX_DEV_OTEL_METRICS_PORT`                    | `CBT_DEV_OTEL_METRICS_PORT`                 |
+| `HDX_DEV_OTEL_STATSD_PORT`                     | `CBT_DEV_OTEL_STATSD_PORT`                  |
+| `HDX_DEV_PROJECT`                              | `CBT_DEV_PROJECT`                           |
+| `HDX_DEV_PROMETHEUS_PORT`                      | `CBT_DEV_PROMETHEUS_PORT`                   |
+| `HDX_DEV_SLOT`                                 | `CBT_DEV_SLOT`                              |
+| `HDX_DEV_SLOTS_DIR`                            | `CBT_DEV_SLOTS_DIR`                         |
+| `HDX_DEV_WORKTREE`                             | `CBT_DEV_WORKTREE`                          |
+| `HDX_E2E_API_PORT`                             | `CBT_E2E_API_PORT`                          |
+| `HDX_E2E_APP_LOCAL_PORT`                       | `CBT_E2E_APP_LOCAL_PORT`                    |
+| `HDX_E2E_APP_PORT`                             | `CBT_E2E_APP_PORT`                          |
+| `HDX_E2E_CH_NATIVE_PORT`                       | `CBT_E2E_CH_NATIVE_PORT`                    |
+| `HDX_E2E_CH_PORT`                              | `CBT_E2E_CH_PORT`                           |
+| `HDX_E2E_LOGS_DIR`                             | `CBT_E2E_LOGS_DIR`                          |
+| `HDX_E2E_MONGO_PORT`                           | `CBT_E2E_MONGO_PORT`                        |
+| `HDX_E2E_OPAMP_PORT`                           | `CBT_E2E_OPAMP_PORT`                        |
+| `HDX_E2E_REPORT_PORT`                          | `CBT_E2E_REPORT_PORT`                       |
+| `HDX_E2E_SLOT`                                 | `CBT_E2E_SLOT`                              |
+| `HDX_E2E_SLOTS_DIR`                            | `CBT_E2E_SLOTS_DIR`                         |
+| `HDX_EVAL_API_URL`                             | `CBT_EVAL_API_URL`                          |
+| `HDX_EVAL_CH_URL`                              | `CBT_EVAL_CH_URL`                           |
+| `HDX_EXPORTER_ENABLED`                         | `CBT_EXPORTER_ENABLED`                      |
+| `HDX_IMAGE_REPO`                               | `CBT_IMAGE_REPO`                            |
+| `HDX_INLINE_API_STRIP_PREFIX`                  | `CBT_INLINE_API_STRIP_PREFIX`               |
+| `HDX_PORTAL_PID`                               | `CBT_PORTAL_PID`                            |
+| `HDX_PORTAL_PORT`                              | `CBT_PORTAL_PORT`                           |
+| `HDX_PREVIEW_INLINE_API`                       | `CBT_PREVIEW_INLINE_API`                    |
+| `HDX_SLOT_FROM`                                | `CBT_SLOT_FROM`                             |
+| `HYPERDX_API_KEY`                              | `CBT_API_KEY`                               |
+| `HYPERDX_API_PORT`                             | `CBT_API_PORT`                              |
+| `HYPERDX_APP_LISTEN_HOSTNAME`                  | `CBT_APP_LISTEN_HOSTNAME`                   |
+| `HYPERDX_APP_PORT`                             | `CBT_APP_PORT`                              |
+| `HYPERDX_APP_URL`                              | `CBT_APP_URL`                               |
+| `HYPERDX_BASE_PATH`                            | `CBT_BASE_PATH`                             |
+| `HYPERDX_IMAGE`                                | `CBT_IMAGE`                                 |
+| `HYPERDX_LOG_LEVEL`                            | `CBT_LOG_LEVEL`                             |
+| `HYPERDX_OPAMP_PORT`                           | `CBT_OPAMP_PORT`                            |
+| `HYPERDX_OTEL_BATCH_SEND_BATCH_MAX_SIZE`       | `CBT_OTEL_BATCH_SEND_BATCH_MAX_SIZE`        |
+| `HYPERDX_OTEL_BATCH_SEND_BATCH_SIZE`           | `CBT_OTEL_BATCH_SEND_BATCH_SIZE`            |
+| `HYPERDX_OTEL_BATCH_TIMEOUT`                   | `CBT_OTEL_BATCH_TIMEOUT`                    |
+| `HYPERDX_OTEL_EXPORTER_CLICKHOUSE_DATABASE`    | `CBT_OTEL_EXPORTER_CLICKHOUSE_DATABASE`     |
+| `HYPERDX_OTEL_EXPORTER_CLICKHOUSE_JSON_ENABLE` | `CBT_OTEL_EXPORTER_CLICKHOUSE_JSON_ENABLE`  |
+| `HYPERDX_OTEL_EXPORTER_CREATE_LEGACY_SCHEMA`   | `CBT_OTEL_EXPORTER_CREATE_LEGACY_SCHEMA`    |
+| `HYPERDX_OTEL_EXPORTER_LOGS_TTL`               | `CBT_OTEL_EXPORTER_LOGS_TTL`                |
+| `HYPERDX_OTEL_EXPORTER_METRICS_TTL`            | `CBT_OTEL_EXPORTER_METRICS_TTL`             |
+| `HYPERDX_OTEL_EXPORTER_RECONCILE_TABLE_TTL`    | `CBT_OTEL_EXPORTER_RECONCILE_TABLE_TTL`     |
+| `HYPERDX_OTEL_EXPORTER_SESSIONS_TTL`           | `CBT_OTEL_EXPORTER_SESSIONS_TTL`            |
+| `HYPERDX_OTEL_EXPORTER_TABLES_TTL`             | `CBT_OTEL_EXPORTER_TABLES_TTL`              |
+| `HYPERDX_OTEL_EXPORTER_TIMEOUT`                | `CBT_OTEL_EXPORTER_TIMEOUT`                 |
+| `HYPERDX_OTEL_EXPORTER_TRACES_TTL`             | `CBT_OTEL_EXPORTER_TRACES_TTL`              |
+| `HYPERDX_PROMETHEUS_SCHEME`                    | `CBT_PROMETHEUS_SCHEME`                     |
+| `HYPERDX_PROMETHEUS_TLS_INSECURE`              | `CBT_PROMETHEUS_TLS_INSECURE`               |
+| `HYPERDX_SERVICE_KEY`                          | `CBT_SERVICE_KEY`                           |
+| `NEXT_PUBLIC_HDX_LOCAL_DEFAULT_CONNECTIONS`    | `NEXT_PUBLIC_CBT_LOCAL_DEFAULT_CONNECTIONS` |
+| `NEXT_PUBLIC_HDX_LOCAL_DEFAULT_SOURCES`        | `NEXT_PUBLIC_CBT_LOCAL_DEFAULT_SOURCES`     |
+| `NEXT_PUBLIC_HYPERDX_BASE_PATH`                | `NEXT_PUBLIC_CBT_BASE_PATH`                 |
 
 ### Token map by status
 
-| Key | Count |
-|---|---|
-| allowed | 97 |
-| approved | 211 |
+| Key      | Count |
+| -------- | ----- |
+| allowed  | 97    |
+| approved | 211   |
 
 ### Allowlist by reason
 
-| Key | Count |
-|---|---|
-| engine_reference | 1 |
-| external_dependency | 51 |
-| internal_identifier | 283 |
-| pending_decision | 1 |
-| test_fixture | 17 |
-| upstream_attribution | 8 |
+| Key                  | Count |
+| -------------------- | ----- |
+| engine_reference     | 1     |
+| external_dependency  | 51    |
+| internal_identifier  | 283   |
+| pending_decision     | 1     |
+| test_fixture         | 17    |
+| upstream_attribution | 8     |
 
 ### URL actions by rule
 
-| Key | Count |
-|---|---|
-| rule 1 keep | 1 |
-| rule 5 keep | 3 |
-| rule 6 review | 20 |
-| rule 7 review | 3 |
+| Key           | Count |
+| ------------- | ----- |
+| rule 1 keep   | 1     |
+| rule 5 keep   | 3     |
+| rule 6 review | 20    |
+| rule 7 review | 3     |
 
 ### Outbound hits by context
 
@@ -761,12 +937,13 @@ None.
 ### Workflow classes
 
 | Key | Count |
-|---|---|
-| ci | 6 |
+| --- | ----- |
+| ci  | 6     |
 
 ### Features pending a decision
 
 None.
+
 <!-- phase3:end -->
 
 ### Phase 5a
@@ -1007,12 +1184,12 @@ the test index.
   `.github/workflows/`, plus `.github/CODEOWNERS` and `.github/VOUCHED.td`.
   Reason: they publish to upstream registries or need secrets this repo does not
   have.
-- `@clickhouse/*` packages (P3, `mm--p3-remove-clickhouse-packages`): the UI
-  kit is replaced by local `Badge` and `Separator` components, and the two
-  telemetry SDKs by code ported into `packages/otel-node` and
+- `@clickhouse/*` packages (P3, `mm--p3-remove-clickhouse-packages`): the UI kit
+  is replaced by local `Badge` and `Separator` components, and the two telemetry
+  SDKs by code ported into `packages/otel-node` and
   `packages/app/src/telemetry`. Tests that mocked the packages mock the
-  replacements instead, and their notes about click-ui class names went with
-  the kit. Files: `packages/api/src/__tests__/telemetry.test.ts`,
+  replacements instead, and their notes about click-ui class names went with the
+  kit. Files: `packages/api/src/__tests__/telemetry.test.ts`,
   `packages/api/src/tasks/__tests__/index.test.ts`,
   `packages/app/src/__mocks__/clickstack-browser.ts`,
   `packages/app/src/__mocks__/react-syntax-highlighter.tsx`,
@@ -3616,9 +3793,9 @@ v1.0.0 leaves the cluster's completed-requests settings alone (Q52):
 the operator changes them, so `system:completed_requests` shows only slow
 attributed queries. Setting them is a cluster-wide write (Full Admin or Cluster
 Admin on `POST /settings/querySettings`) that Capella database credentials
-cannot make. Backlog item P13 (`docs/v1-release-plan.md` 2.3, now v1.1.0) adds opt-in
-`CBT_COUCHBASE_COMPLETED_THRESHOLD_MS` / `CBT_COUCHBASE_COMPLETED_LIMIT` to the
-ingest setup CLI; unset means unchanged.
+cannot make. Backlog item P13 (`docs/v1-release-plan.md` 2.3, now v1.1.0) adds
+opt-in `CBT_COUCHBASE_COMPLETED_THRESHOLD_MS` / `CBT_COUCHBASE_COMPLETED_LIMIT`
+to the ingest setup CLI; unset means unchanged.
 
 ### R2c: MCP integration suites (2026-11-24, `mm--v1-r2c-mcp-int-suites`)
 
@@ -4134,19 +4311,19 @@ Release <https://github.com/mminichino/couchbase-traces/releases/tag/v1.0.1>,
 tag `v1.0.1` on `1a6e0d8`. Image tags `1.0.1`, `1.0`, `1`, `latest`; index
 digests from `docker buildx imagetools inspect`:
 
-| Image | Index digest |
-|---|---|
-| `ghcr.io/mminichino/couchbase-traces` | `sha256:0d4c21c68c4ee04a4ba87292fc808a8862fb35cb3a7c123ba1e536c81f88c7fb` |
-| `ghcr.io/mminichino/couchbase-traces-ingest` | `sha256:1e63b3420a2258d0e70936bb27877611fc846973804d66c4139704456931ade8` |
+| Image                                                | Index digest                                                              |
+| ---------------------------------------------------- | ------------------------------------------------------------------------- |
+| `ghcr.io/mminichino/couchbase-traces`                | `sha256:0d4c21c68c4ee04a4ba87292fc808a8862fb35cb3a7c123ba1e536c81f88c7fb` |
+| `ghcr.io/mminichino/couchbase-traces-ingest`         | `sha256:1e63b3420a2258d0e70936bb27877611fc846973804d66c4139704456931ade8` |
 | `ghcr.io/mminichino/couchbase-traces-otel-collector` | `sha256:c155925fdb61035445bf4c57a0b4c645b94cc212ed3ba15a7bd17b64392dd9bc` |
 
 CLI binaries attached to the release (SHA-256 of the downloaded assets):
 
-| Binary | SHA-256 |
-|---|---|
+| Binary             | SHA-256                                                            |
+| ------------------ | ------------------------------------------------------------------ |
 | `cbt-darwin-arm64` | `9d59453e081b07858a5942f836d05807629ada9c95420958362f499777130d01` |
-| `cbt-darwin-x64` | `24aede2b21ecb48afe42da615b72f5514cc980af666660ce03a026138c6ce30f` |
-| `cbt-linux-x64` | `3c736886a093c498db90615329e5184047dff4fb741be3cdb4363204de0cb0f6` |
+| `cbt-darwin-x64`   | `24aede2b21ecb48afe42da615b72f5514cc980af666660ce03a026138c6ce30f` |
+| `cbt-linux-x64`    | `3c736886a093c498db90615329e5184047dff4fb741be3cdb4363204de0cb0f6` |
 
 ## v1.0.2 (2026-11-27)
 
@@ -4160,29 +4337,28 @@ CLI binaries attached to the release (SHA-256 of the downloaded assets):
   guards in the app stay: they are harmless and upstream-shaped. Historical
   specs, `port/` inventories and allowlists keep their mentions.
 - **Q61 watch: `dashboard-container.spec.ts` `?activeTabs` test.** Its retried
-  failure was in `addGroupAndGetId`, not on reload: no group appeared within
-  5 s. `createNewDashboard` returns on the URL change, before the dashboard
-  query resolves, and `handleAddContainer` returns early while `dashboard` is
+  failure was in `addGroupAndGetId`, not on reload: no group appeared within 5
+  s. `createNewDashboard` returns on the URL change, before the dashboard query
+  resolves, and `handleAddContainer` returns early while `dashboard` is
   undefined, so the click was dropped. That is a product bug too (a fast user
-  loses the click). Fix: the Add menu button is disabled until the dashboard
-  has loaded (Playwright waits for enabled), and `addGroup` waits for the
-  dashboard PATCH, after which the group renders from the refetch. No timeout
-  changed.
+  loses the click). Fix: the Add menu button is disabled until the dashboard has
+  loaded (Playwright waits for enabled), and `addGroup` waits for the dashboard
+  PATCH, after which the group renders from the refetch. No timeout changed.
 - **Q61 watch: `raw SQL table cells` test.** The numeric group-by step ended
-  with `filters` empty, not two conditions: the click hit the ServiceName
-  cell's popover, still closing after the previous include, and its "toggle
-  filter" removed `frontend`. `getTileCellActionButton` picked `.last()` of all
-  action buttons in the tile. `DashboardPage.hoverTableCell` now returns the
-  hovered cell's own popover through Mantine's `aria-controls`, and
-  `getTileCellAction` and the numeric step use it; the step also waits for the
-  first row's length cell to read `8` instead of reading it once. No timeout
-  changed.
-- **Multi-arch check (D33 guard).** `scripts/release/release-images.sh
-  --cache-only` runs the release build pass (both platforms, every release
-  image) from any checkout and pushes nothing; `make release-images-check`
-  wraps it, and `docker-build.yml` job `release-images-multiarch` runs it on
-  amd64 with QEMU for arm64. The job uses no layer cache on purpose: a cached
-  `yarn install` layer would skip the step D33 broke.
+  with `filters` empty, not two conditions: the click hit the ServiceName cell's
+  popover, still closing after the previous include, and its "toggle filter"
+  removed `frontend`. `getTileCellActionButton` picked `.last()` of all action
+  buttons in the tile. `DashboardPage.hoverTableCell` now returns the hovered
+  cell's own popover through Mantine's `aria-controls`, and `getTileCellAction`
+  and the numeric step use it; the step also waits for the first row's length
+  cell to read `8` instead of reading it once. No timeout changed.
+- **Multi-arch check (D33 guard).**
+  `scripts/release/release-images.sh --cache-only` runs the release build pass
+  (both platforms, every release image) from any checkout and pushes nothing;
+  `make release-images-check` wraps it, and `docker-build.yml` job
+  `release-images-multiarch` runs it on amd64 with QEMU for arm64. The job uses
+  no layer cache on purpose: a cached `yarn install` layer would skip the step
+  D33 broke.
 - **Dev Dockerfiles.** `packages/api/Dockerfile` and `packages/app/Dockerfile`
   had the D33 pattern on the same `id=yarn-cache` mount the release Dockerfile
   uses; both now use `sharing=locked` and no `yarn cache clean`.
@@ -4190,40 +4366,41 @@ CLI binaries attached to the release (SHA-256 of the downloaded assets):
 
 ## v1.1.0 (2026-11-27)
 
-- **P13: completed-requests settings in setup.** `packages/ingest/src/setup/querySettings.ts`,
-  run by `ingest setup` after users and before metadata. Checked against the
-  8.0 REST reference (`rest-api/rest-cluster-query-settings.html`):
-  `GET`/`POST /settings/querySettings` on 8091/18091,
-  `queryCompletedThreshold` and `queryCompletedLimit` are int32, and the call
-  needs Full Admin or Cluster Admin. Deviations from plan 2.3:
-  - The write is form-encoded. The reference lists `application/json` too, but
-    a live 8.0.3 node answers a JSON body with `400 {"errors":{"_":"Request
-    should have parameters"}}`; the reference's curl example sends a form.
-    Found by `querySettings.int.test.ts`.
-  - The first PR build crashed the all-in-one smoke: `import http from
-    'node:http'` compiles, under `importHelpers` and `esModuleInterop`, to a
-    `require("tslib")`, and the ingest image ships no tslib. ts-jest and the
-    int suite run from source and could not see it. Named imports fix it;
-    `buildHelpers.test.ts` transpiles every ingest source with the build's
-    options and fails on any tslib import.
-- **E2E `team` "should cancel team name editing" (recurring retry, R4/R5).**
-  The v1.1.0 `make e2e` run failed it on both attempts, and it was flaky with
+- **P13: completed-requests settings in setup.**
+  `packages/ingest/src/setup/querySettings.ts`, run by `ingest setup` after
+  users and before metadata. Checked against the 8.0 REST reference
+  (`rest-api/rest-cluster-query-settings.html`):
+  `GET`/`POST /settings/querySettings` on 8091/18091, `queryCompletedThreshold`
+  and `queryCompletedLimit` are int32, and the call needs Full Admin or Cluster
+  Admin. Deviations from plan 2.3:
+  - The write is form-encoded. The reference lists `application/json` too, but a
+    live 8.0.3 node answers a JSON body with
+    `400 {"errors":{"_":"Request should have parameters"}}`; the reference's
+    curl example sends a form. Found by `querySettings.int.test.ts`.
+  - The first PR build crashed the all-in-one smoke:
+    `import http from 'node:http'` compiles, under `importHelpers` and
+    `esModuleInterop`, to a `require("tslib")`, and the ingest image ships no
+    tslib. ts-jest and the int suite run from source and could not see it. Named
+    imports fix it; `buildHelpers.test.ts` transpiles every ingest source with
+    the build's options and fails on any tslib import.
+- **E2E `team` "should cancel team name editing" (recurring retry, R4/R5).** The
+  v1.1.0 `make e2e` run failed it on both attempts, and it was flaky with
   `team.spec.ts` alone, so the race is not the cross-spec rename R4 suspected.
-  `getTeamNameText` read the header before the team query resolved and got
-  the `'My team'` placeholder (`TeamPage.tsx`), then expected it after the
-  cancel. It now reads the name from `GET /team` and waits for the header to
-  show it. Three runs of the spec: 10 passed, none on retry.
+  `getTeamNameText` read the header before the team query resolved and got the
+  `'My team'` placeholder (`TeamPage.tsx`), then expected it after the cancel.
+  It now reads the name from `GET /team` and waits for the header to show it.
+  Three runs of the spec: 10 passed, none on retry.
   - The signature takes an injected `http: MgmtHttp` (method, url, credentials,
     JSON body) instead of `fetchImpl?: typeof fetch`, so the client can trust
     `CBT_COUCHBASE_CA_CERT_PATH` for `https://` (global `fetch` has no per-call
     CA), plus `capella` and `log`, like the other setup steps.
-  - `skipped` gains `'unreachable'`: a refused or timed-out management port is
-    a warning, the same as a 403, because the setting is observability only.
+  - `skipped` gains `'unreachable'`: a refused or timed-out management port is a
+    warning, the same as a 403, because the setting is observability only.
   - The management port is 8091 (18091 for `couchbases://`) on the first
     connection-string host via `managementBaseUrl` from common-utils, with
-    `CBT_COUCHBASE_MGMT_PORT` as the override (the variable `docker/couchbase/init.sh`
-    already reads). The connection-string port is the KV bootstrap port and is
-    not reused.
+    `CBT_COUCHBASE_MGMT_PORT` as the override (the variable
+    `docker/couchbase/init.sh` already reads). The connection-string port is the
+    KV bootstrap port and is not reused.
   - Validation follows 2.3: an integer from -1 to 2147483647; `-2` is rejected
     although the server treats any negative threshold as "none".
   - The `statement` qualifier in the memory note is node-level
@@ -4233,41 +4410,41 @@ CLI binaries attached to the release (SHA-256 of the downloaded assets):
     `port/couchbase-test` node rather than a compose stack: it sets the
     threshold through the cluster endpoint, issues a fast query with a
     `buildQueryId` context id, and finds it in `system:completed_requests`.
+
 ## v1.1.0: CI and repo cleanups (2026-11-27)
 
 - **P15: release-image check on native runners.** `docker-build.yml` now has
-  `release-images-changes` (always runs), `release-images-build` (matrix:
-  amd64 on `ubuntu-24.04`, arm64 on `ubuntu-24.04-arm`, a free standard runner
-  for public repos per GitHub's hosted-runner reference, verified 2026-11-27),
-  and `release-images-multiarch`, which keeps the old check name, always runs,
-  and succeeds when the builds succeeded or were skipped. Each build runs
-  `make release-images-check RELEASE_CHECK_PLATFORMS=linux/<arch>`; locally
-  the target still builds both platforms at once.
+  `release-images-changes` (always runs), `release-images-build` (matrix: amd64
+  on `ubuntu-24.04`, arm64 on `ubuntu-24.04-arm`, a free standard runner for
+  public repos per GitHub's hosted-runner reference, verified 2026-11-27), and
+  `release-images-multiarch`, which keeps the old check name, always runs, and
+  succeeds when the builds succeeded or were skipped. Each build runs
+  `make release-images-check RELEASE_CHECK_PLATFORMS=linux/<arch>`; locally the
+  target still builds both platforms at once.
   - Pull requests build only when a Dockerfile, `.dockerignore`, `docker/`,
-    `scripts/release/`, the Makefile, a package manifest, the collector
-    builder config or `go.mod`, the lockfile or Yarn config, or this workflow
-    changes; pushes to `main` always build. The workflow now also runs on `v*`
-    tag pushes, so each release tag gets both platform builds (the existing
-    image jobs run there too, since their path filters apply only to PRs).
+    `scripts/release/`, the Makefile, a package manifest, the collector builder
+    config or `go.mod`, the lockfile or Yarn config, or this workflow changes;
+    pushes to `main` always build. The workflow now also runs on `v*` tag
+    pushes, so each release tag gets both platform builds (the existing image
+    jobs run there too, since their path filters apply only to PRs).
   - Coverage: per-platform native builds cannot reproduce D33's cross-platform
-    cache race, so `scripts/ci/check-cache-mounts.sh` (run by the `changes`
-    job on every event) fails on its cause: a yarn cache mount without
+    cache race, so `scripts/ci/check-cache-mounts.sh` (run by the `changes` job
+    on every event) fails on its cause: a yarn cache mount without
     `sharing=locked`/`private`, or `yarn cache clean`. Against the v1.0.0
     `docker/hyperdx/Dockerfile` it reports all three D33 lines. The release
     itself (`release-images.sh`) still builds both platforms at once before
     pushing.
-  - No branch protection on `main` (none configured), so nothing else needed
-    to change for required checks.
+  - No branch protection on `main` (none configured), so nothing else needed to
+    change for required checks.
 - **P11.** `main.yml` triggers only on `main`; origin has no `v1` branch.
-- **P2.** Already done in R1 (PR #16, `1eafd73`); `packages/api/migrations/`
-  is gone and nothing references it. `port/remove-ch/verify.mjs` reports the
-  knip metric at 0.
-- **P10.** `PHASE_*_SPEC.md` moved to `docs/history/` (with a README).
-  AGENTS.md now points at `docs/v1-release-plan.md` instead of the
-  never-committed `COUCHBASE_PORT_PLAN.md`. The rebrand exemption
-  (`port/rebrand/lib/names.mjs`) and the remove-ch allowlist follow the new
-  path; spec citations in code comments (for example "PHASE_10_SPEC §9") are
-  names, not paths, and stay.
+- **P2.** Already done in R1 (PR #16, `1eafd73`); `packages/api/migrations/` is
+  gone and nothing references it. `port/remove-ch/verify.mjs` reports the knip
+  metric at 0.
+- **P10.** `PHASE_*_SPEC.md` moved to `docs/history/` (with a README). AGENTS.md
+  now points at `docs/v1-release-plan.md` instead of the never-committed
+  `COUCHBASE_PORT_PLAN.md`. The rebrand exemption (`port/rebrand/lib/names.mjs`)
+  and the remove-ch allowlist follow the new path; spec citations in code
+  comments (for example "PHASE_10_SPEC §9") are names, not paths, and stay.
 - **v1.0.2 leftovers.** `port/remove-ch/verify.mjs` failed on `main`: eight
   rebrand and one remove-ch allowlist entries for the files P14 deleted, and a
   `docker/hyperdx` path in a `packages/api/Dockerfile` comment that the brand
@@ -4280,20 +4457,20 @@ tag `v1.1.0` (annotated, object `cc51094`) on `8c5ae9d`. Image tags `1.1.0`,
 `1.1`, `1`, `latest`; index digests from `docker buildx imagetools inspect`
 (re-checked 2026-11-27 for this record):
 
-| Image | Index digest |
-|---|---|
-| `ghcr.io/mminichino/couchbase-traces` | `sha256:d7944dc54b0e516f816628f0f20cbbaaace165d0b42f0c336f2ff3c7a3883e73` |
-| `ghcr.io/mminichino/couchbase-traces-ingest` | `sha256:7e4813c5f1e1c1ee163d9f030b6dae82b95e40d4e5a41a57046a59ae63377d30` |
+| Image                                                | Index digest                                                              |
+| ---------------------------------------------------- | ------------------------------------------------------------------------- |
+| `ghcr.io/mminichino/couchbase-traces`                | `sha256:d7944dc54b0e516f816628f0f20cbbaaace165d0b42f0c336f2ff3c7a3883e73` |
+| `ghcr.io/mminichino/couchbase-traces-ingest`         | `sha256:7e4813c5f1e1c1ee163d9f030b6dae82b95e40d4e5a41a57046a59ae63377d30` |
 | `ghcr.io/mminichino/couchbase-traces-otel-collector` | `sha256:6bd36a13d42ca93bdeeb6d750dc575dc3a5ffdc018539fce1d9758c70b5dd1fd` |
 
 CLI binaries attached to the release (SHA-256 of the downloaded assets, Bun
 1.3.11):
 
-| Binary | SHA-256 |
-|---|---|
+| Binary             | SHA-256                                                            |
+| ------------------ | ------------------------------------------------------------------ |
 | `cbt-darwin-arm64` | `0f450db439f1cc66a3f2af0d0bdf4aec2feb9a698f72061984f05c12fd96821f` |
-| `cbt-darwin-x64` | `86d15cf61e9397f5c2766dabf3be90976efdaa966fe4cbe9517d6ebcf3b5942d` |
-| `cbt-linux-x64` | `cc4705b4c117cc99983baeae99eade43a4612e74f0fdf8507eb0439e54386e48` |
+| `cbt-darwin-x64`   | `86d15cf61e9397f5c2766dabf3be90976efdaa966fe4cbe9517d6ebcf3b5942d` |
+| `cbt-linux-x64`    | `cc4705b4c117cc99983baeae99eade43a4612e74f0fdf8507eb0439e54386e48` |
 
 ## P3: `@clickhouse/*` packages removed (2026-11-27, `mm--p3-remove-clickhouse-packages`)
 
@@ -4302,61 +4479,60 @@ CLI binaries attached to the release (SHA-256 of the downloaded assets, Bun
   tokens; about 70 app files), `@clickhouse/clickstack-browser` ^1.2.1 (app:
   RUM, session replay, `instrumentation-client.ts`, `utils/browserTelemetry.ts`,
   `hdxDebug.ts`), `@clickhouse/clickstack-node` ^1.0.2 (api `telemetry.ts`,
-  `index.ts`, `server.ts`, `tasks/index.ts`; app `utils/nextServerTelemetry.ts`).
-  Also `next.config.mjs` (`transpilePackages`, `serverExternalPackages`), the
-  app Jest config (mock and a `lodash-es` mapping only click-ui needed),
-  `.yarnrc.yml` preapprovals, the license report, the remove-ch allowlist (92
-  `retained_dependency` entries) and docs. No Dockerfile, CLI, ingest or
-  common-utils runtime reference; no type re-exports.
+  `index.ts`, `server.ts`, `tasks/index.ts`; app
+  `utils/nextServerTelemetry.ts`). Also `next.config.mjs` (`transpilePackages`,
+  `serverExternalPackages`), the app Jest config (mock and a `lodash-es` mapping
+  only click-ui needed), `.yarnrc.yml` preapprovals, the license report, the
+  remove-ch allowlist (92 `retained_dependency` entries) and docs. No
+  Dockerfile, CLI, ingest or common-utils runtime reference; no type re-exports.
 - **click-ui.** `Badge` and `Separator` are local components
   (`packages/app/src/components/{Badge,Separator}`) with the same props, and
   their colors are in `theme/_component-tokens.scss`. `Link` and `Text` became
   Mantine `Anchor` and `Text`; the provider is gone (Mantine already themes the
   app). The click-ui Storybook story is deleted.
-- **clickstack-browser** is ported to `packages/app/src/telemetry/` on the
-  plain OTel browser packages and `@rrweb/record`. The replay wire format is
+- **clickstack-browser** is ported to `packages/app/src/telemetry/` on the plain
+  OTel browser packages and `@rrweb/record`. The replay wire format is
   unchanged: scope `rum.rr-web`, attributes `session.id`, `rr-web.event`,
   `rr-web.chunk`, `rr-web.total-chunks`, `rr-web.offset`, chunks of at most
-  972,800 bytes split on code points, the mutation limiter (100 burst,
-  10/s), and the four-hour per-session cap. Unit tests pin the layout with a
-  record built by the SDK.
+  972,800 bytes split on code points, the mutation limiter (100 burst, 10/s),
+  and the four-hour per-session cap. Unit tests pin the layout with a record
+  built by the SDK.
 - **clickstack-node** is ported to a new private workspace package,
   `packages/otel-node` (`@couchbase-traces/otel-node`: `init`, `flush`,
-  `shutdown`). Left out: AWS Lambda support and the zero-code `register`
-  entry, which nothing here used. `CLICKSTACK_CAPTURE_HTTP_BODY` is renamed
+  `shutdown`). Left out: AWS Lambda support and the zero-code `register` entry,
+  which nothing here used. `CLICKSTACK_CAPTURE_HTTP_BODY` is renamed
   `CBT_CAPTURE_HTTP_BODY` (only `packages/api/.env.development` set it);
   `telemetry.distro.name` is `couchbase-traces-otel-node`. The package is in
   every Dockerfile build stage and the runtime images, and in
-  `version-locations.mjs` (17 locations).
-  `packages/ingest/Dockerfile` copies every workspace manifest before
-  `yarn install`, so it lists `packages/otel-node/package.json` too; without
-  it the install fails with "Workspace not found" (found by
-  `make release-images-check`).
+  `version-locations.mjs` (17 locations). `packages/ingest/Dockerfile` copies
+  every workspace manifest before `yarn install`, so it lists
+  `packages/otel-node/package.json` too; without it the install fails with
+  "Workspace not found" (found by `make release-images-check`).
   `port/golden/lib/compose-images.sh` stages the same manifests for the parity
   golden ingest image and lists `otel-node` as well (found by the PR's Parity
   goldens job).
-- **Next.js server build.** `serverExternalPackages` does not match a
-  workspace package (it resolves through its symlink outside `node_modules`),
-  so `next.config.mjs` adds a webpack `externals` entry for
+- **Next.js server build.** `serverExternalPackages` does not match a workspace
+  package (it resolves through its symlink outside `node_modules`), so
+  `next.config.mjs` adds a webpack `externals` entry for
   `@couchbase-traces/otel-node`; without it the build fails on the ESM loader
   hooks the package resolves at runtime. The standalone output traces the
   package and its dependencies.
-- **Licenses.** Both SDKs are Apache-2.0, so the ported code keeps a
-  ported-from header, `NOTICE` credits it, and the license text is in
+- **Licenses.** Both SDKs are Apache-2.0, so the ported code keeps a ported-from
+  header, `NOTICE` credits it, and the license text is in
   `licenses/Apache-2.0-ClickHouse.txt`. `docs/licenses.md` is regenerated; its
   "Retained ClickHouse packages" section is now "Ported source code".
 - **Guard.** `scripts/ci/check-no-clickhouse-packages.sh` (in `make ci-lint`)
-  fails on a `@clickhouse/*` key in any `package.json`, an entry in
-  `yarn.lock`, or a quoted `@clickhouse/` specifier in packages, scripts,
-  docker, the Makefile, workflows and the port test harnesses.
+  fails on a `@clickhouse/*` key in any `package.json`, an entry in `yarn.lock`,
+  or a quoted `@clickhouse/` specifier in packages, scripts, docker, the
+  Makefile, workflows and the port test harnesses.
 - **Verifiers.** The remove-ch allowlist drops the 80 entries that no longer
   match and gains attribution entries for `NOTICE`, the license file and the
   ported headers. The rebrand allowlist and token map drop their
-  `CLICKSTACK_CAPTURE_HTTP_BODY`, jest mock and license-report entries. The
-  test edits are listed under "Removed integrations". Both verifiers pass.
+  `CLICKSTACK_CAPTURE_HTTP_BODY`, jest mock and license-report entries. The test
+  edits are listed under "Removed integrations". Both verifiers pass.
 - **Bundle (gzip, `next build`, against `main` at `8c5ae9d`).** All static JS
-  3,541 → 3,224 KB, CSS 132 → 108 KB, `_app` first load 1,506 → 1,189 KB.
-  No server-only module (`couchbase`, `otel-node`, `sdk-node`,
+  3,541 → 3,224 KB, CSS 132 → 108 KB, `_app` first load 1,506 → 1,189 KB. No
+  server-only module (`couchbase`, `otel-node`, `sdk-node`,
   `import-in-the-middle`) is in `.next/static`.
 - **Lint.** api warnings 312 → 310 and the ratchet's api counts drop (`as any`
   74 → 73, `eslint-disable` 32 → 30); app stays at 495 under the 496 cap (the
@@ -4370,11 +4546,12 @@ CLI binaries attached to the release (SHA-256 of the downloaded assets, Bun
 
 `make ci-unit` failed once locally on the release branch: 14 api tests
 (`sessionSecretStartup`, `tasks/index`) could not resolve
-`@couchbase-traces/otel-node`. Its `ci:unit` script ran `yarn build` first,
-and that script deletes `dist` (`rimraf`) before `tsc` writes it, while nx was already running the api
-suite that resolves that `dist`. `ci:unit` is now `jest` alone, with an nx
-`dependsOn` on its own `ci:build` (plus `^ci:build`), so `dist` is built once
-before any test reads it. Two uncached `make ci-unit` runs passed afterwards.
+`@couchbase-traces/otel-node`. Its `ci:unit` script ran `yarn build` first, and
+that script deletes `dist` (`rimraf`) before `tsc` writes it, while nx was
+already running the api suite that resolves that `dist`. `ci:unit` is now `jest`
+alone, with an nx `dependsOn` on its own `ci:build` (plus `^ci:build`), so
+`dist` is built once before any test reads it. Two uncached `make ci-unit` runs
+passed afterwards.
 
 ## v1.1.1 published artifacts (2026-11-27)
 
@@ -4384,20 +4561,20 @@ tag `v1.1.1` (annotated, object `39db318`) on `e3013c8`. Image tags `1.1.1`,
 `linux/amd64` and `linux/arm64`; index digests from
 `docker buildx imagetools inspect`:
 
-| Image | Index digest |
-|---|---|
-| `ghcr.io/mminichino/couchbase-traces` | `sha256:27556542debe8648c79cb01a9bb1612b1b09f8ca2696f1b98f604ac841b0316f` |
-| `ghcr.io/mminichino/couchbase-traces-ingest` | `sha256:f5e86b684a6c0fc3bde69f78ce9a8b62ad3fd41f6536d34531779e2fcf06fca3` |
+| Image                                                | Index digest                                                              |
+| ---------------------------------------------------- | ------------------------------------------------------------------------- |
+| `ghcr.io/mminichino/couchbase-traces`                | `sha256:27556542debe8648c79cb01a9bb1612b1b09f8ca2696f1b98f604ac841b0316f` |
+| `ghcr.io/mminichino/couchbase-traces-ingest`         | `sha256:f5e86b684a6c0fc3bde69f78ce9a8b62ad3fd41f6536d34531779e2fcf06fca3` |
 | `ghcr.io/mminichino/couchbase-traces-otel-collector` | `sha256:3e81d558fdff2ba6bd9b0afbe033b37eb2942b090edff5a09eb5a78b314a87e3` |
 
 CLI binaries attached to the release (SHA-256 of the downloaded assets, Bun
 1.3.11):
 
-| Binary | SHA-256 |
-|---|---|
+| Binary             | SHA-256                                                            |
+| ------------------ | ------------------------------------------------------------------ |
 | `cbt-darwin-arm64` | `1d24f3ee05b02f874d0493df69729f95ba1fdfe1a3c699dcf8f6896b61a30e41` |
-| `cbt-darwin-x64` | `d725b966e429cfd75def0c253589b12cde426fe4c2d630893b5086f92a780666` |
-| `cbt-linux-x64` | `310ccdb7b4667762fef52b93d591ac2ab3866f6790380310c434962ebde2258b` |
+| `cbt-darwin-x64`   | `d725b966e429cfd75def0c253589b12cde426fe4c2d630893b5086f92a780666` |
+| `cbt-linux-x64`    | `310ccdb7b4667762fef52b93d591ac2ab3866f6790380310c434962ebde2258b` |
 
 Checks: `cbt-linux-x64` printed `1.1.1` and passed `--help` in an amd64
 `debian:bookworm-slim` container; `cbt-darwin-arm64` passed both locally;
@@ -4407,31 +4584,59 @@ pulled from a clean directory (`IMAGE_VERSION=1`) ran the three digests above,
 revision `e3013c8`.
 
 The first `make release-images` run failed with `ENOSPC` in the arm64
-`yarn install` step: the Docker VM disk was full, and nothing was pushed
-because the build pass precedes the push pass. After the maintainer freed space
-(23.4 GB free in the VM), the re-run from the same clean tag checkout passed.
-A multi-arch release build of the three images used about 15 GB of VM disk.
+`yarn install` step: the Docker VM disk was full, and nothing was pushed because
+the build pass precedes the push pass. After the maintainer freed space (23.4 GB
+free in the VM), the re-run from the same clean tag checkout passed. A
+multi-arch release build of the three images used about 15 GB of VM disk.
 
 In the fresh stack, the app's self-telemetry logged `ECONNREFUSED` to
 `otel-collector:4318`. That is expected before the first team exists:
-`buildOtelCollectorConfig` adds the `otlp/cbt` receiver to pipelines only when
-a team API key exists, so the collector does not listen on 4317/4318 yet.
+`buildOtelCollectorConfig` adds the `otlp/cbt` receiver to pipelines only when a
+team API key exists, so the collector does not listen on 4317/4318 yet.
 
 ## v1.1.2: non-default Couchbase `scopeName` propagation (2026-12-02, `#62`)
 
 When telemetry lived in a non-default Couchbase scope (for example
 `logs.app.events`), main search and trace waterfall queries forwarded
 `source.from.scopeName`, while metadata hooks, search filter facet value
-queries, autocomplete, source forms, dashboards, alert preview charts,
-External API v2 chart queries, the AI assistant controller, MCP source/query
-tools, and `cbt` CLI helpers constructed `{ databaseName, tableName }` objects
-without `scopeName` — falling back to `default:<bucket>.default` and raising
-Couchbase Server error 12021 (`Scope not found in CB datastore`).
+queries, autocomplete, source forms, dashboards, alert preview charts, External
+API v2 chart queries, the AI assistant controller, MCP source/query tools, and
+`cbt` CLI helpers constructed `{ databaseName, tableName }` objects without
+`scopeName` — falling back to `default:<bucket>.default` and raising Couchbase
+Server error 12021 (`Scope not found in CB datastore`).
 
-Propagated `scopeName` conditionally (`...(scopeName != null ? { scopeName } : {})`)
-across `packages/app`, `packages/api`, `packages/cli`, and
-`packages/common-utils` (`SelectSQLStatement['from']`), and included
-`scopeName ?? ''` in React Query metadata cache keys so collections sharing a
-name across scopes do not collide.
+Propagated `scopeName` conditionally
+(`...(scopeName != null ? { scopeName } : {})`) across `packages/app`,
+`packages/api`, `packages/cli`, and `packages/common-utils`
+(`SelectSQLStatement['from']`), and included `scopeName ?? ''` in React Query
+metadata cache keys so collections sharing a name across scopes do not collide.
 
+## v1.1.3: rebalance gate (P9), tight lint warning caps (P5, P17), and common-utils coverage floors (P7) (2026-12-03)
 
+- **P9 (Couchbase rebalance wait before provisioning):**
+  `docker/couchbase/init.sh` now polls `GET /pools/default/rebalanceProgress`
+  until `status === "none"` with a bounded timeout
+  (`CBT_COUCHBASE_REBALANCE_WAIT_SECONDS`, defaulting to
+  `CBT_COUCHBASE_INIT_WAIT_SECONDS`) before invoking `@couchbase-traces/ingest`
+  setup, exiting `1` with the last observed status when the deadline expires.
+  `port/couchbase-test/init.sh` applies the same bounded check
+  (`CBT_TEST_COUCHBASE_REBALANCE_WAIT_SECONDS`, default 120s) before both
+  `create_index` and `provision-metadata.js`, replacing the earlier permissive
+  check that treated empty `curl` output as `"none"` and continued past timeout.
+  Covered by `scripts/__tests__/couchbase-init-rebalance.test.mjs`; verified
+  with 10/10 consecutive `bash port/couchbase-test/run.sh` runs and a full
+  `make ci-int` pass (62 suites, 2,207 tests).
+- **P5 & P17 (tight ESLint `--max-warnings` caps):** lowered `--max-warnings`
+  caps to the measured warning counts (`packages/api` `312 -> 310`,
+  `packages/app` `496 -> 495`, `packages/common-utils` `82 -> 80`; `cli`,
+  `hdx-eval`, `ingest`, and `otel-node` remain at `0`). Routed every workspace
+  package's `scripts.lint` through `scripts/ci/lint-cap.mjs`, which runs ESLint
+  once and fails full-package lint both when warnings exceed `--max-warnings`
+  and when `--max-warnings` sits above the measured warning count, and added
+  manifest verification in `scripts/ci/ratchet.mjs` so new or edited packages
+  cannot bypass `lint-cap.mjs`.
+- **P7 (`@couchbase-traces/common-utils` coverage floors):** raised global
+  coverage thresholds in `packages/common-utils/jest.config.js` from
+  `76 / 63 / 72 / 76` to `82 / 73 / 78 / 83` (measured
+  `yarn ci:unit --coverage`: statements `82.99%`, branches `73.05%`, functions
+  `78.70%`, lines `83.92%`).

@@ -11,6 +11,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { verifyLintCapManifests } from './lint-cap.mjs';
 
 export const PATTERNS = {
   // Word-anchored: a bare `as any` substring also matches prose like
@@ -188,7 +189,11 @@ function main() {
   for (const message of messages) {
     (message.startsWith('x ') ? console.error : console.warn)(message);
   }
-  if (failed) return 1;
+  const manifestCheck = verifyLintCapManifests(root);
+  for (const err of manifestCheck.errors) {
+    console.error(`x ${err}`);
+  }
+  if (failed || manifestCheck.errors.length > 0) return 1;
   console.log(
     messages.length
       ? 'ratchet ok: nothing above a gated baseline (see notes above)'

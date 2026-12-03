@@ -21,6 +21,8 @@ LIMITED_QUERY_PASSWORD=${CBT_TEST_COUCHBASE_LIMITED_QUERY_PASSWORD:-cbt-query-li
 OFFSET=${CBT_TEST_COUCHBASE_PORT_OFFSET:-0}
 MGMT_PORT=$((8091 + OFFSET))
 WAIT_SECONDS=${CBT_TEST_COUCHBASE_WAIT_SECONDS:-180}
+REBALANCE_WAIT_SECONDS=${CBT_TEST_COUCHBASE_REBALANCE_WAIT_SECONDS:-120}
+REBALANCE_POLL_SECONDS=${CBT_TEST_COUCHBASE_REBALANCE_POLL_SECONDS:-2}
 
 BUCKET=test
 RESTRICTED_BUCKET=restricted
@@ -181,22 +183,37 @@ load_fixtures() {
     FROM ARRAY_RANGE(0, 1000) AS i"
 }
 
+rebalance_status() {
+  local raw
+  raw=$(docker exec "$CONTAINER" curl -fsS -u "$ADMIN_USER:$ADMIN_PASSWORD" \
+    http://127.0.0.1:8091/pools/default/rebalanceProgress 2>/dev/null) || {
+    printf 'unreachable'
+    return 0
+  }
+  node -e 'try { const s = JSON.parse(process.argv[1])?.status; process.stdout.write(typeof s === "string" && s ? s : "invalid"); } catch { process.stdout.write("invalid"); }' "$raw"
+}
+
 wait_for_rebalance() {
-  log "Waiting for rebalance to finish"
-  local i
-  for ((i = 1; i <= 60; i++)); do
-    if ! cli server-list 2>/dev/null | grep -qi rebalance; then
-      # couchbase-cli recovery/rebalance status via REST
-      local status
-      status=$(docker exec "$CONTAINER" curl -sf -u "$ADMIN_USER:$ADMIN_PASSWORD" \
-        http://127.0.0.1:8091/pools/default/rebalanceProgress 2>/dev/null || true)
-      case "$status" in
-        *'"status":"none"'*|*'"status": "none"'*|'') return 0 ;;
-      esac
+  local deadline=$((SECONDS + REBALANCE_WAIT_SECONDS))
+  local server_list last="unknown"
+  log "Waiting for rebalance status 'none'"
+  while true; do
+    if ! server_list=$(cli server-list 2>/dev/null); then
+      last="server-list-unavailable"
+    elif printf '%s\n' "$server_list" | grep -qi rebalance; then
+      last="server-list-rebalancing"
+    else
+      last=$(rebalance_status)
+      if [ "$last" = "none" ]; then
+        return 0
+      fi
     fi
-    sleep 2
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      log "Couchbase rebalance did not finish within ${REBALANCE_WAIT_SECONDS}s (last status: ${last})" >&2
+      exit 1
+    fi
+    sleep "$REBALANCE_POLL_SECONDS"
   done
-  log "Rebalance still reported after wait; continuing"
 }
 
 create_index() {
@@ -261,6 +278,7 @@ wait_until_queryable
 # provisioning code in common-utils so the harness cannot drift from setup.
 provision_metadata() {
   local here connstr
+  wait_for_rebalance
   here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
   if [ "$OFFSET" = "0" ]; then
     connstr='couchbase://localhost?enable_dns_srv=false'

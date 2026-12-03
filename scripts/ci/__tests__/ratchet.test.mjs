@@ -11,6 +11,12 @@ import path from 'node:path';
 import test from 'node:test';
 
 import { collectCounts, compare, discoverPackages } from '../ratchet.mjs';
+import {
+  evaluateLintCap,
+  parseLintCapArgs,
+  parseMaxWarningsFromScript,
+  verifyLintCapManifests,
+} from '../lint-cap.mjs';
 
 /** Builds a throwaway workspace: { pkgName: { 'src/a.ts': 'source' } }. */
 function fixture(packages, workspaces = ['packages/*']) {
@@ -22,7 +28,10 @@ function fixture(packages, workspaces = ['packages/*']) {
   for (const [pkg, files] of Object.entries(packages)) {
     const dir = path.join(root, 'packages', pkg);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: pkg }));
+    writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: pkg }),
+    );
     for (const [rel, source] of Object.entries(files)) {
       const file = path.join(dir, rel);
       mkdirSync(path.dirname(file), { recursive: true });
@@ -96,8 +105,12 @@ test('above baseline fails', () => {
 
 test('an advisory pattern above baseline warns instead of failing', () => {
   const { failed, messages } = compare(
-    { cli: { 'as-any': 0, 'ts-ignore': 0, 'eslint-disable': 0, '@source': 38 } },
-    { cli: { 'as-any': 0, 'ts-ignore': 0, 'eslint-disable': 0, '@source': 37 } },
+    {
+      cli: { 'as-any': 0, 'ts-ignore': 0, 'eslint-disable': 0, '@source': 38 },
+    },
+    {
+      cli: { 'as-any': 0, 'ts-ignore': 0, 'eslint-disable': 0, '@source': 37 },
+    },
   );
   assert.equal(failed, false);
   assert.match(messages.join('\n'), /! cli\/@source: 38 > baseline 37/);
@@ -105,8 +118,12 @@ test('an advisory pattern above baseline warns instead of failing', () => {
 
 test('an advisory rise does not mask a gated pattern rising too', () => {
   const { failed, messages } = compare(
-    { cli: { 'as-any': 1, 'ts-ignore': 0, 'eslint-disable': 0, '@source': 38 } },
-    { cli: { 'as-any': 0, 'ts-ignore': 0, 'eslint-disable': 0, '@source': 37 } },
+    {
+      cli: { 'as-any': 1, 'ts-ignore': 0, 'eslint-disable': 0, '@source': 38 },
+    },
+    {
+      cli: { 'as-any': 0, 'ts-ignore': 0, 'eslint-disable': 0, '@source': 37 },
+    },
   );
   assert.equal(failed, true);
   assert.match(messages.join('\n'), /x cli\/as-any: 1 > baseline 0/);
@@ -143,8 +160,115 @@ test('a baselined package that vanished is a hard error, not a free pass', () =>
 test('the committed baseline is not already breached by the real repo', () => {
   const repoRoot = path.resolve(import.meta.dirname, '../../..');
   const baseline = JSON.parse(
-    readFileSync(path.join(repoRoot, 'scripts/ci/ratchet-baseline.json'), 'utf8'),
+    readFileSync(
+      path.join(repoRoot, 'scripts/ci/ratchet-baseline.json'),
+      'utf8',
+    ),
   );
   // Only asserts not-above-baseline: below-baseline is a deliberate warn.
   assert.equal(compare(collectCounts(repoRoot), baseline).failed, false);
+});
+
+test('evaluateLintCap fails when --max-warnings sits above measured warnings (P5/P17)', () => {
+  const above = evaluateLintCap({
+    packageName: '@couchbase-traces/api',
+    maxWarnings: 312,
+    errorCount: 0,
+    warningCount: 310,
+    fullPackageLint: true,
+  });
+  assert.equal(above.ok, false);
+  assert.equal(above.reason, 'cap-above-measured');
+  assert.match(above.message, /Lower --max-warnings to 310/);
+
+  const exact = evaluateLintCap({
+    packageName: '@couchbase-traces/api',
+    maxWarnings: 310,
+    errorCount: 0,
+    warningCount: 310,
+    fullPackageLint: true,
+  });
+  assert.equal(exact.ok, true);
+
+  const exceeded = evaluateLintCap({
+    packageName: '@couchbase-traces/api',
+    maxWarnings: 310,
+    errorCount: 0,
+    warningCount: 311,
+    fullPackageLint: true,
+  });
+  assert.equal(exceeded.ok, false);
+  assert.equal(exceeded.reason, 'exceeds-cap');
+
+  const withErrors = evaluateLintCap({
+    packageName: '@couchbase-traces/api',
+    maxWarnings: 310,
+    errorCount: 1,
+    warningCount: 310,
+    fullPackageLint: true,
+  });
+  assert.equal(withErrors.ok, false);
+  assert.equal(withErrors.reason, 'errors');
+
+  // Single-file lint (`yarn lint src/foo.ts`) must not fail for having fewer
+  // warnings than the whole-package cap.
+  const singleFile = evaluateLintCap({
+    packageName: '@couchbase-traces/api',
+    maxWarnings: 310,
+    errorCount: 0,
+    warningCount: 0,
+    fullPackageLint: false,
+  });
+  assert.equal(singleFile.ok, true);
+});
+
+test('parseLintCapArgs and parseMaxWarningsFromScript validate --max-warnings', () => {
+  assert.equal(
+    parseMaxWarningsFromScript(
+      'node ../../scripts/ci/lint-cap.mjs . --max-warnings 310',
+    ),
+    310,
+  );
+  assert.equal(
+    parseMaxWarningsFromScript(
+      'node ../../scripts/ci/lint-cap.mjs . --max-warnings=0',
+    ),
+    0,
+  );
+  assert.equal(parseMaxWarningsFromScript('eslint .'), null);
+  assert.equal(parseMaxWarningsFromScript('eslint . --max-warnings -1'), null);
+
+  const full = parseLintCapArgs(['.', '--ext', '.ts', '--max-warnings', '80']);
+  assert.equal(full.maxWarnings, 80);
+  assert.equal(full.fullPackageLint, true);
+  assert.deepEqual(full.patterns, ['.']);
+
+  const targeted = parseLintCapArgs(['src/index.ts', '--max-warnings=80']);
+  assert.equal(targeted.fullPackageLint, false);
+  assert.deepEqual(targeted.patterns, ['src/index.ts']);
+
+  assert.throws(() => parseLintCapArgs(['.']), /non-negative integer/);
+});
+
+test('verifyLintCapManifests rejects bypassed lint scripts and validates real repo', () => {
+  const badRoot = fixture({
+    bypassed: {
+      'eslint.config.mjs': 'export default [];\n',
+    },
+  });
+  writeFileSync(
+    path.join(badRoot, 'packages/bypassed/package.json'),
+    JSON.stringify({
+      name: '@couchbase-traces/bypassed',
+      scripts: { lint: 'npx eslint . --max-warnings 5' },
+    }),
+  );
+  const badResult = verifyLintCapManifests(badRoot);
+  assert.equal(badResult.errors.length, 1);
+  assert.match(badResult.errors[0], /must invoke scripts\/ci\/lint-cap\.mjs/);
+
+  const repoRoot = path.resolve(import.meta.dirname, '../../..');
+  const realResult = verifyLintCapManifests(repoRoot);
+  assert.deepEqual(realResult.errors, []);
+  assert.equal(realResult.entries.length, 7);
 });
