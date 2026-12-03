@@ -2,6 +2,45 @@
 
 Release-level highlights. Upstream history is in docs/upstream/CHANGELOG.md.
 
+## v1.1.3 — 2026-12-03
+
+<!-- cbt-release-notes version=1.1.3 inputs=v113-release -->
+
+**Couchbase Traces 1.1.3**
+
+A maintenance release: Couchbase init scripts wait for active cluster rebalances
+to finish before provisioning metadata, and CI enforces tight ESLint warning
+caps and raised `@couchbase-traces/common-utils` test coverage floors.
+
+### 🐛 Bug Fixes
+
+- **Couchbase init rebalance gate (P9)**: `docker/couchbase/init.sh` and
+  `port/couchbase-test/init.sh` now poll `GET /pools/default/rebalanceProgress`
+  until `.status === "none"` with a bounded timeout before creating indexes or
+  provisioning metadata, exiting `1` with a clear message on timeout instead of
+  treating empty `curl` output as `"none"`.
+
+### 🧹 Maintenance
+
+- **Tight ESLint `--max-warnings` caps (P5, P17)**: lowered package warning caps
+  to exact measured counts (`api`: `310`, `app`: `495`, `common-utils`: `80`)
+  and enforced exact full-package cap matching via `scripts/ci/lint-cap.mjs` and
+  `scripts/ci/ratchet.mjs`.
+- **Shared utilities coverage floors (P7)**: raised
+  `@couchbase-traces/common-utils` Jest coverage thresholds to measured integer
+  floors (`statements: 82`, `branches: 73`, `functions: 78`, `lines: 83`).
+
+### 📋 Supported versions and images
+
+- Couchbase Server Enterprise 8.0 or later (tested on 8.0.3), or Capella on 8.x,
+  with the Data, Query, Index, and Search services. Community Edition and 7.x
+  are not supported.
+- Images: `ghcr.io/mminichino/couchbase-traces`,
+  `ghcr.io/mminichino/couchbase-traces-ingest`, and
+  `ghcr.io/mminichino/couchbase-traces-otel-collector`, tagged `1.1.3`, `1.1`,
+  `1`, and `latest`.
+- The `cbt` CLI is attached to the GitHub release for Linux x64 and macOS.
+
 ## v1.1.2 — 2026-12-02
 
 <!-- cbt-release-notes version=1.1.2 inputs=v112-release -->

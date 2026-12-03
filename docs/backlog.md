@@ -7,8 +7,8 @@ original post-1.0 list, section 9.1 for defects) and
 merges; record the outcome in `port-notes.md` under the release that ships it.
 
 Targets were accepted by the user on 2026-11-27; 1.1.1 shipped P3 only, 1.1.2
-shipped the non-default `scopeName` fix (#62), and 1.1.3 ships P9, P5, P7, and
-P17. Patch releases (`1.1.x`) take fixes and CI or tooling work with no
+shipped the non-default `scopeName` fix (#62), and 1.1.3 shipped P9, P5, P7, and
+P17 (#64). Patch releases (`1.1.x`) take fixes and CI or tooling work with no
 user-visible change; minor releases (`1.x.0`) take anything users or API clients
 can see.
 

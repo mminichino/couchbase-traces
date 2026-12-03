@@ -4611,7 +4611,7 @@ Propagated `scopeName` conditionally
 (`SelectSQLStatement['from']`), and included `scopeName ?? ''` in React Query
 metadata cache keys so collections sharing a name across scopes do not collide.
 
-## v1.1.3: rebalance gate (P9), tight lint warning caps (P5, P17), and common-utils coverage floors (P7) (2026-12-03)
+## v1.1.3: rebalance gate (P9), tight lint warning caps (P5, P17), and common-utils coverage floors (P7) (#64, 2026-12-03)
 
 - **P9 (Couchbase rebalance wait before provisioning):**
   `docker/couchbase/init.sh` now polls `GET /pools/default/rebalanceProgress`
