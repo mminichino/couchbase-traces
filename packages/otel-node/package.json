@@ -41,7 +41,7 @@
     "build": "rimraf ./dist && tsc -p tsconfig.build.json",
     "ci:build": "yarn build",
     "dev:build": "yarn build",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "node ../../scripts/ci/lint-cap.mjs . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "ci:lint": "yarn lint && tsc -p tsconfig.json --noEmit",
     "ci:unit": "jest --ci --coverage"

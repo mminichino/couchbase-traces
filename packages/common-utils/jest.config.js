@@ -20,13 +20,12 @@ module.exports = {
   // deliberately as coverage improves; never lower them silently.
   coverageThreshold: {
     global: {
-      // Floors match measured CB-only coverage after SQL++ `$N` result-name
-      // remapping (Phase 11). Ratchet up as coverage grows. Lines dipped
-      // to 76.99% after PromQL/alert contract shims — keep floor ≤ measured.
-      statements: 76,
-      branches: 63,
-      functions: 72,
-      lines: 76,
+      // Floors match measured integer coverage (statements 82.99%, branches
+      // 73.05%, functions 78.70%, lines 83.92%) so coverage only ratchets up (P7).
+      statements: 82,
+      branches: 73,
+      functions: 78,
+      lines: 83,
     },
   },
 };

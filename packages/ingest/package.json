@@ -30,7 +30,7 @@
     "setup": "node dist/setup/cli.js",
     "sample-data": "tsx src/sample/cli.ts",
     "docs": "tsx src/setup/docs.ts",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "node ../../scripts/ci/lint-cap.mjs . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "ci:lint": "yarn lint && tsc -p tsconfig.json --noEmit",
     "ci:unit": "jest --ci --coverage"

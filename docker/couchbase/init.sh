@@ -6,8 +6,11 @@ CB_HOST=${CBT_COUCHBASE_HOST:-couchbase}
 CB_MGMT_PORT=${CBT_COUCHBASE_MGMT_PORT:-8091}
 UI_URL="http://${CB_HOST}:${CB_MGMT_PORT}/ui/index.html"
 POOLS_URL="http://${CB_HOST}:${CB_MGMT_PORT}/pools/default"
+REBALANCE_URL="${POOLS_URL}/rebalanceProgress"
 CLUSTER_INIT_URL="http://${CB_HOST}:${CB_MGMT_PORT}/clusterInit"
 WAIT_SECONDS=${CBT_COUCHBASE_INIT_WAIT_SECONDS:-300}
+REBALANCE_WAIT_SECONDS=${CBT_COUCHBASE_REBALANCE_WAIT_SECONDS:-$WAIT_SECONDS}
+REBALANCE_POLL_SECONDS=${CBT_COUCHBASE_REBALANCE_POLL_SECONDS:-2}
 
 ADMIN_USER=${CBT_COUCHBASE_ADMIN_USER:?set CBT_COUCHBASE_ADMIN_USER}
 ADMIN_PASSWORD=${CBT_COUCHBASE_ADMIN_PASSWORD:?set CBT_COUCHBASE_ADMIN_PASSWORD}
@@ -233,6 +236,49 @@ wait_for_admin() {
   done
 }
 
+rebalance_status() {
+  node -e "
+    const auth = process.argv[1];
+    fetch(process.argv[2], {
+      headers: { Authorization: 'Basic ' + Buffer.from(auth).toString('base64') },
+    })
+      .then(async r => {
+        if (!r.ok) {
+          process.stdout.write('http_' + r.status);
+          return;
+        }
+        const body = JSON.parse(await r.text());
+        process.stdout.write(
+          typeof body?.status === 'string' && body.status.length > 0
+            ? body.status
+            : 'invalid',
+        );
+      })
+      .catch(err => {
+        process.stdout.write(err instanceof SyntaxError ? 'invalid' : 'unreachable');
+      });
+  " "${ADMIN_USER}:${ADMIN_PASSWORD}" "$REBALANCE_URL"
+}
+
+# Wait until no cluster rebalance is active before creating buckets or indexes
+# (P9: GSI rejects or stalls DDL while a rebalance is running).
+wait_for_rebalance() {
+  local deadline=$((SECONDS + REBALANCE_WAIT_SECONDS))
+  local last="unknown"
+  log "Waiting for rebalance status 'none' on ${REBALANCE_URL}"
+  while true; do
+    last=$(rebalance_status)
+    if [ "$last" = "none" ]; then
+      return 0
+    fi
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      log "Couchbase rebalance did not finish within ${REBALANCE_WAIT_SECONDS}s (last status: ${last})"
+      exit 1
+    fi
+    sleep "$REBALANCE_POLL_SECONDS"
+  done
+}
+
 wait_for_ui
 
 if cluster_initialized; then
@@ -246,5 +292,6 @@ else
 fi
 
 set_alternate_addresses
+wait_for_rebalance
 run_setup
 exit $?

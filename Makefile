@@ -236,6 +236,7 @@ ci-unit:
 	node --test scripts/__tests__/check-legacy-store-text.test.mjs
 	node --test scripts/__tests__/set-version.test.mjs
 	node --test scripts/__tests__/image-tags.test.mjs
+	node --test scripts/__tests__/couchbase-init-rebalance.test.mjs
 
 .PHONY: ci-triage
 ci-triage:
