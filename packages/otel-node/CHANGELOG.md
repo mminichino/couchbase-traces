@@ -1,5 +1,12 @@
 # @couchbase-traces/otel-node
 
+## 1.1.3
+
+### Patch Changes
+
+- Enforce zero-warning ESLint cap via `scripts/ci/lint-cap.mjs`; lock-stepped
+  with the product at 1.1.3.
+
 ## 1.1.2
 
 ### Patch Changes

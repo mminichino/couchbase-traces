@@ -1,5 +1,12 @@
 # @couchbase-traces/api
 
+## 1.1.3
+
+### Patch Changes
+
+- Lower ESLint `--max-warnings` cap to the measured warning count (`310`) and
+  enforce tight cap matching via `scripts/ci/lint-cap.mjs`.
+
 ## 1.1.2
 
 ### Patch Changes

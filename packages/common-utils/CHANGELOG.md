@@ -1,5 +1,12 @@
 # @couchbase-traces/common-utils
 
+## 1.1.3
+
+### Patch Changes
+
+- Lower ESLint `--max-warnings` cap to the measured warning count (`80`) via
+  `scripts/ci/lint-cap.mjs` and raise Jest coverage floors to `82 / 73 / 78 / 83`.
+
 ## 1.1.2
 
 ### Patch Changes
