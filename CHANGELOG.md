@@ -2,6 +2,62 @@
 
 Release-level highlights. Upstream history is in docs/upstream/CHANGELOG.md.
 
+## v1.1.4 — 2026-12-03
+
+<!-- cbt-release-notes version=1.1.4 inputs=v114-release -->
+
+**Couchbase Traces 1.1.4**
+
+Webhook HMAC-SHA256 request signing with zero-downtime secret rotation, complete
+removal of legacy ClickHouse connection identifiers and internal `hdx` naming,
+and zero duplicate-code clones enforced by a blocking `jscpd` CI gate.
+
+### ✨ Features
+
+- **Webhook HMAC-SHA256 signing (P12)**: generic and incident.io alert webhooks
+  now accept optional `secret` and `previousSecret` fields across the UI,
+  internal `/webhooks` routes (masked on read), External API v2
+  (`/api/v2/webhooks`, write-only), and MCP (`cbt_save_webhook`). Outbound
+  deliveries include `X-CBT-Signature: t=<unix_sec>,v1=<hex>[,v1=<prevHex>]`
+  computed over `<t>.<rawBody>` and strip spoofed custom `X-CBT-Signature`
+  headers. See `docs/alert-webhook-template-variables.md` for receiver
+  verification examples.
+
+### ⚠️ Upgrade notes
+
+- **Renamed headers and local config paths (P4)**: the team-scoping request
+  header is now `x-cbt-team` (replacing `x-hdx-team`), `docker/hyperdx/` is now
+  `docker/cbt/`, and local CLI/dev-slot state now lives under
+  `~/.config/couchbase-traces` instead of `~/.config/hyperdx`.
+- **Legacy ClickHouse connection fields removed (P1)**: legacy ClickHouse
+  connection schema fields (`hasClickHouse`, `clickhouseSetting`, `host`,
+  `username`) and the read-only legacy ClickHouse connection UI branch have been
+  removed.
+
+### 🧹 Maintenance
+
+- **Zero duplicate-code clones & blocking `jscpd` gate (P6a, P6)**: folded all
+  100 pre-existing duplicate-code clones across workspace packages into shared
+  helpers, required documented reasons in `scripts/ci/dupes.mjs` for every
+  `.jscpd.json` ignore pattern, and made `yarn dupes:all` blocking in
+  `make ci-lint` and CI workflows.
+- **Internal identifier cleanup & ratchets (P1, P4)**: renamed internal
+  ClickHouse- and `hdx`-prefixed helpers, sentinel prefixes (`__cbt_*`), and the
+  benchmark package (`@couchbase-traces/cbt-eval`), and ratcheted ESLint
+  `--max-warnings` caps down (`api`: `307`, `app`: `492`, `common-utils`: `79`;
+  `api/as-any`: `71`).
+
+### 📋 Supported versions and images
+
+- Couchbase Server Enterprise 8.0 or later (tested on 8.0.3), or Capella on 8.x,
+  with the Data, Query, Index, and Search services. Community Edition and 7.x
+  are not supported.
+- Images: `ghcr.io/mminichino/couchbase-traces`,
+  `ghcr.io/mminichino/couchbase-traces-ingest`, and
+  `ghcr.io/mminichino/couchbase-traces-otel-collector`, tagged `1.1.4`, `1.1`,
+  `1`, and `latest`.
+- The `cbt` CLI is attached to the GitHub release for Linux x64 and macOS.
+
 ## v1.1.3 — 2026-12-03
 
 <!-- cbt-release-notes version=1.1.3 inputs=v113-release -->

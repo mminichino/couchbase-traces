@@ -1,5 +1,12 @@
 # @couchbase-traces/ingest
 
+## 1.1.4
+
+### Patch Changes
+
+- Fold duplicate-code clones in setup and OTLP normalization modules;
+  lock-stepped with the product at 1.1.4.
+
 ## 1.1.3
 
 ### Patch Changes

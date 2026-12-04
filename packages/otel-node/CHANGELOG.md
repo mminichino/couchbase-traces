@@ -1,5 +1,11 @@
 # @couchbase-traces/otel-node
 
+## 1.1.4
+
+### Patch Changes
+
+- Lock-stepped with the product at 1.1.4; no changes in this package.
+
 ## 1.1.3
 
 ### Patch Changes

@@ -1,5 +1,16 @@
 # @couchbase-traces/api
 
+## 1.1.4
+
+### Patch Changes
+
+- Add HMAC-SHA256 webhook request signing (`X-CBT-Signature`) with optional
+  `previousSecret` key rotation across `/webhooks`, `/api/v2/webhooks`, MCP
+  `cbt_save_webhook`, and alert webhook delivery.
+- Rename `x-hdx-team` to `x-cbt-team` and internal `HDX_*` / ClickHouse
+  identifiers to `CBT_*` / neutral names; fold duplicate-code clones and lower
+  ESLint `--max-warnings` cap to `307`.
+
 ## 1.1.3
 
 ### Patch Changes
@@ -34,8 +45,8 @@
 
 ### Patch Changes
 
-- Lock-stepped with the product at 1.0.2. The development image locks its
-  shared Yarn cache mount; the unused `IS_LOCAL_IMAGE` flag is removed.
+- Lock-stepped with the product at 1.0.2. The development image locks its shared
+  Yarn cache mount; the unused `IS_LOCAL_IMAGE` flag is removed.
 
 ## 1.0.1
 

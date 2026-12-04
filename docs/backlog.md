@@ -7,9 +7,9 @@ original post-1.0 list, section 9.1 for defects) and
 merges; record the outcome in `port-notes.md` under the release that ships it.
 
 Targets were accepted by the user on 2026-11-27; 1.1.1 shipped P3 only, 1.1.2
-shipped the non-default `scopeName` fix (#62), 1.1.3 shipped P9, P5, P7, and
-P17 (#64), and 1.1.4 ships P6a, P6, P12 (webhook signing), P1, and P4 (with no
-backwards-compatibility shims for legacy ClickHouse connections or `hdx`
+shipped the non-default `scopeName` fix (#62), 1.1.3 shipped P9, P5, P7, and P17
+(#64), and 1.1.4 shipped P6a, P6, P12 (webhook signing), P1, and P4 (#66, with
+no backwards-compatibility shims for legacy ClickHouse connections or `hdx`
 identifiers/headers, as decided on 2026-12-03).
 
 ## Summary

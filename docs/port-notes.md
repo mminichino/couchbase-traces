@@ -4462,7 +4462,7 @@ metadata cache keys so collections sharing a name across scopes do not collide.
   `yarn ci:unit --coverage`: statements `82.99%`, branches `73.05%`, functions
   `78.70%`, lines `83.92%`).
 
-## v1.1.4: duplicate-code folding & blocking jscpd gate (P6a, P6), webhook HMAC signing (P12), ClickHouse identifier/UI removal (P1), and internal `hdx` -> `cbt` rename (P4) (2026-12-03)
+## v1.1.4: duplicate-code folding & blocking jscpd gate (P6a, P6), webhook HMAC signing (P12), ClickHouse identifier/UI removal (P1), and internal `hdx` -> `cbt` rename (P4) (#66, 2026-12-03)
 
 - **P1 (ClickHouse-named identifiers & legacy connection UI removal):** renamed
   `toQuotedClickHouseKeyExpression` / `toClickHouseKeyExpression` /
