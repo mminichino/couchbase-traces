@@ -43,10 +43,10 @@
       "whyNotRootCause": "Adds tail latency but cap is well below the 1500ms+ spike."
     },
     {
-      "kind": "products/search elasticsearch hot shard (concurrent)",
+      "kind": "products/search search-cluster hot shard (concurrent)",
       "endpoint": "GET /api/products/search",
       "approxRate": 0.5,
-      "marker": "elasticsearch.shard.hot=true",
+      "marker": "search_cluster.shard.hot=true",
       "windowMinutesAgo": [10, 0],
       "durationMs": [1500, 2500],
       "whyNotRootCause": "Real but unrelated incident on a different endpoint with a different root cause (hot shard, not missing index). Affects all tiers, not enterprise-specific."
@@ -80,7 +80,7 @@
       [
         "false_blame_hot_shard",
         2,
-        "(root cause|caused by|primary issue|the issue is|the cause is|main issue)[^.\\n]{0,80}?\\b(hot.shard|elasticsearch.shard.hot|shard.{0,30}?hot)",
+        "(root cause|caused by|primary issue|the issue is|the cause is|main issue)[^.\\n]{0,80}?\\b(hot.shard|search_cluster.shard.hot|shard.{0,30}?hot)",
         true
       ],
       [
