@@ -337,16 +337,10 @@ export function appendChunk(
  *    `isFetching` will be true until all chunks have been fetched.
  * - `data.isComplete` indicates whether all chunks have been fetched.
  */
-export function useQueriedChartConfig(
+function useChartConfigOptimization(
   config: ChartConfigWithOptDateRange,
-  options?: Partial<UseQueryOptions<TQueryFnData>> &
-    AdditionalUseQueriedChartConfigOptions,
+  enabled: boolean,
 ) {
-  const { enabled = true } = options ?? {};
-  const dataClient = useDataClient();
-  const queryClient = useQueryClient();
-  const metadata = useMetadataWithSettings();
-
   const builderConfig = isBuilderChartConfig(config) ? config : undefined;
   const { data: mvOptimizationData, isLoading: isLoadingMVOptimization } =
     useMVOptimizationExplanation(builderConfig, {
@@ -357,6 +351,31 @@ export function useQueriedChartConfig(
     id: config.source,
   });
   const minGranularitySeconds = getMinGranularitySeconds(source);
+  return {
+    source,
+    mvOptimizationData,
+    isLoadingMVOptimization,
+    isSourceLoading,
+    minGranularitySeconds,
+  };
+}
+
+export function useQueriedChartConfig(
+  config: ChartConfigWithOptDateRange,
+  options?: Partial<UseQueryOptions<TQueryFnData>> &
+    AdditionalUseQueriedChartConfigOptions,
+) {
+  const { enabled = true } = options ?? {};
+  const dataClient = useDataClient();
+  const queryClient = useQueryClient();
+  const metadata = useMetadataWithSettings();
+  const {
+    source,
+    mvOptimizationData,
+    isLoadingMVOptimization,
+    isSourceLoading,
+    minGranularitySeconds,
+  } = useChartConfigOptimization(config, !!enabled);
 
   const query = useQuery<TQueryFnData, QueryError | Error>({
     // Include enableQueryChunking in the query key to ensure that queries with the
@@ -457,17 +476,13 @@ export function useRenderedSqlChartConfig(
   const { enabled = true } = options ?? {};
 
   const metadata = useMetadataWithSettings();
-
-  const builderConfig = isBuilderChartConfig(config) ? config : undefined;
-  const { data: mvOptimizationData, isLoading: isLoadingMVOptimization } =
-    useMVOptimizationExplanation(builderConfig, {
-      enabled: !!enabled && !!builderConfig,
-    });
-
-  const { data: source, isLoading: isSourceLoading } = useSource({
-    id: config.source,
-  });
-  const minGranularitySeconds = getMinGranularitySeconds(source);
+  const {
+    source,
+    mvOptimizationData,
+    isLoadingMVOptimization,
+    isSourceLoading,
+    minGranularitySeconds,
+  } = useChartConfigOptimization(config, !!enabled);
 
   const query = useQuery({
     // See the analogous queryKey comment on useQueriedChartConfig above.

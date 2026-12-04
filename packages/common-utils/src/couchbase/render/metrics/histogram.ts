@@ -153,6 +153,31 @@ export function histSourceParts(input: {
   };
 }
 
+export function buildSumDeltaWithClauses({
+  sourceSql,
+  whereParams,
+  bucket,
+  group,
+  valueAlias,
+}: {
+  sourceSql: string;
+  whereParams: Record<string, unknown>;
+  bucket: string | undefined;
+  group: string | undefined;
+  valueAlias: string;
+}) {
+  const metricsSql = `SELECT ${dimProject(bucket, group)}SUM(delta) AS ${quoteIdent(valueAlias)} FROM source${dimGroupBy(bucket, group)}`;
+  return {
+    with: [
+      { name: 'source', sql: { sql: sourceSql, params: whereParams } },
+      { name: 'metrics', sql: { sql: metricsSql, params: {} } },
+    ],
+    valueAlias,
+    hasBucket: !!bucket,
+    hasGroup: !!group,
+  };
+}
+
 /**
  * Explicit-bounds histogram count: per-series Count deltas (reset → current),
  * then SUM(delta) per output dimension.
@@ -172,17 +197,14 @@ function translateHistogramCountCouchbase(input: HistInput) {
   });
 
   const sourceSql = `SELECT ${dimSelect(bucket, group)}${sk} AS AttributesHash, AggregationTemporality, TONUMBER(\`Count\`) AS current_count, ${lagCount} AS prev_count, ${delta} AS delta FROM ${ks} AS d WHERE ${where.sql}`;
-  const metricsSql = `SELECT ${dimProject(bucket, group)}SUM(delta) AS ${quoteIdent(valueAlias)} FROM source${dimGroupBy(bucket, group)}`;
 
-  return {
-    with: [
-      { name: 'source', sql: { sql: sourceSql, params: where.params } },
-      { name: 'metrics', sql: { sql: metricsSql, params: {} } },
-    ],
+  return buildSumDeltaWithClauses({
+    sourceSql,
+    whereParams: where.params,
+    bucket,
+    group,
     valueAlias,
-    hasBucket: !!bucket,
-    hasGroup: !!group,
-  };
+  });
 }
 
 /**

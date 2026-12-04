@@ -9,10 +9,10 @@ import { ChatMessage, ChatToolCall } from '@/llm/lib/types';
 
 import {
   buildMessage,
+  extractRecordToolCalls,
   flattenContentToText,
   MessageAdapter,
   normalizeToolCalls,
-  stringifyArguments,
 } from './shared';
 
 /**
@@ -23,22 +23,7 @@ import {
  */
 
 function toToolCalls(raw: unknown): ChatToolCall[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap(item => {
-    if (!isRecord(item)) return [];
-    const wrapper = item.tool_call ?? item;
-    if (!isRecord(wrapper)) return [];
-    const record = wrapper;
-    const fn = isRecord(record.function) ? record.function : record;
-    const name = asString(fn.name);
-    if (name === undefined) return [];
-    const toolCall: ChatToolCall = { name };
-    const id = asString(record.id);
-    if (id !== undefined) toolCall.id = id;
-    const args = stringifyArguments(fn.arguments);
-    if (args !== undefined) toolCall.arguments = args;
-    return [toolCall];
-  });
+  return extractRecordToolCalls(raw, item => item.tool_call ?? item);
 }
 
 function toMessages(items: Record<string, unknown>[]): ChatMessage[] {

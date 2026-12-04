@@ -15,40 +15,34 @@ function formatZodError(error: ZodError): string {
     .join('; ');
 }
 
-/**
- * Custom validation middleware that validates multiple parts of the request
- * and sends concatenated error message
- * @param schemas - Object containing schemas for body, params, and/or query
- * @returns Express middleware function
- */
-export function validateRequestWithEnhancedErrors(schemas: {
+type EnhancedValidationSchemas = {
   body?: z.ZodSchema;
   params?: z.ZodSchema;
   query?: z.ZodSchema;
-}) {
+};
+
+function createEnhancedValidationMiddleware(
+  schemas: EnhancedValidationSchemas,
+  assignParsed: boolean,
+) {
   return (req: Request, res: Response, next: NextFunction) => {
     const errors: string[] = [];
+    const parts: readonly [keyof EnhancedValidationSchemas, string][] = [
+      ['body', 'Body'],
+      ['params', 'Params'],
+      ['query', 'Query'],
+    ];
 
-    if (schemas.body) {
-      const result = schemas.body.safeParse(req.body);
-      if (!result.success) {
-        errors.push(`Body validation failed: ${formatZodError(result.error)}`);
-      }
-    }
-
-    if (schemas.params) {
-      const result = schemas.params.safeParse(req.params);
+    for (const [key, label] of parts) {
+      const schema = schemas[key];
+      if (!schema) continue;
+      const result = schema.safeParse(req[key]);
       if (!result.success) {
         errors.push(
-          `Params validation failed: ${formatZodError(result.error)}`,
+          `${label} validation failed: ${formatZodError(result.error)}`,
         );
-      }
-    }
-
-    if (schemas.query) {
-      const result = schemas.query.safeParse(req.query);
-      if (!result.success) {
-        errors.push(`Query validation failed: ${formatZodError(result.error)}`);
+      } else if (assignParsed) {
+        req[key] = result.data;
       }
     }
 
@@ -63,53 +57,24 @@ export function validateRequestWithEnhancedErrors(schemas: {
 }
 
 /**
+ * Custom validation middleware that validates multiple parts of the request
+ * and sends concatenated error message
+ * @param schemas - Object containing schemas for body, params, and/or query
+ * @returns Express middleware function
+ */
+export function validateRequestWithEnhancedErrors(
+  schemas: EnhancedValidationSchemas,
+) {
+  return createEnhancedValidationMiddleware(schemas, false);
+}
+
+/**
  * Custom validation middleware that validates and assigns parsed request data.
  * This preserves Zod transforms/refinements and strips unknown fields while
  * keeping the same concatenated external API error format.
  */
-export function processRequestWithEnhancedErrors(schemas: {
-  body?: z.ZodSchema;
-  params?: z.ZodSchema;
-  query?: z.ZodSchema;
-}) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const errors: string[] = [];
-
-    if (schemas.body) {
-      const result = schemas.body.safeParse(req.body);
-      if (!result.success) {
-        errors.push(`Body validation failed: ${formatZodError(result.error)}`);
-      } else {
-        req.body = result.data;
-      }
-    }
-
-    if (schemas.params) {
-      const result = schemas.params.safeParse(req.params);
-      if (!result.success) {
-        errors.push(
-          `Params validation failed: ${formatZodError(result.error)}`,
-        );
-      } else {
-        req.params = result.data;
-      }
-    }
-
-    if (schemas.query) {
-      const result = schemas.query.safeParse(req.query);
-      if (!result.success) {
-        errors.push(`Query validation failed: ${formatZodError(result.error)}`);
-      } else {
-        req.query = result.data;
-      }
-    }
-
-    if (errors.length > 0) {
-      return res.status(400).json({
-        message: errors.join('; '),
-      });
-    }
-
-    next();
-  };
+export function processRequestWithEnhancedErrors(
+  schemas: EnhancedValidationSchemas,
+) {
+  return createEnhancedValidationMiddleware(schemas, true);
 }

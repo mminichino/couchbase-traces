@@ -1,16 +1,15 @@
 import {
   asString,
   hasKeyWithPrefix,
-  isRecord,
   keyPathsToArray,
 } from '@/llm/lib/attributeUtils';
 import { ChatMessage, ChatToolCall } from '@/llm/lib/types';
 
 import {
   buildMessage,
+  extractRecordToolCalls,
   flattenContentToText,
   MessageAdapter,
-  stringifyArguments,
 } from './shared';
 
 /**
@@ -21,21 +20,7 @@ import {
  */
 
 function toToolCalls(raw: unknown): ChatToolCall[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap(item => {
-    if (!isRecord(item)) return [];
-    const record = item;
-    // Either flat {name, arguments} or nested {function: {name, arguments}}.
-    const fn = isRecord(record.function) ? record.function : record;
-    const name = asString(fn.name);
-    if (name === undefined) return [];
-    const toolCall: ChatToolCall = { name };
-    const id = asString(record.id);
-    if (id !== undefined) toolCall.id = id;
-    const args = stringifyArguments(fn.arguments);
-    if (args !== undefined) toolCall.arguments = args;
-    return [toolCall];
-  });
+  return extractRecordToolCalls(raw);
 }
 
 function toMessage(item: Record<string, unknown>): ChatMessage | undefined {

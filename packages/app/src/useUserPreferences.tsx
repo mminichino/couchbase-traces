@@ -220,40 +220,45 @@ export function migrateUserPreferences(
   }
 }
 
-// Custom storage implementation with migration support
-const storageWithMigration = {
-  getItem: (key: string, initialValue: UserPreferences): UserPreferences => {
-    if (typeof window === 'undefined') {
-      return initialValue;
-    }
+export function createMigratingLocalStorage<T>(
+  migrate: (stored: string | null) => T | null,
+) {
+  return {
+    getItem: (key: string, initialValue: T): T => {
+      if (typeof window === 'undefined') {
+        return initialValue;
+      }
+      try {
+        const stored = localStorage.getItem(key);
+        return migrate(stored) ?? initialValue;
+      } catch {
+        return initialValue;
+      }
+    },
+    setItem: (key: string, value: T): void => {
+      try {
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(key, JSON.stringify(value));
+        }
+      } catch {
+        // Ignore localStorage errors (private browsing, etc.)
+      }
+    },
+    removeItem: (key: string): void => {
+      try {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem(key);
+        }
+      } catch {
+        // Ignore localStorage errors (private browsing, etc.)
+      }
+    },
+  };
+}
 
-    try {
-      const stored = localStorage.getItem(key);
-      const migrated = migrateUserPreferences(stored);
-      return migrated ?? initialValue;
-    } catch {
-      return initialValue;
-    }
-  },
-  setItem: (key: string, value: UserPreferences): void => {
-    try {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(key, JSON.stringify(value));
-      }
-    } catch {
-      // Ignore localStorage errors (private browsing, etc.)
-    }
-  },
-  removeItem: (key: string): void => {
-    try {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem(key);
-      }
-    } catch {
-      // Ignore localStorage errors (private browsing, etc.)
-    }
-  },
-};
+const storageWithMigration = createMigratingLocalStorage(
+  migrateUserPreferences,
+);
 
 const userPreferencesAtom = atomWithStorage<UserPreferences>(
   STORAGE_KEY,

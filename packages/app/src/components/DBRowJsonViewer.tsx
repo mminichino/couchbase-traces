@@ -39,6 +39,7 @@ import HyperJson, {
 } from '@/components/HyperJson';
 import { useMaterializedAliasColumnsOption } from '@/hooks/useMaterializedAliasColumnsOption';
 import { useFormatTime } from '@/useFormatTime';
+import { createMigratingLocalStorage } from '@/useUserPreferences';
 import { isColumnInSelect, mergePath } from '@/utils';
 import {
   CLIPBOARD_ERROR_MESSAGE,
@@ -223,35 +224,7 @@ export function migrateViewerOptions(
 
 // Custom storage adapter to migrate old `lineWrap` boolean to `whiteSpace` enum
 // on first read, before React renders (avoids flash of wrong state).
-const viewerOptionsStorage = {
-  getItem: (key: string, initialValue: ViewerOptions): ViewerOptions => {
-    if (typeof window === 'undefined') return initialValue;
-    try {
-      const stored = localStorage.getItem(key);
-      return migrateViewerOptions(stored) ?? initialValue;
-    } catch {
-      return initialValue;
-    }
-  },
-  setItem: (key: string, value: ViewerOptions): void => {
-    try {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(key, JSON.stringify(value));
-      }
-    } catch {
-      // Ignore localStorage errors
-    }
-  },
-  removeItem: (key: string): void => {
-    try {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem(key);
-      }
-    } catch {
-      // Ignore localStorage errors
-    }
-  },
-};
+const viewerOptionsStorage = createMigratingLocalStorage(migrateViewerOptions);
 
 const viewerOptionsAtom = atomWithStorage<ViewerOptions>(
   VIEWER_OPTIONS_KEY,

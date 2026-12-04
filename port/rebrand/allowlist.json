@@ -102,63 +102,7 @@
     {
       "path": "docs/backlog.md",
       "term": "hdx",
-      "snippet": "### P4: Internal `hdx` / `HyperDX` naming",
-      "reason": "upstream_attribution",
-      "note": "Historical release notes and backlog documentation."
-    },
-    {
-      "path": "docs/backlog.md",
-      "term": "hdx",
-      "snippet": "- **Acceptance:** no `hdx` identifiers outside third-party `@hyperdx/lucene`,",
-      "reason": "upstream_attribution",
-      "note": "Historical release notes and backlog documentation."
-    },
-    {
-      "path": "docs/backlog.md",
-      "term": "hdx",
-      "snippet": "- **Description:** `hdx`/`HDX_` references in `packages` (`HDX_*` constants",
-      "reason": "upstream_attribution",
-      "note": "Historical release notes and backlog documentation."
-    },
-    {
-      "path": "docs/backlog.md",
-      "term": "hdx",
-      "snippet": "legacy ClickHouse connections or `hdx` identifiers/headers.",
-      "reason": "upstream_attribution",
-      "note": "Historical release notes and backlog documentation."
-    },
-    {
-      "path": "docs/backlog.md",
-      "term": "hdx",
-      "snippet": "| P4  | Internal `hdx` / `HyperDX` naming                     | 1.1.4                         | L    | —          |",
-      "reason": "upstream_attribution",
-      "note": "Historical release notes and backlog documentation."
-    },
-    {
-      "path": "docs/backlog.md",
-      "term": "hyperdx",
-      "snippet": "### P4: Internal `hdx` / `HyperDX` naming",
-      "reason": "upstream_attribution",
-      "note": "Historical release notes and backlog documentation."
-    },
-    {
-      "path": "docs/backlog.md",
-      "term": "hyperdx",
-      "snippet": "`docker/hyperdx/`, and dev tooling paths",
-      "reason": "upstream_attribution",
-      "note": "Historical release notes and backlog documentation."
-    },
-    {
-      "path": "docs/backlog.md",
-      "term": "hyperdx",
-      "snippet": "`~/.config/hyperdx/{dev-slots,nx-cache}`.",
-      "reason": "upstream_attribution",
-      "note": "Historical release notes and backlog documentation."
-    },
-    {
-      "path": "docs/backlog.md",
-      "term": "hyperdx",
-      "snippet": "| P4  | Internal `hdx` / `HyperDX` naming                     | 1.1.4                         | L    | —          |",
+      "snippet": "backwards-compatibility shims for legacy ClickHouse connections or `hdx`",
       "reason": "upstream_attribution",
       "note": "Historical release notes and backlog documentation."
     },

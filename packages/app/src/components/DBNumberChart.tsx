@@ -15,10 +15,7 @@ import {
 } from '@couchbase-traces/common-utils/dist/types';
 import { Flex, Text } from '@mantine/core';
 
-import {
-  buildMVDateRangeIndicator,
-  convertToNumberChartConfig,
-} from '@/ChartUtils';
+import { convertToNumberChartConfig } from '@/ChartUtils';
 import { useQueriedChartConfig } from '@/hooks/useChartConfig';
 import { useMVOptimizationExplanation } from '@/hooks/useMVOptimizationExplanation';
 import { useSingleSeriesNumberFormat, useSource } from '@/source';
@@ -34,7 +31,7 @@ import ChartErrorState, {
   ChartErrorStateVariant,
 } from './charts/ChartErrorState';
 import MultipleValuesIndicator from './charts/MultipleValuesIndicator';
-import MVOptimizationIndicator from './MaterializedViews/MVOptimizationIndicator';
+import { useChartToolbarItems } from './charts/useChartToolbarItems';
 import NumberTileBackgroundChart from './NumberTileBackgroundChart';
 
 const NUMBER_TILE_MIN_FONT_SIZE = 10;
@@ -314,15 +311,10 @@ export default function DBNumberChart({
     ? getColorFromCSSToken(resolvedToken)
     : undefined;
 
-  const toolbarItemsMemo = useMemo(() => {
-    const allToolbarItems = [];
-
-    if (toolbarPrefix && toolbarPrefix.length > 0) {
-      allToolbarItems.push(...toolbarPrefix);
-    }
-
+  const numberPrefixItems = useMemo(() => {
+    const items: React.ReactNode[] = [...(toolbarPrefix ?? [])];
     if (promqlSeriesCount > 1) {
-      allToolbarItems.push(
+      items.push(
         <MultipleValuesIndicator
           key="db-number-chart-multiple-values"
           seriesCount={promqlSeriesCount}
@@ -330,42 +322,19 @@ export default function DBNumberChart({
         />,
       );
     }
+    return items;
+  }, [toolbarPrefix, promqlSeriesCount]);
 
-    if (source && showMVOptimizationIndicator && builderQueriedConfig) {
-      allToolbarItems.push(
-        <MVOptimizationIndicator
-          key="db-number-chart-mv-indicator"
-          config={builderQueriedConfig}
-          source={source}
-          variant="icon"
-        />,
-      );
-    }
-
-    const dateRangeIndicator = buildMVDateRangeIndicator({
-      mvOptimizationData,
-      originalDateRange: queriedConfig.dateRange,
-    });
-
-    if (dateRangeIndicator) {
-      allToolbarItems.push(dateRangeIndicator);
-    }
-
-    if (toolbarSuffix && toolbarSuffix.length > 0) {
-      allToolbarItems.push(...toolbarSuffix);
-    }
-
-    return allToolbarItems;
-  }, [
-    toolbarPrefix,
+  const toolbarItemsMemo = useChartToolbarItems({
+    toolbarPrefix: numberPrefixItems,
     toolbarSuffix,
     source,
     showMVOptimizationIndicator,
+    mvIndicatorKey: 'db-number-chart-mv-indicator',
+    builderConfig: builderQueriedConfig,
     mvOptimizationData,
-    queriedConfig,
-    builderQueriedConfig,
-    promqlSeriesCount,
-  ]);
+    originalDateRange: queriedConfig.dateRange,
+  });
 
   return (
     <ChartContainer title={title} toolbarItems={toolbarItemsMemo}>

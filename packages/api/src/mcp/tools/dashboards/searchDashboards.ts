@@ -6,6 +6,7 @@ import { getMetadataStore } from '@/metadata';
 import logger from '@/utils/logger';
 
 import { mcpSearchDashboardsSchema } from './schemas';
+import { toMcpDashboardSummary } from './validation';
 
 const SEARCH_RESULTS_LIMIT = 100;
 
@@ -49,12 +50,7 @@ export function registerSearchDashboards({
           ? dashboards.slice(0, SEARCH_RESULTS_LIMIT)
           : dashboards;
 
-        const output = results.map(d => ({
-          id: d._id.toString(),
-          name: d.name,
-          tags: d.tags,
-          ...(frontendUrl ? { url: `${frontendUrl}/dashboards/${d._id}` } : {}),
-        }));
+        const output = results.map(d => toMcpDashboardSummary(d, frontendUrl));
 
         return {
           content: [

@@ -15,10 +15,7 @@ import { Text } from '@mantine/core';
 import { SortingState } from '@tanstack/react-table';
 
 import { Table, TableVariant } from '@/CBTMultiSeriesTableChart';
-import {
-  buildMVDateRangeIndicator,
-  convertToTableChartConfig,
-} from '@/ChartUtils';
+import { convertToTableChartConfig } from '@/ChartUtils';
 import { useMVOptimizationExplanation } from '@/hooks/useMVOptimizationExplanation';
 import useOffsetPaginatedQuery from '@/hooks/useOffsetPaginatedQuery';
 import { useOnClickLinkBuilder } from '@/hooks/useOnClickLinkBuilder';
@@ -36,9 +33,9 @@ import ChartEmptyState from './charts/ChartEmptyState';
 import ChartErrorState, {
   ChartErrorStateVariant,
 } from './charts/ChartErrorState';
+import { useChartToolbarItems } from './charts/useChartToolbarItems';
 import type { CellFilterHandler } from './DBTable/DBRowTableFieldWithPopover';
 import { getClientSideSortingFn } from './DBTable/sorting';
-import MVOptimizationIndicator from './MaterializedViews/MVOptimizationIndicator';
 
 export default function DBTableChart({
   config,
@@ -272,50 +269,18 @@ export default function DBTableChart({
     rulesByColumn,
   ]);
 
-  const toolbarItemsMemo = useMemo(() => {
-    const allToolbarItems = [];
-
-    if (toolbarPrefix && toolbarPrefix.length > 0) {
-      allToolbarItems.push(...toolbarPrefix);
-    }
-
-    if (
-      source &&
-      showMVOptimizationIndicator &&
-      isBuilderChartConfig(queriedConfig)
-    ) {
-      allToolbarItems.push(
-        <MVOptimizationIndicator
-          key="db-table-chart-mv-indicator"
-          config={queriedConfig}
-          source={source}
-          variant="icon"
-        />,
-      );
-    }
-
-    const dateRangeIndicator = buildMVDateRangeIndicator({
-      mvOptimizationData,
-      originalDateRange: queriedConfig.dateRange,
-    });
-
-    if (dateRangeIndicator) {
-      allToolbarItems.push(dateRangeIndicator);
-    }
-
-    if (toolbarSuffix && toolbarSuffix.length > 0) {
-      allToolbarItems.push(...toolbarSuffix);
-    }
-
-    return allToolbarItems;
-  }, [
+  const toolbarItemsMemo = useChartToolbarItems({
     toolbarPrefix,
     toolbarSuffix,
     source,
     showMVOptimizationIndicator,
+    mvIndicatorKey: 'db-table-chart-mv-indicator',
+    builderConfig: isBuilderChartConfig(queriedConfig)
+      ? queriedConfig
+      : undefined,
     mvOptimizationData,
-    queriedConfig,
-  ]);
+    originalDateRange: queriedConfig.dateRange,
+  });
 
   const getRowAction = useOnClickLinkBuilder({
     onClick: config.onClick,

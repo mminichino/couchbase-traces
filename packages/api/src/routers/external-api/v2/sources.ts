@@ -22,6 +22,10 @@ import {
   updateSource,
 } from '@/controllers/sources';
 import { SourceDocument } from '@/metadata/schemas/source';
+import {
+  requireExternalTeamJson,
+  validateIdParam,
+} from '@/routers/external-api/v2/utils/routes';
 import { processRequestWithEnhancedErrors as validateRequest } from '@/utils/enhancedErrors';
 import logger from '@/utils/logger';
 import { idSchema } from '@/utils/zod';
@@ -953,39 +957,33 @@ router.get('/', async (req, res, next) => {
  *             example:
  *               message: "Source not found"
  */
-router.get(
-  '/:id',
-  validateRequest({
-    params: z.object({
-      id: idSchema,
-    }),
-  }),
-  async (req, res, next) => {
-    try {
-      const teamId = req.user?.team;
-      if (teamId == null) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
+function sendExternalSourceResponse(
+  res: express.Response,
+  source: SourceDocument | null | undefined,
+) {
+  if (source == null) {
+    return res.status(404).json({ message: 'Source not found' });
+  }
+  const data = formatExternalSource(source);
+  if (data === undefined) {
+    throw new Error(
+      `Failed to serialize source ${source._id} for external API`,
+    );
+  }
+  return res.json({ data });
+}
 
-      const source = await getSource(teamId.toString(), req.params.id);
+router.get('/:id', validateIdParam, async (req, res, next) => {
+  try {
+    const teamId = requireExternalTeamJson(req, res);
+    if (teamId == null) return;
 
-      if (source == null) {
-        return res.status(404).json({ message: 'Source not found' });
-      }
-
-      const data = formatExternalSource(source);
-      if (data === undefined) {
-        throw new Error(
-          `Failed to serialize source ${source._id} for external API`,
-        );
-      }
-
-      res.json({ data });
-    } catch (e) {
-      next(e);
-    }
-  },
-);
+    const source = await getSource(teamId, req.params.id);
+    sendExternalSourceResponse(res, source);
+  } catch (e) {
+    next(e);
+  }
+});
 
 /**
  * @openapi
@@ -1049,24 +1047,15 @@ router.post(
   requireValidSourceForConnection,
   async (req, res, next) => {
     try {
-      const teamId = req.user?.team;
-      if (teamId == null) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
+      const teamId = requireExternalTeamJson(req, res);
+      if (teamId == null) return;
 
-      const source = await createSource(teamId.toString(), {
+      const source = await createSource(teamId, {
         ...req.body,
         team: teamId,
       });
 
-      const data = formatExternalSource(source);
-      if (data === undefined) {
-        throw new Error(
-          `Failed to serialize source ${source._id} for external API`,
-        );
-      }
-
-      res.json({ data });
+      sendExternalSourceResponse(res, source);
     } catch (e) {
       next(e);
     }
@@ -1155,28 +1144,15 @@ router.put(
   requireValidSourceForConnection,
   async (req, res, next) => {
     try {
-      const teamId = req.user?.team;
-      if (teamId == null) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
+      const teamId = requireExternalTeamJson(req, res);
+      if (teamId == null) return;
 
-      const source = await updateSource(teamId.toString(), req.params.id, {
+      const source = await updateSource(teamId, req.params.id, {
         ...req.body,
         team: teamId,
       });
 
-      if (source == null) {
-        return res.status(404).json({ message: 'Source not found' });
-      }
-
-      const data = formatExternalSource(source);
-      if (data === undefined) {
-        throw new Error(
-          `Failed to serialize source ${source._id} for external API`,
-        );
-      }
-
-      res.json({ data });
+      sendExternalSourceResponse(res, source);
     } catch (e) {
       next(e);
     }
@@ -1230,34 +1206,21 @@ router.put(
  *             example:
  *               message: "Source not found"
  */
-router.delete(
-  '/:id',
-  validateRequest({
-    params: z.object({
-      id: idSchema,
-    }),
-  }),
-  async (req, res, next) => {
-    try {
-      const teamId = req.user?.team;
-      if (teamId == null) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
+router.delete('/:id', validateIdParam, async (req, res, next) => {
+  try {
+    const teamId = requireExternalTeamJson(req, res);
+    if (teamId == null) return;
 
-      const deletedSource = await deleteSource(
-        teamId.toString(),
-        req.params.id,
-      );
+    const deletedSource = await deleteSource(teamId, req.params.id);
 
-      if (deletedSource == null) {
-        return res.status(404).json({ message: 'Source not found' });
-      }
-
-      res.json({});
-    } catch (e) {
-      next(e);
+    if (deletedSource == null) {
+      return res.status(404).json({ message: 'Source not found' });
     }
-  },
-);
+
+    res.json({});
+  } catch (e) {
+    next(e);
+  }
+});
 
 export default router;

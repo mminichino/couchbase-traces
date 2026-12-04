@@ -22,6 +22,11 @@ import {
   updateDashboardBodySchema,
   validateDashboardTiles,
 } from './utils/dashboards';
+import {
+  requireExternalTeamStatus,
+  sendZodValidationFailure,
+  validateIdParam,
+} from './utils/routes';
 
 /**
  * @openapi
@@ -3041,37 +3046,27 @@ router.get('/', async (req, res, next) => {
  *             example:
  *               message: "Dashboard not found"
  */
-router.get(
-  '/:id',
-  validateRequest({
-    params: z.object({
-      id: idSchema,
-    }),
-  }),
-  async (req, res, next) => {
-    try {
-      const teamId = req.user?.team;
-      if (teamId == null) {
-        return res.sendStatus(403);
-      }
+router.get('/:id', validateIdParam, async (req, res, next) => {
+  try {
+    const teamId = requireExternalTeamStatus(req, res);
+    if (teamId == null) return;
 
-      const dashboard = await getMetadataStore().dashboards.get(
-        teamId.toString(),
-        req.params.id,
-      );
+    const dashboard = await getMetadataStore().dashboards.get(
+      teamId,
+      req.params.id,
+    );
 
-      if (dashboard == null) {
-        return res.sendStatus(404);
-      }
-
-      res.json({
-        data: convertToExternalDashboard(dashboard),
-      });
-    } catch (e) {
-      next(e);
+    if (dashboard == null) {
+      return res.sendStatus(404);
     }
-  },
-);
+
+    res.json({
+      data: convertToExternalDashboard(dashboard),
+    });
+  } catch (e) {
+    next(e);
+  }
+});
 
 /**
  * @openapi
@@ -3161,14 +3156,7 @@ router.post('/validate', rejectPromqlBody, async (req, res, next) => {
 
     const parsed = createDashboardBodySchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.json({
-        valid: false,
-        errors: parsed.error.issues.map(i => ({
-          path: i.path.join('.'),
-          message: i.message,
-        })),
-        normalized: null,
-      });
+      return sendZodValidationFailure(res, parsed.error);
     }
 
     const { tiles, filters, containers } = parsed.data;
@@ -3711,28 +3699,17 @@ router.put(
  *             example:
  *               message: "Dashboard not found"
  */
-router.delete(
-  '/:id',
-  validateRequest({
-    params: z.object({
-      id: idSchema,
-    }),
-  }),
-  async (req, res, next) => {
-    try {
-      const teamId = req.user?.team;
-      const { id: dashboardId } = req.params;
-      if (teamId == null) {
-        return res.sendStatus(403);
-      }
+router.delete('/:id', validateIdParam, async (req, res, next) => {
+  try {
+    const teamId = requireExternalTeamStatus(req, res);
+    if (teamId == null) return;
 
-      await deleteDashboard(dashboardId, teamId);
+    await deleteDashboard(req.params.id, teamId);
 
-      res.json({});
-    } catch (e) {
-      next(e);
-    }
-  },
-);
+    res.json({});
+  } catch (e) {
+    next(e);
+  }
+});
 
 export default router;

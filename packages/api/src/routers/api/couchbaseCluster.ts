@@ -28,7 +28,7 @@ import {
   getConnectionById,
   toCouchbaseConnectionConfig,
 } from '@/controllers/connection';
-import { getTeam } from '@/controllers/team';
+import { getTeamQuerySettings } from '@/controllers/teamQuerySettings';
 import type { IConnection } from '@/metadata/schemas/connection';
 import { getNonNullUserWithTeam } from '@/middleware/auth';
 import {
@@ -141,30 +141,6 @@ function hasMonitor(connection: IConnection): boolean {
 
 function one(value: unknown): unknown {
   return Array.isArray(value) ? value[0] : value;
-}
-
-async function teamSettings(teamId: string): Promise<TeamQuerySettings | null> {
-  const team = await getTeam(teamId, [
-    'queryTimeout',
-    'metadataMaxRowsToRead',
-    'searchRowLimit',
-    'fieldMetadataDisabled',
-    'parallelizeWhenPossible',
-    'filterKeysFetchLimit',
-    'queryScanConsistency',
-    'queryMaxParallelism',
-  ]);
-  if (team == null) return null;
-  return {
-    queryTimeout: team.queryTimeout ?? undefined,
-    metadataMaxRowsToRead: team.metadataMaxRowsToRead ?? undefined,
-    searchRowLimit: team.searchRowLimit ?? undefined,
-    fieldMetadataDisabled: team.fieldMetadataDisabled ?? undefined,
-    parallelizeWhenPossible: team.parallelizeWhenPossible ?? undefined,
-    filterKeysFetchLimit: team.filterKeysFetchLimit ?? undefined,
-    queryScanConsistency: team.queryScanConsistency ?? undefined,
-    queryMaxParallelism: team.queryMaxParallelism ?? undefined,
-  };
 }
 
 async function loadConnection(
@@ -412,27 +388,36 @@ router.get('/:connectionId/status', async (req, res, next) => {
   }
 });
 
+async function loadConnectionWithRange(
+  req: Request,
+  res: Response,
+): Promise<{
+  teamId: string;
+  connection: IConnection;
+  from: number;
+  to: number;
+} | null> {
+  const loaded = await loadConnection(req, res);
+  if (!loaded) return null;
+  const range = rangeSchema.safeParse({
+    from: one(req.query.from),
+    to: one(req.query.to),
+  });
+  if (!range.success) {
+    res.status(400).json({
+      message: 'from and to must be millisecond timestamps, with to after from',
+    });
+    return null;
+  }
+  return { ...loaded, from: range.data.from, to: range.data.to };
+}
+
 router.get('/:connectionId/infrastructure', async (req, res, next) => {
   try {
-    const loaded = await loadConnection(req, res);
+    const loaded = await loadConnectionWithRange(req, res);
     if (!loaded) return;
-    const range = rangeSchema.safeParse({
-      from: one(req.query.from),
-      to: one(req.query.to),
-    });
-    if (!range.success) {
-      res.status(400).json({
-        message:
-          'from and to must be millisecond timestamps, with to after from',
-      });
-      return;
-    }
     res.json(
-      await buildInfrastructure(
-        loaded.connection,
-        range.data.from,
-        range.data.to,
-      ),
+      await buildInfrastructure(loaded.connection, loaded.from, loaded.to),
     );
   } catch (err) {
     next(err);
@@ -441,23 +426,11 @@ router.get('/:connectionId/infrastructure', async (req, res, next) => {
 
 router.get('/:connectionId/queries', async (req, res, next) => {
   try {
-    const loaded = await loadConnection(req, res);
+    const loaded = await loadConnectionWithRange(req, res);
     if (!loaded) return;
-    const range = rangeSchema.safeParse({
-      from: one(req.query.from),
-      to: one(req.query.to),
-    });
-    if (!range.success) {
-      res.status(400).json({
-        message:
-          'from and to must be millisecond timestamps, with to after from',
-      });
-      return;
-    }
-    const { from, to } = range.data;
+    const { from, to, connection } = loaded;
     const width = bucketWidthMs(from, to);
-    const team = await teamSettings(loaded.teamId);
-    const connection = loaded.connection;
+    const team = await getTeamQuerySettings(loaded.teamId);
     const [active, completedOverTime, topStatements, recent, indexes] =
       await Promise.all([
         runQuery(connection, team, activeRequestsQuery(), rows =>

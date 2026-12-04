@@ -11,15 +11,15 @@ against the ClickHouse baseline MCP.
 The user will provide either:
 
 - Raw eval output (pasted terminal logs from running the eval harness)
-- A batch directory path under `packages/hdx-eval/runs/`
+- A batch directory path under `packages/cbt-eval/runs/`
 - A `$ARGUMENTS` referencing a specific batch timestamp (e.g.
   `2026-05-21T16-34-35-417Z`)
 
 If the user provides a batch timestamp or directory path, locate the run files
-under `packages/hdx-eval/runs/<timestamp>/`. If they paste terminal output,
+under `packages/cbt-eval/runs/<timestamp>/`. If they paste terminal output,
 extract the batch path from the "Results written under" line.
 
-If no batch is specified, list `packages/hdx-eval/runs/` and use the **most
+If no batch is specified, list `packages/cbt-eval/runs/` and use the **most
 recent** batch directory (sorted by timestamp).
 
 ## Analysis Steps
@@ -56,8 +56,8 @@ subagent reads all run JSON files for its MCP
 
 Use a **single Task subagent** to read all `*.grade.json` files, the scenario's
 `ground-truth.json` from
-`packages/hdx-eval/src/scenarios/<scenario>/ground-truth.json`, and the system
-prompt at `packages/hdx-eval/src/harness/systemPrompt.ts`. Extract:
+`packages/cbt-eval/src/scenarios/<scenario>/ground-truth.json`, and the system
+prompt at `packages/cbt-eval/src/harness/systemPrompt.ts`. Extract:
 
 - Per-run combined, programmatic, and judge scores
 - Per-check pass/fail with weights

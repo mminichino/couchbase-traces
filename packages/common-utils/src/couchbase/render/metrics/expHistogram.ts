@@ -6,7 +6,7 @@ import { quoteIdent } from '@/couchbase/sqlpp';
 import type { BuilderChartConfigWithOptDateRange } from '@/types';
 
 import {
-  dimGroupBy,
+  buildSumDeltaWithClauses,
   dimProject,
   dimProjectFrom,
   dimSelect,
@@ -96,17 +96,14 @@ function expHistogramCount(input: ExpHistogramInput): SqlppWithClauses {
   });
 
   const sourceSql = `SELECT ${dimSelect(bucket, group)}MetricName, ${sk} AS series_key, AggregationTemporality, TimeUnix, StartTimeUnix, TONUMBER(\`Count\`) AS current_count, ${delta} AS delta FROM ${ks} AS d WHERE ${where.sql}`;
-  const metricsSql = `SELECT ${dimProject(bucket, group)}SUM(delta) AS ${quoteIdent(valueAlias)} FROM source${dimGroupBy(bucket, group)}`;
 
-  return {
-    with: [
-      { name: 'source', sql: { sql: sourceSql, params: where.params } },
-      { name: 'metrics', sql: { sql: metricsSql, params: {} } },
-    ],
+  return buildSumDeltaWithClauses({
+    sourceSql,
+    whereParams: where.params,
+    bucket,
+    group,
     valueAlias,
-    hasBucket: !!bucket,
-    hasGroup: !!group,
-  };
+  });
 }
 
 function expHistogramQuantile(

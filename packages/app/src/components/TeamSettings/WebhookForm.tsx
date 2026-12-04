@@ -162,32 +162,45 @@ export function WebhookForm({
     [service, debouncedBody],
   );
 
+  const parseHeadersOrNotify = (
+    headers: string | undefined,
+  ):
+    | { ok: true; parsed: Record<string, string> | undefined }
+    | { ok: false } => {
+    if (!headers || !headers.trim()) {
+      return { ok: true, parsed: undefined };
+    }
+    try {
+      return { ok: true, parsed: JSON.parse(headers) };
+    } catch (parseError) {
+      const errorMessage =
+        parseError instanceof Error
+          ? parseError.message
+          : 'Invalid JSON format';
+      notifications.show({
+        message: `Invalid JSON in headers: ${errorMessage}`,
+        color: 'red',
+        autoClose: 5000,
+      });
+      return { ok: false };
+    }
+  };
+
+  const resolveWebhookBody = (
+    service: WebhookService,
+    body: string | undefined,
+  ) =>
+    service === WebhookService.Slack
+      ? body
+      : body || getDefaultWebhookBody(service);
+
   const handleTestWebhook = async (values: WebhookForm) => {
     const { service, url, body, headers, secret, previousSecret } = values;
 
-    // Parse headers if provided
-    let parsedHeaders: Record<string, string> | undefined;
-    if (headers && headers.trim()) {
-      try {
-        parsedHeaders = JSON.parse(headers);
-      } catch (parseError) {
-        const errorMessage =
-          parseError instanceof Error
-            ? parseError.message
-            : 'Invalid JSON format';
-        notifications.show({
-          message: `Invalid JSON in headers: ${errorMessage}`,
-          color: 'red',
-          autoClose: 5000,
-        });
-        return;
-      }
-    }
-
-    const defaultBody =
-      service === WebhookService.Slack
-        ? body
-        : body || getDefaultWebhookBody(service);
+    const headerResult = parseHeadersOrNotify(headers);
+    if (!headerResult.ok) return;
+    const parsedHeaders = headerResult.parsed;
+    const defaultBody = resolveWebhookBody(service, body);
 
     try {
       await testWebhook.mutateAsync({
@@ -243,29 +256,10 @@ export function WebhookForm({
     } = values;
 
     try {
-      // Parse headers JSON if provided (API will validate the content)
-      let parsedHeaders: Record<string, string> | undefined;
-      if (headers && headers.trim()) {
-        try {
-          parsedHeaders = JSON.parse(headers);
-        } catch (parseError) {
-          const errorMessage =
-            parseError instanceof Error
-              ? parseError.message
-              : 'Invalid JSON format';
-          notifications.show({
-            message: `Invalid JSON in headers: ${errorMessage}`,
-            color: 'red',
-            autoClose: 5000,
-          });
-          return;
-        }
-      }
-
-      const defaultBody =
-        service === WebhookService.Slack
-          ? body
-          : body || getDefaultWebhookBody(service);
+      const headerResult = parseHeadersOrNotify(headers);
+      if (!headerResult.ok) return;
+      const parsedHeaders = headerResult.parsed;
+      const defaultBody = resolveWebhookBody(service, body);
 
       const signingFields =
         service !== WebhookService.Slack

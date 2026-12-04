@@ -59,6 +59,34 @@ export default function TeamMembersSection() {
   const deleteTeamMember = api.useDeleteTeamMember();
   const deleteTeamInvitation = api.useDeleteTeamInvitation();
 
+  const showTeamErrorNotification = (e: unknown) => {
+    const fallbackMessage = `Something went wrong. Please contact ${brandName} team.`;
+    if (e instanceof HTTPError) {
+      e.response
+        .json()
+        .then(res => {
+          notifications.show({
+            color: 'red',
+            message: res.message,
+            autoClose: 5000,
+          });
+        })
+        .catch(() => {
+          notifications.show({
+            color: 'red',
+            message: fallbackMessage,
+            autoClose: 5000,
+          });
+        });
+    } else {
+      notifications.show({
+        color: 'red',
+        message: fallbackMessage,
+        autoClose: 5000,
+      });
+    }
+  };
+
   const sendTeamInviteAction = (email: string) => {
     if (email) {
       saveTeamInvitation.mutate(
@@ -72,33 +100,7 @@ export default function TeamMembersSection() {
             });
             refetchInvitations();
           },
-          onError: e => {
-            if (e instanceof HTTPError) {
-              e.response
-                .json()
-                .then(res => {
-                  notifications.show({
-                    color: 'red',
-                    message: res.message,
-                    autoClose: 5000,
-                  });
-                })
-                .catch(() => {
-                  notifications.show({
-                    color: 'red',
-                    message: `Something went wrong. Please contact ${brandName} team.`,
-
-                    autoClose: 5000,
-                  });
-                });
-            } else {
-              notifications.show({
-                color: 'red',
-                message: `Something went wrong. Please contact ${brandName} team.`,
-                autoClose: 5000,
-              });
-            }
-          },
+          onError: showTeamErrorNotification,
         },
       );
     }
@@ -130,43 +132,19 @@ export default function TeamMembersSection() {
             refetchInvitations();
           },
           onError: e => {
-            if (e instanceof HTTPError) {
+            if (e instanceof HTTPError && e.response.status === 404) {
               // The delete is team-scoped, so an invite that is already gone
               // comes back 404 with no body. From the user's side that is a
               // no-op, not something worth the contact-support message.
-              if (e.response.status === 404) {
-                notifications.show({
-                  color: 'yellow',
-                  message: 'That invite has already been removed',
-                  autoClose: 5000,
-                });
-                refetchInvitations();
-                return;
-              }
-              e.response
-                .json()
-                .then(res => {
-                  notifications.show({
-                    color: 'red',
-                    message: res.message,
-                    autoClose: 5000,
-                  });
-                })
-                .catch(() => {
-                  notifications.show({
-                    color: 'red',
-                    message: `Something went wrong. Please contact ${brandName} team.`,
-
-                    autoClose: 5000,
-                  });
-                });
-            } else {
               notifications.show({
-                color: 'red',
-                message: `Something went wrong. Please contact ${brandName} team.`,
+                color: 'yellow',
+                message: 'That invite has already been removed',
                 autoClose: 5000,
               });
+              refetchInvitations();
+              return;
             }
+            showTeamErrorNotification(e);
           },
         },
       );
@@ -184,32 +162,7 @@ export default function TeamMembersSection() {
             });
             refetchMembers();
           },
-          onError: e => {
-            if (e instanceof HTTPError) {
-              e.response
-                .json()
-                .then(res => {
-                  notifications.show({
-                    color: 'red',
-                    message: res.message,
-                    autoClose: 5000,
-                  });
-                })
-                .catch(() => {
-                  notifications.show({
-                    color: 'red',
-                    message: `Something went wrong. Please contact ${brandName} team.`,
-                    autoClose: 5000,
-                  });
-                });
-            } else {
-              notifications.show({
-                color: 'red',
-                message: `Something went wrong. Please contact ${brandName} team.`,
-                autoClose: 5000,
-              });
-            }
-          },
+          onError: showTeamErrorNotification,
         },
       );
     }

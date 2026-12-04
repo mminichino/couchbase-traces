@@ -4,11 +4,9 @@ import * as config from '@/config';
 import { getDashboards } from '@/controllers/dashboard';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import type { ToolRegistrar } from '@/mcp/tools/types';
-import { mcpUserError, validateId } from '@/mcp/utils/errors';
-import { isPromqlEnabled } from '@/mcp/utils/legacySourceKinds';
-import { getMetadataStore } from '@/metadata';
-import { convertToExternalDashboard } from '@/routers/external-api/v2/utils/dashboards';
+import { validateId } from '@/mcp/utils/errors';
 
+import { loadMcpExternalDashboard, toMcpDashboardSummary } from './validation';
 import { withResolvedFilterVariableNames } from './variables';
 
 export function registerGetDashboard({
@@ -38,12 +36,9 @@ export function registerGetDashboard({
     async ({ id }) => {
       if (!id) {
         const dashboards = await getDashboards(teamId);
-        const output = dashboards.map(d => ({
-          id: d._id.toString(),
-          name: d.name,
-          tags: d.tags,
-          ...(frontendUrl ? { url: `${frontendUrl}/dashboards/${d._id}` } : {}),
-        }));
+        const output = dashboards.map(d =>
+          toMcpDashboardSummary(d, frontendUrl),
+        );
         return {
           content: [
             { type: 'text' as const, text: JSON.stringify(output, null, 2) },
@@ -54,13 +49,12 @@ export function registerGetDashboard({
       const idError = validateId(id, 'dashboard ID');
       if (idError) return idError;
 
-      const dashboard = await getMetadataStore().dashboards.get(teamId, id);
-      if (!dashboard) {
-        return mcpUserError('Dashboard not found');
-      }
-      const externalDashboard = convertToExternalDashboard(dashboard, {
-        hidePromql: !isPromqlEnabled(context),
-      });
+      const externalDashboard = await loadMcpExternalDashboard(
+        teamId,
+        id,
+        context,
+      );
+      if ('isError' in externalDashboard) return externalDashboard;
       return {
         content: [
           {
@@ -72,7 +66,7 @@ export function registerGetDashboard({
                   externalDashboard.filters ?? [],
                 ),
                 ...(frontendUrl
-                  ? { url: `${frontendUrl}/dashboards/${dashboard._id}` }
+                  ? { url: `${frontendUrl}/dashboards/${externalDashboard.id}` }
                   : {}),
               },
               null,

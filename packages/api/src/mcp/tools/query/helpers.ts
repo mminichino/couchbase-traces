@@ -52,6 +52,11 @@ import type { ExternalDashboardTileWithId } from '@/utils/zod';
 import { externalDashboardTileSchemaWithId } from '@/utils/zod';
 
 import { runEventPatterns } from './runEventPatterns';
+import {
+  applyMetricSelectDefaults,
+  type McpSelectItem,
+  validateMetricSelectItems,
+} from './schemas';
 import { builderColumnsError, rawSqlColumnsError } from './unknownColumns';
 
 // ─── Source body expression helpers ──────────────────────────────────────────
@@ -397,6 +402,57 @@ export function parseTimeRange(
     return { error: 'endTime must be greater than startTime' };
   }
   return { startDate, endDate };
+}
+
+export function prepareMcpBuilderQuery(input: {
+  startTime?: string;
+  endTime?: string;
+  select: unknown;
+  where: string;
+  whereLanguage: 'lucene' | 'sql';
+}):
+  | McpErrorResult
+  | {
+      startDate: Date;
+      endDate: Date;
+      select: McpSelectItem[];
+      selectItems: McpSelectItem[];
+      mergeWarnings: string[];
+    } {
+  const timeRange = parseTimeRange(input.startTime, input.endTime);
+  if ('error' in timeRange) {
+    return mcpUserError(timeRange.error);
+  }
+  const { startDate, endDate } = timeRange;
+
+  const rawSelect = input.select as McpSelectItem[];
+  const validation = validateMetricSelectItems(rawSelect);
+  if (validation) return validation;
+
+  const select = applyMetricSelectDefaults(rawSelect);
+  const { items: selectItems, warnings: mergeWarnings } =
+    mergeWhereIntoSelectItems(select, input.where, input.whereLanguage);
+
+  return { startDate, endDate, select, selectItems, mergeWarnings };
+}
+
+export function finalizeMcpBuilderQueryResult(
+  result: { content?: { type: string; text?: string }[]; isError?: boolean },
+  mergeWarnings: string[],
+  select: ReadonlyArray<{ aggFn?: string }>,
+  groupBy: string | undefined,
+): void {
+  if (mergeWarnings.length > 0 && result.content?.[0]?.type === 'text') {
+    try {
+      const parsed = JSON.parse(result.content[0].text ?? '{}');
+      parsed.warnings = mergeWarnings;
+      result.content[0].text = JSON.stringify(parsed, null, 2);
+    } catch {
+      // leave result unmodified
+    }
+  }
+
+  annotateIncreaseTopNHint(result, select, groupBy);
 }
 
 // ─── Result helpers ──────────────────────────────────────────────────────────

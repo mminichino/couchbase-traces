@@ -12,7 +12,7 @@ import * as config from '@/config';
 import { recordDashboardOnboardingIfHasTiles } from '@/controllers/dashboard';
 import { UPSERT_TOOL } from '@/mcp/tools/annotations';
 import type { ToolRegistrar } from '@/mcp/tools/types';
-import { formatZodIssues, mcpUserError } from '@/mcp/utils/errors';
+import { mcpUserError } from '@/mcp/utils/errors';
 import { isPromqlEnabled } from '@/mcp/utils/legacySourceKinds';
 import { getMetadataStore } from '@/metadata';
 import { newId } from '@/metadata/ids';
@@ -27,7 +27,6 @@ import {
   updateDashboardBodySchema,
   validateDashboardTiles,
 } from '@/routers/external-api/v2/utils/dashboards';
-import type { ExternalDashboardTileWithId } from '@/utils/zod';
 import { idSchema, tagsSchema } from '@/utils/zod';
 
 import type { McpDashboardFilter, McpSavedFilterValues } from './schemas';
@@ -39,10 +38,10 @@ import {
 } from './schemas';
 import {
   getFilterVariableWarnings,
-  getRawSqlMissingSourceError,
   getRawSqlTileMacroWarnings,
   getSavedFilterValueWarnings,
   getTileVariableWarnings,
+  parseMcpDashboardSaveBody,
 } from './validation';
 import { withResolvedFilterVariableNames } from './variables';
 
@@ -177,7 +176,7 @@ async function createDashboard({
   inputFilters: McpDashboardFilter[] | undefined;
   savedFilterValues: McpSavedFilterValues | undefined;
 }) {
-  const parsed = createDashboardBodySchema.safeParse({
+  const validated = parseMcpDashboardSaveBody(createDashboardBodySchema, {
     name,
     tiles: inputTiles,
     tags,
@@ -185,17 +184,9 @@ async function createDashboard({
     filters: stripFilterIds(inputFilters),
     savedFilterValues,
   });
-  if (!parsed.success) {
-    return mcpUserError(`Validation error:\n${formatZodIssues(parsed.error)}`);
-  }
-
-  const { tiles, filters, containers: parsedContainers } = parsed.data;
-  const tilesWithId = tiles as ExternalDashboardTileWithId[];
-
-  const sqlFilterSourceError = getRawSqlMissingSourceError(tilesWithId);
-  if (sqlFilterSourceError) {
-    return mcpUserError(sqlFilterSourceError);
-  }
+  if ('isError' in validated) return validated;
+  const { parsedData, tilesWithId } = validated;
+  const { filters, containers: parsedContainers } = parsedData;
 
   const validationError = await validateDashboardTiles({
     teamId,
@@ -211,7 +202,7 @@ async function createDashboard({
     ...getRawSqlTileMacroWarnings(tilesWithId),
     ...getTileVariableWarnings(tilesWithId, filters),
     ...getFilterVariableWarnings(filters),
-    ...getSavedFilterValueWarnings(parsed.data.savedFilterValues, filters),
+    ...getSavedFilterValueWarnings(parsedData.savedFilterValues, filters),
   ];
 
   const internalTiles = convertExternalTilesToInternal(tilesWithId);
@@ -223,12 +214,12 @@ async function createDashboard({
   });
 
   const newDashboard = await getMetadataStore().dashboards.create(teamId, {
-    name: parsed.data.name,
+    name: parsedData.name,
     tiles: internalTiles,
     tags: (tags && uniq(tags)) ?? [],
     filters: filtersWithIds,
     savedQueryLanguage: normalizedSavedQueryLanguage,
-    savedFilterValues: parsed.data.savedFilterValues,
+    savedFilterValues: parsedData.savedFilterValues,
     ...(parsedContainers !== undefined ? { containers: parsedContainers } : {}),
   });
 
@@ -288,7 +279,7 @@ async function updateDashboard({
   inputFilters: McpDashboardFilter[] | undefined;
   savedFilterValues: McpSavedFilterValues | undefined;
 }) {
-  const parsed = updateDashboardBodySchema.safeParse({
+  const validated = parseMcpDashboardSaveBody(updateDashboardBodySchema, {
     name,
     tiles: inputTiles,
     tags,
@@ -296,17 +287,9 @@ async function updateDashboard({
     filters: assignFilterIds(inputFilters),
     savedFilterValues,
   });
-  if (!parsed.success) {
-    return mcpUserError(`Validation error:\n${formatZodIssues(parsed.error)}`);
-  }
-
-  const { tiles, filters, containers: parsedContainers } = parsed.data;
-  const tilesWithId = tiles as ExternalDashboardTileWithId[];
-
-  const sqlFilterSourceError = getRawSqlMissingSourceError(tilesWithId);
-  if (sqlFilterSourceError) {
-    return mcpUserError(sqlFilterSourceError);
-  }
+  if ('isError' in validated) return validated;
+  const { parsedData, tilesWithId } = validated;
+  const { filters, containers: parsedContainers } = parsedData;
 
   const existingDashboard = await getMetadataStore().dashboards.get(
     teamId,
@@ -341,7 +324,7 @@ async function updateDashboard({
     // act on from a tiles-only update.
     ...getFilterVariableWarnings(filters),
     ...getSavedFilterValueWarnings(
-      parsed.data.savedFilterValues,
+      parsedData.savedFilterValues,
       effectiveFilters,
     ),
   ];
@@ -423,8 +406,8 @@ async function updateDashboard({
     setPayload.savedQueryLanguage = normalizedSavedQueryLanguage;
   }
 
-  if (parsed.data.savedFilterValues !== undefined) {
-    setPayload.savedFilterValues = parsed.data.savedFilterValues;
+  if (parsedData.savedFilterValues !== undefined) {
+    setPayload.savedFilterValues = parsedData.savedFilterValues;
   }
 
   if (parsedContainers !== undefined) {

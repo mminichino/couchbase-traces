@@ -186,25 +186,27 @@ router.get(
   },
 );
 
+const webhookBodySchema = z.object({
+  body: z.string().optional(),
+  description: z.string().optional(),
+  titleEmoji: z.boolean().optional(),
+  headers: z
+    .record(webhookHeaderNameSchema, webhookHeaderValueSchema)
+    .optional(),
+  name: z.string(),
+  queryParams: z
+    .record(webhookQueryParamKeySchema, webhookQueryParamValueSchema)
+    .optional(),
+  secret: webhookSecretValueSchema.optional(),
+  previousSecret: webhookSecretValueSchema.optional(),
+  service: z.nativeEnum(WebhookService),
+  url: z.string().url(),
+});
+
 router.post(
   '/',
   validateRequest({
-    body: z.object({
-      body: z.string().optional(),
-      description: z.string().optional(),
-      titleEmoji: z.boolean().optional(),
-      headers: z
-        .record(webhookHeaderNameSchema, webhookHeaderValueSchema)
-        .optional(),
-      name: z.string(),
-      queryParams: z
-        .record(webhookQueryParamKeySchema, webhookQueryParamValueSchema)
-        .optional(),
-      secret: webhookSecretValueSchema.optional(),
-      previousSecret: webhookSecretValueSchema.optional(),
-      service: z.nativeEnum(WebhookService),
-      url: z.string().url(),
-    }),
+    body: webhookBodySchema,
   }),
   async (
     req,
@@ -280,22 +282,7 @@ router.put(
     params: z.object({
       id: z.string().refine(val => isValidId(val)),
     }),
-    body: z.object({
-      body: z.string().optional(),
-      description: z.string().optional(),
-      titleEmoji: z.boolean().optional(),
-      headers: z
-        .record(webhookHeaderNameSchema, webhookHeaderValueSchema)
-        .optional(),
-      name: z.string(),
-      queryParams: z
-        .record(webhookQueryParamKeySchema, webhookQueryParamValueSchema)
-        .optional(),
-      secret: webhookSecretValueSchema.optional(),
-      previousSecret: webhookSecretValueSchema.optional(),
-      service: z.nativeEnum(WebhookService),
-      url: z.string().url(),
-    }),
+    body: webhookBodySchema,
   }),
   async (
     req,

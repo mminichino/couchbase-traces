@@ -15,6 +15,10 @@ import {
   updateConnection,
 } from '@/controllers/connection';
 import type { IConnection } from '@/metadata/schemas/connection';
+import {
+  requireExternalTeamStatus,
+  validateIdParam,
+} from '@/routers/external-api/v2/utils/routes';
 import { processRequestWithEnhancedErrors as validateRequest } from '@/utils/enhancedErrors';
 import logger from '@/utils/logger';
 import { rejectPromqlBody } from '@/utils/rejectPromql';
@@ -407,37 +411,23 @@ router.get('/', async (req, res, next) => {
  *             example:
  *               message: "Connection not found"
  */
-router.get(
-  '/:id',
-  validateRequest({
-    params: z.object({
-      id: idSchema,
-    }),
-  }),
-  async (req, res, next) => {
-    try {
-      const teamId = req.user?.team;
-      if (teamId == null) {
-        return res.sendStatus(403);
-      }
+router.get('/:id', validateIdParam, async (req, res, next) => {
+  try {
+    const teamId = requireExternalTeamStatus(req, res);
+    if (teamId == null) return;
 
-      const connection = await getConnectionById(
-        teamId.toString(),
-        req.params.id,
-      );
-
-      if (connection == null) {
-        return res.sendStatus(404);
-      }
-
-      res.json({
-        data: formatExternalConnection(connection),
-      });
-    } catch (e) {
-      next(e);
+    const connection = await getConnectionById(teamId, req.params.id);
+    if (connection == null) {
+      return res.sendStatus(404);
     }
-  },
-);
+
+    res.json({
+      data: formatExternalConnection(connection),
+    });
+  } catch (e) {
+    next(e);
+  }
+});
 
 /**
  * @openapi
@@ -668,38 +658,25 @@ router.put(
  *             example:
  *               message: "Connection not found"
  */
-router.delete(
-  '/:id',
-  validateRequest({
-    params: z.object({
-      id: idSchema,
-    }),
-  }),
-  async (req, res, next) => {
-    try {
-      const teamId = req.user?.team;
-      if (teamId == null) {
-        return res.sendStatus(403);
-      }
+router.delete('/:id', validateIdParam, async (req, res, next) => {
+  try {
+    const teamId = requireExternalTeamStatus(req, res);
+    if (teamId == null) return;
 
-      const deletedConnection = await deleteConnection(
-        teamId.toString(),
-        req.params.id,
-      );
+    const deletedConnection = await deleteConnection(teamId, req.params.id);
 
-      if (deletedConnection == null) {
-        return res.sendStatus(404);
-      }
-
-      if (deletedConnection.kind === 'couchbase') {
-        await clusterCache.invalidate(req.params.id).catch(() => {});
-      }
-
-      res.json({});
-    } catch (e) {
-      next(e);
+    if (deletedConnection == null) {
+      return res.sendStatus(404);
     }
-  },
-);
+
+    if (deletedConnection.kind === 'couchbase') {
+      await clusterCache.invalidate(req.params.id).catch(() => {});
+    }
+
+    res.json({});
+  } catch (e) {
+    next(e);
+  }
+});
 
 export default router;

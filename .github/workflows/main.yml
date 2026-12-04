@@ -62,6 +62,8 @@ jobs:
           .github/scripts/code-review/__tests__/review-comments.test.mjs
       - name: Escape-hatch ratchet
         run: node scripts/ci/ratchet.mjs
+      - name: Duplicate code check
+        run: node scripts/ci/dupes.mjs --all
       # Also unconditional: the api's own `ci:lint` regenerates the spec but
       # never asserts on it, and nx can skip or cache-replay that task.
       - name: Check openapi.json is in sync with its sources

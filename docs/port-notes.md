@@ -742,7 +742,7 @@ Collector components, pipelines, ClickHouse exporters, and management code.
 | internal_identifier | 15 |
 | pending_decision | 1 |
 | test_fixture | 7 |
-| upstream_attribution | 20 |
+| upstream_attribution | 12 |
 
 ### URL actions by rule
 
@@ -4461,3 +4461,45 @@ metadata cache keys so collections sharing a name across scopes do not collide.
   `76 / 63 / 72 / 76` to `82 / 73 / 78 / 83` (measured
   `yarn ci:unit --coverage`: statements `82.99%`, branches `73.05%`, functions
   `78.70%`, lines `83.92%`).
+
+## v1.1.4: duplicate-code folding & blocking jscpd gate (P6a, P6), webhook HMAC signing (P12), ClickHouse identifier/UI removal (P1), and internal `hdx` -> `cbt` rename (P4) (2026-12-03)
+
+- **P1 (ClickHouse-named identifiers & legacy connection UI removal):** renamed
+  `toQuotedClickHouseKeyExpression` / `toClickHouseKeyExpression` /
+  `cleanClickHouseExpression` to `toQuotedKeyExpression` / `toKeyExpression` /
+  `cleanKeyExpression` across `common-utils`, `api`, `app`, and `cli`; renamed
+  `ClickhouseSettingForm` / `useUpdateClickhouseSettings` to
+  `QuerySettingsForm` / `useUpdateQuerySettings`; dropped legacy ClickHouse
+  connection schema fields (`hasClickHouse`, `clickhouseSetting`, `host`,
+  `username`) and the read-only "ClickHouse (no longer supported)" UI branch in
+  `ConnectionForm.tsx` and `ConnectionsPage.tsx`. Preserved D2b ClickHouse
+  Terraform provider references (`iacEligibility.ts`) and the SQL++ function
+  mapping / ClickHouse-only SQL guard (`clickhouseOnly.ts`).
+- **P4 (internal `hdx` / `HyperDX` -> `cbt` rename):** renamed the team-scoping
+  request header from `x-hdx-team` to `x-cbt-team` across `api` and `cli`,
+  `packages/hdx-eval` to `packages/cbt-eval` (`@couchbase-traces/cbt-eval`),
+  `docker/hyperdx/` to `docker/cbt/`, `~/.config/hyperdx/*` dev-slot and Nx
+  cache directories to `~/.config/couchbase-traces/*`, `HDX_*` config constants
+  to `CBT_*`, `hdxMTViews.ts` / `hdxDebug.ts` to `cbtMTViews.ts` /
+  `cbtDebug.ts`, and internal `__hdx_*` SQL/AST sentinel prefixes to
+  `__cbt_*`. Preserved third-party `@hyperdx/lucene` and required `NOTICE` /
+  `UPSTREAM.md` attributions.
+- **P12 (webhook HMAC-SHA256 request signing):** added optional `secret` and
+  `previousSecret` (for zero-downtime key rotation) to generic and incident.io
+  webhooks across metadata schemas, internal `/webhooks` routes (masked on GET),
+  External API v2 `/api/v2/webhooks` + OpenAPI spec (write-only), MCP
+  `cbt_save_webhook`, and `WebhookForm.tsx`. Outbound deliveries attach
+  `X-CBT-Signature: t=<unix_sec>,v1=<hex>[,v1=<prevHex>]` (HMAC-SHA256 over
+  `<t>.<rawBody>`) while stripping spoofed custom `X-CBT-Signature` headers;
+  documented receiver verification in `docs/alert-webhook-template-variables.md`.
+- **P6a & P6 (zero duplicate clones & blocking jscpd gate):** folded all 100
+  pre-existing `yarn dupes:all` clones to `0` across `common-utils`, `api`,
+  `app`, `cli`, `ingest`, and `cbt-eval` via shared helpers, enforced documented
+  reasons for every `.jscpd.json` ignore entry via `IGNORE_REASONS` in
+  `scripts/ci/dupes.mjs`, removed `continue-on-error` from
+  `.github/workflows/jscpd.yml`, made `yarn dupes:all` blocking in `Makefile`
+  (`ci-lint`) and `.github/workflows/main.yml`, and added unit tests in
+  `scripts/ci/__tests__/dupes.test.mjs`. Lowered ESLint `--max-warnings` caps
+  to the new measured counts (`api` `310 -> 307`, `app` `495 -> 492`,
+  `common-utils` `80 -> 79`) and lowered the `api/as-any` ratchet baseline
+  (`73 -> 71`).

@@ -1,3 +1,14 @@
+import {
+  type BucketStatus,
+  type ClusterSummary,
+  finiteNumber as num,
+  isRecord,
+  type NodeStatus,
+  type TaskStatus,
+} from '@couchbase-traces/common-utils/dist/couchbase/cluster';
+
+export type { BucketStatus, ClusterSummary, NodeStatus, TaskStatus };
+
 export type MetricSeries = { node: string | null; points: [number, number][] };
 
 export type MeasureSpec = {
@@ -121,19 +132,6 @@ export function statsRangeBody(
   return [item];
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value != null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function num(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (typeof value === 'string' && value.trim() !== '') {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return null;
-}
-
 function text(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
 }
@@ -222,43 +220,6 @@ export function parseStatsRange(json: unknown, rate: boolean): MetricSeries[] {
 export function seriesHasPoints(series: MetricSeries[]): boolean {
   return series.some(entry => entry.points.length > 0);
 }
-
-export type ClusterSummary = {
-  name: string;
-  version: string;
-  balanced: boolean;
-  nodeCount: number;
-};
-
-export type NodeStatus = {
-  hostname: string;
-  status: string;
-  membership: string;
-  services: string[];
-  version: string;
-  cpuUtilization: number | null;
-  memTotalBytes: number | null;
-  memFreeBytes: number | null;
-  uptimeSeconds: number | null;
-};
-
-export type BucketStatus = {
-  name: string;
-  type: string;
-  storageBackend: string;
-  ramQuotaBytes: number;
-  memUsedBytes: number;
-  itemCount: number;
-  opsPerSec: number;
-  diskUsedBytes: number;
-};
-
-export type TaskStatus = {
-  type: string;
-  status: string;
-  progress: number | null;
-  detail: string;
-};
 
 function str(value: unknown, fallback = ''): string {
   return text(value) ?? fallback;

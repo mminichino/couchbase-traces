@@ -3,28 +3,23 @@ import { z } from 'zod';
 
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import type { ToolRegistrar } from '@/mcp/tools/types';
-import { mcpUserError } from '@/mcp/utils/errors';
 
 import { PREFER_BUILDER_OVER_SQL_NUDGE } from './builderCatalog';
 import {
-  annotateIncreaseTopNHint,
   appendHint,
   buildTile,
-  mergeWhereIntoSelectItems,
-  parseTimeRange,
+  finalizeMcpBuilderQueryResult,
+  prepareMcpBuilderQuery,
   runConfigTile,
 } from './helpers';
 import { resolveOrderBy } from './orderBy';
 import {
-  applyMetricSelectDefaults,
   endTimeSchema,
   groupBySchema,
-  McpSelectItem,
   mcpSelectItemSchema,
   orderBySchema,
   sourceIdSchema,
   startTimeSchema,
-  validateMetricSelectItems,
   whereLanguageSchema,
   whereSchema,
 } from './schemas';
@@ -106,34 +101,10 @@ export function registerTimeseries({ context, registerTool }: ToolRegistrar) {
       inputSchema: timeseriesSchema,
     },
     async input => {
-      const timeRange = parseTimeRange(input.startTime, input.endTime);
-      if ('error' in timeRange) {
-        return mcpUserError(timeRange.error);
-      }
-      const { startDate, endDate } = timeRange;
-
-      // Cast to the concrete `McpSelectItem[]` because Zod 3.x widens
-      // optional-field inference at the MCP-SDK tool boundary; the
-      // runtime parser still produces the correct shape.
-      const rawSelect = input.select as McpSelectItem[];
-
-      // Validate cross-field constraints (metric rules, level/quantile,
-      // valueExpression presence) and surface friendly errors before we
-      // touch legacy store.
-      const validation = validateMetricSelectItems(rawSelect);
-      if (validation) return validation;
-
-      // Default valueExpression="Value" for metric items BEFORE we call
-      // buildTile, because the external dashboard tile schema's
-      // superRefine rejects non-count aggregations with empty
-      // valueExpression and agents normally omit the field on metric
-      // queries.
-      const select = applyMetricSelectDefaults(rawSelect);
-
-      // Inject top-level where into each select item (timeseries uses
-      // per-select-item aggCondition, not chart-level where)
-      const { items: selectItems, warnings: mergeWarnings } =
-        mergeWhereIntoSelectItems(select, input.where, input.whereLanguage);
+      const prepared = prepareMcpBuilderQuery(input);
+      if ('isError' in prepared) return prepared;
+      const { startDate, endDate, select, selectItems, mergeWarnings } =
+        prepared;
 
       const tile = buildTile('MCP Timeseries', 12, 4, {
         displayType: input.shape,
@@ -152,21 +123,12 @@ export function registerTimeseries({ context, registerTool }: ToolRegistrar) {
         { granularity: input.granularity },
       );
 
-      // Surface language-mismatch warnings so the agent knows the top-level
-      // where was not applied to every select item.
-      if (mergeWarnings.length > 0 && result.content?.[0]?.type === 'text') {
-        try {
-          const parsed = JSON.parse(result.content[0].text);
-          parsed.warnings = mergeWarnings;
-          result.content[0].text = JSON.stringify(parsed, null, 2);
-        } catch {
-          // leave result unmodified
-        }
-      }
-
-      // Surface the increase+groupBy top-N cap so the agent knows results
-      // may be truncated to 20 groups.
-      annotateIncreaseTopNHint(result, select, input.groupBy);
+      finalizeMcpBuilderQueryResult(
+        result,
+        mergeWarnings,
+        select,
+        input.groupBy,
+      );
 
       // Time-dimension hints, keyed on the renderer's time-bucket column
       // (FIXED_TIME_BUCKET_EXPR_ALIAS) in result.meta rather than on a raw

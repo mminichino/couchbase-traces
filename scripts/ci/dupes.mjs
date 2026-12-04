@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Duplicate-code report. Advisory: always exits 0.
+// Blocking duplicate-code check.
 //
 // jscpd's console reporter ignores --baseline-from-ref and prints every clone,
 // so "what did this branch add" is only available as an `isNew` flag in the
-// JSON report. This wraps the JSON run and renders the new clones.
+// JSON report. This wraps the JSON run, renders clones, and exits non-zero if
+// any unignored duplicate is present (or if an ignore pattern lacks a reason).
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -12,8 +13,28 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const PACKAGES = ['packages/app', 'packages/api', 'packages/common-utils'];
-const CONFIG = join(ROOT, '.jscpd.json');
+const DEFAULT_PACKAGES = [
+  'packages/app',
+  'packages/api',
+  'packages/common-utils',
+];
+const DEFAULT_CONFIG = join(ROOT, '.jscpd.json');
+
+// Every pattern in .jscpd.json `ignore` must have an entry here explaining why
+// it is excluded from duplicate detection.
+const IGNORE_REASONS = {
+  '**/__tests__/**': 'Unit and integration test suites repeat fixture setup by design.',
+  '**/__mocks__/**': 'Jest module mocks mirror upstream interfaces.',
+  '**/__snapshots__/**': 'Generated Jest snapshots.',
+  '**/__fixtures__/**': 'Static test fixture payloads.',
+  '**/*.test.ts': 'Unit test files.',
+  '**/*.test.tsx': 'Component test files.',
+  '**/*.spec.ts': 'Playwright / spec test files.',
+  '**/*.spec.tsx': 'Component spec files.',
+  '**/*.stories.tsx': 'Storybook stories enumerate component variants.',
+  '**/*.d.ts': 'TypeScript ambient declaration files.',
+  'packages/app/tests/e2e/**': 'End-to-end Playwright suites and page objects.',
+};
 
 // Cap the number of duplicates listed in the PR comment
 const MAX_LISTED_IN_COMMENT = 20;
@@ -21,35 +42,75 @@ const MAX_LISTED_IN_COMMENT = 20;
 const argv = process.argv.slice(2);
 const all = argv.includes('--all');
 const markdown = argv.includes('--markdown');
-const baseIdx = argv.indexOf('--base');
-const baseArg = argv[baseIdx + 1];
-if (baseIdx !== -1 && (!baseArg || baseArg.startsWith('--'))) {
-  console.error('--base requires a git ref, e.g. --base origin/main');
-  process.exit(0);
-}
-const base = baseIdx === -1 ? 'origin/main' : baseArg;
 
-// A malformed .jscpd.json makes jscpd log one line to stderr and carry on with
-// its defaults, which scans markdown, tests and CHANGELOG.md. Fail loudly here
-// instead of silently reporting noise.
+function readFlag(name) {
+  const idx = argv.indexOf(name);
+  if (idx === -1) return null;
+  const val = argv[idx + 1];
+  if (!val || val.startsWith('--')) {
+    console.error(`${name} requires a value`);
+    process.exit(1);
+  }
+  return val;
+}
+
+const configPath = resolve(readFlag('--config') ?? DEFAULT_CONFIG);
+const rootDir = resolve(readFlag('--root') ?? ROOT);
+const packagesArg = readFlag('--paths');
+const scanTargets = packagesArg
+  ? packagesArg.split(',').filter(Boolean)
+  : DEFAULT_PACKAGES;
+
+const explicitBase = readFlag('--base');
+
+function gitRefExists(ref) {
+  try {
+    execFileSync('git', ['rev-parse', '--verify', '--quiet', ref], {
+      cwd: rootDir,
+      stdio: 'ignore',
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const base = explicitBase ?? 'origin/main';
+const useBaseline = !all && (explicitBase != null || gitRefExists(base));
+
+let parsedConfig;
 try {
-  JSON.parse(readFileSync(CONFIG, 'utf8'));
+  parsedConfig = JSON.parse(readFileSync(configPath, 'utf8'));
 } catch (e) {
-  console.error(`Cannot parse ${CONFIG}: ${e.message}`);
-  process.exit(0);
+  console.error(`Cannot parse ${configPath}: ${e.message}`);
+  process.exit(1);
+}
+
+const configuredIgnores = Array.isArray(parsedConfig.ignore)
+  ? parsedConfig.ignore
+  : [];
+const undocumentedIgnores = configuredIgnores.filter(
+  pattern => !(pattern in IGNORE_REASONS),
+);
+if (undocumentedIgnores.length > 0) {
+  console.error(
+    'Every .jscpd.json ignore pattern must have a documented reason in scripts/ci/dupes.mjs (IGNORE_REASONS):\n' +
+      undocumentedIgnores.map(p => `  - ${p}`).join('\n'),
+  );
+  process.exit(1);
 }
 
 const out = mkdtempSync(join(tmpdir(), 'jscpd-'));
-// process.exit skips finally blocks, so every exit path clears the temp dir
-// through here instead.
 const bail = message => {
   console.error(message);
   rmSync(out, { recursive: true, force: true });
-  process.exit(0);
+  process.exit(1);
 };
 
 const args = [
-  ...PACKAGES,
+  ...scanTargets,
+  '--config',
+  configPath,
   '--absolute',
   '--no-tips',
   '--reporters',
@@ -57,11 +118,11 @@ const args = [
   '--output',
   out,
 ];
-if (!all) args.push('--baseline-from-ref', base);
+if (useBaseline) args.push('--baseline-from-ref', base);
 
 try {
   execFileSync(join(ROOT, 'node_modules', '.bin', 'jscpd'), args, {
-    cwd: ROOT,
+    cwd: rootDir,
     stdio: ['ignore', 'ignore', 'inherit'],
   });
 } catch (e) {
@@ -74,11 +135,12 @@ if (!existsSync(report)) bail('jscpd produced no report.');
 const data = JSON.parse(readFileSync(report, 'utf8'));
 rmSync(out, { recursive: true, force: true });
 const total = data.statistics?.total ?? {};
-const rel = p => (p.startsWith(`${ROOT}/`) ? p.slice(ROOT.length + 1) : p);
+const rel = p =>
+  p.startsWith(`${rootDir}/`) ? p.slice(rootDir.length + 1) : p;
 const at = f => `${rel(f.name)}:${f.start}-${f.end}`;
-const duplicates = all
-  ? (data.duplicates ?? [])
-  : (data.duplicates ?? []).filter(c => c.isNew);
+const duplicates = useBaseline
+  ? (data.duplicates ?? []).filter(c => c.isNew)
+  : (data.duplicates ?? []);
 const plural = duplicates.length === 1 ? '' : 's';
 
 if (markdown) {
@@ -100,38 +162,45 @@ if (markdown) {
     }
     lines.push(
       '',
-      'If one of these duplicates a helper that already exists, import it instead',
-      'of redefining it. If the duplication is deliberate, ignore this comment —',
-      'the check is advisory and never fails the build.',
+      'This check is **blocking**. Fold the duplicate into a shared helper, or if',
+      'the duplication is deliberate, add the path to `.jscpd.json` `ignore` with a',
+      'documented reason in `scripts/ci/dupes.mjs`.',
     );
   }
   lines.push(
     '',
     '---',
-    `[jscpd](https://github.com/kucherenko/jscpd) compared this branch against \`${base}\``,
-    'across app, api and common-utils. Only new clones are listed; the codebase',
-    `currently holds ${total.clones ?? 0} in total (${(total.percentage ?? 0).toFixed(2)}%).`,
+    useBaseline
+      ? `[jscpd](https://github.com/kucherenko/jscpd) compared this branch against \`${base}\``
+      : '[jscpd](https://github.com/kucherenko/jscpd) scanned the full workspace',
+    'across app, api and common-utils.',
+    `Codebase total: ${total.clones ?? 0} clones (${(total.percentage ?? 0).toFixed(2)}%).`,
     'Run `yarn dupes` locally to reproduce, or `yarn dupes:all` for the full picture.',
   );
   console.log(lines.join('\n'));
-  process.exit(0);
+  process.exit(duplicates.length > 0 ? 1 : 0);
 }
 
 if (duplicates.length === 0) {
   console.log(
-    all ? 'No duplicate code found.' : `No new duplicate code vs ${base}.`,
+    useBaseline
+      ? `No new duplicate code vs ${base}.`
+      : 'No duplicate code found.',
   );
 } else {
-  const scope = all ? 'in app, api and common-utils' : `vs ${base}`;
+  const scope = useBaseline ? `vs ${base}` : 'in app, api and common-utils';
   console.log(`${duplicates.length} clone${plural} ${scope}:\n`);
   for (const c of duplicates) {
     console.log(`  ${at(c.firstFile)}`);
     console.log(`  ${at(c.secondFile)}  (${c.lines} lines)\n`);
   }
 }
-if (!all) {
+if (useBaseline) {
   console.log(
     `Total duplication: ${total.clones ?? 0} clones (${(total.percentage ?? 0).toFixed(2)}%). ` +
       'Run `yarn dupes:all` to list them.',
   );
+}
+if (duplicates.length > 0) {
+  process.exit(1);
 }

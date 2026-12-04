@@ -136,7 +136,7 @@ ci-build:
 ci-lint:
 	npx nx run-many -t ci:lint
 	node scripts/ci/ratchet.mjs
-	-yarn dupes
+	yarn dupes:all
 	scripts/ci/check-openapi-sync.sh
 	scripts/ci/check-no-mongo.sh
 	scripts/ci/check-no-clickhouse-packages.sh
@@ -242,6 +242,7 @@ ci-unit:
 ci-triage:
 	node --test .github/scripts/__tests__/pr-triage-classify.test.js
 	node --test scripts/ci/__tests__/ratchet.test.mjs
+	node --test scripts/ci/__tests__/dupes.test.mjs
 
 # ---------------------------------------------------------------------------
 # E2E tests — port isolation is handled by scripts/test-e2e.sh

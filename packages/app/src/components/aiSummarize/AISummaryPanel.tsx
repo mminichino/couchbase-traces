@@ -1,5 +1,5 @@
 // Easter egg: April Fools 2026 — shared presentational component for AI Summarize.
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Anchor,
   Button,
@@ -11,7 +11,78 @@ import {
 } from '@mantine/core';
 import { IconInfoCircle, IconSparkles } from '@tabler/icons-react';
 
+import { dismissEasterEgg, isEasterEggVisible } from './helpers';
 import { Theme, THEME_LABELS } from './logic';
+
+export function useAISummaryController(
+  computeSummary: () => { text: string; theme: Theme },
+  resetKey?: unknown,
+) {
+  const [result, setResult] = useState<{
+    text: string;
+    theme: Theme;
+  } | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (resetKey === undefined) return;
+    setResult(null);
+    setIsOpen(false);
+    setIsGenerating(false);
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, [resetKey]);
+
+  const onToggle = useCallback(() => {
+    if (result) {
+      setIsOpen(prev => !prev);
+      return;
+    }
+    setIsGenerating(true);
+    setIsOpen(true);
+    timerRef.current = setTimeout(() => {
+      setResult(computeSummary());
+      setIsGenerating(false);
+      timerRef.current = null;
+    }, 1800);
+  }, [computeSummary, result]);
+
+  const onRegenerate = useCallback(() => {
+    setIsGenerating(true);
+    timerRef.current = setTimeout(() => {
+      setResult(computeSummary());
+      setIsGenerating(false);
+      timerRef.current = null;
+    }, 1200);
+  }, [computeSummary]);
+
+  const onDismiss = useCallback(() => {
+    dismissEasterEgg();
+    setIsOpen(false);
+    setTimeout(() => setDismissed(true), 300);
+  }, []);
+
+  return {
+    visible: !dismissed && isEasterEggVisible(),
+    isOpen,
+    isGenerating,
+    result,
+    onToggle,
+    onRegenerate,
+    onDismiss,
+  };
+}
 
 export default function AISummaryPanel({
   isOpen,

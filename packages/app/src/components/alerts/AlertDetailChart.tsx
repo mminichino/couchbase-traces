@@ -17,7 +17,6 @@ import {
   DisplayType,
   getSampleWeightExpression,
   isLogSource,
-  isTraceSource,
   SavedChartConfig,
   SourceKind,
   TSource,
@@ -33,7 +32,7 @@ import { DBTimeChart } from '@/components/DBTimeChart';
 import { useDashboards } from '@/dashboard';
 import { useAlertAnnotations } from '@/hooks/useAlertAnnotations';
 import { useSavedSearch } from '@/savedSearch';
-import { useSource } from '@/source';
+import { buildSourceChartExecutionFields, useSource } from '@/source';
 import type { AlertsPageItem } from '@/types';
 import { getMetricTableName } from '@/utils';
 import { intervalToGranularity } from '@/utils/alerts';
@@ -199,28 +198,13 @@ export function buildAlertChartConfig({
       savedConfig.displayType === DisplayType.Number
         ? DisplayType.Line
         : savedConfig.displayType,
-    connection: source.connection,
+    ...buildSourceChartExecutionFields(
+      source,
+      tableName,
+      Boolean(isMetricSource),
+    ),
     dateRange,
     granularity,
-    timestampValueExpression: source.timestampValueExpression,
-    from: {
-      databaseName: source.from?.databaseName || 'default',
-      ...(source.from?.scopeName != null
-        ? { scopeName: source.from.scopeName }
-        : {}),
-      tableName: tableName || '',
-    },
-    implicitColumnExpression:
-      isLogSource(source) || isTraceSource(source)
-        ? source.implicitColumnExpression
-        : undefined,
-    useTextIndexForImplicitColumn:
-      isLogSource(source) || isTraceSource(source)
-        ? source.useTextIndexForImplicitColumn
-        : undefined,
-    bodyExpression: isLogSource(source) ? source.bodyExpression : undefined,
-    sampleWeightExpression: getSampleWeightExpression(source),
-    metricTables: isMetricSource ? source.metricTables : undefined,
   };
 }
 

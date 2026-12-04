@@ -16,11 +16,11 @@ import { z } from 'zod';
 
 import { getSource } from '@/controllers/sources';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
-import { parseTimeRange, queryErrorResult } from '@/mcp/tools/query/helpers';
+import { queryErrorResult } from '@/mcp/tools/query/helpers';
+import { resolveTraceToolContext } from '@/mcp/tools/trace/context';
 import {
   durationDivisor,
   getMcpDataClient,
-  requireMcpDataClient,
   runRows,
   traceTable,
 } from '@/mcp/tools/trace/shared';
@@ -297,31 +297,13 @@ export function registerTraceWaterfall({
     },
     async (rawInput: TraceInput) => {
       const input = traceSchema.parse(rawInput);
-      const timeRange = parseTimeRange(input.startTime, input.endTime);
-      if ('error' in timeRange) {
-        return mcpUserError(timeRange.error);
-      }
-      const { startDate, endDate } = timeRange;
-
-      const source = await getSource(teamId.toString(), input.sourceId);
-      if (!source) {
-        return mcpUserError(
-          `Source not found: ${input.sourceId}. Call cbt_list_sources to find available source IDs.`,
-        );
-      }
-      if (source.kind !== SourceKind.Trace) {
-        return mcpUserError(
-          `Source ${input.sourceId} is kind="${source.kind}". cbt_trace_waterfall requires a source of kind="trace".`,
-        );
-      }
-
-      const dataClient = await requireMcpDataClient(
+      const ctx = await resolveTraceToolContext(
         teamId.toString(),
-        source.connection.toString(),
+        'cbt_trace_waterfall',
+        input,
       );
-      if ('isError' in dataClient) {
-        return dataClient;
-      }
+      if ('isError' in ctx) return ctx;
+      const { startDate, endDate, source, dataClient } = ctx;
       const metadata = getMetadata(dataClient);
 
       const traceIdExpr = source.traceIdExpression;

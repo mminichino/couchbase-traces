@@ -92,6 +92,7 @@ import useRowWhere, {
   WithClause,
 } from '@/hooks/useRowWhere';
 import { useTableSearch } from '@/hooks/useTableSearch';
+import { useVirtualizerScrollPadding } from '@/hooks/useVirtualList';
 import { useSource } from '@/source';
 import {
   MIN_COLUMN_WIDTH,
@@ -882,19 +883,8 @@ export const RawLogTable = memo(
       paddingEnd: 20,
     });
 
-    const items = rowVirtualizer.getVirtualItems();
-    const totalSize = rowVirtualizer.getTotalSize();
-
-    const [paddingTop, paddingBottom] = useMemo(
-      () =>
-        items.length > 0
-          ? [
-              Math.max(0, items[0].start - rowVirtualizer.options.scrollMargin),
-              Math.max(0, totalSize - items[items.length - 1].end),
-            ]
-          : [0, 0],
-      [items, rowVirtualizer.options.scrollMargin, totalSize],
-    );
+    const { items, paddingTop, paddingBottom } =
+      useVirtualizerScrollPadding(rowVirtualizer);
 
     // Scroll to log id if it's not in window yet
     const [scrolledToHighlightedLine, setScrolledToHighlightedLine] =

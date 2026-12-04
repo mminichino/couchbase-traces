@@ -4,7 +4,6 @@ import {
   type MetricKindTable,
   metricUnitsQuery,
 } from '@couchbase-traces/common-utils/dist/couchbase/metricQueries';
-import { getMetadata } from '@couchbase-traces/common-utils/dist/dataLayer';
 import {
   columnTypeToJSType,
   filterColumnMetaByType,
@@ -13,21 +12,15 @@ import {
 import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
 import { z } from 'zod';
 
-import { getConnectionById } from '@/controllers/connection';
 import { getSource } from '@/controllers/sources';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
-import {
-  MCP_DATA_CLIENT_OPTIONS,
-  parseTimeRange,
-  queryErrorResult,
-} from '@/mcp/tools/query/helpers';
+import { parseTimeRange, queryErrorResult } from '@/mcp/tools/query/helpers';
 import type { ToolRegistrar } from '@/mcp/tools/types';
 import {
   mcpServerError,
   mcpUserError,
   sanitizeFetchError,
 } from '@/mcp/utils/errors';
-import { assertMcpSliceForConnection } from '@/mcp/utils/mcpSlice';
 import { MCP_TOOL_TIMEOUT_MS, runWithTimeout } from '@/mcp/utils/timeout';
 import { DataClient } from '@/query';
 import logger from '@/utils/logger';
@@ -43,6 +36,7 @@ import {
   metricKindColumns,
   metricKindTable,
   metricRows,
+  resolveMetricConnectionClient,
 } from './metricTable';
 
 const DESCRIBE_TIMEOUT_MS = MCP_TOOL_TIMEOUT_MS;
@@ -430,24 +424,15 @@ async function describeMetricImpl(
   }
   const { startDate, endDate } = timeRange;
 
-  const connection = await getConnectionById(
-    teamId,
-    source.connection.toString(),
-    true,
-  );
-  if (!connection) {
-    return mcpUserError(`Connection not found for source "${input.sourceId}".`);
-  }
-
-  const sliceErr = await assertMcpSliceForConnection(
-    source.connection.toString(),
-  );
-  if (sliceErr) return sliceErr;
-
-  const dataClient = new DataClient(MCP_DATA_CLIENT_OPTIONS);
-  const metadata = getMetadata(dataClient);
-  const databaseName = source.from.databaseName;
   const connectionId = source.connection.toString();
+  const clientOrErr = await resolveMetricConnectionClient(
+    teamId,
+    input.sourceId,
+    connectionId,
+  );
+  if ('isError' in clientOrErr) return clientOrErr;
+  const { dataClient, metadata } = clientOrErr;
+  const databaseName = source.from.databaseName;
 
   // Validate the requested kind has a populated table on this source.
   // The schema requires `kind`, so we always have an exact target.

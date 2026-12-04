@@ -1,5 +1,5 @@
 import { ErrorBoundary } from 'react-error-boundary';
-import { Anchor, Button, Stack, Tooltip } from '@mantine/core';
+import { Anchor, Button, Stack } from '@mantine/core';
 import {
   IconArrowUpRight,
   IconChevronDown,
@@ -12,7 +12,7 @@ import {
   linkedSpanKey,
   LinkedSpanMetaLine,
 } from './linkedSpans';
-import { SpanLinkData } from './SpanLinksSubpanel';
+import { SpanLinkData, SpanLinkTooltip } from './SpanLinksSubpanel';
 
 function LinkedSpanRow({
   link,
@@ -23,18 +23,7 @@ function LinkedSpanRow({
 }) {
   return (
     <Stack gap={4}>
-      <Tooltip
-        withArrow
-        position="top"
-        maw={420}
-        multiline
-        label={
-          <div className="font-monospace" style={{ fontSize: 11 }}>
-            <div style={{ wordBreak: 'break-all' }}>Trace: {link.TraceId}</div>
-            <div style={{ wordBreak: 'break-all' }}>Span: {link.SpanId}</div>
-          </div>
-        }
-      >
+      <SpanLinkTooltip traceId={link.TraceId} spanId={link.SpanId}>
         <Anchor
           component="button"
           type="button"
@@ -54,7 +43,7 @@ function LinkedSpanRow({
           <IconArrowUpRight size={14} className="me-1" />
           {link.spanName || 'Open span'}
         </Anchor>
-      </Tooltip>
+      </SpanLinkTooltip>
       <LinkedSpanMetaLine details={link} />
     </Stack>
   );

@@ -117,3 +117,21 @@ export const useVirtualList = (
     paddingBottom,
   };
 };
+
+export function useVirtualizerScrollPadding(
+  rowVirtualizer: ReturnType<typeof useVirtualizer<any, any>>,
+) {
+  const items = rowVirtualizer.getVirtualItems();
+  const totalSize = rowVirtualizer.getTotalSize();
+  const [paddingTop, paddingBottom] = useMemo(
+    () =>
+      items.length > 0
+        ? [
+            Math.max(0, items[0].start - rowVirtualizer.options.scrollMargin),
+            Math.max(0, totalSize - items[items.length - 1].end),
+          ]
+        : [0, 0],
+    [items, rowVirtualizer.options.scrollMargin, totalSize],
+  );
+  return { items, totalSize, paddingTop, paddingBottom };
+}

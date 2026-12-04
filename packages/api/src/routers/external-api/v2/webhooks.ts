@@ -8,15 +8,17 @@ import {
 } from '@/controllers/webhook';
 import { getMetadataStore } from '@/metadata';
 import type { IWebhook } from '@/metadata/schemas/webhook';
+import {
+  requireExternalTeamJson,
+  sendPaginatedExternalList,
+  sendZodValidationFailure,
+  validateIdParam,
+} from '@/routers/external-api/v2/utils/routes';
 import { processRequestWithEnhancedErrors as validateRequest } from '@/utils/enhancedErrors';
 import { isDuplicateKeyError } from '@/utils/errors';
 import { getCounter } from '@/utils/instrumentation';
 import logger from '@/utils/logger';
-import {
-  getPagination,
-  paginationMeta,
-  paginationQuerySchema,
-} from '@/utils/pagination';
+import { paginationQuerySchema } from '@/utils/pagination';
 import {
   getWebhookConfigErrors,
   isWebhookValidationError,
@@ -345,26 +347,14 @@ router.get(
   validateRequest({ query: paginationQuerySchema }),
   async (req, res, next) => {
     try {
-      const teamId = req.user?.team;
-      if (teamId == null) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
-
-      const { limit, offset } = getPagination(req.query);
-      const team = teamId.toString();
-      // Creation order (id order) keeps offset paging stable across requests.
-      const [webhooks, total] = await Promise.all([
-        getMetadataStore().webhooks.list(team, {}, { limit, offset }),
-        getMetadataStore().webhooks.count(team),
-      ]);
-
-      // Surface the full count at the HTTP layer too, so a client that reads
-      // headers but not the `meta` body can still detect truncation.
-      res.set('X-Total-Count', String(total));
-      return res.json({
-        data: webhooks.map(formatExternalWebhook).filter(s => s !== undefined),
-        meta: paginationMeta({ limit, offset }, total, 'webhooks'),
-      });
+      await sendPaginatedExternalList(
+        req,
+        res,
+        getMetadataStore().webhooks,
+        webhooks =>
+          webhooks.map(formatExternalWebhook).filter(s => s !== undefined),
+        'webhooks',
+      );
     } catch (e) {
       next(e);
     }
@@ -559,14 +549,7 @@ router.post('/validate', async (req, res, next) => {
 
     const parsed = externalWebhookCreateSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.json({
-        valid: false,
-        errors: parsed.error.issues.map(i => ({
-          path: i.path.join('.'),
-          message: i.message,
-        })),
-        normalized: null,
-      });
+      return sendZodValidationFailure(res, parsed.error);
     }
 
     const errors = getWebhookConfigErrors(parsed.data);
@@ -629,6 +612,36 @@ router.post('/validate', async (req, res, next) => {
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
+function extractWebhookInput(
+  body: z.infer<typeof externalWebhookCreateSchema>,
+) {
+  return {
+    name: body.name,
+    service: body.service,
+    url: body.url,
+    description: body.description,
+    titleEmoji: body.titleEmoji,
+    queryParams: body.queryParams,
+    headers: body.headers,
+    body: body.body,
+    secret: body.secret,
+    previousSecret: body.previousSecret,
+  };
+}
+
+function handleWebhookWriteError(
+  e: unknown,
+  res: express.Response,
+  next: express.NextFunction,
+) {
+  if (handleWebhookValidationError(e, res)) return;
+  if (isDuplicateKeyError(e)) {
+    res.status(400).json({ message: DUPLICATE_WEBHOOK_MESSAGE });
+    return;
+  }
+  next(e);
+}
+
 router.post(
   '/',
   validateRequest({ body: externalWebhookCreateSchema }),
@@ -639,31 +652,10 @@ router.post(
         return res.status(403).json({ message: 'Forbidden' });
       }
 
-      const {
-        name,
-        service,
-        url,
-        description,
-        titleEmoji,
-        queryParams,
-        headers,
-        body,
-        secret,
-        previousSecret,
-      } = req.body;
-
-      const webhook = await createWebhook(teamId, {
-        name,
-        service,
-        url,
-        description,
-        titleEmoji,
-        queryParams,
-        headers,
-        body,
-        secret,
-        previousSecret,
-      });
+      const webhook = await createWebhook(
+        teamId,
+        extractWebhookInput(req.body),
+      );
 
       const data = formatExternalWebhook(webhook);
       if (data === undefined) {
@@ -672,11 +664,7 @@ router.post(
 
       res.json({ data });
     } catch (e) {
-      if (handleWebhookValidationError(e, res)) return;
-      if (isDuplicateKeyError(e)) {
-        return res.status(400).json({ message: DUPLICATE_WEBHOOK_MESSAGE });
-      }
-      next(e);
+      handleWebhookWriteError(e, res, next);
     }
   },
 );
@@ -762,31 +750,11 @@ router.put(
         return res.status(403).json({ message: 'Forbidden' });
       }
 
-      const {
-        name,
-        service,
-        url,
-        description,
-        titleEmoji,
-        queryParams,
-        headers,
-        body,
-        secret,
-        previousSecret,
-      } = req.body;
-
-      const result = await updateWebhook(teamId, req.params.id, {
-        name,
-        service,
-        url,
-        description,
-        titleEmoji,
-        queryParams,
-        headers,
-        body,
-        secret,
-        previousSecret,
-      });
+      const result = await updateWebhook(
+        teamId,
+        req.params.id,
+        extractWebhookInput(req.body),
+      );
 
       if (result.status === 'not_found') {
         return res.status(404).json({ message: 'Webhook not found' });
@@ -805,11 +773,7 @@ router.put(
 
       res.json({ data });
     } catch (e) {
-      if (handleWebhookValidationError(e, res)) return;
-      if (isDuplicateKeyError(e)) {
-        return res.status(400).json({ message: DUPLICATE_WEBHOOK_MESSAGE });
-      }
-      next(e);
+      handleWebhookWriteError(e, res, next);
     }
   },
 );
@@ -867,32 +831,26 @@ router.put(
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.delete(
-  '/:id',
-  validateRequest({ params: z.object({ id: idSchema }) }),
-  async (req, res, next) => {
-    try {
-      const teamId = req.user?.team;
-      if (teamId == null) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
+router.delete('/:id', validateIdParam, async (req, res, next) => {
+  try {
+    const teamId = requireExternalTeamJson(req, res);
+    if (teamId == null) return;
 
-      const result = await deleteWebhook(teamId, req.params.id);
+    const result = await deleteWebhook(teamId, req.params.id);
 
-      if (result.status === 'referenced') {
-        return res.status(409).json({
-          message: `Cannot delete webhook: ${result.alertCount} alert(s) still reference it. Reassign or remove those alerts first.`,
-        });
-      }
-      if (result.status === 'not_found') {
-        return res.status(404).json({ message: 'Webhook not found' });
-      }
-
-      res.json({});
-    } catch (e) {
-      next(e);
+    if (result.status === 'referenced') {
+      return res.status(409).json({
+        message: `Cannot delete webhook: ${result.alertCount} alert(s) still reference it. Reassign or remove those alerts first.`,
+      });
     }
-  },
-);
+    if (result.status === 'not_found') {
+      return res.status(404).json({ message: 'Webhook not found' });
+    }
+
+    res.json({});
+  } catch (e) {
+    next(e);
+  }
+});
 
 export default router;

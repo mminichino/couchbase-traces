@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -38,7 +38,6 @@ import {
   IconCaretUpFilled,
   IconRefresh,
 } from '@tabler/icons-react';
-import { useVirtualizer } from '@tanstack/react-virtual';
 
 import { Badge } from '@/components/Badge/Badge';
 import { PageLayout } from '@/components/PageLayout';
@@ -127,34 +126,78 @@ type InfraPodsStatusTableColumn =
   | 'memLimit'
   | 'phase';
 
-const TableLoading = () => {
-  return (
-    <Table horizontalSpacing="md" highlightOnHover>
-      <Table.Tbody key="table-loader">
-        <Table.Tr>
+const TableLoading = () => (
+  <Table horizontalSpacing="md" highlightOnHover>
+    <Table.Tbody key="table-loader">
+      {[0, 1, 2, 3].map(rowIdx => (
+        <Table.Tr key={rowIdx}>
           <Table.Td>
             <Skeleton height={8} my={6} />
           </Table.Td>
         </Table.Tr>
-        <Table.Tr>
-          <Table.Td>
-            <Skeleton height={8} my={6} />
-          </Table.Td>
-        </Table.Tr>
-        <Table.Tr>
-          <Table.Td>
-            <Skeleton height={8} my={6} />
-          </Table.Td>
-        </Table.Tr>
-        <Table.Tr>
-          <Table.Td>
-            <Skeleton height={8} my={6} />
-          </Table.Td>
-        </Table.Tr>
-      </Table.Tbody>
-    </Table>
-  );
-};
+      ))}
+    </Table.Tbody>
+  </Table>
+);
+
+const K8sMetricTimeChartCard = ({
+  testId,
+  title,
+  groupBy,
+  aggFn,
+  field,
+  numberFormat,
+  dateRange,
+  whereClause,
+  logSource,
+  metricSource,
+}: {
+  testId: string;
+  title: string;
+  groupBy: string[];
+  aggFn: 'avg' | 'sum';
+  field: string;
+  numberFormat: typeof K8S_CPU_PERCENTAGE_NUMBER_FORMAT;
+  dateRange: [Date, Date];
+  whereClause: string;
+  logSource: TLogSource | undefined;
+  metricSource: TMetricSource | undefined;
+}) => (
+  <Grid.Col span={6}>
+    <Card p="md" data-testid={testId}>
+      <Card.Section p="md" py="sm" h={CHART_HEIGHT}>
+        {metricSource && (
+          <DBTimeChart
+            title={title}
+            config={convertV1ChartConfigToV2(
+              {
+                dateRange,
+                granularity: convertDateRangeToGranularityString(dateRange),
+                seriesReturnType: 'column',
+                series: [
+                  {
+                    type: 'time',
+                    groupBy,
+                    where: whereClause,
+                    table: 'metrics',
+                    aggFn,
+                    field,
+                    numberFormat,
+                  },
+                ],
+              },
+              {
+                log: logSource,
+                metric: metricSource,
+              },
+            )}
+            showDisplaySwitcher={false}
+          />
+        )}
+      </Card.Section>
+    </Card>
+  </Grid.Col>
+);
 
 export const InfraPodsStatusTable = ({
   dateRange,
@@ -338,31 +381,13 @@ export const InfraPodsStatusTable = ({
     sort: sortState.column === column ? sortState.order : null,
   });
 
-  const tableContainerRef = useRef<HTMLDivElement>(null);
-
-  const rowVirtualizer = useVirtualizer({
-    count: podsList.length,
-    getScrollElement: () => tableContainerRef.current,
-    estimateSize: useCallback(() => 40, []),
-    overscan: 10,
-  });
-
-  const virtualItems = rowVirtualizer.getVirtualItems();
-  const totalSize = rowVirtualizer.getTotalSize();
-
-  const [paddingTop, paddingBottom] = useMemo(
-    () =>
-      virtualItems.length > 0
-        ? [
-            Math.max(
-              0,
-              virtualItems[0].start - rowVirtualizer.options.scrollMargin,
-            ),
-            Math.max(0, totalSize - virtualItems[virtualItems.length - 1].end),
-          ]
-        : [0, 0],
-    [virtualItems, rowVirtualizer.options.scrollMargin, totalSize],
-  );
+  const {
+    containerRef: tableContainerRef,
+    rowVirtualizer,
+    virtualItems,
+    paddingTop,
+    paddingBottom,
+  } = useVirtualList(podsList.length, 40, 10);
 
   return (
     <Card p="md" data-testid="k8s-pods-table">
@@ -1416,76 +1441,30 @@ function KubernetesDashboardPage() {
         <div className="p-3">
           <Tabs.Panel value="pods">
             <Grid>
-              <Grid.Col span={6}>
-                <Card p="md" data-testid="pod-cpu-usage-chart">
-                  <Card.Section p="md" py="sm" h={CHART_HEIGHT}>
-                    {metricSource && (
-                      <DBTimeChart
-                        title="CPU Usage"
-                        config={convertV1ChartConfigToV2(
-                          {
-                            dateRange,
-                            granularity:
-                              convertDateRangeToGranularityString(dateRange),
-                            seriesReturnType: 'column',
-                            series: [
-                              {
-                                type: 'time',
-                                groupBy: ['k8s.pod.name'],
-                                where: whereClause,
-                                table: 'metrics',
-                                aggFn: 'avg',
-                                field: 'k8s.pod.cpu.utilization - Gauge',
-                                numberFormat: K8S_CPU_PERCENTAGE_NUMBER_FORMAT,
-                              },
-                            ],
-                          },
-                          {
-                            log: logSource,
-                            metric: metricSource,
-                          },
-                        )}
-                        showDisplaySwitcher={false}
-                      />
-                    )}
-                  </Card.Section>
-                </Card>
-              </Grid.Col>
-              <Grid.Col span={6}>
-                <Card p="md" data-testid="pod-memory-usage-chart">
-                  <Card.Section p="md" py="sm" h={CHART_HEIGHT}>
-                    {metricSource && (
-                      <DBTimeChart
-                        title="Memory Usage"
-                        config={convertV1ChartConfigToV2(
-                          {
-                            dateRange,
-                            granularity:
-                              convertDateRangeToGranularityString(dateRange),
-                            seriesReturnType: 'column',
-                            series: [
-                              {
-                                type: 'time',
-                                groupBy: ['k8s.pod.name'],
-                                where: whereClause,
-                                table: 'metrics',
-                                aggFn: 'avg',
-                                field: 'k8s.pod.memory.usage - Gauge',
-                                numberFormat: K8S_MEM_NUMBER_FORMAT,
-                              },
-                            ],
-                          },
-                          {
-                            log: logSource,
-                            metric: metricSource,
-                          },
-                        )}
-                        showDisplaySwitcher={false}
-                      />
-                    )}
-                  </Card.Section>
-                </Card>
-              </Grid.Col>
+              <K8sMetricTimeChartCard
+                testId="pod-cpu-usage-chart"
+                title="CPU Usage"
+                groupBy={['k8s.pod.name']}
+                aggFn="avg"
+                field="k8s.pod.cpu.utilization - Gauge"
+                numberFormat={K8S_CPU_PERCENTAGE_NUMBER_FORMAT}
+                dateRange={dateRange}
+                whereClause={whereClause}
+                logSource={logSource}
+                metricSource={metricSource}
+              />
+              <K8sMetricTimeChartCard
+                testId="pod-memory-usage-chart"
+                title="Memory Usage"
+                groupBy={['k8s.pod.name']}
+                aggFn="avg"
+                field="k8s.pod.memory.usage - Gauge"
+                numberFormat={K8S_MEM_NUMBER_FORMAT}
+                dateRange={dateRange}
+                whereClause={whereClause}
+                logSource={logSource}
+                metricSource={metricSource}
+              />
               <Grid.Col span={12}>
                 {metricSource && (
                   <InfraPodsStatusTable
@@ -1560,76 +1539,30 @@ function KubernetesDashboardPage() {
           </Tabs.Panel>
           <Tabs.Panel value="nodes">
             <Grid>
-              <Grid.Col span={6}>
-                <Card p="md" data-testid="nodes-cpu-usage-chart">
-                  <Card.Section p="md" py="sm" h={CHART_HEIGHT}>
-                    {metricSource && (
-                      <DBTimeChart
-                        title="CPU Usage"
-                        config={convertV1ChartConfigToV2(
-                          {
-                            dateRange,
-                            granularity:
-                              convertDateRangeToGranularityString(dateRange),
-                            seriesReturnType: 'column',
-                            series: [
-                              {
-                                type: 'time',
-                                groupBy: ['k8s.node.name'],
-                                where: whereClause,
-                                table: 'metrics',
-                                aggFn: 'avg',
-                                field: 'k8s.node.cpu.utilization - Gauge',
-                                numberFormat: K8S_CPU_PERCENTAGE_NUMBER_FORMAT,
-                              },
-                            ],
-                          },
-                          {
-                            log: logSource,
-                            metric: metricSource,
-                          },
-                        )}
-                        showDisplaySwitcher={false}
-                      />
-                    )}
-                  </Card.Section>
-                </Card>
-              </Grid.Col>
-              <Grid.Col span={6}>
-                <Card p="md" data-testid="nodes-memory-usage-chart">
-                  <Card.Section p="md" py="sm" h={CHART_HEIGHT}>
-                    {metricSource && (
-                      <DBTimeChart
-                        title="Memory Usage"
-                        config={convertV1ChartConfigToV2(
-                          {
-                            dateRange,
-                            granularity:
-                              convertDateRangeToGranularityString(dateRange),
-                            seriesReturnType: 'column',
-                            series: [
-                              {
-                                type: 'time',
-                                groupBy: ['k8s.node.name'],
-                                where: whereClause,
-                                table: 'metrics',
-                                aggFn: 'avg',
-                                field: 'k8s.node.memory.usage - Gauge',
-                                numberFormat: K8S_MEM_NUMBER_FORMAT,
-                              },
-                            ],
-                          },
-                          {
-                            log: logSource,
-                            metric: metricSource,
-                          },
-                        )}
-                        showDisplaySwitcher={false}
-                      />
-                    )}
-                  </Card.Section>
-                </Card>
-              </Grid.Col>
+              <K8sMetricTimeChartCard
+                testId="nodes-cpu-usage-chart"
+                title="CPU Usage"
+                groupBy={['k8s.node.name']}
+                aggFn="avg"
+                field="k8s.node.cpu.utilization - Gauge"
+                numberFormat={K8S_CPU_PERCENTAGE_NUMBER_FORMAT}
+                dateRange={dateRange}
+                whereClause={whereClause}
+                logSource={logSource}
+                metricSource={metricSource}
+              />
+              <K8sMetricTimeChartCard
+                testId="nodes-memory-usage-chart"
+                title="Memory Usage"
+                groupBy={['k8s.node.name']}
+                aggFn="avg"
+                field="k8s.node.memory.usage - Gauge"
+                numberFormat={K8S_MEM_NUMBER_FORMAT}
+                dateRange={dateRange}
+                whereClause={whereClause}
+                logSource={logSource}
+                metricSource={metricSource}
+              />
               <Grid.Col span={12}>
                 {metricSource && (
                   <NodesTable
@@ -1643,76 +1576,30 @@ function KubernetesDashboardPage() {
           </Tabs.Panel>
           <Tabs.Panel value="namespaces">
             <Grid>
-              <Grid.Col span={6}>
-                <Card p="md" data-testid="namespaces-cpu-usage-chart">
-                  <Card.Section p="md" py="sm" h={CHART_HEIGHT}>
-                    {metricSource && (
-                      <DBTimeChart
-                        title="CPU Usage"
-                        config={convertV1ChartConfigToV2(
-                          {
-                            dateRange,
-                            granularity:
-                              convertDateRangeToGranularityString(dateRange),
-                            seriesReturnType: 'column',
-                            series: [
-                              {
-                                type: 'time',
-                                groupBy: ['k8s.namespace.name'],
-                                where: whereClause,
-                                table: 'metrics',
-                                aggFn: 'sum',
-                                field: 'k8s.pod.cpu.utilization - Gauge',
-                                numberFormat: K8S_CPU_PERCENTAGE_NUMBER_FORMAT,
-                              },
-                            ],
-                          },
-                          {
-                            log: logSource,
-                            metric: metricSource,
-                          },
-                        )}
-                        showDisplaySwitcher={false}
-                      />
-                    )}
-                  </Card.Section>
-                </Card>
-              </Grid.Col>
-              <Grid.Col span={6}>
-                <Card p="md" data-testid="namespaces-memory-usage-chart">
-                  <Card.Section p="md" py="sm" h={CHART_HEIGHT}>
-                    {metricSource && (
-                      <DBTimeChart
-                        title="Memory Usage"
-                        config={convertV1ChartConfigToV2(
-                          {
-                            dateRange,
-                            granularity:
-                              convertDateRangeToGranularityString(dateRange),
-                            seriesReturnType: 'column',
-                            series: [
-                              {
-                                type: 'time',
-                                groupBy: ['k8s.namespace.name'],
-                                where: whereClause,
-                                table: 'metrics',
-                                aggFn: 'sum',
-                                field: 'k8s.pod.memory.usage - Gauge',
-                                numberFormat: K8S_MEM_NUMBER_FORMAT,
-                              },
-                            ],
-                          },
-                          {
-                            log: logSource,
-                            metric: metricSource,
-                          },
-                        )}
-                        showDisplaySwitcher={false}
-                      />
-                    )}
-                  </Card.Section>
-                </Card>
-              </Grid.Col>
+              <K8sMetricTimeChartCard
+                testId="namespaces-cpu-usage-chart"
+                title="CPU Usage"
+                groupBy={['k8s.namespace.name']}
+                aggFn="sum"
+                field="k8s.pod.cpu.utilization - Gauge"
+                numberFormat={K8S_CPU_PERCENTAGE_NUMBER_FORMAT}
+                dateRange={dateRange}
+                whereClause={whereClause}
+                logSource={logSource}
+                metricSource={metricSource}
+              />
+              <K8sMetricTimeChartCard
+                testId="namespaces-memory-usage-chart"
+                title="Memory Usage"
+                groupBy={['k8s.namespace.name']}
+                aggFn="sum"
+                field="k8s.pod.memory.usage - Gauge"
+                numberFormat={K8S_MEM_NUMBER_FORMAT}
+                dateRange={dateRange}
+                whereClause={whereClause}
+                logSource={logSource}
+                metricSource={metricSource}
+              />
               <Grid.Col span={12}>
                 {metricSource && (
                   <NamespacesTable

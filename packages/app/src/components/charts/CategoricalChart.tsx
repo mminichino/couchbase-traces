@@ -4,11 +4,9 @@ import { isBuilderChartConfig } from '@couchbase-traces/common-utils/dist/guards
 import { ChartConfigWithOptTimestamp } from '@couchbase-traces/common-utils/dist/types';
 
 import {
-  buildMVDateRangeIndicator,
   convertToCategoricalChartConfig,
   formatResponseForCategoricalChart,
 } from '@/ChartUtils';
-import MVOptimizationIndicator from '@/components/MaterializedViews/MVOptimizationIndicator';
 import { useQueriedChartConfig } from '@/hooks/useChartConfig';
 import { useMVOptimizationExplanation } from '@/hooks/useMVOptimizationExplanation';
 import { useSingleSeriesNumberFormat, useSource } from '@/source';
@@ -16,6 +14,7 @@ import { getColorProps } from '@/utils';
 import { stripClientSideConfigFields } from '@/utils/chartConfig';
 
 import { ChartErrorStateVariant } from './ChartErrorState';
+import { useChartToolbarItems } from './useChartToolbarItems';
 
 /** Props shared by every categorical (pie/bar) chart */
 export interface CategoricalChartProps {
@@ -65,47 +64,16 @@ export function useCategoricalChart({
       enabled,
     });
 
-  const toolbarItems = useMemo(() => {
-    const allToolbarItems: React.ReactNode[] = [];
-
-    if (toolbarPrefix && toolbarPrefix.length > 0) {
-      allToolbarItems.push(...toolbarPrefix);
-    }
-
-    if (source && showMVOptimizationIndicator && builderQueriedConfig) {
-      allToolbarItems.push(
-        <MVOptimizationIndicator
-          key="db-categorical-chart-mv-indicator"
-          config={builderQueriedConfig}
-          source={source}
-          variant="icon"
-        />,
-      );
-    }
-
-    const dateRangeIndicator = buildMVDateRangeIndicator({
-      mvOptimizationData,
-      originalDateRange: queriedConfig.dateRange,
-    });
-
-    if (dateRangeIndicator) {
-      allToolbarItems.push(dateRangeIndicator);
-    }
-
-    if (toolbarSuffix && toolbarSuffix.length > 0) {
-      allToolbarItems.push(...toolbarSuffix);
-    }
-
-    return allToolbarItems;
-  }, [
+  const toolbarItems = useChartToolbarItems({
     toolbarPrefix,
     toolbarSuffix,
     source,
     showMVOptimizationIndicator,
+    mvIndicatorKey: 'db-categorical-chart-mv-indicator',
+    builderConfig: builderQueriedConfig,
     mvOptimizationData,
-    queriedConfig,
-    builderQueriedConfig,
-  ]);
+    originalDateRange: queriedConfig.dateRange,
+  });
 
   const [chartData, responseFormatError] = useMemo<
     [ReturnType<typeof formatResponseForCategoricalChart>, Error | null]

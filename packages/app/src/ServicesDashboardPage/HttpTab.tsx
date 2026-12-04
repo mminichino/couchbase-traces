@@ -8,7 +8,6 @@ import {
   Filter,
   isLogSource,
   isTraceSource,
-  SourceKind,
   TTraceSource,
 } from '@couchbase-traces/common-utils/dist/types';
 import { Grid, SegmentedControl, Text } from '@mantine/core';
@@ -26,20 +25,17 @@ import DBListBarChart from '@/components/DBListBarChart';
 import DBTableChart from '@/components/DBTableChart';
 import { DBTimeChart } from '@/components/DBTimeChart';
 import { getStoredLanguage } from '@/components/SearchInput/SearchWhereInput';
-import { useConnectionKind } from '@/couchbase/connection';
-import {
-  groupArrayExpr,
-  tupleElementExpr,
-  zipSeriesSqlpp,
-} from '@/couchbase/dialectExpr';
+import { groupArrayExpr, tupleElementExpr } from '@/couchbase/dialectExpr';
 import { useServiceDashboardExpressions } from '@/serviceDashboard';
-import { useSource } from '@/source';
 
 import {
+  buildDurationPercentileSelects,
+  buildZippedSeriesCte,
   getScopedFilters,
   MAX_NUM_SERIES,
   perMinuteExpr,
   pickSourceConfigFields,
+  useServiceDashboardTabSources,
 } from './helpers';
 import { AppliedConfig } from './types';
 
@@ -190,12 +186,9 @@ function HttpTab({
   searchedTimeRange: [Date, Date];
   appliedConfig: AppliedConfig;
 }) {
-  const { data: source } = useSource({
-    id: appliedConfig.source,
-    kinds: [SourceKind.Trace],
-  });
-  const dialect = useConnectionKind(source?.connection);
-  const { expressions } = useServiceDashboardExpressions({ source });
+  const { source, dialect, expressions } = useServiceDashboardTabSources(
+    appliedConfig.source,
+  );
 
   const [reqChartType, setReqChartType] = useQueryState(
     'reqChartType',
@@ -354,39 +347,15 @@ function HttpTab({
             },
           },
           // CTE that explodes series arrays into rows again for compatibility with DBTimeChart
-          dialect === 'couchbase'
-            ? {
-                name: 'zipped_error_series',
-                sql: {
-                  sql: zipSeriesSqlpp({
-                    fromTable: 'selected_error_series',
-                    groupColumn: 'endpoint',
-                    valuesAlias: 'error_rate',
-                  }),
-                  params: {},
-                },
-              }
-            : {
-                name: 'zipped_error_series',
-                isSubquery: true,
-                chartConfig: {
-                  timestampValueExpression: '__cbt_time_bucket',
-                  connection: source.connection,
-                  select: [
-                    { valueExpression: 'endpoint' },
-                    {
-                      valueExpression:
-                        'arrayJoin(arrayZip(error_rate, __cbt_time_buckets))',
-                      alias: 'zipped',
-                    },
-                  ],
-                  from: {
-                    databaseName: '',
-                    tableName: 'selected_error_series',
-                  },
-                  where: '',
-                },
-              },
+          buildZippedSeriesCte({
+            dialect,
+            connection: source.connection,
+            cteName: 'zipped_error_series',
+            fromTable: 'selected_error_series',
+            groupColumn: 'endpoint',
+            valuesAlias: 'error_rate',
+            timestampValueExpression: '__cbt_time_bucket',
+          }),
         ],
         select: [
           {
@@ -533,30 +502,11 @@ function HttpTab({
                     alias: 'Req/Min',
                     valueExpression: perMinute('total_requests'),
                   },
-                  {
-                    alias: 'duration_p95_ns',
-                    aggFn: 'quantile',
-                    level: 0.95,
-                    valueExpression: expressions.duration,
-                    aggCondition: '',
-                  },
-                  {
-                    alias: 'P95',
-                    valueExpression: `duration_p95_ns / ${expressions.durationDivisorForMillis}`,
-                    numberFormat: MS_NUMBER_FORMAT,
-                  },
-                  {
-                    alias: 'duration_p50_ns',
-                    aggFn: 'quantile',
-                    level: 0.5,
-                    valueExpression: expressions.duration,
-                    aggCondition: '',
-                  },
-                  {
-                    alias: 'Median',
-                    valueExpression: `duration_p50_ns / ${expressions.durationDivisorForMillis}`,
-                    numberFormat: MS_NUMBER_FORMAT,
-                  },
+                  ...buildDurationPercentileSelects({
+                    expressions,
+                    p95Alias: 'duration_p95_ns',
+                    p50Alias: 'duration_p50_ns',
+                  }),
                   {
                     alias: 'error_requests',
                     aggFn: 'count',
@@ -650,28 +600,10 @@ function HttpTab({
                     alias: 'Req/Min',
                     valueExpression: `round(${perMinute('total_count')}, 1)`,
                   },
-                  {
-                    alias: 'p95_duration_ns',
-                    valueExpression: expressions.duration,
-                    aggFn: 'quantile',
-                    level: 0.95,
-                  },
-                  {
-                    alias: 'P95',
-                    valueExpression: `round(p95_duration_ns / ${expressions.durationDivisorForMillis}, 2)`,
-                    numberFormat: MS_NUMBER_FORMAT,
-                  },
-                  {
-                    alias: 'p50_duration_ns',
-                    valueExpression: expressions.duration,
-                    aggFn: 'quantile',
-                    level: 0.5,
-                  },
-                  {
-                    alias: 'Median',
-                    valueExpression: `round(p50_duration_ns / ${expressions.durationDivisorForMillis}, 2)`,
-                    numberFormat: MS_NUMBER_FORMAT,
-                  },
+                  ...buildDurationPercentileSelects({
+                    expressions,
+                    roundDigits: 2,
+                  }),
                   {
                     alias: 'duration_sum_ns',
                     valueExpression: expressions.duration,

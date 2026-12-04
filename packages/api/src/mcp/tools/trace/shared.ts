@@ -67,5 +67,6 @@ export async function runRows<T>(
     format: 'JSONEachRow',
     connectionId,
   });
-  return (await (result as { json: () => Promise<T[]> }).json()) ?? [];
+  const rows = await result.json<T>();
+  return Array.isArray(rows) ? rows : (rows?.data ?? []);
 }

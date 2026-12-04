@@ -1,6 +1,6 @@
 {
   "api": {
-    "as-any": 73,
+    "as-any": 71,
     "ts-ignore": 0,
     "eslint-disable": 30,
     "@source": 0
@@ -9,6 +9,12 @@
     "as-any": 150,
     "ts-ignore": 0,
     "eslint-disable": 117,
+    "@source": 0
+  },
+  "cbt-eval": {
+    "as-any": 0,
+    "ts-ignore": 0,
+    "eslint-disable": 1,
     "@source": 0
   },
   "cli": {
@@ -21,12 +27,6 @@
     "as-any": 21,
     "ts-ignore": 0,
     "eslint-disable": 14,
-    "@source": 0
-  },
-  "cbt-eval": {
-    "as-any": 0,
-    "ts-ignore": 0,
-    "eslint-disable": 1,
     "@source": 0
   },
   "ingest": {

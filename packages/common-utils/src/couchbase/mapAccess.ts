@@ -127,8 +127,13 @@ function readStringSubscript(
  * Throws when a key cannot be an identifier (empty, or containing a backtick,
  * NUL or newline), the same rule `quoteIdent` applies everywhere else.
  */
-export function rewriteMapSubscripts(sql: string): string {
-  if (!sql.includes('[')) return sql;
+function scanSqlSkippingQuotes(
+  sql: string,
+  rewriteAt: (
+    ch: string,
+    i: number,
+  ) => { replacement: string; end: number } | null,
+): string {
   let out = '';
   let i = 0;
   while (i < sql.length) {
@@ -139,18 +144,29 @@ export function rewriteMapSubscripts(sql: string): string {
       i = end;
       continue;
     }
-    if (ch === '[' && isSubscriptTarget(sql, i)) {
-      const sub = readStringSubscript(sql, i);
-      if (sub) {
-        out += `.${quoteIdent(sub.key)}`;
-        i = sub.end;
-        continue;
-      }
+    const match = rewriteAt(ch, i);
+    if (match) {
+      out += match.replacement;
+      i = match.end;
+      continue;
     }
     out += ch;
     i++;
   }
   return out;
+}
+
+export function rewriteMapSubscripts(sql: string): string {
+  if (!sql.includes('[')) return sql;
+  return scanSqlSkippingQuotes(sql, (ch, i) => {
+    if (ch === '[' && isSubscriptTarget(sql, i)) {
+      const sub = readStringSubscript(sql, i);
+      if (sub) {
+        return { replacement: `.${quoteIdent(sub.key)}`, end: sub.end };
+      }
+    }
+    return null;
+  });
 }
 
 /**
@@ -161,28 +177,18 @@ export function rewriteMapSubscripts(sql: string): string {
  */
 export function quoteReservedPathSegments(sql: string): string {
   if (!sql.includes('.')) return sql;
-  let out = '';
-  let i = 0;
-  while (i < sql.length) {
-    const ch = sql.charAt(i);
-    if (ch === "'" || ch === '"' || ch === '`') {
-      const end = skipQuoted(sql, i);
-      out += sql.slice(i, end);
-      i = end;
-      continue;
-    }
+  return scanSqlSkippingQuotes(sql, (ch, i) => {
     if (ch === '.' && isPathBase(sql, i)) {
       const word = /^[A-Za-z_][A-Za-z0-9_]*/.exec(sql.slice(i + 1))?.[0];
       if (word && SQLPP_RESERVED_WORDS.has(word.toUpperCase())) {
-        out += `.${quoteIdent(word)}`;
-        i += 1 + word.length;
-        continue;
+        return {
+          replacement: `.${quoteIdent(word)}`,
+          end: i + 1 + word.length,
+        };
       }
     }
-    out += ch;
-    i++;
-  }
-  return out;
+    return null;
+  });
 }
 
 function isPathBase(sql: string, dot: number): boolean {

@@ -1,13 +1,10 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
-import { omit } from 'lodash';
 import { BuilderChartConfigWithDateRange } from '@couchbase-traces/common-utils/dist/types';
 import type { FloatingPosition } from '@mantine/core';
 import { Box, Flex, HoverCard, Text } from '@mantine/core';
 
 import { buildMVDateRangeIndicator } from '@/ChartUtils';
-import { useQueriedChartConfig } from '@/hooks/useChartConfig';
-import { useMVOptimizationExplanation } from '@/hooks/useMVOptimizationExplanation';
 import { useChartNumberFormats, useSource } from '@/source';
 import type { NumberFormat } from '@/types';
 import { formatNumber, semanticKeyedColor } from '@/utils';
@@ -17,6 +14,7 @@ import ChartEmptyState from './charts/ChartEmptyState';
 import ChartErrorState, {
   ChartErrorStateVariant,
 } from './charts/ChartErrorState';
+import { useOmittedGranularityChartQuery } from './charts/useChartToolbarItems';
 import MVOptimizationIndicator from './MaterializedViews/MVOptimizationIndicator';
 
 function ListItem({
@@ -202,16 +200,15 @@ export default function DBListBarChart({
   showMVOptimizationIndicator?: boolean;
   errorVariant?: ChartErrorStateVariant;
 }) {
-  const queriedConfig = omit(config, ['granularity']);
-  const { data, isLoading, isPlaceholderData, isError, error } =
-    useQueriedChartConfig(queriedConfig, {
-      placeholderData: (prev: any) => prev,
-      queryKey: [queryKeyPrefix, queriedConfig],
-      enabled,
-    });
-
-  const { data: mvOptimizationData } =
-    useMVOptimizationExplanation(queriedConfig);
+  const {
+    queriedConfig,
+    mvOptimizationData,
+    data,
+    isLoading,
+    isPlaceholderData,
+    isError,
+    error,
+  } = useOmittedGranularityChartQuery(config, queryKeyPrefix, enabled);
 
   const { data: source } = useSource({ id: config.source });
 

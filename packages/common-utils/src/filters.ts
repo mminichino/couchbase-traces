@@ -271,14 +271,17 @@ function splitValuesOnComma(valuesStr: string): (string | boolean)[] {
 // ('Errors')` the `=` and ` OR ` live inside the `if(...)` sub-expression, so
 // they must not be mistaken for top-level operators that would disqualify the
 // clause. Parentheses inside quoted strings don't affect depth.
-function containsOutsideQuotes(
+function scanTopLevelOutsideQuotes<T>(
   text: string,
-  targets: (string | { char: string })[],
-): boolean {
+  visitTopLevel: (
+    char: string,
+    index: number,
+  ) => { stop: T } | { skipTo: number } | undefined,
+): T | undefined {
   let inString = false;
   let depth = 0;
   for (let i = 0; i < text.length; i++) {
-    const char = text[i];
+    const char = text.charAt(i);
     if (isQuoteBoundary(text, i)) {
       if (inString) {
         const esc = handleQuoteEscape(text, i);
@@ -291,7 +294,6 @@ function containsOutsideQuotes(
       continue;
     }
     if (inString) continue;
-
     if (char === '(') {
       depth++;
       continue;
@@ -302,16 +304,29 @@ function containsOutsideQuotes(
     }
     if (depth > 0) continue;
 
-    for (const target of targets) {
-      if (typeof target === 'object') {
-        if (char === target.char) return true;
-      } else {
-        if (text.slice(i, i + target.length).toUpperCase() === target)
-          return true;
-      }
-    }
+    const action = visitTopLevel(char, i);
+    if (action && 'stop' in action) return action.stop;
+    if (action && 'skipTo' in action) i = action.skipTo;
   }
-  return false;
+  return undefined;
+}
+
+function containsOutsideQuotes(
+  text: string,
+  targets: (string | { char: string })[],
+): boolean {
+  return (
+    scanTopLevelOutsideQuotes<boolean>(text, (char, i) => {
+      for (const target of targets) {
+        if (typeof target === 'object') {
+          if (char === target.char) return { stop: true };
+        } else if (text.slice(i, i + target.length).toUpperCase() === target) {
+          return { stop: true };
+        }
+      }
+      return undefined;
+    }) ?? false
+  );
 }
 
 function containsOperatorOutsideQuotes(part: string): boolean {
@@ -336,37 +351,17 @@ function splitOnFirstOutsideQuotes(
   text: string,
   delimiter: string,
 ): [string, string] | null {
-  let inString = false;
-  let depth = 0;
   const upper = delimiter.toUpperCase();
-  for (let i = 0; i < text.length; i++) {
-    const char = text.charAt(i);
-    if (isQuoteBoundary(text, i)) {
-      if (inString) {
-        const esc = handleQuoteEscape(text, i);
-        if (esc.skip) {
-          i = esc.next;
-          continue;
-        }
+  return (
+    scanTopLevelOutsideQuotes<[string, string]>(text, (_char, i) => {
+      if (text.slice(i, i + upper.length).toUpperCase() === upper) {
+        return {
+          stop: [text.slice(0, i), text.slice(i + upper.length)],
+        };
       }
-      inString = !inString;
-      continue;
-    }
-    if (inString) continue;
-    if (char === '(') {
-      depth++;
-      continue;
-    }
-    if (char === ')') {
-      if (depth > 0) depth--;
-      continue;
-    }
-    if (depth > 0) continue;
-    if (text.slice(i, i + upper.length).toUpperCase() === upper) {
-      return [text.slice(0, i), text.slice(i + upper.length)];
-    }
-  }
-  return null;
+      return undefined;
+    }) ?? null
+  );
 }
 
 // Helper function to extract simple IN/NOT IN clauses from a condition
@@ -569,36 +564,13 @@ export const parseQuery = (
 // and is not a top-level conjunct.
 function countTopLevelAnd(condition: string): number {
   let count = 0;
-  let inString = false;
-  let depth = 0;
-  for (let i = 0; i < condition.length; i++) {
-    const char = condition.charAt(i);
-    if (isQuoteBoundary(condition, i)) {
-      if (inString) {
-        const esc = handleQuoteEscape(condition, i);
-        if (esc.skip) {
-          i = esc.next;
-          continue;
-        }
-      }
-      inString = !inString;
-      continue;
-    }
-    if (inString) continue;
-    if (char === '(') {
-      depth++;
-      continue;
-    }
-    if (char === ')') {
-      if (depth > 0) depth--;
-      continue;
-    }
-    if (depth > 0) continue;
+  scanTopLevelOutsideQuotes(condition, (_char, i) => {
     if (condition.slice(i, i + 5).toUpperCase() === ' AND ') {
       count++;
-      i += 4;
+      return { skipTo: i + 4 };
     }
-  }
+    return undefined;
+  });
   return count;
 }
 

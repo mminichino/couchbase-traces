@@ -421,22 +421,26 @@ const LegendRenderer = memo<{
 
   const shownItems = sortedLegendItems.slice(0, MAX_LEGEND_ITEMS);
   const restItems = sortedLegendItems.slice(MAX_LEGEND_ITEMS);
+  const renderLegendEntry = (
+    entry: (typeof sortedLegendItems)[number],
+    index: number,
+  ) => {
+    const isSelected = !!selectedSeries?.has(entry.value);
+    const isDisabled = hasSelection && !isSelected;
+    return (
+      <ExpandableLegendItem
+        key={`item-${index}`}
+        entry={entry}
+        isSelected={isSelected}
+        isDisabled={isDisabled}
+        onToggle={isShiftKey => onToggleSeries?.(entry.value, isShiftKey)}
+      />
+    );
+  };
 
   return (
     <div className={styles.legend}>
-      {shownItems.map((entry, index) => {
-        const isSelected = !!selectedSeries?.has(entry.value);
-        const isDisabled = hasSelection && !isSelected;
-        return (
-          <ExpandableLegendItem
-            key={`item-${index}`}
-            entry={entry}
-            isSelected={isSelected}
-            isDisabled={isDisabled}
-            onToggle={isShiftKey => onToggleSeries?.(entry.value, isShiftKey)}
-          />
-        );
-      })}
+      {shownItems.map(renderLegendEntry)}
       {restItems.length ? (
         <Popover withinPortal withArrow closeOnEscape closeOnClickOutside>
           <Popover.Target>
@@ -446,21 +450,7 @@ const LegendRenderer = memo<{
           </Popover.Target>
           <Popover.Dropdown p="xs">
             <div className={styles.legendTooltipContent}>
-              {restItems.map((entry, index) => {
-                const isSelected = !!selectedSeries?.has(entry.value);
-                const isDisabled = hasSelection && !isSelected;
-                return (
-                  <ExpandableLegendItem
-                    key={`item-${index}`}
-                    entry={entry}
-                    isSelected={isSelected}
-                    isDisabled={isDisabled}
-                    onToggle={isShiftKey =>
-                      onToggleSeries?.(entry.value, isShiftKey)
-                    }
-                  />
-                );
-              })}
+              {restItems.map(renderLegendEntry)}
             </div>
           </Popover.Dropdown>
         </Popover>

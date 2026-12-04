@@ -498,8 +498,7 @@ const externalDashboardNumberChartConfigSchema = z.object({
   backgroundChart: BackgroundChartSchema.optional(),
 });
 
-const externalDashboardPieChartConfigSchema = z.object({
-  displayType: z.literal('pie'),
+const categoricalDashboardChartBaseFields = {
   sourceId: idSchema,
   select: z.array(externalDashboardSelectItemSchema).length(1),
   groupBy: z.string().max(10000).optional(),
@@ -507,17 +506,16 @@ const externalDashboardPieChartConfigSchema = z.object({
   numberFormat: NumberFormatSchema.optional(),
   // Three-state: omitted = default cap, 0 = unlimited, positive N = top-N.
   limit: z.number().int().nonnegative().optional(),
+};
+
+const externalDashboardPieChartConfigSchema = z.object({
+  displayType: z.literal('pie'),
+  ...categoricalDashboardChartBaseFields,
 });
 
 const externalDashboardCategoricalBarChartConfigSchema = z.object({
   displayType: z.literal('bar'),
-  sourceId: idSchema,
-  select: z.array(externalDashboardSelectItemSchema).length(1),
-  groupBy: z.string().max(10000).optional(),
-  orderBy: z.string().max(10000).optional(),
-  numberFormat: NumberFormatSchema.optional(),
-  // Three-state: omitted = default cap, 0 = unlimited, positive N = top-N.
-  limit: z.number().int().nonnegative().optional(),
+  ...categoricalDashboardChartBaseFields,
 });
 
 // Heatmap charts use a dedicated select item schema because they carry the

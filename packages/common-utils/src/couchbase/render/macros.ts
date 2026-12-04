@@ -107,7 +107,7 @@ export function expandMacrosCouchbase(
     return `SUBSTR(${c}, 0, 10) >= SUBSTR(MILLIS_TO_UTC($startDateMilliseconds, ${FMT}), 0, 10) AND SUBSTR(${c}, 0, 10) <= SUBSTR(MILLIS_TO_UTC($endDateMilliseconds, ${FMT}), 0, 10)`;
   });
   replaceAll(
-    /\$__dateTimeFilter\(([^,]+),\s*([^)]+)\)/g,
+    /\$__(?:dateTimeFilter|dt)\(([^,]+),\s*([^)]+)\)/g,
     (_m, dateCol, timeCol) => {
       const dateFilter = `SUBSTR(${dateCol.trim()}, 0, 10) >= SUBSTR(MILLIS_TO_UTC($startDateMilliseconds, ${FMT}), 0, 10) AND SUBSTR(${dateCol.trim()}, 0, 10) <= SUBSTR(MILLIS_TO_UTC($endDateMilliseconds, ${FMT}), 0, 10)`;
       const pred = timeRangePredicate(
@@ -121,19 +121,6 @@ export function expandMacrosCouchbase(
       return `(${dateFilter}) AND (${pred.statement})`;
     },
   );
-  replaceAll(/\$__dt\(([^,]+),\s*([^)]+)\)/g, (_m, dateCol, timeCol) => {
-    // Same as dateTimeFilter
-    const dateFilter = `SUBSTR(${dateCol.trim()}, 0, 10) >= SUBSTR(MILLIS_TO_UTC($startDateMilliseconds, ${FMT}), 0, 10) AND SUBSTR(${dateCol.trim()}, 0, 10) <= SUBSTR(MILLIS_TO_UTC($endDateMilliseconds, ${FMT}), 0, 10)`;
-    const pred = timeRangePredicate(
-      timeCol.trim(),
-      format,
-      new Date(ctx.startDateMilliseconds),
-      new Date(ctx.endDateMilliseconds),
-      { inclusiveEnd: true },
-    );
-    Object.assign(params, pred.parameters);
-    return `(${dateFilter}) AND (${pred.statement})`;
-  });
   replaceAll(/\$__timeInterval_ms\(([^)]+)\)/g, (_m, col) => {
     const bucket = timeBucketExpr(col.trim(), format, gran);
     Object.assign(params, bucket.parameters);

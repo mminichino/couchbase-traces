@@ -17,14 +17,11 @@
  */
 import type { SqlPP } from '@couchbase-traces/common-utils/dist/couchbase/sqlpp';
 import { traceBreakdownQuery } from '@couchbase-traces/common-utils/dist/couchbase/traceQueries';
-import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
 
-import { getSource } from '@/controllers/sources';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import {
   isQueryOutOfTime,
   isServerError,
-  parseTimeRange,
   queryErrorResult,
 } from '@/mcp/tools/query/helpers';
 import {
@@ -32,14 +29,9 @@ import {
   type TraceBreakdownInput,
   traceBreakdownSchema,
 } from '@/mcp/tools/trace/breakdownSchema';
-import {
-  durationDivisor,
-  requireMcpDataClient,
-  runRows,
-  traceTable,
-} from '@/mcp/tools/trace/shared';
+import { resolveTraceToolContext } from '@/mcp/tools/trace/context';
+import { durationDivisor, runRows, traceTable } from '@/mcp/tools/trace/shared';
 import type { ToolRegistrar } from '@/mcp/tools/types';
-import { mcpUserError } from '@/mcp/utils/errors';
 
 // The child stage looks spans up by TraceId, which no time-ordered index
 // covers, so
@@ -72,32 +64,13 @@ export function registerTraceBreakdown({
     },
     async (rawInput: TraceBreakdownInput) => {
       const input = traceBreakdownSchema.parse(rawInput);
-
-      const timeRange = parseTimeRange(input.startTime, input.endTime);
-      if ('error' in timeRange) {
-        return mcpUserError(timeRange.error);
-      }
-      const { startDate, endDate } = timeRange;
-
-      const source = await getSource(teamId.toString(), input.sourceId);
-      if (!source) {
-        return mcpUserError(
-          `Source not found: ${input.sourceId}. Call cbt_list_sources to find available source IDs.`,
-        );
-      }
-      if (source.kind !== SourceKind.Trace) {
-        return mcpUserError(
-          `Source ${input.sourceId} is kind="${source.kind}". cbt_trace_top_time_consuming_operations requires a source of kind="trace".`,
-        );
-      }
-
-      const dataClient = await requireMcpDataClient(
+      const ctx = await resolveTraceToolContext(
         teamId.toString(),
-        source.connection.toString(),
+        'cbt_trace_top_time_consuming_operations',
+        input,
       );
-      if ('isError' in dataClient) {
-        return dataClient;
-      }
+      if ('isError' in ctx) return ctx;
+      const { startDate, endDate, source, dataClient } = ctx;
 
       // Child spans can start slightly before or end slightly after the
       // parent sampling window, so their window is 60s wider on each side.

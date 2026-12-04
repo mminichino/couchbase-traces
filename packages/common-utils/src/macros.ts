@@ -48,6 +48,17 @@ const timeToDateTime = (msParam: string) =>
 const timeToDateTime64 = (msParam: string) =>
   `fromUnixTimestamp64Milli(${msParam})`;
 
+const formatDateTimeFilterMacro = (
+  name: 'dateTimeFilter' | 'dt',
+  args: string[],
+): string => {
+  expectArgs(name, args, 2, 2);
+  const [dateCol, timeCol] = args;
+  const dateFilter = `(${dateCol} >= ${timeToDate(startMs())} AND ${dateCol} <= ${timeToDate(endMs())})`;
+  const timeFilter = `(${timeCol} >= ${timeToDateTime(startMs())} AND ${timeCol} <= ${timeToDateTime(endMs())})`;
+  return `${dateFilter} AND ${timeFilter}`;
+};
+
 type Macro = {
   name: string;
   minArgs: number;
@@ -129,26 +140,15 @@ const MACROS = [
     maxArgs: 2,
     description:
       'Filters the given Date and DateTime columns to the selected time range, for tables partitioned on a date.',
-    replace: (args: string[]) => {
-      expectArgs('dateTimeFilter', args, 2, 2);
-      const [dateCol, timeCol] = args;
-      const dateFilter = `(${dateCol} >= ${timeToDate(startMs())} AND ${dateCol} <= ${timeToDate(endMs())})`;
-      const timeFilter = `(${timeCol} >= ${timeToDateTime(startMs())} AND ${timeCol} <= ${timeToDateTime(endMs())})`;
-      return `${dateFilter} AND ${timeFilter}`;
-    },
+    replace: (args: string[]) =>
+      formatDateTimeFilterMacro('dateTimeFilter', args),
   },
   {
     name: 'dt',
     minArgs: 2,
     maxArgs: 2,
     description: 'Short alias for $__dateTimeFilter(dateCol, timeCol).',
-    replace: (args: string[]) => {
-      expectArgs('dt', args, 2, 2);
-      const [dateCol, timeCol] = args;
-      const dateFilter = `(${dateCol} >= ${timeToDate(startMs())} AND ${dateCol} <= ${timeToDate(endMs())})`;
-      const timeFilter = `(${timeCol} >= ${timeToDateTime(startMs())} AND ${timeCol} <= ${timeToDateTime(endMs())})`;
-      return `${dateFilter} AND ${timeFilter}`;
-    },
+    replace: (args: string[]) => formatDateTimeFilterMacro('dt', args),
   },
   {
     name: 'timeInterval',

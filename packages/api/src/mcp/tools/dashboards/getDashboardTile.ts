@@ -3,10 +3,9 @@ import { z } from 'zod';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import type { ToolRegistrar } from '@/mcp/tools/types';
 import { mcpUserError } from '@/mcp/utils/errors';
-import { isPromqlEnabled } from '@/mcp/utils/legacySourceKinds';
-import { getMetadataStore } from '@/metadata';
-import { convertToExternalDashboard } from '@/routers/external-api/v2/utils/dashboards';
 import { idSchema } from '@/utils/zod';
+
+import { loadMcpExternalDashboard } from './validation';
 
 export function registerGetDashboardTile({
   context,
@@ -40,17 +39,12 @@ export function registerGetDashboardTile({
       }),
     },
     async ({ dashboardId, tileId }) => {
-      const dashboard = await getMetadataStore().dashboards.get(
+      const externalDashboard = await loadMcpExternalDashboard(
         teamId,
         dashboardId,
+        context,
       );
-      if (!dashboard) {
-        return mcpUserError('Dashboard not found');
-      }
-
-      const externalDashboard = convertToExternalDashboard(dashboard, {
-        hidePromql: !isPromqlEnabled(context),
-      });
+      if ('isError' in externalDashboard) return externalDashboard;
       const tile = externalDashboard.tiles.find(t => t.id === tileId);
       if (!tile) {
         return mcpUserError(

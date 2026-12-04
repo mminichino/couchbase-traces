@@ -27,11 +27,20 @@ import {
   TemplateLanguage,
   validateVariableReferencesInTemplate,
 } from '@couchbase-traces/common-utils/dist/variables';
+import type { z } from 'zod';
 
+import type { ToolRegistrar } from '@/mcp/tools/types';
+import type { McpErrorResult } from '@/mcp/utils/errors';
+import { formatZodIssues, mcpUserError } from '@/mcp/utils/errors';
+import { isPromqlEnabled } from '@/mcp/utils/legacySourceKinds';
+import { getMetadataStore } from '@/metadata';
 import {
+  convertToExternalDashboard,
   convertToInternalTileConfig,
+  createDashboardBodySchema,
   isConfigTile,
   isRawSqlExternalTileConfig,
+  updateDashboardBodySchema,
 } from '@/routers/external-api/v2/utils/dashboards';
 import type { ExternalDashboardTileWithId } from '@/utils/zod';
 
@@ -347,4 +356,56 @@ export function getTileVariableWarnings(
   });
 
   return warnings;
+}
+
+export function toMcpDashboardSummary(
+  d: { _id: { toString(): string }; name: string; tags?: string[] },
+  frontendUrl?: string,
+) {
+  return {
+    id: d._id.toString(),
+    name: d.name,
+    tags: d.tags,
+    ...(frontendUrl ? { url: `${frontendUrl}/dashboards/${d._id}` } : {}),
+  };
+}
+
+export async function loadMcpExternalDashboard(
+  teamId: string,
+  dashboardId: string,
+  context: ToolRegistrar['context'],
+): Promise<McpErrorResult | ReturnType<typeof convertToExternalDashboard>> {
+  const dashboard = await getMetadataStore().dashboards.get(
+    teamId,
+    dashboardId,
+  );
+  if (!dashboard) {
+    return mcpUserError('Dashboard not found');
+  }
+  return convertToExternalDashboard(dashboard, {
+    hidePromql: !isPromqlEnabled(context),
+  });
+}
+
+export function parseMcpDashboardSaveBody<
+  S extends typeof createDashboardBodySchema | typeof updateDashboardBodySchema,
+>(
+  schema: S,
+  body: unknown,
+):
+  | McpErrorResult
+  | {
+      parsedData: z.infer<S>;
+      tilesWithId: ExternalDashboardTileWithId[];
+    } {
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    return mcpUserError(`Validation error:\n${formatZodIssues(parsed.error)}`);
+  }
+  const tilesWithId = parsed.data.tiles as ExternalDashboardTileWithId[];
+  const sqlFilterSourceError = getRawSqlMissingSourceError(tilesWithId);
+  if (sqlFilterSourceError) {
+    return mcpUserError(sqlFilterSourceError);
+  }
+  return { parsedData: parsed.data, tilesWithId };
 }

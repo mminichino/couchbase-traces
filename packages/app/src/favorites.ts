@@ -20,11 +20,41 @@ export function useFavorites() {
   });
 }
 
+function buildOptimisticFavoriteCallbacks<TData>(
+  queryClient: ReturnType<typeof useQueryClient>,
+  applyOptimistic: (old: Favorite[] | undefined, data: TData) => Favorite[],
+) {
+  return {
+    mutationKey: ['favorites'] as const,
+    onMutate: async (data: TData) => {
+      await queryClient.cancelQueries({ queryKey: ['favorites'] });
+      const previous = queryClient.getQueryData<Favorite[]>(['favorites']);
+      queryClient.setQueryData<Favorite[]>(['favorites'], old =>
+        applyOptimistic(old, data),
+      );
+      return { previous };
+    },
+    onError: (
+      _err: unknown,
+      _data: TData,
+      context: { previous: Favorite[] | undefined } | undefined,
+    ) => {
+      if (context !== undefined) {
+        queryClient.setQueryData(['favorites'], context.previous);
+      }
+    },
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: ['favorites'] }) === 1) {
+        queryClient.invalidateQueries({ queryKey: ['favorites'] });
+      }
+    },
+  };
+}
+
 function useAddFavorite() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationKey: ['favorites'],
     mutationFn: (data: {
       resourceType: Favorite['resourceType'];
       resourceId: string;
@@ -33,25 +63,10 @@ function useAddFavorite() {
         method: 'PUT',
         json: data,
       }).json<Favorite>(),
-    onMutate: async data => {
-      await queryClient.cancelQueries({ queryKey: ['favorites'] });
-      const previous = queryClient.getQueryData<Favorite[]>(['favorites']);
-      queryClient.setQueryData<Favorite[]>(['favorites'], old => [
-        ...(old ?? []),
-        { id: `optimistic-${Math.random().toString(36).slice(2)}`, ...data },
-      ]);
-      return { previous };
-    },
-    onError: (_err, _data, context) => {
-      if (context !== undefined) {
-        queryClient.setQueryData(['favorites'], context.previous);
-      }
-    },
-    onSettled: () => {
-      if (queryClient.isMutating({ mutationKey: ['favorites'] }) === 1) {
-        queryClient.invalidateQueries({ queryKey: ['favorites'] });
-      }
-    },
+    ...buildOptimisticFavoriteCallbacks(queryClient, (old, data) => [
+      ...(old ?? []),
+      { id: `optimistic-${data.resourceType}-${data.resourceId}`, ...data },
+    ]),
   });
 }
 
@@ -59,7 +74,6 @@ function useRemoveFavorite() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationKey: ['favorites'],
     mutationFn: (data: {
       resourceType: Favorite['resourceType'];
       resourceId: string;
@@ -67,30 +81,15 @@ function useRemoveFavorite() {
       cbtServer(`favorites/${data.resourceType}/${data.resourceId}`, {
         method: 'DELETE',
       }).json<void>(),
-    onMutate: async data => {
-      await queryClient.cancelQueries({ queryKey: ['favorites'] });
-      const previous = queryClient.getQueryData<Favorite[]>(['favorites']);
-      queryClient.setQueryData<Favorite[]>(['favorites'], old =>
-        (old ?? []).filter(
-          f =>
-            !(
-              f.resourceType === data.resourceType &&
-              f.resourceId === data.resourceId
-            ),
-        ),
-      );
-      return { previous };
-    },
-    onError: (_err, _data, context) => {
-      if (context !== undefined) {
-        queryClient.setQueryData(['favorites'], context.previous);
-      }
-    },
-    onSettled: () => {
-      if (queryClient.isMutating({ mutationKey: ['favorites'] }) === 1) {
-        queryClient.invalidateQueries({ queryKey: ['favorites'] });
-      }
-    },
+    ...buildOptimisticFavoriteCallbacks(queryClient, (old, data) =>
+      (old ?? []).filter(
+        f =>
+          !(
+            f.resourceType === data.resourceType &&
+            f.resourceId === data.resourceId
+          ),
+      ),
+    ),
   });
 }
 

@@ -17,6 +17,9 @@ import {
   ChartConfig,
   ChartConfigWithOptDateRange,
   ChartConfigWithOptTimestamp,
+  getSampleWeightExpression,
+  isLogSource,
+  isTraceSource,
   MetricFormula,
   MetricsDataType,
   NumberFormat,
@@ -913,4 +916,36 @@ export async function isValidSessionsTable({
     hasAllColumns(columns, Object.values(SESSION_TABLE_EXPRESSIONS)) ||
     hasAllColumns(columns, Object.values(JSON_SESSION_TABLE_EXPRESSIONS))
   );
+}
+
+export function buildSourceChartExecutionFields(
+  source: TSource,
+  tableName: string | undefined,
+  includeMetricTables: boolean,
+) {
+  return {
+    connection: source.connection,
+    timestampValueExpression: source.timestampValueExpression,
+    from: {
+      databaseName: source.from?.databaseName || 'default',
+      ...(source.from?.scopeName != null
+        ? { scopeName: source.from.scopeName }
+        : {}),
+      tableName: tableName || '',
+    },
+    implicitColumnExpression:
+      isLogSource(source) || isTraceSource(source)
+        ? source.implicitColumnExpression
+        : undefined,
+    useTextIndexForImplicitColumn:
+      isLogSource(source) || isTraceSource(source)
+        ? source.useTextIndexForImplicitColumn
+        : undefined,
+    bodyExpression: isLogSource(source) ? source.bodyExpression : undefined,
+    sampleWeightExpression: getSampleWeightExpression(source),
+    metricTables:
+      includeMetricTables && source.kind === SourceKind.Metric
+        ? source.metricTables
+        : undefined,
+  };
 }

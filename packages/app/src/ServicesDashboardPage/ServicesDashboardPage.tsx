@@ -60,6 +60,7 @@ import { withAppNavForSurface } from '@/layout';
 import { useServiceDashboardExpressions } from '@/serviceDashboard';
 import { useSource, useSources } from '@/source';
 import { useDefaultTimeRange, useNewTimeQuery } from '@/timeQuery';
+import { buildDistinctTraceSourceQueryConfig } from '@/traceSourceQuery';
 
 import DatabaseTab from './DatabaseTab';
 import ErrorsTab from './ErrorsTab';
@@ -82,28 +83,13 @@ function ServiceSelectControlled({
   });
   const { expressions } = useServiceDashboardExpressions({ source });
 
-  const queriedConfig = {
-    source: source?.id,
-    timestampValueExpression: source?.timestampValueExpression || '',
-    from: {
-      databaseName: source?.from.databaseName || '',
-      ...(source?.from.scopeName != null
-        ? { scopeName: source.from.scopeName }
-        : {}),
-      tableName: source?.from.tableName || '',
-    },
-    connection: source?.connection || '',
-    select: [
-      {
-        alias: 'service',
-        valueExpression: `distinct(${expressions?.service})`,
-      },
-    ],
+  const queriedConfig = buildDistinctTraceSourceQueryConfig({
+    source,
+    alias: 'service',
+    valueExpression: expressions?.service,
     where: `${expressions?.service} IS NOT NULL`,
-    whereLanguage: 'sql' as const,
-    limit: { limit: 10000 },
     dateRange,
-  };
+  });
 
   const { data, isLoading, isError } = useQueriedChartConfig(queriedConfig, {
     placeholderData: (prev: any) => prev,

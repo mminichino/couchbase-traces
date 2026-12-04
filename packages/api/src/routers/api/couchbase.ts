@@ -26,7 +26,6 @@ import {
   parseQueryAttribution,
   type QueryAttribution,
 } from '@couchbase-traces/common-utils/dist/query/attribution';
-import type { TeamQuerySettings } from '@couchbase-traces/common-utils/dist/types';
 import express, { type Request, type Response } from 'express';
 import { performance } from 'perf_hooks';
 import { z } from 'zod';
@@ -36,7 +35,7 @@ import {
   getConnectionById,
   toCouchbaseConnectionConfig,
 } from '@/controllers/connection';
-import { getTeam } from '@/controllers/team';
+import { getTeamQuerySettings } from '@/controllers/teamQuerySettings';
 import { getNonNullUserWithTeam } from '@/middleware/auth';
 import { recordOperationOutcome } from '@/utils/instrumentation';
 import logger from '@/utils/logger';
@@ -94,32 +93,6 @@ function checkHost(host: string): string | null {
     return 'Invalid host';
   }
   return null;
-}
-
-async function getTeamSettings(
-  teamId: string,
-): Promise<TeamQuerySettings | null> {
-  const team = await getTeam(teamId, [
-    'queryTimeout',
-    'metadataMaxRowsToRead',
-    'searchRowLimit',
-    'fieldMetadataDisabled',
-    'parallelizeWhenPossible',
-    'filterKeysFetchLimit',
-    'queryScanConsistency',
-    'queryMaxParallelism',
-  ]);
-  if (team == null) return null;
-  return {
-    queryTimeout: team.queryTimeout ?? undefined,
-    metadataMaxRowsToRead: team.metadataMaxRowsToRead ?? undefined,
-    searchRowLimit: team.searchRowLimit ?? undefined,
-    fieldMetadataDisabled: team.fieldMetadataDisabled ?? undefined,
-    parallelizeWhenPossible: team.parallelizeWhenPossible ?? undefined,
-    filterKeysFetchLimit: team.filterKeysFetchLimit ?? undefined,
-    queryScanConsistency: team.queryScanConsistency ?? undefined,
-    queryMaxParallelism: team.queryMaxParallelism ?? undefined,
-  };
 }
 
 const testBodySchema = z.object({
@@ -350,7 +323,7 @@ router.post('/query', async (req, res, next) => {
       connectionId: body.connectionId,
       queryContext: body.queryContext ?? null,
     });
-    const team = await getTeamSettings(teamId);
+    const team = await getTeamQuerySettings(teamId);
     iterator = executeQuery({
       conn,
       inputs,

@@ -979,20 +979,30 @@ export function convertToDashboardTemplate(
     }
   }
 
+  copyDashboardExtraFields(input, output);
+  return output;
+}
+
+function copyDashboardExtraFields(
+  input: Pick<
+    DashboardTemplate,
+    'containers' | 'savedQuery' | 'savedQueryLanguage' | 'savedFilterValues'
+  >,
+  output: Pick<
+    DashboardTemplate,
+    'containers' | 'savedQuery' | 'savedQueryLanguage' | 'savedFilterValues'
+  >,
+) {
   if (input.containers) {
     output.containers = structuredClone(input.containers);
   }
-
   if (input.savedQuery != null) {
     output.savedQuery = input.savedQuery;
     output.savedQueryLanguage = input.savedQueryLanguage ?? null;
   }
-
   if (input.savedFilterValues && input.savedFilterValues.length > 0) {
     output.savedFilterValues = structuredClone(input.savedFilterValues);
   }
-
-  return output;
 }
 
 export function convertToDashboardDocument(
@@ -1027,19 +1037,7 @@ export function convertToDashboardDocument(
     }
   }
 
-  if (input.containers) {
-    output.containers = structuredClone(input.containers);
-  }
-
-  if (input.savedQuery != null) {
-    output.savedQuery = input.savedQuery;
-    output.savedQueryLanguage = input.savedQueryLanguage ?? null;
-  }
-
-  if (input.savedFilterValues && input.savedFilterValues.length > 0) {
-    output.savedFilterValues = structuredClone(input.savedFilterValues);
-  }
-
+  copyDashboardExtraFields(input, output);
   return output;
 }
 

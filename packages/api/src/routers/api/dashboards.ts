@@ -296,30 +296,44 @@ router.get(
   },
 );
 
+const presetDashboardFilterRequestSchema = {
+  body: z.object({
+    filter: PresetDashboardFilterSchema,
+  }),
+  params: z.object({
+    presetDashboard: z.nativeEnum(PresetDashboard),
+  }),
+};
+
+function extractPresetDashboardFilter(
+  req: express.Request<
+    { presetDashboard: PresetDashboard },
+    unknown,
+    { filter: z.infer<typeof PresetDashboardFilterSchema> }
+  >,
+  res: express.Response,
+) {
+  const { teamId } = getNonNullUserWithTeam(req);
+  const { filter } = req.body;
+  if (filter.presetDashboard !== req.params.presetDashboard) {
+    res
+      .status(400)
+      .json({ error: 'Preset dashboard in body and params do not match' });
+    return null;
+  }
+  return { teamId, filter };
+}
+
 router.put(
   '/preset/:presetDashboard/filter',
-  validateRequest({
-    body: z.object({
-      filter: PresetDashboardFilterSchema,
-    }),
-    params: z.object({
-      presetDashboard: z.nativeEnum(PresetDashboard),
-    }),
-  }),
+  validateRequest(presetDashboardFilterRequestSchema),
   async (req, res, next) => {
     try {
-      const { teamId } = getNonNullUserWithTeam(req);
-      const { filter } = req.body;
-
-      if (filter.presetDashboard !== req.params.presetDashboard) {
-        return res
-          .status(400)
-          .json({ error: 'Preset dashboard in body and params do not match' });
-      }
-
+      const parsed = extractPresetDashboardFilter(req, res);
+      if (!parsed) return;
       const updatedPresetDashboardFilter = await updatePresetDashboardFilter(
-        teamId,
-        filter,
+        parsed.teamId,
+        parsed.filter,
       );
 
       if (!updatedPresetDashboardFilter) {
@@ -335,28 +349,14 @@ router.put(
 
 router.post(
   '/preset/:presetDashboard/filter',
-  validateRequest({
-    body: z.object({
-      filter: PresetDashboardFilterSchema,
-    }),
-    params: z.object({
-      presetDashboard: z.nativeEnum(PresetDashboard),
-    }),
-  }),
+  validateRequest(presetDashboardFilterRequestSchema),
   async (req, res, next) => {
     try {
-      const { teamId } = getNonNullUserWithTeam(req);
-      const { filter } = req.body;
-
-      if (filter.presetDashboard !== req.params.presetDashboard) {
-        return res
-          .status(400)
-          .json({ error: 'Preset dashboard in body and params do not match' });
-      }
-
+      const parsed = extractPresetDashboardFilter(req, res);
+      if (!parsed) return;
       const newPresetDashboardFilter = await createPresetDashboardFilter(
-        teamId,
-        filter,
+        parsed.teamId,
+        parsed.filter,
       );
 
       return res.json(newPresetDashboardFilter);

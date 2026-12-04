@@ -42,38 +42,27 @@ export const truncateString = (str: string, length: number) => {
   return str;
 };
 
+const MS_GRANULARITY_STEPS: readonly [number, Granularity][] = [
+  [30, Granularity.ThirtySecond],
+  [60, Granularity.OneMinute],
+  [5 * 60, Granularity.FiveMinute],
+  [10 * 60, Granularity.TenMinute],
+  [15 * 60, Granularity.FifteenMinute],
+  [30 * 60, Granularity.ThirtyMinute],
+  [3600, Granularity.OneHour],
+  [2 * 3600, Granularity.TwoHour],
+  [6 * 3600, Granularity.SixHour],
+  [12 * 3600, Granularity.TwelveHour],
+  [24 * 3600, Granularity.OneDay],
+  [2 * 24 * 3600, Granularity.TwoDay],
+  [7 * 24 * 3600, Granularity.SevenDay],
+];
+
 export const convertMsToGranularityString = (ms: number): Granularity => {
   const granularitySizeSeconds = Math.ceil(ms / 1000);
-
-  if (granularitySizeSeconds <= 30) {
-    return Granularity.ThirtySecond;
-  } else if (granularitySizeSeconds <= 60) {
-    return Granularity.OneMinute;
-  } else if (granularitySizeSeconds <= 5 * 60) {
-    return Granularity.FiveMinute;
-  } else if (granularitySizeSeconds <= 10 * 60) {
-    return Granularity.TenMinute;
-  } else if (granularitySizeSeconds <= 15 * 60) {
-    return Granularity.FifteenMinute;
-  } else if (granularitySizeSeconds <= 30 * 60) {
-    return Granularity.ThirtyMinute;
-  } else if (granularitySizeSeconds <= 3600) {
-    return Granularity.OneHour;
-  } else if (granularitySizeSeconds <= 2 * 3600) {
-    return Granularity.TwoHour;
-  } else if (granularitySizeSeconds <= 6 * 3600) {
-    return Granularity.SixHour;
-  } else if (granularitySizeSeconds <= 12 * 3600) {
-    return Granularity.TwelveHour;
-  } else if (granularitySizeSeconds <= 24 * 3600) {
-    return Granularity.OneDay;
-  } else if (granularitySizeSeconds <= 2 * 24 * 3600) {
-    return Granularity.TwoDay;
-  } else if (granularitySizeSeconds <= 7 * 24 * 3600) {
-    return Granularity.SevenDay;
-  } else if (granularitySizeSeconds <= 30 * 24 * 3600) {
-    return Granularity.ThirtyDay;
-  }
-
-  return Granularity.ThirtyDay;
+  return (
+    MS_GRANULARITY_STEPS.find(
+      ([maxSeconds]) => granularitySizeSeconds <= maxSeconds,
+    )?.[1] ?? Granularity.ThirtyDay
+  );
 };

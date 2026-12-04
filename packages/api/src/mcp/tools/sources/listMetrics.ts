@@ -1,20 +1,13 @@
-import { getMetadata } from '@couchbase-traces/common-utils/dist/dataLayer';
 import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
 import { trace } from '@opentelemetry/api';
 import { z } from 'zod';
 
-import { getConnectionById } from '@/controllers/connection';
 import { getSource } from '@/controllers/sources';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
-import {
-  MCP_DATA_CLIENT_OPTIONS,
-  parseTimeRange,
-} from '@/mcp/tools/query/helpers';
+import { parseTimeRange } from '@/mcp/tools/query/helpers';
 import type { ToolRegistrar } from '@/mcp/tools/types';
 import { mcpServerError, mcpUserError } from '@/mcp/utils/errors';
-import { assertMcpSliceForConnection } from '@/mcp/utils/mcpSlice';
 import { MCP_TOOL_TIMEOUT_MS, runWithTimeout } from '@/mcp/utils/timeout';
-import { DataClient } from '@/query';
 import logger from '@/utils/logger';
 
 import { KIND_TIMED_OUT_ERROR, scanKindsForPage } from './listMetricsPage';
@@ -30,6 +23,7 @@ import {
   type DiscoverableMetricKind,
   METRIC_DEFAULT_LOOKBACK_MS,
 } from './metricKinds';
+import { resolveMetricConnectionClient } from './metricTable';
 
 // Wall-clock budget for the whole call.
 const LIST_TIMEOUT_MS = MCP_TOOL_TIMEOUT_MS;
@@ -144,26 +138,15 @@ async function listMetricsImpl(
     );
   }
 
-  const connection = await getConnectionById(
-    teamId,
-    source.connection.toString(),
-    true,
-  );
-  if (!connection) {
-    return mcpUserError(`Connection not found for source "${input.sourceId}".`);
-  }
-
-  const sliceErr = await assertMcpSliceForConnection(
-    source.connection.toString(),
-  );
-  if (sliceErr) return sliceErr;
-
-  const dataClient = new DataClient(MCP_DATA_CLIENT_OPTIONS);
-  const metadata = getMetadata(dataClient);
-
-  const limit = input.limit ?? DEFAULT_LIMIT;
-
   const connectionId = source.connection.toString();
+  const clientOrErr = await resolveMetricConnectionClient(
+    teamId,
+    input.sourceId,
+    connectionId,
+  );
+  if ('isError' in clientOrErr) return clientOrErr;
+  const { dataClient, metadata } = clientOrErr;
+  const limit = input.limit ?? DEFAULT_LIMIT;
 
   // Kinds before the cursor's kind were already returned on earlier pages.
   const scanKinds = requestedKinds.slice(startKindIdx).map((kind, i) => ({

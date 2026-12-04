@@ -850,12 +850,12 @@ describe('External API v2 Webhooks', () => {
 
       const spy = jest
         .spyOn(getMetadataStore().webhooks, 'get')
-        .mockImplementationOnce((async () => {
+        .mockImplementationOnce(async () => {
           await patchWebhook(created._id, {
             url: 'https://example.com/moved-concurrently',
           });
-          return staleDoc;
-        }) as any);
+          return staleDoc ?? null;
+        });
 
       try {
         const response = await authRequest(
@@ -890,10 +890,10 @@ describe('External API v2 Webhooks', () => {
 
       const spy = jest
         .spyOn(getMetadataStore().webhooks, 'get')
-        .mockImplementationOnce((async () => {
+        .mockImplementationOnce(async () => {
           await removeWebhook(created._id);
-          return staleDoc;
-        }) as any);
+          return staleDoc ?? null;
+        });
 
       try {
         await authRequest('put', `${WEBHOOKS_BASE_URL}/${created._id}`)

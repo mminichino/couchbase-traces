@@ -2,9 +2,15 @@ import { describeColumns } from '@couchbase-traces/common-utils/dist/couchbase/d
 import type { MetricKindTable } from '@couchbase-traces/common-utils/dist/couchbase/metricQueries';
 import type { SqlPP } from '@couchbase-traces/common-utils/dist/couchbase/sqlpp';
 import { eventTimestampExpr } from '@couchbase-traces/common-utils/dist/couchbase/timestampColumns';
+import { getMetadata } from '@couchbase-traces/common-utils/dist/dataLayer';
 import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/query/types';
 
-import type { DataClient } from '@/query';
+import { getConnectionById } from '@/controllers/connection';
+import { MCP_DATA_CLIENT_OPTIONS } from '@/mcp/tools/query/helpers';
+import type { McpErrorResult } from '@/mcp/utils/errors';
+import { mcpUserError } from '@/mcp/utils/errors';
+import { assertMcpSliceForConnection } from '@/mcp/utils/mcpSlice';
+import { DataClient } from '@/query';
 
 /** Couchbase source fields the metric discovery tools read. */
 export type MetricSourceFields = {
@@ -89,5 +95,30 @@ export async function metricRows<T>(
     connectionId,
     abort_signal: signal,
   });
-  return ((await (result as { json: () => Promise<T[]> }).json()) ?? []) as T[];
+  const rows = await result.json<T>();
+  return Array.isArray(rows) ? rows : (rows?.data ?? []);
+}
+
+export async function resolveMetricConnectionClient(
+  teamId: string,
+  sourceId: string,
+  connectionId: string,
+): Promise<
+  | McpErrorResult
+  | {
+      dataClient: DataClient;
+      metadata: ReturnType<typeof getMetadata>;
+    }
+> {
+  const connection = await getConnectionById(teamId, connectionId, true);
+  if (!connection) {
+    return mcpUserError(`Connection not found for source "${sourceId}".`);
+  }
+
+  const sliceErr = await assertMcpSliceForConnection(connectionId);
+  if (sliceErr) return sliceErr;
+
+  const dataClient = new DataClient(MCP_DATA_CLIENT_OPTIONS);
+  const metadata = getMetadata(dataClient);
+  return { dataClient, metadata };
 }
