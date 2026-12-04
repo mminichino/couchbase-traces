@@ -14,17 +14,56 @@ identifiers/headers, as decided on 2026-12-03).
 
 ## Summary
 
-| ID  | Title                                           | Proposed target    | Size | Blocked on                   |
-| --- | ----------------------------------------------- | ------------------ | ---- | ---------------------------- |
-| P12 | Remaining upstream AI controller TODOs          | later              | S    | —                            |
-| P16 | Browser telemetry on experimental OTel packages | watch              | S    | upstream releases            |
-| F1  | Couchbase Node SDK 4.8                          | when listed        | S    | Couchbase compatibility list |
-| P8  | Rollup collections for value lists              | only on regression | L    | latency evidence             |
-| W1  | Q61 watch: E2E waits under CI load              | watch              | —    | —                            |
-| W2  | Flaky-test watch list                           | watch              | —    | —                            |
-| W3  | Integration shard 2 balance                     | watch              | —    | a shard timeout              |
+| ID  | Title                                           | Proposed target          | Size | Blocked on                   |
+| --- | ----------------------------------------------- | ------------------------ | ---- | ---------------------------- |
+| P18 | Helm chart (`charts/`) and GitHub Pages repo    | latest (no version bump) | M    | —                            |
+| P12 | Remaining upstream AI controller TODOs          | later                    | S    | —                            |
+| P16 | Browser telemetry on experimental OTel packages | watch                    | S    | upstream releases            |
+| F1  | Couchbase Node SDK 4.8                          | when listed              | S    | Couchbase compatibility list |
+| P8  | Rollup collections for value lists              | only on regression       | L    | latency evidence             |
+| W1  | Q61 watch: E2E waits under CI load              | watch                    | —    | —                            |
+| W2  | Flaky-test watch list                           | watch                    | —    | —                            |
+| W3  | Integration shard 2 balance                     | watch                    | —    | a shard timeout              |
 
 ## Items
+
+### P18: Helm chart under `charts/` published via GitHub Pages
+
+- **Description:** add a Helm chart under `charts/` (for example
+  `charts/couchbase-traces/`) that deploys the Couchbase Traces stack
+  (`ghcr.io/mminichino/couchbase-traces`,
+  `ghcr.io/mminichino/couchbase-traces-ingest`, and
+  `ghcr.io/mminichino/couchbase-traces-otel-collector`, plus optional setup job)
+  against Couchbase Server Enterprise 8.x or Capella. Create the `gh-pages`
+  branch and enable GitHub Pages on the repository to host and serve the Helm
+  chart repository (`index.yaml` and packaged `.tgz` chart archives). Keep the
+  Helm chart `version` and `appVersion` in sync with the project version it
+  deploys (registered in `scripts/release/version-locations.mjs` so
+  `make version` and `make version-check` enforce lock-step versioning), with
+  each chart version `X.Y.Z` deploying the `X.Y.Z` project container images.
+  Update the release process (`docs/release.md` and release scripts/Makefile
+  targets) so shipping any new version `X.Y.Z` packages and publishes a matching
+  `X.Y.Z` chart version to `gh-pages`. When implemented, seed the chart
+  repository with a chart for whatever the latest project version is at that
+  time; this enhancement alone must not bump the project version.
+- **Rationale:** gives Kubernetes operators a version-locked `helm install` /
+  `helm upgrade` path served directly from GitHub Pages whose chart version
+  always matches the container image version it deploys.
+- **Target:** standalone enhancement; does not bump the project version on its
+  own (initial chart is created for the latest shipped version at implementation
+  time, and each subsequent release publishes a matching chart version).
+- **Dependencies:** none (enabling GitHub Pages and pushing `gh-pages` runs on
+  explicit maintainer instruction, matching `AGENTS.md` rule 7 and
+  `docs/release.md`).
+- **Acceptance:** chart lives under `charts/` and passes `helm lint` and
+  `helm template` checks in CI; `Chart.yaml` `version` and `appVersion` equal
+  the root project version and are checked by `make version-check`; rendered
+  manifests default all three product images to tag `X.Y.Z` matching the chart
+  version; `gh-pages` branch is created and GitHub Pages serves a valid Helm
+  repo index (`helm repo add` and `helm pull` succeed for the current latest
+  project version without bumping the project version); `docs/release.md`,
+  `DEPLOY.md`, and release tooling create and publish a new chart version (while
+  preserving prior versions in `index.yaml`) on every release.
 
 ### P12: Remaining upstream AI controller TODOs
 
