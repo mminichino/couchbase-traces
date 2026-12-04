@@ -22,12 +22,12 @@ import {
 import PingPongTask from '@/tasks/pingPongTask';
 import ProvisionDashboardsTask from '@/tasks/provisionDashboards';
 import { runWithSchedulerLease } from '@/tasks/schedulerLease';
-import { asTaskArgs, HdxTask, TaskArgs, TaskName } from '@/tasks/types';
+import { asTaskArgs, CbtTask, TaskArgs, TaskName } from '@/tasks/types';
 import logger from '@/utils/logger';
 
 import { tasksTracer } from './tracer';
 
-function createTask(argv: TaskArgs): HdxTask {
+function createTask(argv: TaskArgs): CbtTask {
   const taskName = argv.taskName;
   switch (taskName) {
     case TaskName.CHECK_ALERTS:
@@ -43,7 +43,7 @@ function createTask(argv: TaskArgs): HdxTask {
 
 async function main(argv: TaskArgs): Promise<void> {
   await tasksTracer.startActiveSpan(argv.taskName || 'task', async span => {
-    const task: HdxTask = createTask(argv);
+    const task: CbtTask = createTask(argv);
     try {
       logger.info(`${task.name()} started at ${new Date()}`);
       if (argv.taskName === TaskName.CHECK_ALERTS) {

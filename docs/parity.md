@@ -334,7 +334,7 @@ Entry points:
 | Connections (`api-connections`) | admin | ported | 4 | metadata.ts, renderChartConfig.ts, browser.ts, connstr.ts, errors.ts, +47 | 1 / 0 / 0 |
 | Favorites (`api-favorites`) | user | ported | 3 | metadata.ts, renderChartConfig.ts, browser.ts, connstr.ts, errors.ts, +47 | 0 / 0 / 0 |
 | Data sources (`api-sources`) | admin | ported | 4 | metadata.ts, renderChartConfig.ts, browser.ts, connstr.ts, errors.ts, +48 | 0 / 1 / 0 |
-| ClickHouse query settings (`api-team-query-settings`) | admin | ported | 1 | metadata.ts, renderChartConfig.ts, browser.ts, connstr.ts, errors.ts, +47 | 0 / 0 / 0 |
+| Team query settings (`api-team-query-settings`) | admin | ported | 1 | metadata.ts, renderChartConfig.ts, browser.ts, connstr.ts, errors.ts, +47 | 0 / 0 / 0 |
 | Webhooks (`api-webhooks`) | admin | ported | 5 | metadata.ts, renderChartConfig.ts, browser.ts, connstr.ts, debug.ts, +48 | 0 / 0 / 0 |
 | ClickHouse server dashboard (`app-clickhouse`) | admin | replaced | 0 | - | 0 / 0 / 0 |
 | Team settings and members (`app-team`) | admin | ported | 14 | UserPreferencesModal.tsx, AppNav.components.tsx, AppNav.tsx, InstanceLabel.tsx, KeyboardShortcutsModal.tsx, +75 | 8 / 0 / 1 |
@@ -372,9 +372,9 @@ Entry points:
 - `api_route:POST /sources`, `packages/api/src/routers/api/sources.ts`
 - `api_route:PUT /sources/:id`, `packages/api/src/routers/api/sources.ts`
 
-### ClickHouse query settings (`api-team-query-settings`)
+### Team query settings (`api-team-query-settings`)
 
-Edit the ClickHouse query settings applied to every team query.
+Edit the query settings applied to every team query.
 
 Entry points:
 

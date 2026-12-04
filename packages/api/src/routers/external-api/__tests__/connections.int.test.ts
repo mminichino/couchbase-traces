@@ -189,12 +189,12 @@ describe('External API v2 Connections', () => {
       const response = await authRequest('post', CONNECTIONS_BASE_URL)
         .send({
           ...MOCK_CONNECTION,
-          hyperdxSettingPrefix: 'hyperdx_',
+          cbtSettingPrefix: 'cbt_',
         })
         .expect(200);
 
       expect(response.body.data).toMatchObject({
-        hyperdxSettingPrefix: 'hyperdx_',
+        cbtSettingPrefix: 'cbt_',
       });
     });
 
@@ -289,34 +289,34 @@ describe('External API v2 Connections', () => {
       expect(stored?.password).toBe('new-password');
     });
 
-    it('should clear hyperdxSettingPrefix when set to an empty string', async () => {
+    it('should clear cbtSettingPrefix when set to an empty string', async () => {
       const connection = await seedConnection({
         ...MOCK_CONNECTION,
-        hyperdxSettingPrefix: 'hyperdx_',
+        cbtSettingPrefix: 'cbt_',
         team: team._id,
       });
 
       await authRequest('put', `${CONNECTIONS_BASE_URL}/${connection._id}`)
-        .send({ ...MOCK_CONNECTION, hyperdxSettingPrefix: '' })
+        .send({ ...MOCK_CONNECTION, cbtSettingPrefix: '' })
         .expect(200);
 
       const stored = await findConnection(connection._id);
-      expect(stored?.hyperdxSettingPrefix).toBeUndefined();
+      expect(stored?.cbtSettingPrefix).toBeUndefined();
     });
 
-    it('should clear hyperdxSettingPrefix when set to null', async () => {
+    it('should clear cbtSettingPrefix when set to null', async () => {
       const connection = await seedConnection({
         ...MOCK_CONNECTION,
-        hyperdxSettingPrefix: 'hyperdx_',
+        cbtSettingPrefix: 'cbt_',
         team: team._id,
       });
 
       await authRequest('put', `${CONNECTIONS_BASE_URL}/${connection._id}`)
-        .send({ ...MOCK_CONNECTION, hyperdxSettingPrefix: null })
+        .send({ ...MOCK_CONNECTION, cbtSettingPrefix: null })
         .expect(200);
 
       const stored = await findConnection(connection._id);
-      expect(stored?.hyperdxSettingPrefix).toBeUndefined();
+      expect(stored?.cbtSettingPrefix).toBeUndefined();
     });
 
     it('should reject turning on isPrometheusEndpoint', async () => {
@@ -343,10 +343,10 @@ describe('External API v2 Connections', () => {
       expect(stored?.isPrometheusEndpoint).not.toBe(true);
     });
 
-    it('should keep hyperdxSettingPrefix unchanged when omitted', async () => {
+    it('should keep cbtSettingPrefix unchanged when omitted', async () => {
       const connection = await seedConnection({
         ...MOCK_CONNECTION,
-        hyperdxSettingPrefix: 'hyperdx_',
+        cbtSettingPrefix: 'cbt_',
         team: team._id,
       });
 
@@ -360,7 +360,7 @@ describe('External API v2 Connections', () => {
         .expect(200);
 
       const stored = await findConnection(connection._id);
-      expect(stored?.hyperdxSettingPrefix).toBe('hyperdx_');
+      expect(stored?.cbtSettingPrefix).toBe('cbt_');
     });
 
     it('should return 404 for a non-existent connection', async () => {

@@ -18,11 +18,7 @@ export async function getMcpDataClient(
   connectionId: string,
 ): Promise<DataClient | null> {
   const connection = await getConnectionById(teamId, connectionId, true);
-  if (
-    connection == null ||
-    connection.kind !== 'couchbase' ||
-    connection.unsupported
-  ) {
+  if (connection == null) {
     return null;
   }
   return new DataClient(MCP_DATA_CLIENT_OPTIONS);

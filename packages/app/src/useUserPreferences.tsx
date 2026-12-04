@@ -52,7 +52,7 @@ type LegacyUserPreferences = Omit<UserPreferences, 'colorMode'> & {
   theme?: 'light' | 'dark';
 };
 
-const STORAGE_KEY = 'hdx-user-preferences';
+const STORAGE_KEY = 'cbt-user-preferences';
 const DEFAULT_PREFERENCES: UserPreferences = {
   timeZone: LOCAL_TIME_ZONE,
   timeFormat: '12h',
@@ -280,7 +280,7 @@ export const useUserPreferences = () => {
 
 /**
  * Resolved content font size. CSS surfaces should read the
- * `--hdx-content-font-size` / `--hdx-content-font-size-compact` custom
+ * `--cbt-content-font-size` / `--cbt-content-font-size-compact` custom
  * properties set from this in `_app.tsx`; the numbers are for the charts,
  * which take numeric `fontSize` props rather than CSS.
  */

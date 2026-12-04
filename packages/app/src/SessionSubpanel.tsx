@@ -338,19 +338,19 @@ export default function SessionSubpanel({
 
   // Playbar ====================================
   const [showRelativeTime, setShowRelativeTime] = useLocalStorage(
-    'hdx-session-subpanel-show-relative-time',
+    'cbt-session-subpanel-show-relative-time',
     false,
   );
   const [playerSpeed, setPlayerSpeed] = useLocalStorage(
-    'hdx-session-subpanel-player-speed',
+    'cbt-session-subpanel-player-speed',
     1,
   );
   const [skipInactive, setSkipInactive] = useLocalStorage(
-    'hdx-session-subpanel-skip-inactive',
+    'cbt-session-subpanel-skip-inactive',
     true,
   );
   const [eventsFollowPlayerPosition, setEventsFollowPlayerPosition] =
-    useLocalStorage('hdx-session-subpanel-events-follow-player-position', true);
+    useLocalStorage('cbt-session-subpanel-events-follow-player-position', true);
 
   // XXX: This is a hack for the hack, we offset start/end by 4 hours
   // to ensure we capture all rrweb events on query. However, we

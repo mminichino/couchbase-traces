@@ -38,7 +38,7 @@ export function toEpochMs(value) {
 export function normalizeCell(key, value, defaultsEqual = []) {
   if (value === '' && defaultsEqual.includes(key)) return null;
   if (value === 0 && defaultsEqual.includes(key)) return null;
-  if (key === '__hdx_time_bucket' || /time|timestamp|date/i.test(key)) {
+  if (key === '__cbt_time_bucket' || /time|timestamp|date/i.test(key)) {
     return toEpochMs(value);
   }
   if (typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value.trim())) {
@@ -70,7 +70,7 @@ export function normalizeRatioKeys(row, ratioAlias) {
 export function normalizeRow(row, ignore, defaultsEqual) {
   const out = {};
   for (const [key, value] of Object.entries(dropIgnored(row, ignore))) {
-    if (key.startsWith('__hdx_materialized_') || key === '__cbt_id') continue;
+    if (key.startsWith('__cbt_materialized_') || key === '__cbt_id') continue;
     out[key] = normalizeCell(key, value, defaultsEqual);
   }
   return out;
@@ -165,7 +165,7 @@ export function anchorSensitiveInvariants(rows, numericColumns = []) {
   const sums = Object.fromEntries(numericColumns.map(c => [c, 0]));
   for (const row of rows) {
     for (const [key, value] of Object.entries(row)) {
-      if (key === '__hdx_time_bucket') continue;
+      if (key === '__cbt_time_bucket') continue;
       if (typeof value === 'string' || typeof value === 'number') {
         groupValues.add(String(value));
       }

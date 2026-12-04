@@ -277,7 +277,7 @@ describe('couchbase metadata', () => {
       keys: [
         "`Map-Attributes`['pod-name']",
         '`service-name`',
-        '`__hdx_materialized_k8s.cluster.name`',
+        '`__cbt_materialized_k8s.cluster.name`',
         '`ResourceAttributesJSON`.`key`.`subKey`',
       ],
     });
@@ -285,7 +285,7 @@ describe('couchbase metadata', () => {
     expect(quotedSql).toContain('SELECT d.`Map-Attributes`.`pod-name` AS v');
     expect(quotedSql).toContain('SELECT d.`service-name` AS v');
     expect(quotedSql).toContain(
-      'SELECT d.`__hdx_materialized_k8s.cluster.name` AS v',
+      'SELECT d.`__cbt_materialized_k8s.cluster.name` AS v',
     );
     expect(quotedSql).toContain(
       'SELECT d.`ResourceAttributesJSON`.`key`.`subKey` AS v',

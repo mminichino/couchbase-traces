@@ -18,8 +18,8 @@ describe('facetKeyValuePath', () => {
     ],
     ['ResourceAttributes.environment', 'd.`ResourceAttributes`.`environment`'],
     [
-      '`__hdx_materialized_k8s.cluster.name`',
-      'd.`__hdx_materialized_k8s.cluster.name`',
+      '`__cbt_materialized_k8s.cluster.name`',
+      'd.`__cbt_materialized_k8s.cluster.name`',
     ],
     [
       'ResourceAttributesJSON.`key`.`subKey`.`subSubKey`',

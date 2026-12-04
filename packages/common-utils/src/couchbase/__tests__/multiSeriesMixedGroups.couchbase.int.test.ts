@@ -41,7 +41,7 @@ const expectGap = (value: unknown) => {
   expect(value == null || Number.isNaN(Number(value))).toBe(true);
 };
 const bucketMs = (row: Row | undefined) =>
-  new Date(String(col(row, '__hdx_time_bucket'))).getTime();
+  new Date(String(col(row, '__cbt_time_bucket'))).getTime();
 
 let live = false;
 

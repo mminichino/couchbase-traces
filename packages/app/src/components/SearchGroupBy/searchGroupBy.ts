@@ -5,7 +5,7 @@ import {
 import { splitAndTrimWithBracket } from '@couchbase-traces/common-utils/dist/core/utils';
 import { SourceKind, TSource } from '@couchbase-traces/common-utils/dist/types';
 
-import { cleanClickHouseExpression } from '@/components/DBSearchPageFilters/utils';
+import { cleanKeyExpression } from '@/components/DBSearchPageFilters/utils';
 import { isKeyCompatibleWithColumns } from '@/searchFilters';
 import { mergePath } from '@/utils';
 
@@ -84,7 +84,7 @@ export function retainGroupByByColumns(
   const kept: string[] = [];
   const dropped: string[] = [];
   for (const field of splitAndTrimWithBracket(param)) {
-    const key = parseKeyPath(cleanClickHouseExpression(field)).join('.');
+    const key = parseKeyPath(cleanKeyExpression(field)).join('.');
     (isKeyCompatibleWithColumns(key, allowedColumnNames) ? kept : dropped).push(
       field,
     );

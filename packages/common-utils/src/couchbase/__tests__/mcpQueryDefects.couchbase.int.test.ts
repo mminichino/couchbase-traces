@@ -105,10 +105,10 @@ describe('D2 MCP query tools on a live cluster', () => {
       conn,
       tableConfig({
         select: [{ aggFn: 'count', valueExpression: '', alias: 'n' }],
-        groupBy: [{ valueExpression: 'ServiceName', alias: '__hdx_service' }],
+        groupBy: [{ valueExpression: 'ServiceName', alias: '__cbt_service' }],
       }),
     );
-    expect(rows.map(r => r.__hdx_service).sort()).toEqual([
+    expect(rows.map(r => r.__cbt_service).sort()).toEqual([
       'api',
       'web',
       'worker',

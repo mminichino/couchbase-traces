@@ -26,8 +26,8 @@ export type WithClause = z.infer<typeof WithClauseSchema>;
 
 // Internal row field names used by the table component for row tracking
 export const INTERNAL_ROW_FIELDS = {
-  ID: '__hyperdx_id',
-  ALIAS_WITH: '__hyperdx_alias_with',
+  ID: '__cbt_row_id',
+  ALIAS_WITH: '__cbt_alias_with',
 } as const;
 
 export const getRowId = (row: Record<string, any>): string =>

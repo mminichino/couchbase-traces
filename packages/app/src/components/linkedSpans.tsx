@@ -25,12 +25,12 @@ import { renderMs } from './TimelineChart/utils';
 import type { SpanLinkData } from './SpanLinksSubpanel';
 
 export const LINKED_SPAN_ALIASES = {
-  TIMESTAMP: '__hdx_timestamp',
-  TRACE_ID: '__hdx_trace_id',
-  SPAN_ID: '__hdx_span_id',
-  BODY: '__hdx_body',
-  SERVICE_NAME: '__hdx_service_name',
-  DURATION_MS: '__hdx_duration_ms',
+  TIMESTAMP: '__cbt_timestamp',
+  TRACE_ID: '__cbt_trace_id',
+  SPAN_ID: '__cbt_span_id',
+  BODY: '__cbt_body',
+  SERVICE_NAME: '__cbt_service_name',
+  DURATION_MS: '__cbt_duration_ms',
 } as const;
 
 // A span link usually crosses trace boundaries in one time direction:

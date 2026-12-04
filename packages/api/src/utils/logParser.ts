@@ -13,7 +13,7 @@ export enum LogType {
 export enum LogPlatform {
   Docker = 'docker',
   Heroku = 'heroku',
-  HyperDX = 'hyperdx',
+  CBT = 'cbt',
   NodeJS = 'nodejs',
   OtelLogs = 'otel-logs',
   OtelTraces = 'otel-traces',
@@ -182,8 +182,8 @@ export type VectorLog = _VectorLogFields &
   _VectorSpanFileds & {
     authorization: string | null;
     b: JSONBlob;
-    hdx_platform: LogPlatform;
-    hdx_token: string | null;
+    cbt_platform: LogPlatform;
+    cbt_token: string | null;
     r: string; // raw
     s_id?: string; // span id
     sv: string; // service
@@ -197,8 +197,8 @@ export type VectorMetric = {
   authorization?: string;
   b: JSONBlob; // tags
   dt: string; // data type
-  hdx_platform: string;
-  hdx_token: string;
+  cbt_platform: string;
+  cbt_token: string;
   im: boolean; // is monotonic
   n: string; // name
   ts: number; // timestamp

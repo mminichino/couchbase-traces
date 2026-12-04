@@ -101,7 +101,7 @@ export function usePatternData({
 
     try {
       // Fire both queries in parallel
-      const [sampleChSql, countChSql] = await Promise.all([
+      const [sampleSql, countSql] = await Promise.all([
         buildPatternSampleQuery(
           {
             source,
@@ -120,14 +120,14 @@ export function usePatternData({
 
       const [sampleResult, countResult] = await Promise.all([
         dataClient.query({
-          query: sampleChSql.sql,
-          query_params: sampleChSql.params,
+          query: sampleSql.sql,
+          query_params: sampleSql.params,
           format: 'JSON',
           connectionId: source.connection,
         }),
         dataClient.query({
-          query: countChSql.sql,
-          query_params: countChSql.params,
+          query: countSql.sql,
+          query_params: countSql.params,
           format: 'JSON',
           connectionId: source.connection,
         }),

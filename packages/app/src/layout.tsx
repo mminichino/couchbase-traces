@@ -10,7 +10,7 @@ import AppNav from '@/components/AppNav';
 import { IS_LEGACY_ENGINE_BUILD } from '@/config';
 import { QueryAttributionProvider } from '@/queryAttribution';
 
-import { HDXSpotlightProvider } from './Spotlights';
+import { CBTSpotlightProvider } from './Spotlights';
 import { useLocalStorage } from './utils';
 
 /**
@@ -104,9 +104,9 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
 
 export const withAppNav = (page: React.ReactNode): React.ReactNode => {
   return (
-    <HDXSpotlightProvider>
+    <CBTSpotlightProvider>
       <PageWrapper>{page}</PageWrapper>
-    </HDXSpotlightProvider>
+    </CBTSpotlightProvider>
   );
 };
 

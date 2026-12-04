@@ -192,8 +192,7 @@ export const KubeTimeline = ({
     [dateRange],
   );
 
-  const connectionKind = useConnectionKind(logSource.connection);
-  const dialect = connectionKind === 'couchbase' ? 'couchbase' : 'clickhouse';
+  const dialect = useConnectionKind(logSource.connection);
   const objectAccess = mapKeyAccess(
     logSource.eventAttributesExpression ?? 'LogAttributes',
     'object',

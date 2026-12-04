@@ -4,7 +4,6 @@ import { useForm, useWatch } from 'react-hook-form';
 import {
   Connection,
   isCouchbaseConnection,
-  type UnsupportedLegacyConnection,
 } from '@couchbase-traces/common-utils/dist/types';
 import { Box, Button, Flex, Group, Stack, Text, Tooltip } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
@@ -30,16 +29,6 @@ enum TestConnectionState {
   Loading = 'loading',
   Valid = 'valid',
   Invalid = 'invalid',
-}
-
-function isUnsupportedLegacyConnection(
-  connection: Connection,
-): connection is UnsupportedLegacyConnection {
-  return (
-    connection.kind === 'clickhouse' &&
-    'unsupported' in connection &&
-    connection.unsupported === true
-  );
 }
 
 function useTestConnection({
@@ -225,35 +214,6 @@ export function ConnectionForm({
     connectionId: connection.id,
     isNew,
   });
-
-  if (isUnsupportedLegacyConnection(connection)) {
-    return (
-      <Stack gap="md" data-testid="connection-form-unsupported">
-        <Text fw={600}>ClickHouse (no longer supported)</Text>
-        <Text size="sm" c="dimmed">
-          This connection cannot be edited. Delete it and create a Couchbase
-          connection to continue querying data.
-        </Text>
-        <Group justify="flex-end">
-          {onClose && showCancelButton && (
-            <Button variant="secondary" onClick={onClose}>
-              Close
-            </Button>
-          )}
-          {showDeleteButton !== false && (
-            <ConfirmDeleteMenu
-              onDelete={() =>
-                deleteConnection.mutate(
-                  { id: connection.id },
-                  { onSuccess: () => onClose?.() },
-                )
-              }
-            />
-          )}
-        </Group>
-      </Stack>
-    );
-  }
 
   const passwordField = (
     <>

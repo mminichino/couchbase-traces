@@ -29,7 +29,7 @@ import {
   OTHER_BUCKET_COLOR,
 } from './deltaChartUtils';
 
-import styles from '@styles/HDXLineChart.module.scss';
+import styles from '@styles/CBTLineChart.module.scss';
 
 // Layout constants for dynamic grid calculation.
 // CHART_WIDTH is the minimum chart width used to determine how many columns fit; actual rendered
@@ -71,7 +71,7 @@ type TooltipContentProps = Partial<
 
 // Hover-only tooltip: shows value name and percentages.
 // Actions are handled by the click popover in PropertyComparisonChart.
-const HDXBarChartTooltip = withErrorBoundary(
+const CBTBarChartTooltip = withErrorBoundary(
   memo(({ active, payload, label, title }: TooltipContentProps) => {
     if (active && payload && payload.length) {
       return (
@@ -216,7 +216,7 @@ export function PropertyComparisonChart({
                 tick={{ fontSize: 11, fontFamily: 'IBM Plex Mono, monospace' }}
               />
               <Tooltip
-                content={<HDXBarChartTooltip title={name} />}
+                content={<CBTBarChartTooltip title={name} />}
                 allowEscapeViewBox={{ x: true, y: true }}
                 wrapperStyle={{ zIndex: 1000 }}
               />

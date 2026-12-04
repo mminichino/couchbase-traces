@@ -70,7 +70,7 @@ const markdownComponents: Components = {
 
 export function AgentDoc({ markdown }: { markdown: string }) {
   return (
-    <div className={`hdx-markdown ${styles.doc}`}>
+    <div className={`cbt-markdown ${styles.doc}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={markdownComponents}

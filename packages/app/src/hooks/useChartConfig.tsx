@@ -37,9 +37,9 @@ import {
   UseQueryOptions,
 } from '@tanstack/react-query';
 
+import { buildMTViewSelectQuery } from '@/cbtMTViews';
 import { toStartOfInterval } from '@/ChartUtils';
 import { IS_MTVIEWS_ENABLED } from '@/config';
-import { buildMTViewSelectQuery } from '@/hdxMTViews';
 import { useMetadataWithSettings } from '@/hooks/useMetadata';
 import { useDataClient } from '@/query';
 import { useSource } from '@/source';
@@ -188,14 +188,14 @@ async function* fetchDataInChunks({
       ? getGranularityAlignedTimeWindows(config)
       : [undefined];
 
-  // Every chunk must rank the __hdx_series_limit CTE over the same fixed
+  // Every chunk must rank the __cbt_series_limit CTE over the same fixed
   // range, or each window keeps its own top-N and the union across chunks
   // exceeds seriesLimit. The newest window is used (rather than the full
   // chart range) to bound the ranking scan; the trade-off is that series
   // are picked by recent activity, so groups with no events in the newest
   // window are dropped from the chart.
   const rankingDateRange = windows[0]?.dateRange;
-  // Only a positive seriesLimit emits the __hdx_series_limit CTE (0 = unlimited,
+  // Only a positive seriesLimit emits the __cbt_series_limit CTE (0 = unlimited,
   // null = default), so only then does the ranking need a pinned date range.
   const seriesLimit =
     isBuilderChartConfig(config) && hasPositiveSeriesLimit(config.seriesLimit)

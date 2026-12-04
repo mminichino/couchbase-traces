@@ -63,7 +63,7 @@ export function zipSeriesSqlpp({
   fromTable,
   groupColumn,
   valuesAlias,
-  bucketsAlias = '__hdx_time_buckets',
+  bucketsAlias = '__cbt_time_buckets',
 }: {
   fromTable: string;
   groupColumn: string;

@@ -153,13 +153,13 @@ jobs:
           export BUILDKIT_MAX_PARALLELISM=1
           # Compose build (not bake) for ingest: bake --load + a later plain
           # `compose up` often rebuilt anyway and left ingest unhealthy.
-          # `up --no-build` uses the project tags (hdx-ci-<service>).
+          # `up --no-build` uses the project tags (cbt-ci-<service>).
           docker compose -f ./docker-compose.ci.yml pull couchbase
           # couchbase-init and ingest are one build (same context and
           # Dockerfile, no target or args): build once, tag for both.
           echo "Building ingest (also couchbase-init)..."
           docker compose -f ./docker-compose.ci.yml build ingest
-          docker tag hdx-ci-ingest:latest hdx-ci-couchbase-init:latest
+          docker tag cbt-ci-ingest:latest cbt-ci-couchbase-init:latest
           docker builder prune -af || true
           df -h / || true
           # The OCB compile was 11m33 of shard 2's startup. The GHA layer
@@ -167,14 +167,14 @@ jobs:
           # version args and the base images are unchanged. Bake reads the
           # build definition (and the .env args) from the compose file.
           echo "Building otel-collector..."
-          set -- --set otel-collector.tags=hdx-ci-otel-collector \
+          set -- --set otel-collector.tags=cbt-ci-otel-collector \
             --set otel-collector.cache-from=type=gha,scope=ci-otel-collector
           if [ -n "$CBT_COLLECTOR_CACHE_TO" ]; then
             set -- "$@" --set "otel-collector.cache-to=$CBT_COLLECTOR_CACHE_TO"
           fi
           docker buildx bake --builder "$CBT_BUILDX_BUILDER" \
             -f ./docker-compose.ci.yml otel-collector --load "$@"
-          docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep '^hdx-ci-' || true
+          docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep '^cbt-ci-' || true
           df -h / || true
       - name: Build dependencies
         run: make ci-build
@@ -189,7 +189,7 @@ jobs:
       # Jest's stack traces and ANSI codes mid-line. Both packages always run
       # so one failure doesn't hide the other.
       #
-      # Runs inline (not `make ci-int`) so the compose project stays `hdx-ci`
+      # Runs inline (not `make ci-int`) so the compose project stays `cbt-ci`
       # (matching the build step above); make ci-int's `-p int-<slot>` is local
       # multi-worktree isolation that CI doesn't need. Teardown and
       # log-archival are omitted intentionally — the runner is ephemeral and

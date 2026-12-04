@@ -127,7 +127,7 @@ const timeseries = (metricName: string, level: number) =>
 
 const values = (rows: Row[]) =>
   rows.map(r => ({
-    bucket: new Date(String(r.__hdx_time_bucket)).getTime(),
+    bucket: new Date(String(r.__cbt_time_bucket)).getTime(),
     Value: Number(r.Value),
   }));
 
@@ -208,7 +208,7 @@ describe('D21 histogram quantile on a live cluster', () => {
     });
     expect(p50).toHaveLength(2);
     expect(byGroup(p50)).toEqual({ '/ten': 10, '/hundred': 100 });
-    expect(p50.every(r => !('__hdx_time_bucket' in r))).toBe(true);
+    expect(p50.every(r => !('__cbt_time_bucket' in r))).toBe(true);
   });
 
   it('aggregates reset-adjusted histogram count and quantile across each non-timeseries group', async () => {

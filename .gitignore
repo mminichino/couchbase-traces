@@ -100,7 +100,7 @@ docker-compose.prod.yml
 # stryker (mutation testing)
 **/.stryker-tmp/
 
-# generated report output at a package root. Not **/reports/ — packages/hdx-eval
+# generated report output at a package root. Not **/reports/ — packages/cbt-eval
 # has tracked source under src/reports/.
 packages/*/reports/
 

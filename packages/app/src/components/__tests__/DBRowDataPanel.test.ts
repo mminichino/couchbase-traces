@@ -35,7 +35,7 @@ jest.mock('@/hooks/useMetadata', () => ({
 
 const mockUseQueriedChartConfig = useQueriedChartConfig as jest.Mock;
 const showMaterializedAliasColumns = () =>
-  localStorage.setItem('hdx-row-show-materialized-alias-columns', 'true');
+  localStorage.setItem('cbt-row-show-materialized-alias-columns', 'true');
 
 describe('DBRowDataPanel', () => {
   const source: TLogSource = {
@@ -107,7 +107,7 @@ describe('DBRowDataPanel', () => {
       data: {
         data: [
           {
-            __hdx_events_exception_attributes: {
+            __cbt_events_exception_attributes: {
               exception: { type: 'TypeError' },
             },
           },
@@ -126,7 +126,7 @@ describe('DBRowDataPanel', () => {
     );
 
     expect(
-      result.current.data?.data[0].__hdx_events_exception_attributes,
+      result.current.data?.data[0].__cbt_events_exception_attributes,
     ).toEqual({ 'exception.type': 'TypeError' });
   });
 
@@ -149,7 +149,7 @@ describe('DBRowDataPanel', () => {
 
   describe('event name', () => {
     const eventNameAlias = expect.objectContaining({
-      alias: '__hdx_event_name',
+      alias: '__cbt_event_name',
     });
     const eventNameColumn = (default_type: string) => [
       { name: 'Body', default_type: '' },
@@ -185,7 +185,7 @@ describe('DBRowDataPanel', () => {
       );
       expect(checksColumns).toBe(true);
       expect(select).not.toContainEqual(eventNameAlias);
-      expect(row?.__hdx_event_name).toBe('browser.navigation');
+      expect(row?.__cbt_event_name).toBe('browser.navigation');
     });
 
     it.each(['ALIAS', 'MATERIALIZED'])(
@@ -194,13 +194,13 @@ describe('DBRowDataPanel', () => {
         mockColumns = { data: eventNameColumn(kind), isLoading: false };
         const { select, row } = lookUp(
           { eventNameExpression: 'EventName' },
-          { __hdx_event_name: 'browser.resource_timing' },
+          { __cbt_event_name: 'browser.resource_timing' },
         );
         expect(select).toContainEqual({
           valueExpression: 'EventName',
-          alias: '__hdx_event_name',
+          alias: '__cbt_event_name',
         });
-        expect(row?.__hdx_event_name).toBe('browser.resource_timing');
+        expect(row?.__cbt_event_name).toBe('browser.resource_timing');
       },
     );
 
@@ -220,7 +220,7 @@ describe('DBRowDataPanel', () => {
       };
       const { select, row } = lookUp({ eventNameExpression: 'EventName' });
       expect(select).not.toContainEqual(eventNameAlias);
-      expect(row?.__hdx_event_name).toBeUndefined();
+      expect(row?.__cbt_event_name).toBeUndefined();
     });
 
     it('reads the row when the table columns fail to load', () => {
@@ -229,7 +229,7 @@ describe('DBRowDataPanel', () => {
         { EventName: 'browser.navigation' },
       );
       expect(select).not.toContainEqual(eventNameAlias);
-      expect(row?.__hdx_event_name).toBe('browser.navigation');
+      expect(row?.__cbt_event_name).toBe('browser.navigation');
     });
 
     it.each<{ lookup: string; dateRange?: [Date, Date] }>([
@@ -263,7 +263,7 @@ describe('DBRowDataPanel', () => {
       });
       expect(checksColumns).toBe(false);
       expect(select).not.toContainEqual(eventNameAlias);
-      expect(row?.__hdx_event_name).toBeUndefined();
+      expect(row?.__cbt_event_name).toBeUndefined();
     });
 
     it('reads a column that a Known Columns List names from the row', () => {
@@ -274,7 +274,7 @@ describe('DBRowDataPanel', () => {
         },
         { EventName: 'browser.navigation' },
       );
-      expect(row?.__hdx_event_name).toBe('browser.navigation');
+      expect(row?.__cbt_event_name).toBe('browser.navigation');
     });
 
     it('selects any other expression under the alias', () => {
@@ -284,14 +284,14 @@ describe('DBRowDataPanel', () => {
       expect(checksColumns).toBe(false);
       expect(select).toContainEqual({
         valueExpression: "LogAttributes['event.name']",
-        alias: '__hdx_event_name',
+        alias: '__cbt_event_name',
       });
     });
 
     it('reads no event name when the expression is unset', () => {
       const { select, row } = lookUp({}, { EventName: 'browser.navigation' });
       expect(select).not.toContainEqual(eventNameAlias);
-      expect(row?.__hdx_event_name).toBeUndefined();
+      expect(row?.__cbt_event_name).toBeUndefined();
     });
   });
 
@@ -507,7 +507,7 @@ describe('DBRowDataPanel', () => {
       new Date('2024-01-01T00:00:00Z'),
       new Date('2024-01-01T02:00:00Z'),
     ];
-    const ROW = { __hdx_timestamp: '2024-01-01T01:00:00Z' };
+    const ROW = { __cbt_timestamp: '2024-01-01T01:00:00Z' };
 
     function lookupResult(overrides: Record<string, unknown> = {}) {
       return {
@@ -650,12 +650,12 @@ describe('DBRowDataPanel', () => {
     });
   });
 
-  describe('__hdx_timestamp_value_<i>', () => {
+  describe('__cbt_timestamp_value_<i>', () => {
     function timestampValueSelects(config: {
       select: { alias?: string }[];
     }): { alias?: string }[] {
       return config.select.filter(s =>
-        s.alias?.startsWith('__hdx_timestamp_value_'),
+        s.alias?.startsWith('__cbt_timestamp_value_'),
       );
     }
 
@@ -675,10 +675,10 @@ describe('DBRowDataPanel', () => {
       const [config] = mockUseQueriedChartConfig.mock.calls[0];
       expect(config.select).toContainEqual({
         valueExpression: 'ObservedTimestamp',
-        alias: '__hdx_timestamp',
+        alias: '__cbt_timestamp',
       });
       expect(timestampValueSelects(config)).toEqual([
-        { valueExpression: 'Timestamp', alias: '__hdx_timestamp_value_0' },
+        { valueExpression: 'Timestamp', alias: '__cbt_timestamp_value_0' },
       ]);
     });
 
@@ -697,8 +697,8 @@ describe('DBRowDataPanel', () => {
 
       const [config] = mockUseQueriedChartConfig.mock.calls[0];
       expect(timestampValueSelects(config)).toEqual([
-        { valueExpression: 'EventDate', alias: '__hdx_timestamp_value_0' },
-        { valueExpression: 'EventTime', alias: '__hdx_timestamp_value_1' },
+        { valueExpression: 'EventDate', alias: '__cbt_timestamp_value_0' },
+        { valueExpression: 'EventTime', alias: '__cbt_timestamp_value_1' },
       ]);
     });
 

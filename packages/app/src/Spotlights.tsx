@@ -206,7 +206,7 @@ export const useSpotlightActions = () => {
   return { actions };
 };
 
-export const HDXSpotlightProvider = ({
+export const CBTSpotlightProvider = ({
   children,
 }: {
   children: React.ReactNode;

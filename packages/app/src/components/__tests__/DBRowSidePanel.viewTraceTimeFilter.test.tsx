@@ -43,11 +43,11 @@ jest.mock('../DBRowDataPanel', () => ({
   __esModule: true,
   useRowData: (args: unknown) => mockUseRowData(args),
   ROW_DATA_ALIASES: {
-    TIMESTAMP: '__hdx_timestamp',
-    DURATION_MS: '__hdx_duration',
-    SPAN_KIND: '__hdx_span_kind',
-    SERVICE_NAME: '__hdx_service_name',
-    SEVERITY_TEXT: '__hdx_severity_text',
+    TIMESTAMP: '__cbt_timestamp',
+    DURATION_MS: '__cbt_duration',
+    SPAN_KIND: '__cbt_span_kind',
+    SERVICE_NAME: '__cbt_service_name',
+    SEVERITY_TEXT: '__cbt_severity_text',
   },
   rowHasK8sContext: () => false,
   RowDataPanel: (props: unknown) => {
@@ -245,12 +245,12 @@ describe('DBRowSidePanelInner, "View Trace" row lookup time filter', () => {
     mockUseRowData.mockReturnValue(
       rowResult({
         row: {
-          __hdx_trace_id: TRACE_ID,
-          __hdx_span_id: SPAN_ID,
-          __hdx_timestamp: DISPLAYED_TIMESTAMP,
-          __hdx_timestamp_value_0: TIMESTAMP_VALUE,
+          __cbt_trace_id: TRACE_ID,
+          __cbt_span_id: SPAN_ID,
+          __cbt_timestamp: DISPLAYED_TIMESTAMP,
+          __cbt_timestamp_value_0: TIMESTAMP_VALUE,
         },
-        meta: [{ name: '__hdx_timestamp_value_0', type: 'DateTime64(9)' }],
+        meta: [{ name: '__cbt_timestamp_value_0', type: 'DateTime64(9)' }],
       }),
     );
   });
@@ -283,14 +283,14 @@ describe('DBRowSidePanelInner, "View Trace" row lookup time filter', () => {
     mockUseRowData.mockReturnValue(
       rowResult({
         row: {
-          __hdx_trace_id: TRACE_ID,
-          __hdx_span_id: SPAN_ID,
-          __hdx_timestamp_value_0: '2024-05-01',
-          __hdx_timestamp_value_1: TIMESTAMP_VALUE,
+          __cbt_trace_id: TRACE_ID,
+          __cbt_span_id: SPAN_ID,
+          __cbt_timestamp_value_0: '2024-05-01',
+          __cbt_timestamp_value_1: TIMESTAMP_VALUE,
         },
         meta: [
-          { name: '__hdx_timestamp_value_0', type: 'Date' },
-          { name: '__hdx_timestamp_value_1', type: 'DateTime64(9)' },
+          { name: '__cbt_timestamp_value_0', type: 'Date' },
+          { name: '__cbt_timestamp_value_1', type: 'DateTime64(9)' },
         ],
       }),
     );
@@ -310,7 +310,7 @@ describe('DBRowSidePanelInner, "View Trace" row lookup time filter', () => {
     [
       'the row carries no timestamp value',
       {
-        row: { __hdx_trace_id: TRACE_ID, __hdx_span_id: SPAN_ID },
+        row: { __cbt_trace_id: TRACE_ID, __cbt_span_id: SPAN_ID },
         meta: [],
       },
     ],
@@ -318,11 +318,11 @@ describe('DBRowSidePanelInner, "View Trace" row lookup time filter', () => {
       'every timestamp column is day-precision',
       {
         row: {
-          __hdx_trace_id: TRACE_ID,
-          __hdx_span_id: SPAN_ID,
-          __hdx_timestamp_value_0: '2024-05-01',
+          __cbt_trace_id: TRACE_ID,
+          __cbt_span_id: SPAN_ID,
+          __cbt_timestamp_value_0: '2024-05-01',
         },
-        meta: [{ name: '__hdx_timestamp_value_0', type: 'Date' }],
+        meta: [{ name: '__cbt_timestamp_value_0', type: 'Date' }],
       },
     ],
   ])('omits the frame timestamp when %s', (_label, result) => {

@@ -45,8 +45,7 @@ function DatabaseTab({
     id: appliedConfig.source,
     kinds: [SourceKind.Trace],
   });
-  const connectionKind = useConnectionKind(source?.connection);
-  const dialect = connectionKind === 'couchbase' ? 'couchbase' : 'clickhouse';
+  const dialect = useConnectionKind(source?.connection);
   const { expressions } = useServiceDashboardExpressions({ source });
 
   const [chartType, setChartType] = useState<'table' | 'list'>('list');
@@ -97,7 +96,7 @@ function DatabaseTab({
                 }),
                 { type: 'sql', condition: expressions.isDbSpan },
               ],
-              // Date range and granularity add an `__hdx_time_bucket` column to select and group by
+              // Date range and granularity add an `__cbt_time_bucket` column to select and group by
               dateRange: searchedTimeRange,
               granularity:
                 convertDateRangeToGranularityString(searchedTimeRange),
@@ -118,8 +117,8 @@ function DatabaseTab({
                   alias: 'total_query_time_ms',
                 },
                 {
-                  valueExpression: groupArrayExpr('__hdx_time_bucket', dialect),
-                  alias: '__hdx_time_buckets',
+                  valueExpression: groupArrayExpr('__cbt_time_bucket', dialect),
+                  alias: '__cbt_time_buckets',
                 },
               ],
               from: { databaseName: '', tableName: 'queries_by_total_time' },
@@ -152,7 +151,7 @@ function DatabaseTab({
                     { valueExpression: 'Statement' },
                     {
                       valueExpression:
-                        'arrayJoin(arrayZip(total_query_time_ms, __hdx_time_buckets))',
+                        'arrayJoin(arrayZip(total_query_time_ms, __cbt_time_buckets))',
                       alias: 'zipped',
                     },
                   ],
@@ -225,7 +224,7 @@ function DatabaseTab({
                 }),
                 { type: 'sql', condition: expressions.isDbSpan },
               ],
-              // Date range and granularity add an `__hdx_time_bucket` column to select and group by
+              // Date range and granularity add an `__cbt_time_bucket` column to select and group by
               dateRange: searchedTimeRange,
               granularity:
                 convertDateRangeToGranularityString(searchedTimeRange),
@@ -243,8 +242,8 @@ function DatabaseTab({
                   alias: 'total_query_count',
                 },
                 {
-                  valueExpression: groupArrayExpr('__hdx_time_bucket', dialect),
-                  alias: '__hdx_time_buckets',
+                  valueExpression: groupArrayExpr('__cbt_time_bucket', dialect),
+                  alias: '__cbt_time_buckets',
                 },
               ],
               from: { databaseName: '', tableName: 'queries_by_total_count' },
@@ -277,7 +276,7 @@ function DatabaseTab({
                     { valueExpression: 'Statement' },
                     {
                       valueExpression:
-                        'arrayJoin(arrayZip(total_query_count, __hdx_time_buckets))',
+                        'arrayJoin(arrayZip(total_query_count, __cbt_time_buckets))',
                       alias: 'zipped',
                     },
                   ],

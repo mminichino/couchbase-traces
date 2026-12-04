@@ -33,7 +33,7 @@ const CORE_CRITICAL_PATTERNS = [
   /^packages\/api\/src\/models\/(user|team|teamInvite)\./,
   /^packages\/api\/src\/config\./,
   // local/*.xml are copied into the released all-in-one image (see
-  // docker/hyperdx/Dockerfile) and users.xml governs legacy store auth, so these
+  // docker/cbt/Dockerfile) and users.xml governs legacy store auth, so these
   // are production config rather than local scaffolding.
   /^docker\/evalstore\//,
 ];
@@ -42,7 +42,7 @@ const INFRA_CRITICAL_PATTERNS = [
   /^packages\/api\/src\/tasks\//,
   /^packages\/otel-collector\//,
   /^docker\/otel-collector\//,
-  /^docker\/hyperdx\//,
+  /^docker\/cbt\//,
   /^\.github\/workflows\/(main|release)\.yml$/,
 ];
 
@@ -90,7 +90,7 @@ const TEST_FILE_PATTERNS = [
 // Private packages that are never published. Excluded from production line
 // counts, but deliberately not treated as trivial: they still get a review.
 const INTERNAL_TOOLING_PATTERNS = [
-  /^packages\/hdx-eval\//,
+  /^packages\/cbt-eval\//,
 ];
 
 // The complete set of files a changesets release PR is allowed to touch.
@@ -265,7 +265,7 @@ function computeSignals(pr, filesRes) {
   // Everything a reviewer actually has to read. Unlike prodLines this keeps
   // workflows, Actions scripts and internal-tooling packages in: they are
   // excluded from tiering but are still real code, and a five-line config.ts
-  // edit shipped alongside 5000 lines of hdx-eval is not a PR that merely
+  // edit shipped alongside 5000 lines of cbt-eval is not a PR that merely
   // grazes anything.
   const reviewableLines = churn(
     criticalCandidates.filter(f => !LOCKFILE_PATTERN.test(f.filename))

@@ -7,8 +7,8 @@ import {
   pickSampleWeightExpressionProps,
 } from '@couchbase-traces/common-utils/dist/types';
 
+import { HARD_LINES_LIMIT } from '@/CBTMultiSeriesTimeChart';
 import { elapsedMinutesExpr, SqlDialect } from '@/couchbase/dialectExpr';
-import { HARD_LINES_LIMIT } from '@/HDXMultiSeriesTimeChart';
 import { getExpressions } from '@/serviceDashboard';
 
 import { AppliedConfig } from './types';

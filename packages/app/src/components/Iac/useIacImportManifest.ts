@@ -2,7 +2,7 @@ import { ZodError } from 'zod';
 import { IacImportManifestSchema } from '@couchbase-traces/common-utils/dist/types';
 import { useQuery } from '@tanstack/react-query';
 
-import { hdxServer } from '@/api';
+import { cbtServer } from '@/api';
 
 /**
  * `enabled` defaults to true for callers that always want the data, but Team
@@ -15,7 +15,7 @@ export function useIacImportManifest({ enabled = true } = {}) {
     enabled,
     queryKey: ['iac', 'import-manifest'],
     queryFn: async () => {
-      const body = await hdxServer('iac/import-manifest').json();
+      const body = await cbtServer('iac/import-manifest').json();
       // Parsed, not cast. The generated Terraform is only as trustworthy as
       // this payload, and a type assertion would let server drift through
       // silently — `provisioned` arriving as a string, say, would then decide

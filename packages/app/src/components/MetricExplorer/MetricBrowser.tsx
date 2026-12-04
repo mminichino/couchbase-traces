@@ -30,7 +30,7 @@ import { MetricColumnHeader } from './MetricRow';
 /** How the catalog is laid out. Remembered across sessions. */
 type MetricViewMode = 'tree' | 'list';
 
-const VIEW_MODE_STORAGE_KEY = 'hdx-metric-explorer-view';
+const VIEW_MODE_STORAGE_KEY = 'cbt-metric-explorer-view';
 
 /** Stable identity, so the default does not remount consumers each render. */
 const NO_FAILED_KINDS: MetricsDataType[] = [];

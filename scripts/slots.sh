@@ -11,9 +11,9 @@
 # from a warning on stderr for a bad CBT_SLOT_FROM), so it is safe to use while
 # a dev stack is running.
 #
-#   . scripts/slots.sh && hdx_dev_ports    # dev stack (yarn dev)
-#   . scripts/slots.sh && hdx_ci_ports     # integration tests (make dev-int)
-#   . scripts/slots.sh && hdx_e2e_ports    # E2E tests (make e2e)
+#   . scripts/slots.sh && cbt_dev_ports    # dev stack (yarn dev)
+#   . scripts/slots.sh && cbt_ci_ports     # integration tests (make dev-int)
+#   . scripts/slots.sh && cbt_e2e_ports    # E2E tests (make e2e)
 #
 # Each function takes an optional directory inside the worktree (default: the
 # current directory).
@@ -22,7 +22,7 @@
 # service's port is its base plus the slot. Override the slot per stack with
 # CBT_DEV_SLOT, CBT_CI_SLOT, or CBT_E2E_SLOT, e.g. `CBT_DEV_SLOT=5 yarn dev`.
 #
-# If your worktrees share a folder name (a/hyperdx, b/hyperdx), set
+# If your worktrees share a folder name (a/couchbase-traces, b/couchbase-traces), set
 # CBT_SLOT_FROM=path, e.g. in your shell profile, to hash the worktree's full
 # path instead. The default, CBT_SLOT_FROM=name, keeps existing slots and the
 # .volumes/*_<slot> data folders that go with them.
@@ -33,28 +33,28 @@
 # ---------------------------------------------------------------------------
 
 # Slot of the worktree containing $1 (default: the current directory).
-_hdx_default_slot() {
-  _hdx_dir="${1:-.}"
-  _hdx_root="$(git -C "$_hdx_dir" rev-parse --show-toplevel 2>/dev/null ||
-    (cd "$_hdx_dir" && pwd))"
+_cbt_default_slot() {
+  _cbt_dir="${1:-.}"
+  _cbt_root="$(git -C "$_cbt_dir" rev-parse --show-toplevel 2>/dev/null ||
+    (cd "$_cbt_dir" && pwd))"
   case "${CBT_SLOT_FROM:-name}" in
-    path) _hdx_key="$(cd "$_hdx_root" && pwd -P)" ;;
-    name) _hdx_key="$(basename "$_hdx_root")" ;;
+    path) _cbt_key="$(cd "$_cbt_root" && pwd -P)" ;;
+    name) _cbt_key="$(basename "$_cbt_root")" ;;
     *)
       echo "slots.sh: CBT_SLOT_FROM must be 'name' or 'path', got '$CBT_SLOT_FROM'; using 'name'" >&2
-      _hdx_key="$(basename "$_hdx_root")"
+      _cbt_key="$(basename "$_cbt_root")"
       ;;
   esac
-  printf '%s' "$_hdx_key" | cksum | awk '{print $1 % 100}'
+  printf '%s' "$_cbt_key" | cksum | awk '{print $1 % 100}'
 }
 
 # Dev stack (yarn dev): 30100-31199, plus Couchbase/ingest above that.
-hdx_dev_ports() {
-  CBT_DEV_SLOT="${CBT_DEV_SLOT:-$(_hdx_default_slot "$1")}"
+cbt_dev_ports() {
+  CBT_DEV_SLOT="${CBT_DEV_SLOT:-$(_cbt_default_slot "$1")}"
   CBT_API_PORT=$((30100 + CBT_DEV_SLOT))
   CBT_APP_PORT=$((30200 + CBT_DEV_SLOT))
   CBT_OPAMP_PORT=$((30300 + CBT_DEV_SLOT))
-  # hdx-eval's ClickHouse eval store (packages/hdx-eval); nothing else uses them.
+  # cbt-eval's eval store (packages/cbt-eval); nothing else uses them.
   CBT_DEV_CH_HTTP_PORT=$((30500 + CBT_DEV_SLOT))
   CBT_DEV_CH_NATIVE_PORT=$((30600 + CBT_DEV_SLOT))
   CBT_DEV_OTEL_HEALTH_PORT=$((30700 + CBT_DEV_SLOT))
@@ -72,7 +72,7 @@ hdx_dev_ports() {
   CBT_DEV_CB_PORT_8096=$((18096 + CBT_DEV_SLOT))
   CBT_DEV_CB_PORT_8097=$((18097 + CBT_DEV_SLOT))
   CBT_DEV_CB_KV_PORT=$((19010 + CBT_DEV_SLOT))
-  CBT_DEV_PROJECT="hdx-dev-${CBT_DEV_SLOT}"
+  CBT_DEV_PROJECT="cbt-dev-${CBT_DEV_SLOT}"
   export CBT_DEV_SLOT CBT_API_PORT CBT_APP_PORT CBT_OPAMP_PORT \
     CBT_DEV_CH_HTTP_PORT CBT_DEV_CH_NATIVE_PORT \
     CBT_DEV_OTEL_HEALTH_PORT CBT_DEV_OTEL_GRPC_PORT CBT_DEV_OTEL_HTTP_PORT \
@@ -84,9 +84,9 @@ hdx_dev_ports() {
 }
 
 # Integration tests (make dev-int): API 19000+, OpAMP 14320+. CBT_CI_CH_PORT
-# (18123+) is a ClickHouse-era leftover that only the Makefile banner prints.
-hdx_ci_ports() {
-  CBT_CI_SLOT="${CBT_CI_SLOT:-$(_hdx_default_slot "$1")}"
+# (18123+) is a legacy port variable that only the Makefile banner prints.
+cbt_ci_ports() {
+  CBT_CI_SLOT="${CBT_CI_SLOT:-$(_cbt_default_slot "$1")}"
   CBT_CI_CH_PORT=$((18123 + CBT_CI_SLOT))
   CBT_CI_API_PORT=$((19000 + CBT_CI_SLOT))
   CBT_CI_OPAMP_PORT=$((14320 + CBT_CI_SLOT))
@@ -98,8 +98,8 @@ hdx_ci_ports() {
 # E2E tests (make e2e): 20320-21399, plus the Playwright report server at
 # 9323+. Ports that are already set are kept, because CI pins them in
 # .github/actions/e2e-setup.
-hdx_e2e_ports() {
-  CBT_E2E_SLOT="${CBT_E2E_SLOT:-$(_hdx_default_slot "$1")}"
+cbt_e2e_ports() {
+  CBT_E2E_SLOT="${CBT_E2E_SLOT:-$(_cbt_default_slot "$1")}"
   CBT_E2E_OPAMP_PORT="${CBT_E2E_OPAMP_PORT:-$((20320 + CBT_E2E_SLOT))}"
   CBT_E2E_CH_PORT="${CBT_E2E_CH_PORT:-$((20500 + CBT_E2E_SLOT))}"
   CBT_E2E_CH_NATIVE_PORT="${CBT_E2E_CH_NATIVE_PORT:-$((20600 + CBT_E2E_SLOT))}"

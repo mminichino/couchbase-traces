@@ -50,7 +50,7 @@ type DetailPanelProps = {
   scrollOffset: number;
   expandedRow: number;
   /** Callback when the trace tab's SQL changes */
-  onTraceChSqlChange?: (
+  onTraceSqlChange?: (
     sqlExpr: { sql: string; params: Record<string, unknown> } | null,
   ) => void;
   /** Callback when the selected span/log node in the trace waterfall changes */
@@ -82,7 +82,7 @@ export function DetailPanel({
   columnValuesScrollOffset,
   traceDetailScrollOffset,
   expandedFormattedRow,
-  onTraceChSqlChange,
+  onTraceSqlChange,
   onTraceSelectedNodeChange,
 }: DetailPanelProps) {
   // Extract the event timestamp from the full row data (or the raw
@@ -244,7 +244,7 @@ export function DetailPanel({
               wrapLines={wrapLines}
               detailScrollOffset={traceDetailScrollOffset}
               detailMaxRows={detailMaxRows}
-              onChSqlChange={onTraceChSqlChange}
+              onSqlChange={onTraceSqlChange}
               onSelectedNodeChange={onTraceSelectedNodeChange}
             />
           );

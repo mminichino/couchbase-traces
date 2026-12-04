@@ -124,7 +124,7 @@ describe('executeQuery attribution', () => {
       surface: 'alert',
       alert: 'alert-1',
     });
-    expect(sent[0].options.clientContextId).toMatch(/^hdx-alert-/);
+    expect(sent[0].options.clientContextId).toMatch(/^cbt-alert-/);
   });
 
   it('lets a per-query value override the ambient scope', async () => {
@@ -144,7 +144,7 @@ describe('executeQuery attribution', () => {
     await run({ query: 'SELECT 1' }, sent);
 
     expect(sent[0].statement).toBe('SELECT 1');
-    expect(sent[0].options.clientContextId).toMatch(/^hdx-unknown-/);
+    expect(sent[0].options.clientContextId).toMatch(/^cbt-unknown-/);
   });
 
   it('never overrides a client context id the caller set', async () => {
@@ -205,7 +205,7 @@ describe('CouchbaseNodeClient attribution precedence', () => {
       surface: 'alert',
       alert: 'alert-1',
     });
-    expect(lastInputs().queryId).toMatch(/^hdx-alert-/);
+    expect(lastInputs().queryId).toMatch(/^cbt-alert-/);
   });
 
   it('lets the request scope override the client default', async () => {

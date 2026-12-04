@@ -13,7 +13,7 @@ import {
 // expression group-by ORDER BY (companion sort columns)" (HDX-5202), same
 // inputs. An ORDER BY repeating a group-by expression (a table's default
 // orderBy is the groupBy text) cannot be evaluated over the joined rows.
-// Upstream adds `__hdx_sort_<n>` companion columns; the SQL++ branches
+// Upstream adds `__cbt_sort_<n>` companion columns; the SQL++ branches
 // already name each group column after its source text or alias, so the sort
 // reads that column, or the packed `group` array (0-based) for histograms.
 

@@ -184,7 +184,7 @@ function RowOverviewPanelWrapper({
 }) {
   // Use localStorage to persist the selected tab
   const [activeTab, setActiveTab] = useLocalStorage<InlineTab>(
-    'hdx-expanded-row-default-tab',
+    'cbt-expanded-row-default-tab',
     InlineTab.ColumnValues,
   );
 

@@ -260,7 +260,7 @@ export function registerListSources({
           s.kind === SourceKind.Promql &&
           prometheusEndpointIds.has(s.connection.toString());
         if (s.kind === SourceKind.Promql) {
-          meta.backend = onPrometheusEndpoint ? 'prometheus' : 'clickhouse';
+          meta.backend = onPrometheusEndpoint ? 'prometheus' : 'couchbase';
         }
         if (!onPrometheusEndpoint) {
           if (s.kind !== SourceKind.Metric && s.from.tableName) {

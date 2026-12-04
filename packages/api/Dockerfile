@@ -94,4 +94,4 @@ COPY --chown=node:node --from=builder /app/packages/otel-node/dist ./packages/ot
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD node -e "require('http').get('http://localhost:'+(process.env.PORT||8000)+'/health',r=>r.statusCode===200?process.exit(0):process.exit(1)).on('error',()=>process.exit(1))"
 
-ENTRYPOINT ["./packages/api/bin/hyperdx", "api"]
+ENTRYPOINT ["./packages/api/bin/cbt", "api"]

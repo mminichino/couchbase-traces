@@ -53,7 +53,7 @@ const LOG_INDEXES: IndexSpec[] = [
   ix('ix_logs_sev_ts', ['`SeverityText`', '`Timestamp` DESC']),
   ix('ix_logs_trace', ['`TraceId`']),
   ix('ix_logs_session', [
-    '`__hdx_materialized_session.id`',
+    '`__cbt_materialized_session.id`',
     '`Timestamp` DESC',
   ]),
   ix('ix_logs_logattr_keys', [
@@ -80,7 +80,7 @@ const TRACE_INDEXES: IndexSpec[] = [
   ]),
   ix('ix_traces_trace', ['`TraceId`', '`Timestamp`']),
   ix('ix_traces_session', [
-    '`__hdx_materialized_rum.sessionId`',
+    '`__cbt_materialized_rum.sessionId`',
     '`Timestamp` DESC',
   ]),
   ix('ix_traces_duration', ['`Duration`', '`Timestamp` DESC']),
@@ -117,9 +117,9 @@ function metricIndexes(type: string): IndexSpec[] {
 const SESSION_INDEXES: IndexSpec[] = [
   ix('ix_sessions_ts', ['`Timestamp` DESC']),
   ix('ix_sessions_svc_ts', ['`ServiceName`', '`Timestamp` DESC']),
-  ix('ix_sessions_session', ['`__hdx_materialized_session.id`', '`Timestamp`']),
+  ix('ix_sessions_session', ['`__cbt_materialized_session.id`', '`Timestamp`']),
   ix('ix_sessions_rum_session', [
-    '`__hdx_materialized_rum.sessionId`',
+    '`__cbt_materialized_rum.sessionId`',
     '`Timestamp`',
   ]),
 ];

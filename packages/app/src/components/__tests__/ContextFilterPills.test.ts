@@ -114,7 +114,7 @@ describe('extractQuickFilters', () => {
     expect(filters.find(f => f.id === 'col:ScopeName')).toBeDefined();
   });
 
-  it('skips timestamp-like columns and __hdx_ aliases', () => {
+  it('skips timestamp-like columns and __cbt_ aliases', () => {
     const rowData = {
       [ROW_DATA_ALIASES.TIMESTAMP]: '2024-01-01T00:00:00Z',
       [ROW_DATA_ALIASES.BODY]: 'test body',
@@ -122,15 +122,15 @@ describe('extractQuickFilters', () => {
       [ROW_DATA_ALIASES.EVENT_ATTRIBUTES]: {},
       TimestampTime: '2024-01-01',
       EventTimeTTL: '2024-01-01',
-      __hdx_custom: 'hidden',
+      __cbt_custom: 'hidden',
     };
     const source = makeLogSource({ serviceNameExpression: undefined });
     const filters = extractQuickFilters(rowData, source);
 
     expect(filters.find(f => f.label === 'TimestampTime')).toBeUndefined();
     expect(filters.find(f => f.label === 'EventTimeTTL')).toBeUndefined();
-    expect(filters.find(f => f.label === '__hdx_custom')).toBeUndefined();
-    expect(filters.find(f => f.label === '__hdx_body')).toBeUndefined();
+    expect(filters.find(f => f.label === '__cbt_custom')).toBeUndefined();
+    expect(filters.find(f => f.label === '__cbt_body')).toBeUndefined();
   });
 
   it('skips values longer than 200 characters', () => {

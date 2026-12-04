@@ -16,8 +16,8 @@ import type { ColumnMeta } from '@/query/types';
 const SPECIAL_TOKEN_ENCODINGS = [
   {
     encodePattern: /\\\\/g,
-    placeholder: 'HDX_BACKSLASH_LITERAL',
-    decodePattern: /HDX_BACKSLASH_LITERAL/g,
+    placeholder: 'CBT_BACKSLASH_LITERAL',
+    decodePattern: /CBT_BACKSLASH_LITERAL/g,
     source: '\\\\',
     value: '\\',
   },
@@ -44,8 +44,8 @@ const SPECIAL_TOKEN_ENCODINGS = [
   },
   {
     encodePattern: /\\:/g,
-    placeholder: 'HDX_COLON',
-    decodePattern: /HDX_COLON/g,
+    placeholder: 'CBT_COLON',
+    decodePattern: /CBT_COLON/g,
     source: '\\:',
     value: ':',
   },

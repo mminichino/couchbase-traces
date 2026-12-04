@@ -2,7 +2,6 @@ import { clusterCache } from '@couchbase-traces/common-utils/dist/couchbase/node
 import {
   ConnectionSchemaNoId,
   CouchbaseConnectionSchema,
-  UnsupportedLegacyConnectionSchema,
 } from '@couchbase-traces/common-utils/dist/types';
 import express from 'express';
 import { z } from 'zod';
@@ -34,16 +33,13 @@ const externalCouchbaseConnectionSchema = CouchbaseConnectionSchema.omit({
   monitorPassword: true,
 }).extend(timestampFields);
 
-const externalConnectionSchema = z.discriminatedUnion('kind', [
-  UnsupportedLegacyConnectionSchema,
-  externalCouchbaseConnectionSchema,
-]);
+const externalConnectionSchema = externalCouchbaseConnectionSchema;
 
 const createConnectionBodySchema = ConnectionSchemaNoId;
 // As upstream: the id comes from the path, and '' clears the prefix like
 // null ("set to an empty string" in the PUT docs below).
 const updateConnectionBodySchema = ConnectionSchemaNoId.extend({
-  hyperdxSettingPrefix: z
+  cbtSettingPrefix: z
     .string()
     .regex(/^[a-z0-9_]+$/i)
     .or(z.literal(''))
@@ -60,25 +56,14 @@ function toIsoTimestamp(value: unknown): string | undefined {
 
 function formatExternalConnection(connection: IConnection) {
   const json: Record<string, unknown> = { ...connection };
-  const kind = (json.kind as string | undefined) ?? 'clickhouse';
-  const unsupported = Boolean(json.unsupported) || kind === 'clickhouse';
-  const payload = unsupported
-    ? {
-        id: String(json.id ?? json._id),
-        name: String(json.name ?? ''),
-        kind: 'clickhouse' as const,
-        unsupported: true as const,
-      }
-    : externalCouchbaseConnectionSchema.parse({
-        ...json,
-        // `id` and Date timestamps need plain JSON shapes for Zod.
-        id: String(json.id ?? json._id),
-        kind: 'couchbase',
-        createdAt: toIsoTimestamp(json.createdAt),
-        updatedAt: toIsoTimestamp(json.updatedAt),
-      });
-
-  const parseResult = externalConnectionSchema.safeParse(payload);
+  const parseResult = externalConnectionSchema.safeParse({
+    ...json,
+    // `id` and Date timestamps need plain JSON shapes for Zod.
+    id: String(json.id ?? json._id),
+    kind: 'couchbase',
+    createdAt: toIsoTimestamp(json.createdAt),
+    updatedAt: toIsoTimestamp(json.updatedAt),
+  });
   if (parseResult.success) {
     return parseResult.data;
   }
@@ -115,8 +100,8 @@ function formatExternalConnection(connection: IConnection) {
  *           example: Production Couchbase
  *         kind:
  *           type: string
- *           enum: [clickhouse, couchbase]
- *           description: Data store type. `couchbase` for every connection the product queries; `clickhouse` marks a connection stored by an earlier release, which is returned with `unsupported` set and is not queried.
+ *           enum: [couchbase]
+ *           description: Data store type (`couchbase`).
  *           example: couchbase
  *         host:
  *           type: string
@@ -126,11 +111,11 @@ function formatExternalConnection(connection: IConnection) {
  *           type: string
  *           description: Couchbase user that runs queries.
  *           example: default
- *         hyperdxSettingPrefix:
+ *         cbtSettingPrefix:
  *           type: string
  *           description: Optional settings prefix kept from earlier releases. SQL++ queries do not use it. Must only contain alphanumeric characters and underscores.
  *           nullable: true
- *           example: hyperdx_
+ *           example: cbt_
  *         isPrometheusEndpoint:
  *           type: boolean
  *           description: Not supported. PromQL sources are no longer available, so a request that sets it to `true` is rejected with 400.
@@ -179,11 +164,11 @@ function formatExternalConnection(connection: IConnection) {
  *           writeOnly: true
  *           description: Password for `username`. Never returned by the API.
  *           example: my-secret-password
- *         hyperdxSettingPrefix:
+ *         cbtSettingPrefix:
  *           type: string
  *           description: Optional settings prefix kept from earlier releases. SQL++ queries do not use it. Must only contain alphanumeric characters and underscores.
  *           nullable: true
- *           example: hyperdx_
+ *           example: cbt_
  *         isPrometheusEndpoint:
  *           type: boolean
  *           description: Not supported. PromQL sources are no longer available, so a request that sets it to `true` is rejected with 400.
@@ -243,11 +228,11 @@ function formatExternalConnection(connection: IConnection) {
  *           writeOnly: true
  *           description: Password for `username`. If omitted or empty, the existing password is kept.
  *           example: my-new-secret-password
- *         hyperdxSettingPrefix:
+ *         cbtSettingPrefix:
  *           type: string
  *           description: Optional settings prefix kept from earlier releases. SQL++ queries do not use it. Set to null or an empty string to clear the existing value. If omitted, the existing value is kept.
  *           nullable: true
- *           example: hyperdx_
+ *           example: cbt_
  *         isPrometheusEndpoint:
  *           type: boolean
  *           description: Not supported. PromQL sources are no longer available, so a request that sets it to `true` is rejected with 400.
@@ -515,7 +500,7 @@ router.post(
             ? body.managementPort
             : undefined,
         monitorPassword: body.monitorPassword || undefined,
-        hyperdxSettingPrefix: body.hyperdxSettingPrefix ?? undefined,
+        cbtSettingPrefix: body.cbtSettingPrefix ?? undefined,
       });
 
       res.json({
@@ -536,7 +521,7 @@ router.post(
  *       Updates an existing connection. `kind` cannot change.
  *
  *       Field semantics: if `password` is omitted or empty the existing
- *       password is kept. `hyperdxSettingPrefix` is cleared when set to null
+ *       password is kept. `cbtSettingPrefix` is cleared when set to null
  *       or an empty string, and `prometheusEndpoint` is cleared when set to
  *       null; both are kept unchanged when omitted.
  *     operationId: updateConnection
@@ -614,13 +599,6 @@ router.put(
       }
 
       const body: z.infer<typeof updateConnectionBodySchema> = req.body;
-      const storedKind = existingConnection.kind ?? 'clickhouse';
-      if (storedKind !== 'couchbase' || existingConnection.unsupported) {
-        return res.status(400).json({
-          message:
-            'This connection used ClickHouse, which is no longer supported. Delete it and create a Couchbase connection.',
-        });
-      }
 
       const { update, unsetFields } = buildCouchbaseConnectionUpdate(
         body,
@@ -634,9 +612,7 @@ router.put(
         unsetFields,
       );
 
-      if (storedKind === 'couchbase') {
-        await clusterCache.invalidate(req.params.id).catch(() => {});
-      }
+      await clusterCache.invalidate(req.params.id).catch(() => {});
 
       if (updatedConnection == null) {
         return res.sendStatus(404);

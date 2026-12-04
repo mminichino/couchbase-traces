@@ -1,6 +1,6 @@
 /**
  * Self-telemetry preload, loaded with `-r` ahead of the API and the task
- * runner (bin/hyperdx, the dev scripts, the e2e web server).
+ * runner (bin/cbt, the dev scripts, the e2e web server).
  *
  * It calls @couchbase-traces/otel-node's init() with the key from CBT_API_KEY.
  * decideSelfTelemetry keeps the old HyperDX SDK's key handling and start

@@ -82,7 +82,7 @@ const SAMPLING_FACTORS = [
 ];
 
 const DEFAULT_SAMPLING_FACTOR = 10;
-const SAMPLING_FACTOR_STORAGE_KEY = 'hdx-service-map-sampling-factor';
+const SAMPLING_FACTOR_STORAGE_KEY = 'cbt-service-map-sampling-factor';
 
 const DEFAULT_INTERVAL = 'Past 1h';
 

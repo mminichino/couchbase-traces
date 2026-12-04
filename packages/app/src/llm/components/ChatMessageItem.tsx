@@ -89,7 +89,7 @@ export function ChatMessageItem({ message }: { message: ConversationMessage }) {
         )}
       </Group>
       {message.content != null && (
-        <Box className="hdx-markdown" fz="xs" style={{ overflowX: 'auto' }}>
+        <Box className="cbt-markdown" fz="xs" style={{ overflowX: 'auto' }}>
           <ReactMarkdown remarkPlugins={[remarkGfm]}>
             {message.content}
           </ReactMarkdown>

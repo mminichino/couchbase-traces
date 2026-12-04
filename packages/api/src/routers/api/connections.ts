@@ -24,16 +24,6 @@ function connectionForClient(
   doc: Awaited<ReturnType<typeof getConnectionsByTeam>>[number],
 ) {
   const json: Record<string, unknown> = { ...doc };
-  const kind = (json.kind as string | undefined) ?? 'clickhouse';
-  const unsupported = Boolean(json.unsupported) || kind === 'clickhouse';
-  if (unsupported) {
-    return {
-      id: String(json.id ?? json._id),
-      name: String(json.name ?? ''),
-      kind: 'clickhouse' as const,
-      unsupported: true as const,
-    };
-  }
   const {
     password: _password,
     tlsCaCertificate: _tls,
@@ -92,7 +82,7 @@ router.post(
             ? body.managementPort
             : undefined,
         monitorPassword: body.monitorPassword || undefined,
-        hyperdxSettingPrefix: body.hyperdxSettingPrefix ?? undefined,
+        cbtSettingPrefix: body.cbtSettingPrefix ?? undefined,
       });
 
       res.status(200).send({ id: connection._id.toString() });
@@ -125,14 +115,6 @@ router.put(
 
       // `platformProvisioned` is server-owned — see the POST handler above.
       const body = ConnectionSchema.parse(req.body);
-      const storedKind = connection.kind ?? 'clickhouse';
-      if (storedKind !== 'couchbase' || connection.unsupported) {
-        res.status(400).json({
-          message:
-            'This connection used ClickHouse, which is no longer supported. Delete it and create a Couchbase connection.',
-        });
-        return;
-      }
 
       const { update: newConnection, unsetFields } =
         buildCouchbaseConnectionUpdate(body, connection);
@@ -149,9 +131,7 @@ router.put(
         return;
       }
 
-      if (storedKind === 'couchbase') {
-        await invalidateCouchbaseCluster(req.params.id);
-      }
+      await invalidateCouchbaseCluster(req.params.id);
 
       res.status(200).send();
     } catch (e) {

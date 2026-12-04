@@ -14,7 +14,7 @@ import styles from './RevealSnippet.module.scss';
 /**
  * A `[real, redacted]` pair: the real value copy hands back, and the
  * shoulder-surfing-safe stand-in shown until revealed — e.g.
- * `['hdx_ing_9f8a7b6c...', 'hdx_api_xxx']`.
+ * `['cbt_ing_9f8a7b6c...', 'cbt_api_xxx']`.
  */
 type Secret = readonly [real: string, redacted: string];
 

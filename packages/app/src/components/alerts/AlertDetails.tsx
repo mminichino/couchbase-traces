@@ -62,7 +62,7 @@ export function AlertNote({ note }: { note: string }) {
       </UnstyledButton>
       <Collapse expanded={opened}>
         <div
-          className="hdx-markdown fs-8 mt-1"
+          className="cbt-markdown fs-8 mt-1"
           style={{ opacity: 0.8, paddingLeft: 20 }}
           data-testid="alert-note-content"
         >

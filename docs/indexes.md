@@ -21,7 +21,7 @@ CREATE INDEX ix_logs_trace IF NOT EXISTS ON `otel`.`default`.`otel_logs`(`TraceI
 ```
 
 ```sql
-CREATE INDEX ix_logs_session IF NOT EXISTS ON `otel`.`default`.`otel_logs`(`__hdx_materialized_session.id`, `Timestamp` DESC) WITH {"defer_build": true, "num_replica": 0}
+CREATE INDEX ix_logs_session IF NOT EXISTS ON `otel`.`default`.`otel_logs`(`__cbt_materialized_session.id`, `Timestamp` DESC) WITH {"defer_build": true, "num_replica": 0}
 ```
 
 ```sql
@@ -150,7 +150,7 @@ CREATE INDEX ix_traces_trace IF NOT EXISTS ON `otel`.`default`.`otel_traces`(`Tr
 ```
 
 ```sql
-CREATE INDEX ix_traces_session IF NOT EXISTS ON `otel`.`default`.`otel_traces`(`__hdx_materialized_rum.sessionId`, `Timestamp` DESC) WITH {"defer_build": true, "num_replica": 0}
+CREATE INDEX ix_traces_session IF NOT EXISTS ON `otel`.`default`.`otel_traces`(`__cbt_materialized_rum.sessionId`, `Timestamp` DESC) WITH {"defer_build": true, "num_replica": 0}
 ```
 
 ```sql
@@ -352,10 +352,10 @@ CREATE INDEX ix_sessions_svc_ts IF NOT EXISTS ON `otel`.`default`.`otel_sessions
 ```
 
 ```sql
-CREATE INDEX ix_sessions_session IF NOT EXISTS ON `otel`.`default`.`otel_sessions`(`__hdx_materialized_session.id`, `Timestamp`) WITH {"defer_build": true, "num_replica": 0}
+CREATE INDEX ix_sessions_session IF NOT EXISTS ON `otel`.`default`.`otel_sessions`(`__cbt_materialized_session.id`, `Timestamp`) WITH {"defer_build": true, "num_replica": 0}
 ```
 
 ```sql
-CREATE INDEX ix_sessions_rum_session IF NOT EXISTS ON `otel`.`default`.`otel_sessions`(`__hdx_materialized_rum.sessionId`, `Timestamp`) WITH {"defer_build": true, "num_replica": 0}
+CREATE INDEX ix_sessions_rum_session IF NOT EXISTS ON `otel`.`default`.`otel_sessions`(`__cbt_materialized_rum.sessionId`, `Timestamp`) WITH {"defer_build": true, "num_replica": 0}
 ```
 

@@ -11,13 +11,13 @@ include .env
 # ---------------------------------------------------------------------------
 # One shell for all five values: this runs on every make invocation, and each
 # shell costs ~20ms.
-_hdx_ci := $(shell CBT_CI_SLOT='$(CBT_CI_SLOT)' sh -c '. ./scripts/slots.sh && hdx_ci_ports && echo "$$CBT_CI_SLOT $$CBT_CI_PROJECT $$CBT_CI_CH_PORT $$CBT_CI_API_PORT $$CBT_CI_OPAMP_PORT"')
+_cbt_ci := $(shell CBT_CI_SLOT='$(CBT_CI_SLOT)' sh -c '. ./scripts/slots.sh && cbt_ci_ports && echo "$$CBT_CI_SLOT $$CBT_CI_PROJECT $$CBT_CI_CH_PORT $$CBT_CI_API_PORT $$CBT_CI_OPAMP_PORT"')
 
-CBT_CI_SLOT      := $(word 1,$(_hdx_ci))
-CBT_CI_PROJECT   := $(word 2,$(_hdx_ci))
-CBT_CI_CH_PORT   := $(word 3,$(_hdx_ci))
-CBT_CI_API_PORT  := $(word 4,$(_hdx_ci))
-CBT_CI_OPAMP_PORT:= $(word 5,$(_hdx_ci))
+CBT_CI_SLOT      := $(word 1,$(_cbt_ci))
+CBT_CI_PROJECT   := $(word 2,$(_cbt_ci))
+CBT_CI_CH_PORT   := $(word 3,$(_cbt_ci))
+CBT_CI_API_PORT  := $(word 4,$(_cbt_ci))
+CBT_CI_OPAMP_PORT:= $(word 5,$(_cbt_ci))
 
 export CBT_CI_CH_PORT CBT_CI_API_PORT CBT_CI_OPAMP_PORT
 
@@ -26,12 +26,12 @@ export CBT_CI_CH_PORT CBT_CI_API_PORT CBT_CI_OPAMP_PORT
 # (keeps CBT_CI_*); see scripts/int-env.sh.
 INT_ENV := scripts/int-env.sh --
 
-CBT_CI_LOGS_DIR := $(HOME)/.config/hyperdx/dev-slots/$(CBT_CI_SLOT)/logs-int
-CBT_CI_HISTORY_DIR := $(HOME)/.config/hyperdx/dev-slots/$(CBT_CI_SLOT)/history
+CBT_CI_LOGS_DIR := $(HOME)/.config/couchbase-traces/dev-slots/$(CBT_CI_SLOT)/logs-int
+CBT_CI_HISTORY_DIR := $(HOME)/.config/couchbase-traces/dev-slots/$(CBT_CI_SLOT)/history
 # One integration run per slot at a time (D19): runs on a slot share its
 # compose project and logs-int, so one's teardown breaks the other. Each
 # recipe line's parent is make, so $$PPID names the run in every line.
-CBT_CI_LOCK := $(HOME)/.config/hyperdx/dev-slots/$(CBT_CI_SLOT)/int.lock
+CBT_CI_LOCK := $(HOME)/.config/couchbase-traces/dev-slots/$(CBT_CI_SLOT)/int.lock
 SLOT_LOCK := bash scripts/slot-lock.sh
 
 # Archive integration logs to history (call at end of each test target)
@@ -67,8 +67,8 @@ install-tools:
 #   API server        : 30100 + slot
 #   App (Next.js)     : 30200 + slot
 #   OpAMP             : 30300 + slot
-#   eval store HTTP   : 30500 + slot (hdx-eval's ClickHouse only)
-#   eval store native : 30600 + slot (hdx-eval's ClickHouse only)
+#   eval store HTTP   : 30500 + slot (cbt-eval's eval store only)
+#   eval store native : 30600 + slot (cbt-eval's eval store only)
 #   OTel health       : 30700 + slot
 #   OTel gRPC         : 30800 + slot
 #   OTel HTTP         : 30900 + slot
@@ -161,7 +161,7 @@ dev-int-down:
 
 .PHONY: dev-e2e-down
 dev-e2e-down:
-	@. ./scripts/slots.sh && hdx_e2e_ports && \
+	@. ./scripts/slots.sh && cbt_e2e_ports && \
 	docker compose -p "$$E2E_PROJECT" -f packages/app/tests/e2e/docker-compose.yml down -v && \
 	for port in $$CBT_E2E_API_PORT $$CBT_E2E_OPAMP_PORT $$CBT_E2E_APP_PORT $$CBT_E2E_APP_LOCAL_PORT; do \
 		pids=$$(lsof -ti :$$port 2>/dev/null); \
@@ -173,7 +173,7 @@ dev-e2e-down:
 
 .PHONY: dev-clean
 dev-clean: dev-down dev-int-down dev-e2e-down dev-portal-stop
-	@rm -rf $(HOME)/.config/hyperdx/dev-slots
+	@rm -rf $(HOME)/.config/couchbase-traces/dev-slots
 	@echo "All dev services cleaned up"
 
 .PHONY: dev-int-build
@@ -265,7 +265,7 @@ dev-e2e-clean:
 dev-e2e:
 	./scripts/test-e2e.sh --dev $(if $(FILE),$(FILE)) $(if $(GREP),--grep "$(GREP)") $(ARGS); \
 	ret=$$?; \
-	$(if $(REPORT),. ./scripts/slots.sh && hdx_e2e_ports && cd packages/app && npx playwright show-report --port $$CBT_E2E_REPORT_PORT;) \
+	$(if $(REPORT),. ./scripts/slots.sh && cbt_e2e_ports && cd packages/app && npx playwright show-report --port $$CBT_E2E_REPORT_PORT;) \
 	exit $$ret
 
 
@@ -315,7 +315,7 @@ INGEST_IMAGE := $(CBT_IMAGE_REPO)/$(CBT_INGEST_IMAGE_NAME)
 OTEL_COLLECTOR_IMAGE := $(CBT_IMAGE_REPO)/$(NEXT_OTEL_COLLECTOR_IMAGE_NAME_DOCKERHUB)
 ALL_IN_ONE_IMAGE := $(CBT_IMAGE_REPO)/$(NEXT_ALL_IN_ONE_IMAGE_NAME_DOCKERHUB)
 VERSION_BUILD_ARGS = --build-arg CODE_VERSION=$(CODE_VERSION) --build-arg GIT_SHA=$(BUILD_GIT_SHA)
-APP_CONTEXTS := --build-context hyperdx=./docker/hyperdx --build-context api=./packages/api --build-context app=./packages/app
+APP_CONTEXTS := --build-context cbt=./docker/cbt --build-context api=./packages/api --build-context app=./packages/app
 ALL_IN_ONE_CONTEXTS := --build-context otel-collector=./docker/otel-collector $(APP_CONTEXTS) \
 	--build-arg COUCHBASE_IMAGE=$(COUCHBASE_IMAGE)
 
@@ -332,13 +332,13 @@ build-ingest:
 
 .PHONY: build-all-in-one
 build-all-in-one:
-	docker build . -f ./docker/hyperdx/Dockerfile $(ALL_IN_ONE_CONTEXTS) $(VERSION_BUILD_ARGS) \
+	docker build . -f ./docker/cbt/Dockerfile $(ALL_IN_ONE_CONTEXTS) $(VERSION_BUILD_ARGS) \
 		-t $(ALL_IN_ONE_IMAGE):$(IMAGE_TAG) -t $(ALL_IN_ONE_IMAGE):$(IMAGE_VERSION) \
 		--target all-in-one-auth
 
 .PHONY: build-app
 build-app:
-	docker build . -f ./docker/hyperdx/Dockerfile $(APP_CONTEXTS) $(VERSION_BUILD_ARGS) \
+	docker build . -f ./docker/cbt/Dockerfile $(APP_CONTEXTS) $(VERSION_BUILD_ARGS) \
 		-t $(APP_IMAGE):$(IMAGE_TAG) -t $(APP_IMAGE):$(IMAGE_VERSION) \
 		--target prod
 
@@ -350,13 +350,13 @@ build-otel-collector-nightly:
 
 .PHONY: build-app-nightly
 build-app-nightly:
-	docker build . -f ./docker/hyperdx/Dockerfile $(APP_CONTEXTS) $(VERSION_BUILD_ARGS) \
+	docker build . -f ./docker/cbt/Dockerfile $(APP_CONTEXTS) $(VERSION_BUILD_ARGS) \
 		-t $(APP_IMAGE):$(IMAGE_NIGHTLY_TAG) \
 		--target prod
 
 .PHONY: build-all-in-one-nightly
 build-all-in-one-nightly:
-	docker build . -f ./docker/hyperdx/Dockerfile $(ALL_IN_ONE_CONTEXTS) $(VERSION_BUILD_ARGS) \
+	docker build . -f ./docker/cbt/Dockerfile $(ALL_IN_ONE_CONTEXTS) $(VERSION_BUILD_ARGS) \
 		-t $(ALL_IN_ONE_IMAGE):$(IMAGE_NIGHTLY_TAG) \
 		--target all-in-one-auth
 

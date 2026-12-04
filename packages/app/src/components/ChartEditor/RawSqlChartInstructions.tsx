@@ -28,7 +28,7 @@ import { useLocalStorage } from '@/utils';
 import { DISPLAY_TYPE_INSTRUCTIONS } from './constants';
 import { RawSqlVariableInstructions } from './RawSqlVariableInstructions';
 
-const HELP_OPENED_KEY = 'hdx-raw-sql-chart-instructions-opened';
+const HELP_OPENED_KEY = 'cbt-raw-sql-chart-instructions-opened';
 
 export function RawSqlChartInstructions({
   displayType,

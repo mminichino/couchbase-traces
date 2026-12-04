@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 // Deliberately not the app version. A deployment that stamps a build id into
 // NEXT_PUBLIC_APP_VERSION mints a new version on every deploy, which sparkled
 // Help for every user every time whether the notes had changed or not.
-const SEEN_KEY = 'hdx-whats-new-seen';
+const SEEN_KEY = 'cbt-whats-new-seen';
 
 // Compares the X.Y.Z prefix numerically, because '2.9.0' > '2.10.0' as strings
 // while 2.10.0 is the newer release.

@@ -23,7 +23,7 @@
     "eslint-disable": 14,
     "@source": 0
   },
-  "hdx-eval": {
+  "cbt-eval": {
     "as-any": 0,
     "ts-ignore": 0,
     "eslint-disable": 1,

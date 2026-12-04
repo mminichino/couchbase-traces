@@ -683,7 +683,7 @@ export const RawLogTable = memo(
             cell: info => {
               const value = info.getValue<any>(); // This can be any type realistically (numbers, strings, etc.)
 
-              if (column === '__hdx_pattern_trend') {
+              if (column === '__cbt_pattern_trend') {
                 return (
                   <div style={{ height: 50, width: '100%' }}>
                     <PatternTrendChart
@@ -1331,7 +1331,7 @@ export const RawLogTable = memo(
                                       )}
                                       isChart={
                                         (cell.column.columnDef.meta as any)
-                                          ?.column === '__hdx_pattern_trend'
+                                          ?.column === '__cbt_pattern_trend'
                                       }
                                     >
                                       {flexRender(
@@ -1645,8 +1645,11 @@ export function useConfigWithAdditionalSelect(
       extraKeys = [...blockColumns];
       // Without a unique block pair, the full-row lookup takes every
       // tiebreaker it can get.
-      if (!hasBothBlockColumns && columns?.some(c => c.name === '__hdx_id')) {
-        extraKeys.push('__hdx_id');
+      if (
+        !hasBothBlockColumns &&
+        columns?.some(c => c.name === '__cbt_pk_id')
+      ) {
+        extraKeys.push('__cbt_pk_id');
       }
     }
 

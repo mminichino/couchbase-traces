@@ -33,7 +33,7 @@ async function checkSourceForConnection(
   const connection = await getConnectionById(teamId, source.connection);
   return validateSourceForConnectionKind(
     source,
-    connection?.kind ?? 'clickhouse',
+    connection?.kind ?? 'couchbase',
   );
 }
 

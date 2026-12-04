@@ -47,7 +47,7 @@ describe('Legacy query proxy body capture', () => {
 
     captureProxyBody(req, response, body);
 
-    expect(req._hdxProxyBody).toBe(body);
+    expect(req._cbtProxyBody).toBe(body);
   });
 
   it.each([
@@ -61,7 +61,7 @@ describe('Legacy query proxy body capture', () => {
 
     captureProxyBody(req, response, Buffer.from('private body'));
 
-    expect(req._hdxProxyBody).toBeUndefined();
+    expect(req._cbtProxyBody).toBeUndefined();
   });
 });
 
@@ -84,7 +84,7 @@ describe('captured proxy request bodies', () => {
       const proxy = makeProxyRequest();
       const req = {
         headers: {},
-        _hdxProxyBody: undefined,
+        _cbtProxyBody: undefined,
         body: { query: 'SELECT 1' },
         _body: parsed,
       };
@@ -102,7 +102,7 @@ describe('captured proxy request bodies', () => {
     const proxy = makeProxyRequest();
     const req = {
       headers: {},
-      _hdxProxyBody: undefined,
+      _cbtProxyBody: undefined,
       body: { query: 'SELECT 1' },
       _body: true,
     };
@@ -133,7 +133,7 @@ describe('captured proxy request bodies', () => {
   ])('preserves %s', (_description, body) => {
     const proxy = makeProxyRequest();
 
-    writeProxyBody(proxy, { headers: {}, _hdxProxyBody: body });
+    writeProxyBody(proxy, { headers: {}, _cbtProxyBody: body });
 
     expect(proxy.write).toHaveBeenCalledTimes(1);
     expect(proxy.write).toHaveBeenCalledWith(body);
@@ -145,7 +145,7 @@ describe('captured proxy request bodies', () => {
     const proxy = makeProxyRequest();
     const body = Buffer.alloc(0);
 
-    writeProxyBody(proxy, { headers: {}, _hdxProxyBody: body });
+    writeProxyBody(proxy, { headers: {}, _cbtProxyBody: body });
 
     expect(proxy.write).toHaveBeenCalledWith(body);
     expect(proxy.setHeader).toHaveBeenCalledWith('content-length', 0);
@@ -157,7 +157,7 @@ describe('captured proxy request bodies', () => {
     const body = Buffer.from('{ "value": 9007199254740993 }');
     const req = {
       headers: {},
-      _hdxProxyBody: body,
+      _cbtProxyBody: body,
       body: { value: 9007199254740992 },
       _body: true,
     };
@@ -172,7 +172,7 @@ describe('captured proxy request bodies', () => {
     const text = "SELECT 'café'";
     const body = Buffer.from(text);
 
-    writeProxyBody(proxy, { headers: {}, _hdxProxyBody: body });
+    writeProxyBody(proxy, { headers: {}, _cbtProxyBody: body });
 
     expect(body.length).toBeGreaterThan(text.length);
     expect(proxy.setHeader).toHaveBeenCalledWith('content-length', body.length);
@@ -183,7 +183,7 @@ describe('captured proxy request bodies', () => {
     const proxy = makeProxyRequest();
     const body = Buffer.from("SELECT 'café'", 'utf16le');
     const req = {
-      _hdxProxyBody: body,
+      _cbtProxyBody: body,
       headers: {
         'content-type': 'text/plain; charset="utf-16le"',
         'content-encoding': 'gzip',
@@ -204,7 +204,7 @@ describe('captured proxy request bodies', () => {
     const body = Buffer.from('SELECT 1');
     proxy.getHeader.mockReturnValue('chunked');
 
-    writeProxyBody(proxy, { headers: {}, _hdxProxyBody: body });
+    writeProxyBody(proxy, { headers: {}, _cbtProxyBody: body });
 
     expect(proxy.getHeader).toHaveBeenCalledWith('transfer-encoding');
     expect(proxy.removeHeader).toHaveBeenCalledWith('content-length');
@@ -222,7 +222,7 @@ describe('captured proxy request bodies', () => {
 
     writeProxyBody(proxy, {
       headers: {},
-      _hdxProxyBody: Buffer.from('SELECT 1'),
+      _cbtProxyBody: Buffer.from('SELECT 1'),
     });
 
     expect(proxy.destroy).toHaveBeenCalledWith(error);

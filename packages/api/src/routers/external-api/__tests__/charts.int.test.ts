@@ -598,7 +598,7 @@ describe('External API v2 Charts', () => {
       expect(response.body.data).toHaveLength(1);
       expect(response.body.data[0]).toEqual(
         expect.objectContaining({
-          __hdx_time_bucket: expect.any(String),
+          __cbt_time_bucket: expect.any(String),
           series_0: '2',
         }),
       );

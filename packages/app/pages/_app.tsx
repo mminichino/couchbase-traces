@@ -13,10 +13,10 @@ import {
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 
 import { usePageTitle } from '@/brand';
+import { fetchServerVersion, installCbtDebug } from '@/cbtDebug';
 import { MANTINE_FONT_MAP } from '@/config/fonts';
 import { registerDataLayer } from '@/dataLayerSetup';
 import { ibmPlexMono, inter, roboto, robotoMono } from '@/fonts';
-import { fetchServerVersion, installHdxDebug } from '@/hdxDebug';
 import { ThemeWrapper } from '@/ThemeWrapper';
 import { ConfirmProvider } from '@/useConfirm';
 import {
@@ -90,11 +90,11 @@ function AppContent({
     // chart CSS read these vars (see styles/app.scss for the defaults).
     if (typeof document !== 'undefined') {
       document.documentElement.style.setProperty(
-        '--hdx-content-font-size',
+        '--cbt-content-font-size',
         `${contentFontSize}px`,
       );
       document.documentElement.style.setProperty(
-        '--hdx-content-font-size-compact',
+        '--cbt-content-font-size-compact',
         `${compactContentFontSize}px`,
       );
     }
@@ -115,11 +115,11 @@ function AppContent({
 }
 
 export default function MyApp({ Component, pageProps }: AppPropsWithLayout) {
-  // Expose build identity + debug helpers on window.hdx (all environments).
+  // Expose build identity + debug helpers on window.cbt (all environments).
   // Installed once; the backend/API version (deployed separately) is fetched
-  // from /api/health and read live via window.hdx's getters.
+  // from /api/health and read live via window.cbt's getters.
   useEffect(() => {
-    installHdxDebug();
+    installCbtDebug();
     fetchServerVersion();
   }, []);
 

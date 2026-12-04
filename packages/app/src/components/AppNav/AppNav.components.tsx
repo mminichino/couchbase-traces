@@ -178,11 +178,11 @@ const AppNavVersionItem = ({ version }: { version?: string }) => {
       closeMenuOnClick={false}
       leftSection={copied ? <IconCheck size={16} /> : <IconBug size={16} />}
       onClick={async () => {
-        // window.hdx (installed in _app.tsx) builds the full report; copy via
+        // window.cbt (installed in _app.tsx) builds the full report; copy via
         // the shared util so the insecure-context textarea fallback applies and
         // we get a real success boolean back. Only flip to "Copied" when the
         // clipboard actually took the text.
-        const text = window.hdx?.report() ?? `frontend: ${version ?? 'dev'}`;
+        const text = window.cbt?.report() ?? `frontend: ${version ?? 'dev'}`;
         const ok = await copyTextToClipboard(text);
         if (ok) {
           setCopied(true);

@@ -14,9 +14,9 @@ import { shakespeareSummary } from './shakespeareTheme';
 // ---------------------------------------------------------------------------
 
 function extractFacts(row: RowData, severityText?: string): EventFacts {
-  const attrs = row.__hdx_event_attributes ?? {};
-  const res = row.__hdx_resource_attributes ?? {};
-  const exc = row.__hdx_events_exception_attributes ?? {};
+  const attrs = row.__cbt_event_attributes ?? {};
+  const res = row.__cbt_resource_attributes ?? {};
+  const exc = row.__cbt_events_exception_attributes ?? {};
   const rawDuration = row.Duration != null ? Number(row.Duration) : undefined;
   // Duration from useRowData comes as the raw column value (not converted).
   // OTel default durationPrecision=9 means nanoseconds. Always divide by
@@ -31,7 +31,7 @@ function extractFacts(row: RowData, severityText?: string): EventFacts {
   return {
     service: row.ServiceName || res['service.name'],
     serviceVersion: res['service.version'],
-    spanName: row.SpanName || row.__hdx_body,
+    spanName: row.SpanName || row.__cbt_body,
     spanKind: row.SpanKind,
     durationMs,
     statusCode: row.StatusCode,
@@ -65,10 +65,10 @@ function extractFacts(row: RowData, severityText?: string): EventFacts {
     sdkLanguage: res['telemetry.sdk.language'] || res['telemetry.sdk.name'],
     hostName: res['host.name'] || res['host.id'],
     body:
-      typeof row.__hdx_body === 'string'
-        ? row.__hdx_body
-        : row.__hdx_body != null
-          ? JSON.stringify(row.__hdx_body)
+      typeof row.__cbt_body === 'string'
+        ? row.__cbt_body
+        : row.__cbt_body != null
+          ? JSON.stringify(row.__cbt_body)
           : undefined,
   };
 }

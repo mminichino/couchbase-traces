@@ -76,17 +76,12 @@ describe('connections router', () => {
     expect(mockInvalidate).toHaveBeenCalledWith(CONNECTION_ID);
   });
 
-  it('rejects updates to unsupported ClickHouse connections', async () => {
-    mockGetConnectionById.mockResolvedValue({
-      id: CONNECTION_ID,
-      kind: 'clickhouse',
-      unsupported: true,
-      name: 'legacy',
-    });
+  it('returns 404 when updating a missing connection', async () => {
+    mockGetConnectionById.mockResolvedValue(null);
     const res = await request(makeApp())
       .put(`/connections/${CONNECTION_ID}`)
       .send(putBody);
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(404);
     expect(mockUpdateConnection).not.toHaveBeenCalled();
   });
 });

@@ -69,7 +69,7 @@ function loginHook(request: Request, options: any, response: Response) {
   ];
   if (!WHITELIST_PATHS.includes(Router.pathname) && response.status === 401) {
     try {
-      window.sessionStorage.setItem('hdx-login-redirect-url', Router.asPath);
+      window.sessionStorage.setItem('cbt-login-redirect-url', Router.asPath);
     } catch (e: any) {
       console.error(e);
     }
@@ -88,7 +88,7 @@ const server = ky.create({
 
 const ORG_API_KEYS_QUERY_KEY = ['team', 'api-keys'];
 
-export const hdxServer = (
+export const cbtServer = (
   url: string,
   options?: Options | undefined,
 ): ResponsePromise => {
@@ -106,7 +106,7 @@ export function useCompleteOnboardingTask() {
     OnboardingTaskId
   >({
     mutationFn: async (taskId: OnboardingTaskId) =>
-      hdxServer('me/onboarding/task', {
+      cbtServer('me/onboarding/task', {
         method: 'POST',
         json: { taskId },
       }).json<OnboardingDataApiResponse>(),
@@ -277,7 +277,7 @@ const api = {
     return useQuery({
       queryKey: [`dashboards`, `preset`, presetDashboard, `filters`, sourceId],
       queryFn: () =>
-        hdxServer(`dashboards/preset/${presetDashboard}/filters/`, {
+        cbtServer(`dashboards/preset/${presetDashboard}/filters/`, {
           method: 'GET',
           searchParams: { sourceId },
         }).json<PresetDashboardFilter[]>(),
@@ -287,7 +287,7 @@ const api = {
   useCreatePresetDashboardFilter() {
     return useMutation<PresetDashboardFilter, Error, PresetDashboardFilter>({
       mutationFn: async (filter: PresetDashboardFilter) =>
-        hdxServer(`dashboards/preset/${filter.presetDashboard}/filter`, {
+        cbtServer(`dashboards/preset/${filter.presetDashboard}/filter`, {
           method: 'POST',
           json: { filter },
         }).json<PresetDashboardFilter>(),
@@ -296,7 +296,7 @@ const api = {
   useUpdatePresetDashboardFilter() {
     return useMutation<PresetDashboardFilter, Error, PresetDashboardFilter>({
       mutationFn: async (filter: PresetDashboardFilter) =>
-        hdxServer(`dashboards/preset/${filter.presetDashboard}/filter`, {
+        cbtServer(`dashboards/preset/${filter.presetDashboard}/filter`, {
           method: 'PUT',
           json: { filter },
         }).json<PresetDashboardFilter>(),
@@ -315,7 +315,7 @@ const api = {
         id: string;
         presetDashboard: PresetDashboard;
       }) =>
-        hdxServer(`dashboards/preset/${presetDashboard}/filter/${id}`, {
+        cbtServer(`dashboards/preset/${presetDashboard}/filter/${id}`, {
           method: 'DELETE',
         }).json<PresetDashboardFilter>(),
     });
@@ -332,7 +332,7 @@ const api = {
       enabled,
       queryKey: ['alerts', normalized] as const,
       queryFn: ({ pageParam: cursor }) =>
-        hdxServer(`alerts`, {
+        cbtServer(`alerts`, {
           searchParams: {
             limit: ALERTS_PAGE_SIZE,
             ...normalized,
@@ -348,7 +348,7 @@ const api = {
   useAlert(alertId: string | undefined) {
     return useQuery({
       queryKey: api.getAlertQueryKey(alertId),
-      queryFn: () => hdxServer(`alerts/${alertId}`).json<AlertApiResponse>(),
+      queryFn: () => cbtServer(`alerts/${alertId}`).json<AlertApiResponse>(),
       // A malformed id can never exist; skipping the request lets the page
       // show its not-found state instead of surfacing the API's 400.
       enabled: isMetadataId(alertId),
@@ -375,7 +375,7 @@ const api = {
     return useQuery({
       queryKey: api.getAlertHistoryQueryKey(alertId, startTime, endTime),
       queryFn: () =>
-        hdxServer(`alerts/${alertId}/history`, {
+        cbtServer(`alerts/${alertId}/history`, {
           method: 'GET',
           searchParams: { startTime, endTime },
         }).json<AlertHistoryRangeApiResponse>(),
@@ -401,7 +401,7 @@ const api = {
     return useInfiniteQuery({
       queryKey: api.getAlertEvaluationsQueryKey(alertId, startTime, endTime),
       queryFn: ({ pageParam }) =>
-        hdxServer(`alerts/${alertId}/evaluations`, {
+        cbtServer(`alerts/${alertId}/evaluations`, {
           method: 'GET',
           searchParams: {
             startTime,
@@ -419,7 +419,7 @@ const api = {
     return useQuery({
       queryKey: [`services`],
       queryFn: () =>
-        hdxServer(`chart/services`, {
+        cbtServer(`chart/services`, {
           method: 'GET',
         }).json<ServicesResponse>(),
     });
@@ -428,7 +428,7 @@ const api = {
     const queryClient = useQueryClient();
     return useMutation<RotateApiKeyApiResponse, Error | HTTPError>({
       mutationFn: async () =>
-        hdxServer(`team/apiKey`, {
+        cbtServer(`team/apiKey`, {
           method: 'PATCH',
         }).json<RotateApiKeyApiResponse>(),
       // The API key exists on both the me and team response
@@ -442,7 +442,7 @@ const api = {
     const queryClient = useQueryClient();
     return useMutation<RotateAccessKeyApiResponse, Error | HTTPError>({
       mutationFn: async () =>
-        hdxServer(`me/accessKey`, {
+        cbtServer(`me/accessKey`, {
           method: 'PATCH',
         }).json<RotateAccessKeyApiResponse>(),
       // Seed the cache from the response rather than refetching `me`. The old
@@ -459,7 +459,7 @@ const api = {
   useOrgApiKeys() {
     return useQuery<OrgApiKeysApiResponse>({
       queryKey: ORG_API_KEYS_QUERY_KEY,
-      queryFn: () => hdxServer('team/api-keys').json<OrgApiKeysApiResponse>(),
+      queryFn: () => cbtServer('team/api-keys').json<OrgApiKeysApiResponse>(),
     });
   },
   useCreateOrgApiKey() {
@@ -470,7 +470,7 @@ const api = {
       CreateOrgApiKeyRequest
     >({
       mutationFn: async json =>
-        hdxServer('team/api-keys', {
+        cbtServer('team/api-keys', {
           method: 'POST',
           json,
         }).json<CreateOrgApiKeyApiResponse>(),
@@ -486,7 +486,7 @@ const api = {
       { id: string; description: string }
     >({
       mutationFn: async ({ id, description }) =>
-        hdxServer(`team/api-keys/${id}`, {
+        cbtServer(`team/api-keys/${id}`, {
           method: 'PATCH',
           json: { description },
         }).json<OrgApiKeyApiResponse>(),
@@ -498,7 +498,7 @@ const api = {
     const queryClient = useQueryClient();
     return useMutation<unknown, Error | HTTPError, { id: string }>({
       mutationFn: async ({ id }) =>
-        hdxServer(`team/api-keys/${id}`, { method: 'DELETE' }),
+        cbtServer(`team/api-keys/${id}`, { method: 'DELETE' }),
       onSuccess: () =>
         queryClient.invalidateQueries({ queryKey: ORG_API_KEYS_QUERY_KEY }),
     });
@@ -507,7 +507,7 @@ const api = {
     const queryClient = useQueryClient();
     return useMutation<OnboardingDataApiResponse, Error | HTTPError, boolean>({
       mutationFn: async (isDismissed: boolean) =>
-        hdxServer('me/onboarding/dismiss', {
+        cbtServer('me/onboarding/dismiss', {
           method: 'PATCH',
           json: { isDismissed },
         }).json<OnboardingDataApiResponse>(),
@@ -527,7 +527,7 @@ const api = {
       { userId: string }
     >({
       mutationFn: async ({ userId }: { userId: string }) =>
-        hdxServer(`team/member/${userId}`, {
+        cbtServer(`team/member/${userId}`, {
           method: 'DELETE',
         }).json<{ message: string }>(),
     });
@@ -536,7 +536,7 @@ const api = {
     return useQuery<TeamInvitationsApiResponse>({
       queryKey: [`team/invitations`],
       queryFn: () =>
-        hdxServer(`team/invitations`).json<TeamInvitationsApiResponse>(),
+        cbtServer(`team/invitations`).json<TeamInvitationsApiResponse>(),
     });
   },
   useSaveTeamInvitation() {
@@ -546,7 +546,7 @@ const api = {
       { name?: string; email: string }
     >({
       mutationFn: async ({ name, email }: { name?: string; email: string }) =>
-        hdxServer(`team/invitation`, {
+        cbtServer(`team/invitation`, {
           method: 'POST',
           json: {
             name,
@@ -558,7 +558,7 @@ const api = {
   useDeleteTeamInvitation() {
     return useMutation({
       mutationFn: async ({ id }: { id: string }) =>
-        hdxServer(`team/invitation/${id}`, {
+        cbtServer(`team/invitation/${id}`, {
           method: 'DELETE',
         }).json<{ message: string }>(),
     });
@@ -567,7 +567,7 @@ const api = {
     return useQuery<InstallationApiResponse | undefined, Error>({
       queryKey: [`installation`],
       queryFn: () => {
-        return hdxServer(`installation`).json<InstallationApiResponse>();
+        return cbtServer(`installation`).json<InstallationApiResponse>();
       },
     });
   },
@@ -575,7 +575,7 @@ const api = {
     return useQuery<MeApiResponse | null>({
       queryKey: [`me`],
       queryFn: () => {
-        return hdxServer(`me`).json<MeApiResponse>();
+        return cbtServer(`me`).json<MeApiResponse>();
       },
       staleTime: 1000 * 60,
       refetchOnWindowFocus: 'always',
@@ -585,7 +585,7 @@ const api = {
     return useQuery({
       queryKey: [`team`],
       queryFn: () => {
-        return hdxServer(`team`).json<TeamApiResponse>();
+        return cbtServer(`team`).json<TeamApiResponse>();
       },
       retry: 1,
     });
@@ -593,14 +593,14 @@ const api = {
   useTeamMembers() {
     return useQuery<TeamMembersApiResponse>({
       queryKey: [`team/members`],
-      queryFn: () => hdxServer(`team/members`).json<TeamMembersApiResponse>(),
+      queryFn: () => cbtServer(`team/members`).json<TeamMembersApiResponse>(),
     });
   },
   useSetTeamName() {
     const queryClient = useQueryClient();
     return useMutation<{ name: string }, HTTPError, { name: string }>({
       mutationFn: async ({ name }) =>
-        hdxServer(`team/name`, {
+        cbtServer(`team/name`, {
           method: 'PATCH',
           json: { name },
         }).json<{ name: string }>(),
@@ -611,14 +611,14 @@ const api = {
       },
     });
   },
-  useUpdateClickhouseSettings() {
+  useUpdateQuerySettings() {
     return useMutation<
       UpdateQuerySettingsApiResponse,
       HTTPError,
       TeamQuerySettingsUpdate
     >({
       mutationFn: async settings =>
-        hdxServer(`team/query-settings`, {
+        cbtServer(`team/query-settings`, {
           method: 'PATCH',
           json: settings,
         }).json<UpdateQuerySettingsApiResponse>(),
@@ -631,7 +631,7 @@ const api = {
     return useQuery({
       queryKey: api.getTagsQueryKey(resourceType),
       queryFn: () =>
-        hdxServer('team/tags', {
+        cbtServer('team/tags', {
           searchParams: resourceType ? { resourceType } : undefined,
         }).json<TeamTagsApiResponse>(),
     });
@@ -650,6 +650,8 @@ const api = {
         queryParams?: Record<string, string>;
         headers?: Record<string, string>;
         body?: string;
+        secret?: string;
+        previousSecret?: string;
       }
     >({
       mutationFn: async ({
@@ -661,8 +663,10 @@ const api = {
         queryParams,
         headers,
         body,
+        secret,
+        previousSecret,
       }) =>
-        hdxServer(`webhooks`, {
+        cbtServer(`webhooks`, {
           method: 'POST',
           json: {
             name,
@@ -673,6 +677,8 @@ const api = {
             queryParams: queryParams || {},
             headers: headers || {},
             body,
+            ...(secret ? { secret } : {}),
+            ...(previousSecret ? { previousSecret } : {}),
           },
         }).json<WebhookCreateApiResponse>(),
       onSuccess: () => {
@@ -695,6 +701,8 @@ const api = {
         queryParams?: Record<string, string>;
         headers?: Record<string, string>;
         body?: string;
+        secret?: string;
+        previousSecret?: string;
       }
     >({
       mutationFn: async ({
@@ -707,8 +715,10 @@ const api = {
         queryParams,
         headers,
         body,
+        secret,
+        previousSecret,
       }) =>
-        hdxServer(`webhooks/${id}`, {
+        cbtServer(`webhooks/${id}`, {
           method: 'PUT',
           json: {
             name,
@@ -719,6 +729,8 @@ const api = {
             queryParams: queryParams || {},
             headers: headers || {},
             body,
+            secret,
+            previousSecret,
           },
         }).json<WebhookUpdateApiResponse>(),
       onSuccess: () => {
@@ -731,7 +743,7 @@ const api = {
       // Prefixed so webhook mutations can invalidate every service variant.
       queryKey: ['webhooks', ...services],
       queryFn: () =>
-        hdxServer('webhooks', {
+        cbtServer('webhooks', {
           method: 'GET',
           searchParams: [...services.map(service => ['service', service])],
         }).json<WebhooksApiResponse>(),
@@ -746,7 +758,7 @@ const api = {
       { id: string }
     >({
       mutationFn: async ({ id }: { id: string }) =>
-        hdxServer(`webhooks/${id}`, {
+        cbtServer(`webhooks/${id}`, {
           method: 'DELETE',
         }).json(),
       onSuccess: () => {
@@ -764,6 +776,8 @@ const api = {
         queryParams?: Record<string, string>;
         headers?: Record<string, string>;
         body?: string;
+        secret?: string;
+        previousSecret?: string;
         webhookId?: string;
       }
     >({
@@ -773,9 +787,11 @@ const api = {
         queryParams,
         headers,
         body,
+        secret,
+        previousSecret,
         webhookId,
       }) =>
-        hdxServer(`webhooks/test`, {
+        cbtServer(`webhooks/test`, {
           method: 'POST',
           json: {
             service,
@@ -783,6 +799,8 @@ const api = {
             queryParams: queryParams || {},
             headers: headers || {},
             body,
+            ...(secret ? { secret } : {}),
+            ...(previousSecret ? { previousSecret } : {}),
             ...(webhookId && { webhookId }),
           },
         }).json<WebhookTestApiResponse>(),
@@ -795,7 +813,7 @@ const api = {
       { email: string; password: string; confirmPassword: string }
     >({
       mutationFn: async ({ email, password, confirmPassword }) =>
-        hdxServer(`register/password`, {
+        cbtServer(`register/password`, {
           method: 'POST',
           json: {
             email,

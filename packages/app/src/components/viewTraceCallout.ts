@@ -6,4 +6,4 @@
  * drifting from the other.
  */
 export const VIEW_TRACE_CALLOUT_DISMISSED_KEY =
-  'hdx-view-trace-callout-dismissed';
+  'cbt-view-trace-callout-dismissed';

@@ -14,11 +14,11 @@ import {
 import { Text } from '@mantine/core';
 import { SortingState } from '@tanstack/react-table';
 
+import { Table, TableVariant } from '@/CBTMultiSeriesTableChart';
 import {
   buildMVDateRangeIndicator,
   convertToTableChartConfig,
 } from '@/ChartUtils';
-import { Table, TableVariant } from '@/HDXMultiSeriesTableChart';
 import { useMVOptimizationExplanation } from '@/hooks/useMVOptimizationExplanation';
 import useOffsetPaginatedQuery from '@/hooks/useOffsetPaginatedQuery';
 import { useOnClickLinkBuilder } from '@/hooks/useOnClickLinkBuilder';

@@ -4,7 +4,7 @@ import { BASE_PATH, CBT_EXPORTER_ENABLED } from '@/config';
 
 // Used only when no name is configured, in which case the API reports
 // unknown_service:node. It is the name docker-compose gives the API.
-const DEFAULT_SERVICE_NAME = 'hdx-oss-app';
+const DEFAULT_SERVICE_NAME = 'cbt-oss-app';
 const SERVICE_NAME_SUFFIX = '-next';
 
 // Build and public/ assets were half of this server's incoming spans. Pages,
@@ -65,7 +65,7 @@ function serviceNameFromResourceAttributes(raw: string | undefined) {
 }
 
 /**
- * The HyperDX image (the docker-compose app service, which sets hdx-oss-app)
+ * The HyperDX image (the docker-compose app service, which sets cbt-oss-app)
  * and the all-in-one image run the API, the check-alerts task and this server
  * in one container with one OTEL_SERVICE_NAME, so this server reports as that
  * name plus `-next`.

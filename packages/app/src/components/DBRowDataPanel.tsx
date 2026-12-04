@@ -34,22 +34,22 @@ import { DBRowJsonViewer } from './DBRowJsonViewer';
 import { getActiveInfraCorrelations } from './infraCorrelations';
 
 // The source's own `timestampValueExpression` columns are projected too, under
-// the `__hdx_timestamp_value_<i>` aliases owned by `@/utils/rowTimestamps`.
+// the `__cbt_timestamp_value_<i>` aliases owned by `@/utils/rowTimestamps`.
 export enum ROW_DATA_ALIASES {
-  TIMESTAMP = '__hdx_timestamp',
-  BODY = '__hdx_body',
-  TRACE_ID = '__hdx_trace_id',
-  SPAN_ID = '__hdx_span_id',
-  SEVERITY_TEXT = '__hdx_severity_text',
-  SERVICE_NAME = '__hdx_service_name',
-  RESOURCE_ATTRIBUTES = '__hdx_resource_attributes',
-  EVENT_ATTRIBUTES = '__hdx_event_attributes',
-  EVENTS_EXCEPTION_ATTRIBUTES = '__hdx_events_exception_attributes',
-  SPAN_EVENTS = '__hdx_span_events',
-  DURATION_MS = '__hdx_duration_ms',
-  SPAN_KIND = '__hdx_span_kind',
-  SPAN_LINKS = '__hdx_span_links',
-  EVENT_NAME = '__hdx_event_name',
+  TIMESTAMP = '__cbt_timestamp',
+  BODY = '__cbt_body',
+  TRACE_ID = '__cbt_trace_id',
+  SPAN_ID = '__cbt_span_id',
+  SEVERITY_TEXT = '__cbt_severity_text',
+  SERVICE_NAME = '__cbt_service_name',
+  RESOURCE_ATTRIBUTES = '__cbt_resource_attributes',
+  EVENT_ATTRIBUTES = '__cbt_event_attributes',
+  EVENTS_EXCEPTION_ATTRIBUTES = '__cbt_events_exception_attributes',
+  SPAN_EVENTS = '__cbt_span_events',
+  DURATION_MS = '__cbt_duration_ms',
+  SPAN_KIND = '__cbt_span_kind',
+  SPAN_LINKS = '__cbt_span_links',
+  EVENT_NAME = '__cbt_event_name',
 }
 
 // The side panel mounts its tabs once its own lookup settles, and each tab

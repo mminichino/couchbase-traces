@@ -29,9 +29,9 @@ function buildRowDataFromSample(pattern: Pattern): {
   if (!sample) return { rowData: {} };
   return {
     rowData: {
-      __hdx_body: sample[PATTERN_COLUMN_ALIAS],
+      __cbt_body: sample[PATTERN_COLUMN_ALIAS],
       ServiceName: sample[SERVICE_NAME_COLUMN_ALIAS],
-      __hdx_severity_text: sample[LEVEL_COLUMN_ALIAS],
+      __cbt_severity_text: sample[LEVEL_COLUMN_ALIAS],
       // Pass through any other fields the sample may have (attributes, etc.)
       ...sample,
     },

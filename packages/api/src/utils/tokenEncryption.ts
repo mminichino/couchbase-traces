@@ -28,7 +28,7 @@ const KEY_BYTES = 32;
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 const VERIFY_TIMEOUT_MS = 10_000;
-const VERIFY_SENTINEL = 'hyperdx-token-encryption-check';
+const VERIFY_SENTINEL = 'cbt-token-encryption-check';
 
 export type BuiltInProviderName = typeof LOCAL_PROVIDER | typeof NONE_PROVIDER;
 

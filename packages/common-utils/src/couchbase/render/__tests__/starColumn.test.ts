@@ -12,8 +12,8 @@ it('does not hint a `*` column for a star select item', () => {
     where: '',
     select: [
       { valueExpression: '*' },
-      { valueExpression: 'Timestamp', alias: '__hdx_timestamp' },
+      { valueExpression: 'Timestamp', alias: '__cbt_timestamp' },
     ],
   } as unknown as BuilderChartConfigWithOptDateRange;
-  expect(couchbaseResultColumnNames(config)).toEqual(['__hdx_timestamp']);
+  expect(couchbaseResultColumnNames(config)).toEqual(['__cbt_timestamp']);
 });

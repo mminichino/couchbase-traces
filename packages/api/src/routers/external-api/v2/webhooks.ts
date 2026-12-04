@@ -382,20 +382,21 @@ router.get(
  *         - service
  *         - url
  *       description: |
- *         Webhook create/update body. `body`, `headers`, and `queryParams`
- *         only take effect for services that issue a templated HTTP request
- *         (`generic`, `incidentio`). The `slack` service posts a fixed payload
- *         to its incoming-webhook URL and ignores them, so supplying any of
- *         these fields on a `slack` webhook is rejected. `headers` and
- *         `queryParams` are write-only — they are accepted here but never
- *         returned by any read endpoint, so secrets such as auth tokens do
- *         not leak. On
- *         update (PUT), omitted readable fields (`description`, `titleEmoji`, `body`) are
- *         cleared, while omitted `headers`/`queryParams` are preserved —
- *         send an explicit `{}` to clear them. Exception: if the destination
- *         (`url` or `service`) changes, omitted `headers`/`queryParams` are
- *         cleared rather than preserved, so stored secrets are never forwarded
- *         to a new destination; re-supply them for the new destination.
+ *         Webhook create/update body. `body`, `headers`, `queryParams`,
+ *         `secret`, and `previousSecret` only take effect for services that
+ *         issue a templated HTTP request (`generic`, `incidentio`). The `slack`
+ *         service posts a fixed payload to its incoming-webhook URL and ignores
+ *         them, so supplying any of these fields on a `slack` webhook is
+ *         rejected. `headers`, `queryParams`, `secret`, and `previousSecret`
+ *         are write-only — they are accepted here but never returned by any
+ *         read endpoint, so secrets such as auth tokens and signing keys do
+ *         not leak. On update (PUT), omitted readable fields (`description`,
+ *         `titleEmoji`, `body`) are cleared, while omitted `headers`/
+ *         `queryParams`/`secret`/`previousSecret` are preserved — send `{}` to
+ *         clear map fields or `""` to clear signing secrets. Exception: if the
+ *         destination (`url` or `service`) changes, omitted secrets are cleared
+ *         rather than preserved, so stored secrets are never forwarded to a new
+ *         destination; re-supply them for the new destination.
  *       properties:
  *         name:
  *           type: string
@@ -443,6 +444,16 @@ router.get(
  *           additionalProperties:
  *             type: string
  *             maxLength: 4096
+ *         secret:
+ *           type: string
+ *           maxLength: 4096
+ *           description: Write-only. Optional HMAC-SHA256 signing secret used to compute the `X-CBT-Signature` header (`t=<unix_sec>,v1=<hex>` over `<t>.<rawBody>`). Never returned on read. Only for generic/incidentio; rejected for slack. Send `""` on PUT to clear.
+ *           example: "whsec_primary_signing_secret"
+ *         previousSecret:
+ *           type: string
+ *           maxLength: 4096
+ *           description: Write-only. Optional secondary HMAC-SHA256 signing secret appended as a second `v1=<hex>` tag in `X-CBT-Signature` during key rotation. Requires `secret` to be set. Never returned on read. Send `""` on PUT to clear.
+ *           example: "whsec_previous_signing_secret"
  *     WebhookResponseEnvelope:
  *       type: object
  *       properties:
@@ -563,6 +574,8 @@ router.post('/validate', async (req, res, next) => {
     const {
       headers: _headers,
       queryParams: _queryParams,
+      secret: _secret,
+      previousSecret: _previousSecret,
       ...readable
     } = parsed.data;
 
@@ -635,6 +648,8 @@ router.post(
         queryParams,
         headers,
         body,
+        secret,
+        previousSecret,
       } = req.body;
 
       const webhook = await createWebhook(teamId, {
@@ -646,6 +661,8 @@ router.post(
         queryParams,
         headers,
         body,
+        secret,
+        previousSecret,
       });
 
       const data = formatExternalWebhook(webhook);
@@ -754,6 +771,8 @@ router.put(
         queryParams,
         headers,
         body,
+        secret,
+        previousSecret,
       } = req.body;
 
       const result = await updateWebhook(teamId, req.params.id, {
@@ -765,6 +784,8 @@ router.put(
         queryParams,
         headers,
         body,
+        secret,
+        previousSecret,
       });
 
       if (result.status === 'not_found') {

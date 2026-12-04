@@ -3,17 +3,15 @@ import { useMemo } from 'react';
 import { useConnections } from '@/connection';
 
 export function connectionKindFromList(
-  connectionId: string | null | undefined,
-  connections: { id: string; kind?: string }[] | undefined,
-): 'clickhouse' | 'couchbase' {
-  if (!connectionId) return 'clickhouse';
-  const found = connections?.find(c => c.id === connectionId);
-  return found?.kind === 'couchbase' ? 'couchbase' : 'clickhouse';
+  _connectionId: string | null | undefined,
+  _connections: { id: string; kind?: string }[] | undefined,
+): 'couchbase' {
+  return 'couchbase';
 }
 
 export function useConnectionKind(
   connectionId: string | null | undefined,
-): 'clickhouse' | 'couchbase' {
+): 'couchbase' {
   const { data: connections } = useConnections();
   return useMemo(
     () => connectionKindFromList(connectionId, connections),

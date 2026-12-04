@@ -23,7 +23,7 @@ jest.mock('nuqs', () => {
 });
 
 // One span link on the root row. Its destination row (keyed on the link's ids)
-// carries a span name in __hdx_body; the breadcrumb hop should show that name
+// carries a span name in __cbt_body; the breadcrumb hop should show that name
 // instead of the `Trace <id>` fallback the frame is pushed with.
 const LINK = {
   TraceId: 'aaaa1111bbbb2222cccc3333dddd4444',
@@ -41,10 +41,10 @@ jest.mock('../DBRowDataPanel', () => ({
 
   useRowData: (args: unknown) => mockUseRowData(args),
   ROW_DATA_ALIASES: {
-    DURATION_MS: '__hdx_duration',
-    SPAN_KIND: '__hdx_span_kind',
-    SERVICE_NAME: '__hdx_service_name',
-    SEVERITY_TEXT: '__hdx_severity_text',
+    DURATION_MS: '__cbt_duration',
+    SPAN_KIND: '__cbt_span_kind',
+    SERVICE_NAME: '__cbt_service_name',
+    SEVERITY_TEXT: '__cbt_severity_text',
   },
   rowHasK8sContext: () => false,
   RowDataPanel: () => null,
@@ -175,8 +175,8 @@ describe('DBRowSidePanelInner, span-link breadcrumb labels (HDX-3191)', () => {
         data: {
           data: [
             isLinkedTrace
-              ? { __hdx_body: LINKED_SPAN_NAME, __hdx_span_links: [] }
-              : { __hdx_body: ROOT_SPAN_NAME, __hdx_span_links: [LINK] },
+              ? { __cbt_body: LINKED_SPAN_NAME, __cbt_span_links: [] }
+              : { __cbt_body: ROOT_SPAN_NAME, __cbt_span_links: [LINK] },
           ],
           meta: [],
         },

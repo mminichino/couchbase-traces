@@ -1059,4 +1059,60 @@ describe('External API v2 Webhooks', () => {
       expect(await findWebhook(created._id)).not.toBeNull();
     });
   });
+
+  describe('signing secrets (write-only)', () => {
+    it('stores secret and previousSecret without echoing them, preserves on omitted PUT, clears on empty string, and clears on destination change', async () => {
+      const createRes = await authRequest('post', WEBHOOKS_BASE_URL)
+        .send({
+          ...MOCK_GENERIC_WEBHOOK,
+          secret: 'whsec_v2',
+          previousSecret: 'whsec_v1',
+        })
+        .expect(200);
+
+      expect(createRes.body.data).not.toHaveProperty('secret');
+      expect(createRes.body.data).not.toHaveProperty('previousSecret');
+      const id = createRes.body.data.id;
+      expect(await findWebhook(id)).toMatchObject({
+        secret: 'whsec_v2',
+        previousSecret: 'whsec_v1',
+      });
+
+      // Omitting secrets when destination unchanged preserves them
+      await authRequest('put', `${WEBHOOKS_BASE_URL}/${id}`)
+        .send({
+          name: MOCK_GENERIC_WEBHOOK.name,
+          service: WebhookService.Generic,
+          url: MOCK_GENERIC_WEBHOOK.url,
+        })
+        .expect(200);
+      expect(await findWebhook(id)).toMatchObject({
+        secret: 'whsec_v2',
+        previousSecret: 'whsec_v1',
+      });
+
+      // Empty string clears previousSecret while keeping secret
+      await authRequest('put', `${WEBHOOKS_BASE_URL}/${id}`)
+        .send({
+          name: MOCK_GENERIC_WEBHOOK.name,
+          service: WebhookService.Generic,
+          url: MOCK_GENERIC_WEBHOOK.url,
+          previousSecret: '',
+        })
+        .expect(200);
+      const afterClearPrev = await findWebhook(id);
+      expect(afterClearPrev?.secret).toBe('whsec_v2');
+      expect(afterClearPrev?.previousSecret).toBeUndefined();
+
+      // Changing destination clears omitted secret
+      await authRequest('put', `${WEBHOOKS_BASE_URL}/${id}`)
+        .send({
+          name: MOCK_GENERIC_WEBHOOK.name,
+          service: WebhookService.Generic,
+          url: 'https://other.example.com/webhook',
+        })
+        .expect(200);
+      expect((await findWebhook(id))?.secret).toBeUndefined();
+    });
+  });
 });

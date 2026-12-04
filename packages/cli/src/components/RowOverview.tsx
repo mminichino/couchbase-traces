@@ -138,7 +138,7 @@ export default function RowOverview({
   // ---- 2. Event Attributes (Span / Log) ---------------------------
   const eventAttrExpr = source.eventAttributesExpression;
   const eventAttrs = useMemo(() => {
-    // Try the source expression name first, then __hdx_* alias
+    // Try the source expression name first, then __cbt_* alias
     const raw =
       (eventAttrExpr ? rowData[eventAttrExpr] : null) ??
       rowData[ROW_DATA_ALIASES.EVENT_ATTRIBUTES];
@@ -161,7 +161,7 @@ export default function RowOverview({
   // ---- 3. Resource Attributes -------------------------------------
   const resourceAttrExpr = source.resourceAttributesExpression;
   const resourceAttrs = useMemo(() => {
-    // Try the source expression name first, then __hdx_* alias
+    // Try the source expression name first, then __cbt_* alias
     const raw =
       (resourceAttrExpr ? rowData[resourceAttrExpr] : null) ??
       rowData[ROW_DATA_ALIASES.RESOURCE_ATTRIBUTES];

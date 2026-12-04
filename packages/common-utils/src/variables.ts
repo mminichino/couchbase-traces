@@ -826,7 +826,7 @@ function substituteTokensWithLuceneRewrites(
 
   // Build the sentinel string, a string with all variable references replaced by
   // unique placeholders, and record the locations of each of those placeholders.
-  // eg. Transform `field:"$service" AND $other` into `field:"__hdx_sentinel_0" AND __hdx_sentinel_1`.
+  // eg. Transform `field:"$service" AND $other` into `field:"__cbt_sentinel_0" AND __cbt_sentinel_1`.
   // Text is encoded the same way the renderer encodes before parsing, so the
   // grammar accepts sequences like `http://`; all recorded offsets are in
   // encoded space, and untouched output is decoded back to its source spelling.
@@ -837,7 +837,7 @@ function substituteTokensWithLuceneRewrites(
       sentinelString += encodeSpecialTokens(token.text);
       continue;
     }
-    const sentinel = `__hdx_sentinel_${sentinelLocations.length}`;
+    const sentinel = `__cbt_sentinel_${sentinelLocations.length}`;
     sentinelLocations.push({ token, sentinel, offset: sentinelString.length });
     sentinelString += sentinel;
   }

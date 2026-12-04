@@ -100,8 +100,8 @@ const TRACE_SOURCE: TSource = {
 };
 
 const ROW = {
-  __hdx_trace_id: 'trace-1',
-  __hdx_span_id: 'span-1',
+  __cbt_trace_id: 'trace-1',
+  __cbt_span_id: 'span-1',
 };
 
 const LINK = {
@@ -176,7 +176,7 @@ describe('RowOverviewPanel linked-from section', () => {
       Attributes: {},
     };
     mockUseRowData.mockReturnValue({
-      data: { data: [{ ...ROW, __hdx_span_links: [spanLink] }], meta: [] },
+      data: { data: [{ ...ROW, __cbt_span_links: [spanLink] }], meta: [] },
     });
     mockUseReverseSpanLinks.mockReturnValue({ links: [] });
     const details = new Map([

@@ -205,15 +205,6 @@ async function loadCouchbaseConnection(
     sendError(res, 'CONNECTION_NOT_FOUND', 'Connection not found');
     return null;
   }
-  if (connection.kind !== 'couchbase') {
-    sendError(
-      res,
-      'WRONG_CONNECTION_KIND',
-      'Connection is not a Couchbase connection',
-      409,
-    );
-    return null;
-  }
   return toCouchbaseConnectionConfig(connection);
 }
 

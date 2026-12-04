@@ -8,8 +8,8 @@ import {
 import type { Filter } from '@couchbase-traces/common-utils/dist/types';
 
 import {
-  cleanClickHouseExpression,
-  toQuotedClickHouseKeyExpression,
+  cleanKeyExpression,
+  toQuotedKeyExpression,
 } from './components/DBSearchPageFilters/utils';
 import { usePinnedFiltersApi, useUpdatePinnedFilters } from './pinnedFilters';
 import { useLocalStorage } from './utils';
@@ -29,7 +29,7 @@ export const escapeFilterStateKeys = (
 ): FilterState => {
   const escaped: FilterState = {};
   for (const [key, value] of Object.entries(filters)) {
-    escaped[toQuotedClickHouseKeyExpression(key, knownColumns)] = value;
+    escaped[toQuotedKeyExpression(key, knownColumns)] = value;
   }
   return escaped;
 };
@@ -38,7 +38,7 @@ export const escapeFilterStateKeys = (
 const unescapeFilterStateKeys = (filters: FilterState): FilterState => {
   const cleaned: FilterState = {};
   for (const [key, value] of Object.entries(filters)) {
-    cleaned[cleanClickHouseExpression(key)] = value;
+    cleaned[cleanKeyExpression(key)] = value;
   }
   return cleaned;
 };
@@ -399,11 +399,11 @@ function toggleValueInFilters(
 function usePersonalPinnedFilters(sourceId: string | null) {
   const [_pinnedFilters, _setPinnedFilters] = useLocalStorage<{
     [sourceId: string]: PinnedFilters;
-  }>('hdx-pinned-search-filters', {});
+  }>('cbt-pinned-search-filters', {});
 
   const [_pinnedFields, _setPinnedFields] = useLocalStorage<{
     [sourceId: string]: string[];
-  }>('hdx-pinned-fields', {});
+  }>('cbt-pinned-fields', {});
 
   const filters = useMemo<PinnedFilters>(
     () =>
@@ -454,7 +454,7 @@ function usePersonalPinnedFilters(sourceId: string | null) {
 export function useCollapsedPinnedFields(sourceId: string | null) {
   const [collapsed, setCollapsed] = useLocalStorage<{
     [sourceId: string]: string[];
-  }>('hdx-collapsed-pinned-fields', {});
+  }>('cbt-collapsed-pinned-fields', {});
 
   const isPinnedFieldCollapsed = useCallback(
     (field: string) =>

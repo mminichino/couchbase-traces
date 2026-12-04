@@ -25,12 +25,12 @@ jest.mock('../DBRowDataPanel', () => ({
     error: null,
   }),
   ROW_DATA_ALIASES: {
-    DURATION_MS: '__hdx_duration',
-    SPAN_KIND: '__hdx_span_kind',
-    SERVICE_NAME: '__hdx_service_name',
-    SEVERITY_TEXT: '__hdx_severity_text',
-    EVENT_NAME: '__hdx_event_name',
-    EVENT_ATTRIBUTES: '__hdx_event_attributes',
+    DURATION_MS: '__cbt_duration',
+    SPAN_KIND: '__cbt_span_kind',
+    SERVICE_NAME: '__cbt_service_name',
+    SEVERITY_TEXT: '__cbt_severity_text',
+    EVENT_NAME: '__cbt_event_name',
+    EVENT_ATTRIBUTES: '__cbt_event_attributes',
   },
   rowHasK8sContext: () => false,
   RowDataPanel: () => null,
@@ -49,7 +49,7 @@ jest.mock('../DBRowSidePanelHeader', () => ({
 
 jest.mock('@/source', () => ({
   __esModule: true,
-  getEventBody: () => '__hdx_body',
+  getEventBody: () => '__cbt_body',
   useSource: () => ({ data: undefined }),
 }));
 jest.mock('../DBSessionPanel', () => ({
@@ -125,7 +125,7 @@ function Harness({ source }: { source: TSource }) {
 }
 
 function hideEmptyBodyFor(source: TSource, row: Record<string, unknown>) {
-  mockRow.current = { __hdx_body: '', ...row };
+  mockRow.current = { __cbt_body: '', ...row };
   render(
     <MantineProvider>
       <Harness source={source} />
@@ -144,8 +144,8 @@ describe('DBRowSidePanelInner, empty body on browser event rows', () => {
   it('hides it on a log row the event name marks as a browser event', () => {
     expect(
       hideEmptyBodyFor(LOG_SOURCE, {
-        __hdx_event_name: 'browser.resource_timing',
-        __hdx_event_attributes: { 'url.full': 'https://example.com/app.js' },
+        __cbt_event_name: 'browser.resource_timing',
+        __cbt_event_attributes: { 'url.full': 'https://example.com/app.js' },
       }),
     ).toBe(true);
   });
@@ -153,8 +153,8 @@ describe('DBRowSidePanelInner, empty body on browser event rows', () => {
   it('keeps it on a log row with no browser event name or keys', () => {
     expect(
       hideEmptyBodyFor(LOG_SOURCE, {
-        __hdx_event_name: '',
-        __hdx_event_attributes: { 'http.route': '/api' },
+        __cbt_event_name: '',
+        __cbt_event_attributes: { 'http.route': '/api' },
       }),
     ).toBe(false);
   });
@@ -162,7 +162,7 @@ describe('DBRowSidePanelInner, empty body on browser event rows', () => {
   it('keeps it on a trace row that carries click keys', () => {
     expect(
       hideEmptyBodyFor(TRACE_SOURCE, {
-        __hdx_event_attributes: { 'browser.tag_name': 'BUTTON' },
+        __cbt_event_attributes: { 'browser.tag_name': 'BUTTON' },
       }),
     ).toBe(false);
   });

@@ -3,7 +3,7 @@ import type { ClientRequest, IncomingMessage, ServerResponse } from 'http';
 import logger from '@/utils/logger';
 
 type ParsedRequest = Pick<IncomingMessage, 'headers'> & {
-  _hdxProxyBody?: Buffer;
+  _cbtProxyBody?: Buffer;
   // Set by body-parser before it reads the stream.
   _body?: boolean;
 };
@@ -20,12 +20,12 @@ export function captureProxyBody(
 ) {
   if (/^\/evalstore-proxy(?:\/|$)/i.test(req.path ?? '')) {
     // verify receives inflated bytes before parsing can change their values.
-    req._hdxProxyBody = body;
+    req._cbtProxyBody = body;
   }
 }
 
 export function writeProxyBody(proxyReq: ProxyRequest, req: ParsedRequest) {
-  const body = req._hdxProxyBody;
+  const body = req._cbtProxyBody;
   if (body === undefined) {
     // No parser consumed this stream, so let the proxy pipe the original bytes.
     if (!req._body) return;

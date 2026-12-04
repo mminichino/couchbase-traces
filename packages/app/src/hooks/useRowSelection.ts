@@ -25,7 +25,7 @@ interface UseRowSelectionResult {
 }
 
 /**
- * Tracks selected table rows by `__hyperdx_id`.
+ * Tracks selected table rows by `__cbt_row_id`.
  *
  * `resetKey` identifies the result set the selection belongs to. When it
  * changes the selection is dropped during render rather than in an effect, so a

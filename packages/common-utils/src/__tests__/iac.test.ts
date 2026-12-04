@@ -383,14 +383,14 @@ describe('isImportableSource', () => {
 // deployment path prefix the bulk export included.
 describe('providerEndpoint', () => {
   it('appends /api to the origin', () => {
-    expect(providerEndpoint('https://hdx.example.com')).toBe(
-      'https://hdx.example.com/api',
+    expect(providerEndpoint('https://cbt.example.com')).toBe(
+      'https://cbt.example.com/api',
     );
   });
 
   it('keeps a deployment path prefix', () => {
-    expect(providerEndpoint('https://host.example.com', '/hyperdx')).toBe(
-      'https://host.example.com/hyperdx/api',
+    expect(providerEndpoint('https://host.example.com', '/cbt')).toBe(
+      'https://host.example.com/cbt/api',
     );
   });
 });

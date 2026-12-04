@@ -10,7 +10,7 @@
  *      - ServiceName                              — plain LowCardinality column
  *      - ResourceAttributes['key.subKey.subSubKey'] — Map access with a dotted key
  *      - ResourceAttributesJSON.key.subKey.subSubKey — JSON nested path (dashboard)
- *      - `__hdx_materialized_k8s.cluster.name`    — column whose NAME contains dots
+ *      - `__cbt_materialized_k8s.cluster.name`    — column whose NAME contains dots
  *      - `service-name`                           — column whose name has a hyphen
  *      - `Map-Attributes`['pod-name']             — Map column whose NAME has a hyphen
  *      - `JSON-Attributes`.`key-1`.`key-2`        — JSON column whose name AND nested
@@ -108,10 +108,10 @@ const SCENARIOS: readonly Scenario[] = [
         ],
       },
       {
-        label: '__hdx_materialized_k8s.cluster.name',
+        label: '__cbt_materialized_k8s.cluster.name',
         groupTestids: [
-          'nested-filter-group-__hdx_materialized_k8s',
-          'nested-filter-group-__hdx_materialized_k8s.cluster.name',
+          'nested-filter-group-__cbt_materialized_k8s',
+          'nested-filter-group-__cbt_materialized_k8s.cluster.name',
         ],
         column: 'cluster.name',
         values: [ROW1.clusterName, ROW2.clusterName, ROW3.clusterName],
@@ -168,7 +168,7 @@ const SCENARIOS: readonly Scenario[] = [
         // form works. (Search differs: the facet UI owns the key, so it is quoted
         // schema-awarely there.)
         raw: undefined,
-        quoted: '`__hdx_materialized_k8s.cluster.name`',
+        quoted: '`__cbt_materialized_k8s.cluster.name`',
         value: ROW1.clusterName,
       },
       {

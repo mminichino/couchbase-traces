@@ -130,17 +130,17 @@ describe('D1 chart renderer on a live cluster', () => {
         metricConfig({ aggFn, metricName, metricType }),
       );
       expect(rows).toHaveLength(1);
-      expect(rows[0]).toHaveProperty('__hdx_time_bucket');
+      expect(rows[0]).toHaveProperty('__cbt_time_bucket');
       expect(Number(rows[0]!.series_0)).toBe(expected);
     },
   );
 
   it.each([
-    ['without groupBy', {}, ['__hdx_time_bucket', 'series_0']],
+    ['without groupBy', {}, ['__cbt_time_bucket', 'series_0']],
     [
       'with groupBy',
       { groupBy: [{ valueExpression: 'ResourceAttributes.`service.name`' }] },
-      ['__hdx_time_bucket', 'group', 'series_0'],
+      ['__cbt_time_bucket', 'group', 'series_0'],
     ],
   ])('runs a histogram quantile time series %s', async (_l, extra, keys) => {
     if (!live) return;

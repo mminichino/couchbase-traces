@@ -530,7 +530,7 @@ export function resolveChartNumberFormats(
 }
 
 // A tick's decimal places search downward from the configured mantissa,
-// capped at this - mirrors HDXMultiSeriesTimeChart.tsx for parity.
+// capped at this - mirrors CBTMultiSeriesTimeChart.tsx for parity.
 const MAX_AXIS_MANTISSA = 2;
 
 // The termchart gutter is a fixed 10-column labelWidth (termchart/
@@ -571,7 +571,7 @@ function axisLabelBudget(formatted: string): number {
  * Termchart y-axis tick formatter: same mantissa-search/axisLabelBudget
  * semantics as the web's y-axis; undefined when the chart is unconfigured.
  *
- * @source packages/app/src/HDXMultiSeriesTimeChart.tsx (formatAxisTick)
+ * @source packages/app/src/CBTMultiSeriesTimeChart.tsx (formatAxisTick)
  */
 export function axisTickFormatter(
   numberFormat: NumberFormat | undefined,

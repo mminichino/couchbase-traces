@@ -2,7 +2,7 @@ import type { QueryContext } from './queries';
 import { baseConfig, columns, run, SERVICE_ALIAS, sqlList } from './queries';
 import type { Window } from './schema';
 
-const OP_ALIAS = '__hdx_operation';
+const OP_ALIAS = '__cbt_operation';
 const MAX_OPERATION_ROWS = 5000;
 /** A new operation needs this many requests to be reported. */
 const NEW_OPERATION_MIN_REQUESTS = 10;

@@ -12,7 +12,7 @@ import {
 
 // P13 against a live 8.0 node (port/couchbase-test/run.sh): the cluster-wide
 // setting reaches the query service, and a fast query carrying the API's
-// `hdx-<surface>-<uuid>` context id is then kept in system:completed_requests.
+// `cbt-<surface>-<uuid>` context id is then kept in system:completed_requests.
 jest.setTimeout(180_000);
 
 const connstr =
@@ -146,7 +146,7 @@ describe('cluster query settings (P13)', () => {
       await new Promise(resolve => setTimeout(resolve, 1000));
       await cluster.query('SELECT 1 AS one', { clientContextId: id });
     }
-    expect(id).toMatch(/^hdx-search-/);
+    expect(id).toMatch(/^cbt-search-/);
     expect(rows).toEqual(expect.arrayContaining([{ clientContextID: id }]));
   });
 

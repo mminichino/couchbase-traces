@@ -17,6 +17,8 @@ export const WebhookDocSchema = z.object({
   queryParams: z.record(z.string()).optional(),
   headers: z.record(z.string()).optional(),
   body: z.string().optional(),
+  secret: z.string().optional(),
+  previousSecret: z.string().optional(),
   createdAt: IsoDate,
   updatedAt: IsoDate,
 });
@@ -37,6 +39,8 @@ export interface IWebhook {
   queryParams?: Record<string, string>;
   headers?: Record<string, string>;
   body?: string;
+  secret?: string;
+  previousSecret?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -50,4 +54,6 @@ export type WebhookInput = {
   queryParams?: Record<string, string>;
   headers?: Record<string, string>;
   body?: string;
+  secret?: string;
+  previousSecret?: string;
 };

@@ -19,6 +19,7 @@ import {
   Checkbox,
   Code,
   Group,
+  PasswordInput,
   Radio,
   SimpleGrid,
   Stack,
@@ -94,6 +95,8 @@ type WebhookForm = {
   titleEmoji: boolean;
   body?: string;
   headers?: string;
+  secret?: string;
+  previousSecret?: string;
 };
 
 export function WebhookForm({
@@ -120,6 +123,8 @@ export function WebhookForm({
       titleEmoji: webhook?.titleEmoji !== false,
       body: webhook?.body || '',
       headers: webhook?.headers ? JSON.stringify(webhook.headers, null, 2) : '',
+      secret: webhook?.secret || '',
+      previousSecret: webhook?.previousSecret || '',
     },
   });
 
@@ -136,6 +141,8 @@ export function WebhookForm({
           headers: webhook.headers
             ? JSON.stringify(webhook.headers, null, 2)
             : '',
+          secret: webhook.secret || '',
+          previousSecret: webhook.previousSecret || '',
         },
         {},
       );
@@ -156,7 +163,7 @@ export function WebhookForm({
   );
 
   const handleTestWebhook = async (values: WebhookForm) => {
-    const { service, url, body, headers } = values;
+    const { service, url, body, headers, secret, previousSecret } = values;
 
     // Parse headers if provided
     let parsedHeaders: Record<string, string> | undefined;
@@ -188,6 +195,10 @@ export function WebhookForm({
         url,
         body: defaultBody,
         headers: parsedHeaders,
+        ...(service !== WebhookService.Slack && {
+          secret: secret || undefined,
+          previousSecret: previousSecret || undefined,
+        }),
         ...(isEditing && { webhookId: webhook._id }),
       });
       notifications.show({
@@ -219,8 +230,17 @@ export function WebhookForm({
   };
 
   const onSubmit: SubmitHandler<WebhookForm> = async values => {
-    const { service, name, url, description, titleEmoji, body, headers } =
-      values;
+    const {
+      service,
+      name,
+      url,
+      description,
+      titleEmoji,
+      body,
+      headers,
+      secret,
+      previousSecret,
+    } = values;
 
     try {
       // Parse headers JSON if provided (API will validate the content)
@@ -247,6 +267,14 @@ export function WebhookForm({
           ? body
           : body || getDefaultWebhookBody(service);
 
+      const signingFields =
+        service !== WebhookService.Slack
+          ? {
+              secret: secret ?? '',
+              previousSecret: previousSecret ?? '',
+            }
+          : {};
+
       const webhookData = {
         service,
         name,
@@ -255,6 +283,7 @@ export function WebhookForm({
         titleEmoji,
         body: defaultBody,
         headers: parsedHeaders,
+        ...signingFields,
       };
 
       const response = isEditing
@@ -427,6 +456,32 @@ export function WebhookForm({
           </div>,
         ]}
         {service !== WebhookService.Slack && [
+          <PasswordInput
+            key="signing-secret"
+            label="Signing secret (optional)"
+            data-testid="webhook-secret-input"
+            description={
+              isEditing && webhook?.secret
+                ? 'Secret is masked. Keep as **** to preserve, enter a new value to rotate, or clear to remove.'
+                : 'Signs outbound deliveries with X-CBT-Signature (HMAC-SHA256).'
+            }
+            placeholder="whsec_..."
+            error={form.formState.errors.secret?.message}
+            {...form.register('secret')}
+          />,
+          <PasswordInput
+            key="previous-signing-secret"
+            label="Previous signing secret (optional, for rotation)"
+            data-testid="webhook-previous-secret-input"
+            description={
+              isEditing && webhook?.previousSecret
+                ? 'Masked. Appends a second v1 signature during key rotation; clear once receivers switch over.'
+                : 'Optional secondary key appended as a second v1 signature during rotation.'
+            }
+            placeholder="Previous secret during key rotation"
+            error={form.formState.errors.previousSecret?.message}
+            {...form.register('previousSecret')}
+          />,
           <label className=".mantine-TextInput-label" key="3">
             Webhook Body (optional)
           </label>,

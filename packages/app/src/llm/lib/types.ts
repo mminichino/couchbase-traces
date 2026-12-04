@@ -6,7 +6,7 @@
 export type SpanAttributeMap = Record<string, unknown>;
 
 /**
- * A span event row as surfaced by the row-data query (`__hdx_span_events`) or
+ * A span event row as surfaced by the row-data query (`__cbt_span_events`) or
  * the waterfall query (`SpanEvents`). Only the fields we consume are typed.
  */
 export interface LLMSpanEvent {

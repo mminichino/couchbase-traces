@@ -519,7 +519,7 @@ const findRefPosition = (expression: string, ref: string): number => {
  *
  * `resolveSeriesRef` maps a zero-based `select` index to the SQL expression
  * producing that series' value — for the composed multi-series metric query
- * this is the pivot expression `anyOrNullIf(__hdx_value, __hdx_series_idx =
+ * this is the pivot expression `anyOrNullIf(__cbt_value, __cbt_series_idx =
  * i)`, which is NULL when the series has no row at the joined key.
  *
  * Missing-data semantics mirror the existing `seriesReturnType: 'ratio'`

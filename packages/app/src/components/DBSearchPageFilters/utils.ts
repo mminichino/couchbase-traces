@@ -65,7 +65,7 @@ export function listRequestedFacets({
 }
 
 // Clean legacy store expressions to extract clean property paths
-export function cleanClickHouseExpression(key: string): string {
+export function cleanKeyExpression(key: string): string {
   // Remove toString() wrapper if present
   let cleanKey = key.replace(/^toString\((.+)\)$/, '$1');
 
@@ -92,7 +92,7 @@ export function sortLowCardinalityFirst<T extends Pick<Field, 'type'>>(
 export function parseMapFieldName(
   key: string,
 ): { baseName: string; propertyPath: string } | null {
-  const cleanKey = cleanClickHouseExpression(key);
+  const cleanKey = cleanKeyExpression(key);
   const path = parseKeyPath(cleanKey);
 
   if (path.length >= 2) {
@@ -256,7 +256,7 @@ const isSqlFunctionCallExpression = (key: string): boolean =>
 // `mergePath` must treat it as one. Without the third argument, a numeric-
 // looking sub-key like `LogAttributes.1` collapses into the Array branch and
 // emits the illegal `LogAttributes[2]`. HDX-4369.
-export function toClickHouseKeyExpression(key: string): string {
+export function toKeyExpression(key: string): string {
   if (
     key.includes("['") ||
     key.includes('["') ||
@@ -298,7 +298,7 @@ function quoteIdentifierIfNeeded(id: string): string {
  * keys matching a known column or accessing a map key of a known column will
  * be quoted.
  */
-export function toQuotedClickHouseKeyExpression(
+export function toQuotedKeyExpression(
   key: string,
   knownColumns: Set<string>,
 ): string {
@@ -309,7 +309,7 @@ export function toQuotedClickHouseKeyExpression(
   }
 
   // Normalize dot-form (ResourceAttributes.host.name) to map access form (ResourceAttributes['host.name'])
-  const expr = toClickHouseKeyExpression(key);
+  const expr = toKeyExpression(key);
 
   // Already quoted: leave untouched
   if (expr.startsWith('`') || expr.startsWith('"')) {

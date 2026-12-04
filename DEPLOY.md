@@ -126,7 +126,7 @@ and the ingest user (`CBT_COUCHBASE_INGEST_USER` /
 
 ### Completed-requests log settings
 
-Every product query carries an `hdx-<surface>-<uuid>` client context id, but
+Every product query carries an `cbt-<surface>-<uuid>` client context id, but
 `system:completed_requests` only keeps requests slower than the cluster's
 threshold (1000 ms by default), so most of them are not recorded. Ingest setup
 can change the two cluster-wide Query settings; leave a variable unset and

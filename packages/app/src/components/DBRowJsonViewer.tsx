@@ -143,7 +143,7 @@ type ViewerOptions = {
   keyOrder?: KeyOrder;
 };
 
-const VIEWER_OPTIONS_KEY = 'hdx_json_viewer_options';
+const VIEWER_OPTIONS_KEY = 'cbt_json_viewer_options';
 
 const DEFAULT_VIEWER_OPTIONS: ViewerOptions = {
   normallyExpanded: true,
@@ -456,9 +456,9 @@ export function DBRowJsonViewer({
       return null;
     }
 
-    // remove internal aliases (keys that start with __hdx_)
+    // remove internal aliases (keys that start with __cbt_)
     let cleanedData = Object.fromEntries(
-      Object.entries(data).filter(entry => !entry[0].startsWith('__hdx_')),
+      Object.entries(data).filter(entry => !entry[0].startsWith('__cbt_')),
     );
 
     // Apply blank value filter if enabled

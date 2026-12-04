@@ -29,21 +29,21 @@ export type PatternQueryOptions = {
 };
 
 /** Row aliases the miners read back. */
-export const PATTERN_BODY_ALIAS = '__hdx_pattern_body';
-export const PATTERN_TS_ALIAS = '__hdx_pattern_ts';
+export const PATTERN_BODY_ALIAS = '__cbt_pattern_body';
+export const PATTERN_TS_ALIAS = '__cbt_pattern_ts';
 export const PATTERN_TOTAL_ALIAS = 'total';
 
 type PatternRow = Record<string, unknown>;
 
 /** The mined text of a sample row ('' when the body is null). */
 export function patternBody(row: PatternRow): string {
-  const raw = row.__hdx_pattern_body;
+  const raw = row.__cbt_pattern_body;
   return raw != null ? String(raw) : '';
 }
 
 /** Epoch ms of a sample row, or null when it has no timestamp. */
 export function patternTimestamp(row: PatternRow): number | null {
-  const raw = row.__hdx_pattern_ts;
+  const raw = row.__cbt_pattern_ts;
   return raw != null ? new Date(String(raw)).getTime() : null;
 }
 

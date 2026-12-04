@@ -19,6 +19,7 @@ import {
 
 import api from '@/api';
 import { useLogomark, useWordmark } from '@/brand';
+import { setCbtIdentity } from '@/cbtDebug';
 import { AlertStatusIcon } from '@/components/AlertStatusIcon';
 import { InstanceLabel } from '@/components/AppNav/InstanceLabel';
 import { useMobileNavOverlay } from '@/components/AppNav/useMobileNavOverlay';
@@ -28,7 +29,6 @@ import { APP_VERSION, IS_LOCAL_MODE } from '@/config';
 import { dataStoreLinks, useConnections } from '@/connection';
 import { Dashboard, useDashboards } from '@/dashboard';
 import { useFavorites } from '@/favorites';
-import { setHdxIdentity } from '@/hdxDebug';
 import InstallInstructionModal from '@/InstallInstructionsModal';
 import OnboardingChecklist from '@/OnboardingChecklist';
 import { useSavedSearches } from '@/savedSearch';
@@ -104,7 +104,7 @@ export default function AppNav({ fixed = false }: { fixed?: boolean }) {
   useEffect(() => {
     let redirectUrl;
     try {
-      redirectUrl = window.sessionStorage.getItem('hdx-login-redirect-url');
+      redirectUrl = window.sessionStorage.getItem('cbt-login-redirect-url');
     } catch (e: any) {
       console.error(e);
     }
@@ -113,7 +113,7 @@ export default function AppNav({ fixed = false }: { fixed?: boolean }) {
       // with router.push the page may be added to history
       // the browser on history back will  go back to this page and then forward again to the redirected page
       // you can prevent this behaviour using location.replace
-      window.sessionStorage.removeItem('hdx-login-redirect-url');
+      window.sessionStorage.removeItem('cbt-login-redirect-url');
       Router.push(redirectUrl);
     }
   }, []);
@@ -216,8 +216,8 @@ export default function AppNav({ fixed = false }: { fixed?: boolean }) {
       setUser({ id: meData.id, email: meData.email, name: meData.name });
       // Un-namespaced because the Sessions page reads teamName (sessions.ts)
       setAttributes({ teamName: meData.team.name });
-      // Fold user/team ids + per-user toggles into window.hdx for debug reports.
-      setHdxIdentity({
+      // Fold user/team ids + per-user toggles into window.cbt for debug reports.
+      setCbtIdentity({
         userId: meData.id,
         teamId: meData.team.id,
         features: {

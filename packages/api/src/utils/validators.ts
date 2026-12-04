@@ -191,14 +191,43 @@ export const webhookLookup: LookupFunction = (hostname, options, callback) => {
   });
 };
 
+export class WebhookSecretValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'WebhookSecretValidationError';
+  }
+}
+
+export function validateWebhookSigningSecrets(input: {
+  secret?: string;
+  previousSecret?: string;
+}) {
+  const hasSecret = input.secret != null && input.secret.length > 0;
+  const hasPrevious =
+    input.previousSecret != null && input.previousSecret.length > 0;
+  if (hasPrevious && !hasSecret) {
+    throw new WebhookSecretValidationError(
+      'previousSecret requires secret to be set',
+    );
+  }
+}
+
 /** A 400-worthy webhook config error whose message is safe to return. */
 export const isWebhookValidationError = (
   err: unknown,
-): err is WebhookUrlValidationError | WebhookBodyValidationError =>
+): err is
+  | WebhookUrlValidationError
+  | WebhookBodyValidationError
+  | WebhookSecretValidationError =>
   err instanceof WebhookUrlValidationError ||
-  err instanceof WebhookBodyValidationError;
+  err instanceof WebhookBodyValidationError ||
+  err instanceof WebhookSecretValidationError;
 
-type WebhookConfigInput = WebhookUrlInput & { body?: string };
+type WebhookConfigInput = WebhookUrlInput & {
+  body?: string;
+  secret?: string;
+  previousSecret?: string;
+};
 
 // The one list of checks a webhook must pass before it is saved or sent, so
 // POST /api/v2/webhooks/validate can never pass a config that create rejects.
@@ -208,6 +237,10 @@ const WEBHOOK_CONFIG_CHECKS: {
 }[] = [
   { path: 'url', check: input => validateWebhookUrl(input) },
   { path: 'body', check: input => validateWebhookBodyTemplate(input) },
+  {
+    path: 'previousSecret',
+    check: input => validateWebhookSigningSecrets(input),
+  },
 ];
 
 /** Throws the first webhook config error. */

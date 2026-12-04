@@ -28,13 +28,7 @@ export default function ConnectionsSection() {
                   <Text fw={500} size="lg">
                     {connection.name}
                   </Text>
-                  {connection.kind === 'clickhouse' &&
-                  'unsupported' in connection &&
-                  connection.unsupported ? (
-                    <Text size="sm" c="orange">
-                      ClickHouse (no longer supported)
-                    </Text>
-                  ) : isCouchbaseConnection(connection) ? (
+                  {isCouchbaseConnection(connection) ? (
                     <>
                       <Text size="sm" c="dimmed">
                         <b>Connection string:</b> {connection.host}

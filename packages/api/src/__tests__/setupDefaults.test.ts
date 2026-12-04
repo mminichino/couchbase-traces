@@ -6,16 +6,16 @@ const configState = {
     {
       kind: 'log',
       name: 'Logs',
-      connection: 'Local ClickHouse',
-      from: { databaseName: 'default', tableName: 'otel_logs' },
+      connection: 'Local Couchbase',
+      from: { databaseName: 'otel', tableName: 'otel_logs' },
       timestampValueExpression: 'Timestamp',
       defaultTableSelectExpression: 'Timestamp, Body',
     },
     {
       kind: 'promql',
       name: 'PromQL',
-      connection: 'Local ClickHouse',
-      from: { databaseName: 'default', tableName: 'metrics_ts' },
+      connection: 'Local Couchbase',
+      from: { databaseName: 'otel', tableName: 'metrics_ts' },
       timestampValueExpression: 'timestamp',
     },
   ]) as string | undefined,
@@ -50,12 +50,11 @@ jest.mock('@/controllers/team', () => ({
   getTeam: jest.fn().mockResolvedValue({ _id: 'team-1' }),
 }));
 const COUCHBASE_CONN_ID = '507f1f77bcf86cd799439011';
-const CLICKHOUSE_CONN_ID = '607f1f77bcf86cd799439012';
 
 const getConnectionsMock = jest
   .fn()
   .mockResolvedValue([
-    { _id: 'conn-1', team: 'team-1', name: 'Local ClickHouse' },
+    { _id: 'conn-1', team: 'team-1', name: 'Local Couchbase' },
   ]);
 
 jest.mock('@/controllers/connection', () => ({
@@ -118,22 +117,22 @@ describe('setupTeamDefaults', () => {
       {
         kind: 'log',
         name: 'Logs',
-        connection: 'Local ClickHouse',
-        from: { databaseName: 'default', tableName: 'otel_logs' },
+        connection: 'Local Couchbase',
+        from: { databaseName: 'otel', tableName: 'otel_logs' },
         timestampValueExpression: 'Timestamp',
         defaultTableSelectExpression: 'Timestamp, Body',
       },
       {
         kind: 'promql',
         name: 'PromQL',
-        connection: 'Local ClickHouse',
-        from: { databaseName: 'default', tableName: 'metrics_ts' },
+        connection: 'Local Couchbase',
+        from: { databaseName: 'otel', tableName: 'metrics_ts' },
         timestampValueExpression: 'timestamp',
       },
     ]);
     configState.DEFAULT_SOURCES_PRESET = undefined;
     getConnectionsMock.mockResolvedValue([
-      { _id: 'conn-1', team: 'team-1', name: 'Local ClickHouse' },
+      { _id: 'conn-1', team: 'team-1', name: 'Local Couchbase' },
     ]);
 
     await setupTeamDefaults('team-1');
@@ -207,20 +206,14 @@ describe('setupTeamDefaults', () => {
     expect(jest.mocked(createSource).mock.calls[0][1].name).toBe('Custom Logs');
   });
 
-  it('logs an error and seeds nothing when no Couchbase connection exists', async () => {
-    getConnectionsMock.mockResolvedValue([
-      {
-        _id: CLICKHOUSE_CONN_ID,
-        team: 'team-1',
-        name: 'Local ClickHouse',
-        kind: 'clickhouse',
-      },
-    ]);
+  it('warns and seeds nothing when no connection exists for the team', async () => {
+    configState.DEFAULT_CONNECTIONS = undefined;
+    getConnectionsMock.mockResolvedValue([]);
 
     await setupTeamDefaults('team-1');
 
-    expect(logger.error).toHaveBeenCalledWith(
-      'CBT_DEFAULT_SOURCES_PRESET=couchbase but no Couchbase connection exists for this team; skipping default source seeding',
+    expect(logger.warn).toHaveBeenCalledWith(
+      'Cannot create default sources: no connections available for team team-1',
     );
     expect(jest.mocked(createSource)).not.toHaveBeenCalled();
   });

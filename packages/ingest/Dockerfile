@@ -10,7 +10,7 @@ COPY packages/api/package.json packages/api/package.json
 COPY packages/app/package.json packages/app/package.json
 COPY packages/cli/package.json packages/cli/package.json
 COPY packages/common-utils/package.json packages/common-utils/package.json
-COPY packages/hdx-eval/package.json packages/hdx-eval/package.json
+COPY packages/cbt-eval/package.json packages/cbt-eval/package.json
 COPY packages/ingest/package.json packages/ingest/package.json
 COPY packages/otel-collector/package.json packages/otel-collector/package.json
 COPY packages/otel-node/package.json packages/otel-node/package.json

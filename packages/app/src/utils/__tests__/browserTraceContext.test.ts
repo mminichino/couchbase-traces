@@ -105,9 +105,9 @@ describe('getBrowserTraceContext', () => {
   it.each([
     [1, true],
     [0, false],
-  ])('reports a hidden anchor for __hdx_hidden %p', (hidden, expected) => {
+  ])('reports a hidden anchor for __cbt_hidden %p', (hidden, expected) => {
     expect(
-      getBrowserTraceContext([{ ...browserSpan, __hdx_hidden: hidden }])
+      getBrowserTraceContext([{ ...browserSpan, __cbt_hidden: hidden }])
         ?.anchorHidden,
     ).toBe(expected);
   });

@@ -142,9 +142,9 @@ const count = async (
 const shape = (rows: Row[]) =>
   rows
     .map(r => ({
-      ...(r.__hdx_time_bucket != null
+      ...(r.__cbt_time_bucket != null
         ? {
-            at: (new Date(String(r.__hdx_time_bucket)).getTime() - NOW) / 1000,
+            at: (new Date(String(r.__cbt_time_bucket)).getTime() - NOW) / 1000,
           }
         : {}),
       ...(r.group != null ? { group: r.group } : {}),
@@ -231,7 +231,7 @@ describe('D22 exponential-histogram count on a live cluster', () => {
       granularity: undefined,
       groupBy: "Attributes['route']",
     });
-    expect(rows.every(r => !('__hdx_time_bucket' in r))).toBe(true);
+    expect(rows.every(r => !('__cbt_time_bucket' in r))).toBe(true);
     expect(shape(rows)).toEqual(
       expect.arrayContaining([
         { group: ['/known'], Value: 4 },

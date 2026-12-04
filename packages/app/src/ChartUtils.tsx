@@ -113,7 +113,7 @@ export const MAX_TIME_CHART_SERIES = DEFAULT_SERIES_LIMIT;
 export function convertToTimeChartConfig(
   config: ChartConfigWithDateRange,
 ): ChartConfigWithDateRange {
-  // Builder group-by charts emit the __hdx_series_limit CTE only for a positive
+  // Builder group-by charts emit the __cbt_series_limit CTE only for a positive
   // seriesLimit. null/undefined (default) and 0 (explicitly unlimited) both
   // skip the CTE and fetch every series; the client-side render cap in
   // formatResponseForTimeChart then applies the default/opt-out behavior

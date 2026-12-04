@@ -9,10 +9,10 @@ import {
   UseQueryOptions,
 } from '@tanstack/react-query';
 
-import { hdxServer, useInvalidateTags } from './api';
+import { cbtServer, useInvalidateTags } from './api';
 
 async function fetchSavedSearches(): Promise<SavedSearchListApiResponse[]> {
-  return hdxServer('saved-search').json<SavedSearchListApiResponse[]>();
+  return cbtServer('saved-search').json<SavedSearchListApiResponse[]>();
 }
 
 export function useSavedSearches() {
@@ -43,7 +43,7 @@ export function useCreateSavedSearch() {
 
   return useMutation({
     mutationFn: (data: Omit<SavedSearch, 'id'>) =>
-      hdxServer('saved-search', {
+      cbtServer('saved-search', {
         method: 'POST',
         json: data,
       }).json<SavedSearch>(),
@@ -60,7 +60,7 @@ export function useUpdateSavedSearch() {
 
   return useMutation({
     mutationFn: (data: Partial<SavedSearch> & { id: SavedSearch['id'] }) =>
-      hdxServer(`saved-search/${data.id}`, {
+      cbtServer(`saved-search/${data.id}`, {
         method: 'PATCH',
         json: data,
       }).json<SavedSearch>(),
@@ -77,7 +77,7 @@ export function useDeleteSavedSearch() {
 
   return useMutation({
     mutationFn: (id: string) =>
-      hdxServer(`saved-search/${id}`, { method: 'DELETE' }).json<void>(),
+      cbtServer(`saved-search/${id}`, { method: 'DELETE' }).json<void>(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['saved-search'] });
       invalidateTags();

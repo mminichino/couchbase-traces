@@ -285,7 +285,7 @@ export function convertToTimeChartConfig(
   maxBuckets = 80,
 ): ChartConfigWithDateRange {
   // Series capping is opt-in per tile via the chart's Display Settings; when
-  // unset, no __hdx_series_limit CTE is emitted and every series is fetched.
+  // unset, no __cbt_series_limit CTE is emitted and every series is fetched.
   const seriesLimit = isBuilderChartConfig(config)
     ? config.seriesLimit != null
       ? Math.max(1, config.seriesLimit)

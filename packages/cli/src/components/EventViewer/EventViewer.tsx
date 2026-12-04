@@ -55,7 +55,7 @@ export default function EventViewer({
   const [showHelp, setShowHelp] = useState(false);
   const [showSql, setShowSql] = useState(false);
   const [sqlScrollOffset, setSqlScrollOffset] = useState(0);
-  const [traceChSql, setTraceChSql] = useState<{
+  const [traceSql, setTraceSql] = useState<{
     sql: string;
     params: Record<string, unknown>;
   } | null>(null);
@@ -184,12 +184,12 @@ export default function EventViewer({
   const visibleRowCount = Math.min(events.length - scrollOffset, maxRows);
 
   // Determine which SQL to show based on current context
-  const activeChSql = useMemo(() => {
+  const activeSql = useMemo(() => {
     if (expandedRow === null) return lastSqlFrag;
-    if (detailTab === 'trace') return traceChSql;
+    if (detailTab === 'trace') return traceSql;
     // overview / columns tabs use the expanded row SELECT * query
     return lastExpandedSqlFrag;
-  }, [expandedRow, detailTab, lastSqlFrag, lastExpandedSqlFrag, traceChSql]);
+  }, [expandedRow, detailTab, lastSqlFrag, lastExpandedSqlFrag, traceSql]);
 
   // ---- Keybindings -------------------------------------------------
 
@@ -290,7 +290,7 @@ export default function EventViewer({
       {overlay === 'sql' && (
         <Box flexDirection="column" paddingX={1} height={termHeight}>
           <SqlPreviewScreen
-            sqlExpr={activeChSql}
+            sqlExpr={activeSql}
             scrollOffset={sqlScrollOffset}
             maxRows={sqlMaxRows}
           />
@@ -355,7 +355,7 @@ export default function EventViewer({
             )}
             scrollOffset={scrollOffset}
             expandedRow={expandedRow}
-            onTraceChSqlChange={setTraceChSql}
+            onTraceSqlChange={setTraceSql}
             onTraceSelectedNodeChange={setTraceSelectedNode}
           />
         ) : showPatterns &&

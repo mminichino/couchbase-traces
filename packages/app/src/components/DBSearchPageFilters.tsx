@@ -88,7 +88,7 @@ import {
   getFilterStateEntry,
   groupFacetsByBaseName,
   sortNestedFacetKeys,
-  toQuotedClickHouseKeyExpression,
+  toQuotedKeyExpression,
 } from './DBSearchPageFilters/utils';
 
 import resizeStyles from '@styles/ResizablePanel.module.scss';
@@ -104,7 +104,7 @@ const SHOW_MORE_MAX_VALUES_DISPLAYED = 50;
 const DISTRIBUTION_VALUE_LIMIT = 100;
 
 // This function will clean json string attributes specifically. It will turn a string like
-// 'toString(ResourceAttributes.`hdx`.`sdk`.`version`)' into 'ResourceAttributes.hdx.sdk.version'.
+// 'toString(ResourceAttributes.`cbt`.`sdk`.`version`)' into 'ResourceAttributes.cbt.sdk.version'.
 export function cleanedFacetName(key: string): string {
   if (key.startsWith('toString')) {
     return key
@@ -1205,23 +1205,23 @@ const DBSearchPageFiltersComponent = ({
   } = useCollapsedPinnedFields(sourceId ?? null);
   const { data: pinnedFiltersApiData } = usePinnedFiltersApi(sourceId ?? null);
   const [isSharedFiltersVisible, setSharedFiltersVisible] = useLocalStorage(
-    'hdx-shared-filters-visible',
+    'cbt-shared-filters-visible',
     true,
   );
   const [showFilterCounts, setShowFilterCounts] = useLocalStorage(
-    'hdx-show-filter-counts',
+    'cbt-show-filter-counts',
     true,
   );
   const [isFiltersExpanded, setFiltersExpanded] = useLocalStorage(
-    'hdx-filters-expanded',
+    'cbt-filters-expanded',
     true,
   );
   const [isSharedFiltersExpanded, setSharedFiltersExpanded] = useLocalStorage(
-    'hdx-shared-filters-expanded',
+    'cbt-shared-filters-expanded',
     true,
   );
   const [showAllValues, setShowAllValues] = useLocalStorage(
-    'hdx-show-all-filter-values',
+    'cbt-show-all-filter-values',
     true,
   );
   const { size, startResize } = useResizable(16, 'left');
@@ -1579,10 +1579,7 @@ const DBSearchPageFiltersComponent = ({
               // SELECT); child.key stays clean for the UI.
               childFilters={group.children.map(child => ({
                 ...child,
-                sqlKey: toQuotedClickHouseKeyExpression(
-                  child.key,
-                  knownColumns,
-                ),
+                sqlKey: toQuotedKeyExpression(child.key, knownColumns),
               }))}
               selectedValues={group.children.reduce((acc, child) => {
                 acc[child.key] = getFilterStateEntry(
@@ -1645,10 +1642,7 @@ const DBSearchPageFiltersComponent = ({
             />
           ))}
           {nonGrouped.map(facet => {
-            const facetSqlKey = toQuotedClickHouseKeyExpression(
-              facet.key,
-              knownColumns,
-            );
+            const facetSqlKey = toQuotedKeyExpression(facet.key, knownColumns);
             return (
               <FilterGroup
                 key={`${keyPrefix}${facet.key}`}

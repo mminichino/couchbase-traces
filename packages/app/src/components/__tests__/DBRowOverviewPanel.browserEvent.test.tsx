@@ -54,7 +54,7 @@ function renderRow(
   row: Record<string, unknown>,
   source = LOG_SOURCE,
 ) {
-  mockRow = { __hdx_body: '', __hdx_event_attributes: attributes, ...row };
+  mockRow = { __cbt_body: '', __cbt_event_attributes: attributes, ...row };
   renderWithMantine(<RowOverviewPanel source={source} rowId="row-1" />);
 }
 
@@ -68,7 +68,7 @@ const noBodyPaper = () => screen.queryByText('No body for this event.');
 describe('RowOverviewPanel browser event section', () => {
   it('summarizes a click and hides the empty body', () => {
     renderRow(CLICK_ATTRIBUTES, {
-      __hdx_event_name: 'browser.user_action.click',
+      __cbt_event_name: 'browser.user_action.click',
     });
 
     expect(within(section()).getByText('Browser event')).toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('RowOverviewPanel browser event section', () => {
         'browser.navigation.same_document': 'false',
         'browser.navigation.hash_change': 'false',
       },
-      { __hdx_event_name: 'browser.navigation' },
+      { __cbt_event_name: 'browser.navigation' },
     );
 
     expectDetail('URL', `${PAGE_URL}checkout`);
@@ -102,7 +102,7 @@ describe('RowOverviewPanel browser event section', () => {
         'browser.navigation.hash_change': false,
         'browser.navigation.type': 'push',
       },
-      { __hdx_event_name: 'browser.navigation' },
+      { __cbt_event_name: 'browser.navigation' },
     );
 
     expectDetail('Navigation type', 'push');
@@ -114,8 +114,8 @@ describe('RowOverviewPanel browser event section', () => {
     renderRow(
       { 'browser.console.method': 'log' },
       {
-        __hdx_event_name: 'browser.console',
-        __hdx_body: 'Checkout started\nstep 2',
+        __cbt_event_name: 'browser.console',
+        __cbt_body: 'Checkout started\nstep 2',
       },
     );
 
@@ -134,7 +134,7 @@ describe('RowOverviewPanel browser event section', () => {
   it('keeps the HTTP request on a resource timing row', () => {
     renderRow(
       { 'url.full': `${PAGE_URL}assets/app.js` },
-      { __hdx_event_name: 'browser.resource_timing' },
+      { __cbt_event_name: 'browser.resource_timing' },
     );
 
     expect(screen.getByText('HTTP Request')).toBeInTheDocument();
@@ -147,7 +147,7 @@ describe('RowOverviewPanel browser event section', () => {
   it('keeps the exception section and the empty body on an exception', () => {
     renderRow(
       { 'exception.type': 'TypeError', 'exception.message': 'x is undefined' },
-      { __hdx_event_name: 'exception' },
+      { __cbt_event_name: 'exception' },
     );
 
     expect(screen.getByText('Exception')).toBeInTheDocument();
@@ -193,7 +193,7 @@ describe('RowOverviewPanel top level attributes', () => {
   it('lists an ALIAS EventName from the row alias', () => {
     renderRow(
       CLICK_ATTRIBUTES,
-      { ServiceName: 'web', __hdx_event_name: 'browser.user_action.click' },
+      { ServiceName: 'web', __cbt_event_name: 'browser.user_action.click' },
       asSource({ ...LOG_SOURCE, eventNameExpression: 'EventName' }),
     );
 
@@ -206,7 +206,7 @@ describe('RowOverviewPanel top level attributes', () => {
   it('does not list another event name expression as EventName', () => {
     renderRow(
       CLICK_ATTRIBUTES,
-      { ServiceName: 'web', __hdx_event_name: 'browser.user_action.click' },
+      { ServiceName: 'web', __cbt_event_name: 'browser.user_action.click' },
       asSource({
         ...LOG_SOURCE,
         eventNameExpression: "LogAttributes['event.name']",

@@ -20,7 +20,7 @@ const columns = [
   { name: 'Body', type: 'String' },
   { name: 'Timestamp', type: "DateTime64(9, 'UTC')" },
   { name: 'TraceId', type: 'String' },
-  { name: '__hdx_materialized_k8s.pod.name', type: 'String' },
+  { name: '__cbt_materialized_k8s.pod.name', type: 'String' },
   { name: 'SpanAttributes', type: 'Map(String, Nullable(String))' },
   { name: 'Events', type: 'Array(JSON)' },
 ];
@@ -72,8 +72,8 @@ describe('lucene predicates', () => {
   });
 
   it('prefers an exact column over a dotted prefix', async () => {
-    const q = await where('__hdx_materialized_k8s.pod.name:"web"');
-    expect(q.statement).toContain('d.`__hdx_materialized_k8s.pod.name` = $p0');
+    const q = await where('__cbt_materialized_k8s.pod.name:"web"');
+    expect(q.statement).toContain('d.`__cbt_materialized_k8s.pod.name` = $p0');
     expect(q.statement).not.toContain('OBJECT_PAIRS');
   });
 

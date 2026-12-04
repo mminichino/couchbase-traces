@@ -93,6 +93,28 @@ sample is a `between` alert, so `{{thresholdMax}}` is populated there — a test
 send will not catch a template that breaks when an optional number is absent,
 which is what the guard above is for.
 
+## Request signing (`X-CBT-Signature`)
+
+When a **Generic** or **incident.io** webhook has a `secret` configured, every
+outbound delivery (including test sends) carries an `X-CBT-Signature` header:
+
+```
+X-CBT-Signature: t=<unix_seconds>,v1=<hmac_sha256_hex>
+```
+
+The HMAC-SHA256 digest is computed over `<unix_seconds>.<raw_request_body>`
+(UTF-8) using `secret`. During zero-downtime key rotation, set `previousSecret`
+alongside the new `secret`; Couchbase Traces emits two `v1=` tags over the same
+timestamp:
+
+```
+X-CBT-Signature: t=<unix_seconds>,v1=<primary_hex>,v1=<previous_hex>
+```
+
+Receivers should verify `t` is within a replay window (for example 300 seconds)
+and accept the request if **any** `v1=` digest matches their active key under a
+constant-time comparison (`crypto.timingSafeEqual`).
+
 ## incident.io
 
 incident.io accepts only `firing` or `resolved` in `status`, so the default

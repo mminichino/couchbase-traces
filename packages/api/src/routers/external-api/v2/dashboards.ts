@@ -61,7 +61,7 @@ import {
  *           type: string
  *           maxLength: 10000
  *           description: SQL filter condition. For example use expressions in the form "column IN ('value')".
- *           example: "ServiceName IN ('hdx-oss-dev-api')"
+ *           example: "ServiceName IN ('cbt-oss-dev-api')"
  *     VariableSavedFilterValue:
  *       type: object
  *       required: [type, name, values]
@@ -86,7 +86,7 @@ import {
  *           items:
  *             type: string
  *             maxLength: 10000
- *           example: ["hdx-oss-dev-api"]
+ *           example: ["cbt-oss-dev-api"]
  *     MetricDataType:
  *       type: string
  *       enum: [sum, gauge, histogram, summary, exponential histogram]

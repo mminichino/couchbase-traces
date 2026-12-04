@@ -11,7 +11,7 @@ import {
 import { useLocalStorage } from '@/utils';
 import { parseAsJsonEncoded, parseAsStringEncoded } from '@/utils/queryParsers';
 
-export const LAST_TAB_STORAGE_KEY = 'hdx-side-panel-last-tab';
+export const LAST_TAB_STORAGE_KEY = 'cbt-side-panel-last-tab';
 
 /**
  * Tabs that are a way to *find* another row rather than a way to read the

@@ -250,7 +250,7 @@ function collapseLabels(
  * Renders annotation markers as dashed vertical reference lines, with the label
  * floated in the chart's top headroom (above the line) so it stays legible and
  * clear of the series. The chart reserves that headroom only while annotations
- * are shown — see `ANNOTATION_LABEL_HEADROOM` in `HDXMultiSeriesTimeChart`.
+ * are shown — see `ANNOTATION_LABEL_HEADROOM` in `CBTMultiSeriesTimeChart`.
  *
  * `domain` is the chart's x-axis domain in unix seconds (matching `ts_bucket`).
  * Each marker is clamped into that domain so an edge marker — e.g. an alert

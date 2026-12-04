@@ -312,7 +312,7 @@ async function g1(ctx) {
       '-e',
       'RUN_SCHEDULED_TASKS_EXTERNALLY=true',
       'app',
-      './packages/api/bin/hyperdx',
+      './packages/api/bin/cbt',
       'task',
       'check-alerts',
     ],

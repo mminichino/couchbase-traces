@@ -64,7 +64,7 @@ describe('ChartUtils', () => {
             type: 'Float64',
           },
           {
-            name: '__hdx_time_bucket',
+            name: '__cbt_time_bucket',
             type: 'DateTime',
           },
         ],
@@ -80,7 +80,7 @@ describe('ChartUtils', () => {
       expect(actual.graphResults).toEqual([]);
 
       expect(actual.timestampColumn).toEqual({
-        name: '__hdx_time_bucket',
+        name: '__cbt_time_bucket',
         type: 'DateTime',
       });
       expect(actual.lineData).toEqual([]);
@@ -94,7 +94,7 @@ describe('ChartUtils', () => {
         data: [],
         meta: [
           { name: 'Calls', type: 'Nullable(String)' },
-          { name: '__hdx_time_bucket', type: "DateTime64(9, 'UTC')" },
+          { name: '__cbt_time_bucket', type: "DateTime64(9, 'UTC')" },
         ],
       };
       const actual = formatResponseForTimeChart({
@@ -109,10 +109,10 @@ describe('ChartUtils', () => {
 
     it('still rejects rows without a numeric value column', () => {
       const res = {
-        data: [{ Calls: 'x', __hdx_time_bucket: '2025-11-26T11:12:00Z' }],
+        data: [{ Calls: 'x', __cbt_time_bucket: '2025-11-26T11:12:00Z' }],
         meta: [
           { name: 'Calls', type: 'String' },
-          { name: '__hdx_time_bucket', type: 'DateTime' },
+          { name: '__cbt_time_bucket', type: 'DateTime' },
         ],
       };
       expect(() =>
@@ -130,11 +130,11 @@ describe('ChartUtils', () => {
         data: [
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 167783540.53459233,
-            __hdx_time_bucket: '2025-11-26T11:12:00Z',
+            __cbt_time_bucket: '2025-11-26T11:12:00Z',
           },
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 182291463.92714182,
-            __hdx_time_bucket: '2025-11-26T11:13:00Z',
+            __cbt_time_bucket: '2025-11-26T11:13:00Z',
           },
         ],
         meta: [
@@ -143,7 +143,7 @@ describe('ChartUtils', () => {
             type: 'Float64',
           },
           {
-            name: '__hdx_time_bucket',
+            name: '__cbt_time_bucket',
             type: 'DateTime',
           },
         ],
@@ -158,17 +158,17 @@ describe('ChartUtils', () => {
 
       expect(actual.graphResults).toEqual([
         {
-          __hdx_time_bucket: 1764155520,
+          __cbt_time_bucket: 1764155520,
           'AVG(toFloat64OrDefault(toString(Duration)))': 167783540.53459233,
         },
         {
-          __hdx_time_bucket: 1764155580,
+          __cbt_time_bucket: 1764155580,
           'AVG(toFloat64OrDefault(toString(Duration)))': 182291463.92714182,
         },
       ]);
 
       expect(actual.timestampColumn).toEqual({
-        name: '__hdx_time_bucket',
+        name: '__cbt_time_bucket',
         type: 'DateTime',
       });
       expect(actual.lineData).toEqual([
@@ -193,25 +193,25 @@ describe('ChartUtils', () => {
             'AVG(toFloat64OrDefault(toString(Duration)))': 43828228.21181263,
             max: 563518061,
             ServiceName: 'checkout',
-            __hdx_time_bucket: '2025-11-26T12:23:00Z',
+            __cbt_time_bucket: '2025-11-26T12:23:00Z',
           },
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 6759697.6283185845,
             max: 42092944,
             ServiceName: 'shipping',
-            __hdx_time_bucket: '2025-11-26T12:23:00Z',
+            __cbt_time_bucket: '2025-11-26T12:23:00Z',
           },
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 36209980.6533264,
             max: 795111023,
             ServiceName: 'checkout',
-            __hdx_time_bucket: '2025-11-26T12:24:00Z',
+            __cbt_time_bucket: '2025-11-26T12:24:00Z',
           },
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 6479038.598323171,
             max: 63136666,
             ServiceName: 'shipping',
-            __hdx_time_bucket: '2025-11-26T12:24:00Z',
+            __cbt_time_bucket: '2025-11-26T12:24:00Z',
           },
         ],
         meta: [
@@ -228,7 +228,7 @@ describe('ChartUtils', () => {
             type: 'LowCardinality(String)',
           },
           {
-            name: '__hdx_time_bucket',
+            name: '__cbt_time_bucket',
             type: 'DateTime',
           },
         ],
@@ -243,14 +243,14 @@ describe('ChartUtils', () => {
 
       expect(actual.graphResults).toEqual([
         {
-          __hdx_time_bucket: 1764159780,
+          __cbt_time_bucket: 1764159780,
           'AVG(toFloat64OrDefault(toString(Duration))) · checkout': 43828228.21181263,
           'AVG(toFloat64OrDefault(toString(Duration))) · shipping': 6759697.6283185845,
           'max · checkout': 563518061,
           'max · shipping': 42092944,
         },
         {
-          __hdx_time_bucket: 1764159840,
+          __cbt_time_bucket: 1764159840,
           'AVG(toFloat64OrDefault(toString(Duration))) · checkout': 36209980.6533264,
           'AVG(toFloat64OrDefault(toString(Duration))) · shipping': 6479038.598323171,
           'max · checkout': 795111023,
@@ -259,7 +259,7 @@ describe('ChartUtils', () => {
       ]);
 
       expect(actual.timestampColumn).toEqual({
-        name: '__hdx_time_bucket',
+        name: '__cbt_time_bucket',
         type: 'DateTime',
       });
       expect(actual.lineData).toEqual([
@@ -316,17 +316,17 @@ describe('ChartUtils', () => {
           {
             'count()': '1',
             SeverityText: 'info',
-            __hdx_time_bucket: '2025-11-26T12:23:00Z',
+            __cbt_time_bucket: '2025-11-26T12:23:00Z',
           },
           {
             'count()': '3',
             SeverityText: 'debug',
-            __hdx_time_bucket: '2025-11-26T12:23:00Z',
+            __cbt_time_bucket: '2025-11-26T12:23:00Z',
           },
           {
             'count()': '1',
             SeverityText: 'error',
-            __hdx_time_bucket: '2025-11-26T12:24:00Z',
+            __cbt_time_bucket: '2025-11-26T12:24:00Z',
           },
         ],
         meta: [
@@ -339,7 +339,7 @@ describe('ChartUtils', () => {
             type: 'LowCardinality(String)',
           },
           {
-            name: '__hdx_time_bucket',
+            name: '__cbt_time_bucket',
             type: 'DateTime',
           },
         ],
@@ -399,19 +399,19 @@ describe('ChartUtils', () => {
             'AVG(toFloat64OrDefault(toString(Duration)))': 43828228.21181263,
             max: 563518061,
             ServiceName: 'checkout',
-            __hdx_time_bucket: '2025-11-26T12:23:00Z',
+            __cbt_time_bucket: '2025-11-26T12:23:00Z',
           },
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 6759697.6283185845,
             max: 42092944,
             ServiceName: 'shipping',
-            __hdx_time_bucket: '2025-11-26T12:23:00Z',
+            __cbt_time_bucket: '2025-11-26T12:23:00Z',
           },
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 6479038.598323171,
             max: 63136666,
             ServiceName: 'shipping',
-            __hdx_time_bucket: '2025-11-26T12:25:00Z',
+            __cbt_time_bucket: '2025-11-26T12:25:00Z',
           },
         ],
         meta: [
@@ -428,7 +428,7 @@ describe('ChartUtils', () => {
             type: 'LowCardinality(String)',
           },
           {
-            name: '__hdx_time_bucket',
+            name: '__cbt_time_bucket',
             type: 'DateTime',
           },
         ],
@@ -442,7 +442,7 @@ describe('ChartUtils', () => {
 
       expect(actual.graphResults).toEqual([
         {
-          __hdx_time_bucket: 1764159780,
+          __cbt_time_bucket: 1764159780,
           'AVG(toFloat64OrDefault(toString(Duration))) · checkout': 43828228.21181263,
           'AVG(toFloat64OrDefault(toString(Duration))) · shipping': 6759697.6283185845,
           'max · checkout': 563518061,
@@ -450,21 +450,21 @@ describe('ChartUtils', () => {
         },
         // Generated bucket with zeros
         {
-          __hdx_time_bucket: 1764159840,
+          __cbt_time_bucket: 1764159840,
           'AVG(toFloat64OrDefault(toString(Duration))) · checkout': 0,
           'AVG(toFloat64OrDefault(toString(Duration))) · shipping': 0,
           'max · checkout': 0,
           'max · shipping': 0,
         },
         {
-          __hdx_time_bucket: 1764159900,
+          __cbt_time_bucket: 1764159900,
           'AVG(toFloat64OrDefault(toString(Duration))) · shipping': 6479038.598323171,
           'max · shipping': 63136666,
         },
       ]);
 
       expect(actual.timestampColumn).toEqual({
-        name: '__hdx_time_bucket',
+        name: '__cbt_time_bucket',
         type: 'DateTime',
       });
       expect(actual.lineData).toEqual([
@@ -520,11 +520,11 @@ describe('ChartUtils', () => {
         data: [
           {
             'count()': 10,
-            __hdx_time_bucket: '2025-11-26T12:23:00Z',
+            __cbt_time_bucket: '2025-11-26T12:23:00Z',
           },
           {
             'count()': 20,
-            __hdx_time_bucket: '2025-11-26T12:25:00Z',
+            __cbt_time_bucket: '2025-11-26T12:25:00Z',
           },
         ],
         meta: [
@@ -533,7 +533,7 @@ describe('ChartUtils', () => {
             type: 'UInt64',
           },
           {
-            name: '__hdx_time_bucket',
+            name: '__cbt_time_bucket',
             type: 'DateTime',
           },
         ],
@@ -548,15 +548,15 @@ describe('ChartUtils', () => {
 
       expect(actual.graphResults).toEqual([
         {
-          __hdx_time_bucket: 1764159780,
+          __cbt_time_bucket: 1764159780,
           'count()': 10,
         },
         {
-          __hdx_time_bucket: 1764159840,
+          __cbt_time_bucket: 1764159840,
           'count()': 0,
         },
         {
-          __hdx_time_bucket: 1764159900,
+          __cbt_time_bucket: 1764159900,
           'count()': 20,
         },
       ]);
@@ -567,11 +567,11 @@ describe('ChartUtils', () => {
         data: [
           {
             'count()': 10,
-            __hdx_time_bucket: '2025-11-26T12:23:00Z',
+            __cbt_time_bucket: '2025-11-26T12:23:00Z',
           },
           {
             'count()': 20,
-            __hdx_time_bucket: '2025-11-26T12:25:00Z',
+            __cbt_time_bucket: '2025-11-26T12:25:00Z',
           },
         ],
         meta: [
@@ -580,7 +580,7 @@ describe('ChartUtils', () => {
             type: 'UInt64',
           },
           {
-            name: '__hdx_time_bucket',
+            name: '__cbt_time_bucket',
             type: 'DateTime',
           },
         ],
@@ -596,11 +596,11 @@ describe('ChartUtils', () => {
       // Should only have the two data points, no filled buckets
       expect(actual.graphResults).toEqual([
         {
-          __hdx_time_bucket: 1764159780,
+          __cbt_time_bucket: 1764159780,
           'count()': 10,
         },
         {
-          __hdx_time_bucket: 1764159900,
+          __cbt_time_bucket: 1764159900,
           'count()': 20,
         },
       ]);
@@ -658,7 +658,7 @@ describe('ChartUtils', () => {
             string_col: 'foo',
             map_col: { key: 'val' },
             array_col: [1, 2, 3],
-            __hdx_time_bucket: '2025-11-26T11:12:00Z',
+            __cbt_time_bucket: '2025-11-26T11:12:00Z',
           },
         ],
         meta: [
@@ -679,7 +679,7 @@ describe('ChartUtils', () => {
             type: 'Array(UInt64)',
           },
           {
-            name: '__hdx_time_bucket',
+            name: '__cbt_time_bucket',
             type: 'DateTime',
           },
         ],
@@ -697,7 +697,7 @@ describe('ChartUtils', () => {
       // Map and Array values are serialized as JSON strings.
       expect(actual.graphResults).toEqual([
         {
-          __hdx_time_bucket: 1764155520,
+          __cbt_time_bucket: 1764155520,
           'foo · {"key":"val"} · [1,2,3]': 5,
         },
       ]);
@@ -724,14 +724,14 @@ describe('ChartUtils', () => {
               'count()': 5,
               severity: null,
               span_name: path,
-              __hdx_time_bucket: '2025-11-26T11:12:00Z',
+              __cbt_time_bucket: '2025-11-26T11:12:00Z',
             },
           ],
           meta: [
             { name: 'count()', type: 'UInt64' },
             { name: 'severity', type: 'Nullable(String)' },
             { name: 'span_name', type: 'String' },
-            { name: '__hdx_time_bucket', type: 'DateTime' },
+            { name: '__cbt_time_bucket', type: 'DateTime' },
           ],
         },
         dateRange: [new Date(), new Date()],
@@ -749,11 +749,11 @@ describe('ChartUtils', () => {
         data: [
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 167783540.53459233,
-            __hdx_time_bucket: '2025-11-26T11:12:00Z',
+            __cbt_time_bucket: '2025-11-26T11:12:00Z',
           },
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 182291463.92714182,
-            __hdx_time_bucket: '2025-11-26T11:13:00Z',
+            __cbt_time_bucket: '2025-11-26T11:13:00Z',
           },
         ],
         meta: [
@@ -762,7 +762,7 @@ describe('ChartUtils', () => {
             type: 'Float64',
           },
           {
-            name: '__hdx_time_bucket',
+            name: '__cbt_time_bucket',
             type: 'DateTime',
           },
         ],
@@ -772,11 +772,11 @@ describe('ChartUtils', () => {
         data: [
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 123.45,
-            __hdx_time_bucket: '2025-11-26T11:10:00Z',
+            __cbt_time_bucket: '2025-11-26T11:10:00Z',
           },
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 678.9,
-            __hdx_time_bucket: '2025-11-26T11:11:00Z',
+            __cbt_time_bucket: '2025-11-26T11:11:00Z',
           },
         ],
         meta: [
@@ -785,7 +785,7 @@ describe('ChartUtils', () => {
             type: 'Float64',
           },
           {
-            name: '__hdx_time_bucket',
+            name: '__cbt_time_bucket',
             type: 'DateTime',
           },
         ],
@@ -805,19 +805,19 @@ describe('ChartUtils', () => {
 
       expect(actual.graphResults).toEqual([
         {
-          __hdx_time_bucket: 1764155520,
+          __cbt_time_bucket: 1764155520,
           'AVG(toFloat64OrDefault(toString(Duration)))': 167783540.53459233,
           'AVG(toFloat64OrDefault(toString(Duration))) (previous)': 123.45,
         },
         {
-          __hdx_time_bucket: 1764155580,
+          __cbt_time_bucket: 1764155580,
           'AVG(toFloat64OrDefault(toString(Duration)))': 182291463.92714182,
           'AVG(toFloat64OrDefault(toString(Duration))) (previous)': 678.9,
         },
       ]);
 
       expect(actual.timestampColumn).toEqual({
-        name: '__hdx_time_bucket',
+        name: '__cbt_time_bucket',
         type: 'DateTime',
       });
       expect(actual.lineData).toEqual([
@@ -851,12 +851,12 @@ describe('ChartUtils', () => {
       const data = Array.from({ length: groupCount }, (_, i) => ({
         value: i + 1,
         group: `g${i}`,
-        __hdx_time_bucket: '2025-11-26T11:12:00Z',
+        __cbt_time_bucket: '2025-11-26T11:12:00Z',
       }));
       const meta = [
         { name: 'value', type: 'Float64' },
         { name: 'group', type: 'String' },
-        { name: '__hdx_time_bucket', type: 'DateTime' },
+        { name: '__cbt_time_bucket', type: 'DateTime' },
       ];
 
       const actual = formatResponseForTimeChart({
@@ -881,12 +881,12 @@ describe('ChartUtils', () => {
         // group 0 has the smallest peak, so it is the one that gets dropped.
         value: i,
         group: `g${i}`,
-        __hdx_time_bucket: '2025-11-26T11:12:00Z',
+        __cbt_time_bucket: '2025-11-26T11:12:00Z',
       }));
       const meta = [
         { name: 'value', type: 'Float64' },
         { name: 'group', type: 'String' },
-        { name: '__hdx_time_bucket', type: 'DateTime' },
+        { name: '__cbt_time_bucket', type: 'DateTime' },
       ];
 
       const actual = formatResponseForTimeChart({
@@ -918,12 +918,12 @@ describe('ChartUtils', () => {
       const data = Array.from({ length: groupCount }, (_, i) => ({
         value: i,
         group: `g${i}`,
-        __hdx_time_bucket: '2025-11-26T11:12:00Z',
+        __cbt_time_bucket: '2025-11-26T11:12:00Z',
       }));
       const meta = [
         { name: 'value', type: 'Float64' },
         { name: 'group', type: 'String' },
-        { name: '__hdx_time_bucket', type: 'DateTime' },
+        { name: '__cbt_time_bucket', type: 'DateTime' },
       ];
 
       const actual = formatResponseForTimeChart({
@@ -947,14 +947,14 @@ describe('ChartUtils', () => {
       const meta = [
         { name: 'value', type: 'Float64' },
         { name: 'group', type: 'String' },
-        { name: '__hdx_time_bucket', type: 'DateTime' },
+        { name: '__cbt_time_bucket', type: 'DateTime' },
       ];
       // Cap to 1 so exactly the single highest-peak series survives.
       const data = [
-        { value: 999, group: 'g0', __hdx_time_bucket: '2025-11-26T11:12:00Z' },
-        { value: 0, group: 'g0', __hdx_time_bucket: '2025-11-26T11:13:00Z' },
-        { value: 5, group: 'g1', __hdx_time_bucket: '2025-11-26T11:12:00Z' },
-        { value: 5, group: 'g1', __hdx_time_bucket: '2025-11-26T11:13:00Z' },
+        { value: 999, group: 'g0', __cbt_time_bucket: '2025-11-26T11:12:00Z' },
+        { value: 0, group: 'g0', __cbt_time_bucket: '2025-11-26T11:13:00Z' },
+        { value: 5, group: 'g1', __cbt_time_bucket: '2025-11-26T11:12:00Z' },
+        { value: 5, group: 'g1', __cbt_time_bucket: '2025-11-26T11:13:00Z' },
       ];
 
       const actual = formatResponseForTimeChart({
@@ -979,12 +979,12 @@ describe('ChartUtils', () => {
       const meta = [
         { name: 'value', type: 'Float64' },
         { name: 'group', type: 'String' },
-        { name: '__hdx_time_bucket', type: 'DateTime' },
+        { name: '__cbt_time_bucket', type: 'DateTime' },
       ];
       const data = [
-        { value: 7, group: 'g0', __hdx_time_bucket: '2025-11-26T11:12:00Z' },
-        { value: 7, group: 'g1', __hdx_time_bucket: '2025-11-26T11:12:00Z' },
-        { value: 7, group: 'g2', __hdx_time_bucket: '2025-11-26T11:12:00Z' },
+        { value: 7, group: 'g0', __cbt_time_bucket: '2025-11-26T11:12:00Z' },
+        { value: 7, group: 'g1', __cbt_time_bucket: '2025-11-26T11:12:00Z' },
+        { value: 7, group: 'g2', __cbt_time_bucket: '2025-11-26T11:12:00Z' },
       ];
 
       const actual = formatResponseForTimeChart({
@@ -1013,19 +1013,19 @@ describe('ChartUtils', () => {
       const meta = [
         { name: 'value', type: 'Float64' },
         { name: 'group', type: 'String' },
-        { name: '__hdx_time_bucket', type: 'DateTime' },
+        { name: '__cbt_time_bucket', type: 'DateTime' },
       ];
       const bucket = '2025-11-26T11:12:00Z';
       // g2 has the lowest peak, so it is the logical series that gets dropped.
       const currentData = [
-        { value: 30, group: 'g0', __hdx_time_bucket: bucket },
-        { value: 20, group: 'g1', __hdx_time_bucket: bucket },
-        { value: 10, group: 'g2', __hdx_time_bucket: bucket },
+        { value: 30, group: 'g0', __cbt_time_bucket: bucket },
+        { value: 20, group: 'g1', __cbt_time_bucket: bucket },
+        { value: 10, group: 'g2', __cbt_time_bucket: bucket },
       ];
       const previousData = [
-        { value: 29, group: 'g0', __hdx_time_bucket: bucket },
-        { value: 19, group: 'g1', __hdx_time_bucket: bucket },
-        { value: 9, group: 'g2', __hdx_time_bucket: bucket },
+        { value: 29, group: 'g0', __cbt_time_bucket: bucket },
+        { value: 19, group: 'g1', __cbt_time_bucket: bucket },
+        { value: 9, group: 'g2', __cbt_time_bucket: bucket },
       ];
 
       const actual = formatResponseForTimeChart({
@@ -1068,18 +1068,18 @@ describe('ChartUtils', () => {
       const meta = [
         { name: 'value', type: 'Float64' },
         { name: 'group', type: 'String' },
-        { name: '__hdx_time_bucket', type: 'DateTime' },
+        { name: '__cbt_time_bucket', type: 'DateTime' },
       ];
       const bucket = '2025-11-26T11:12:00Z';
       const currentData = [
-        { value: 30, group: 'g0', __hdx_time_bucket: bucket },
-        { value: 20, group: 'g1', __hdx_time_bucket: bucket },
-        { value: 10, group: 'g2', __hdx_time_bucket: bucket },
+        { value: 30, group: 'g0', __cbt_time_bucket: bucket },
+        { value: 20, group: 'g1', __cbt_time_bucket: bucket },
+        { value: 10, group: 'g2', __cbt_time_bucket: bucket },
       ];
       const previousData = [
-        { value: 29, group: 'g0', __hdx_time_bucket: bucket },
-        { value: 19, group: 'g1', __hdx_time_bucket: bucket },
-        { value: 999, group: 'g3', __hdx_time_bucket: bucket },
+        { value: 29, group: 'g0', __cbt_time_bucket: bucket },
+        { value: 19, group: 'g1', __cbt_time_bucket: bucket },
+        { value: 999, group: 'g3', __cbt_time_bucket: bucket },
       ];
 
       const actual = formatResponseForTimeChart({
@@ -1113,16 +1113,16 @@ describe('ChartUtils', () => {
       const meta = [
         { name: 'value', type: 'Float64' },
         { name: 'group', type: 'String' },
-        { name: '__hdx_time_bucket', type: 'DateTime' },
+        { name: '__cbt_time_bucket', type: 'DateTime' },
       ];
       const bucket = '2025-11-26T11:12:00Z';
       const currentData = [
-        { value: 30, group: 'g0', __hdx_time_bucket: bucket },
-        { value: 20, group: 'g1', __hdx_time_bucket: bucket },
+        { value: 30, group: 'g0', __cbt_time_bucket: bucket },
+        { value: 20, group: 'g1', __cbt_time_bucket: bucket },
       ];
       const previousData = [
-        { value: 29, group: 'g0', __hdx_time_bucket: bucket },
-        { value: 5, group: 'g3', __hdx_time_bucket: bucket },
+        { value: 29, group: 'g0', __cbt_time_bucket: bucket },
+        { value: 5, group: 'g3', __cbt_time_bucket: bucket },
       ];
 
       const actual = formatResponseForTimeChart({
@@ -1154,14 +1154,14 @@ describe('ChartUtils', () => {
         { name: 'avg', type: 'Float64' },
         { name: 'max', type: 'Float64' },
         { name: 'group', type: 'String' },
-        { name: '__hdx_time_bucket', type: 'DateTime' },
+        { name: '__cbt_time_bucket', type: 'DateTime' },
       ];
       const bucket = '2025-11-26T11:12:00Z';
       // 3 groups, cap to 2 logical groups -> g2 (lowest) hidden.
       const data = [
-        { avg: 30, max: 300, group: 'g0', __hdx_time_bucket: bucket },
-        { avg: 20, max: 200, group: 'g1', __hdx_time_bucket: bucket },
-        { avg: 10, max: 100, group: 'g2', __hdx_time_bucket: bucket },
+        { avg: 30, max: 300, group: 'g0', __cbt_time_bucket: bucket },
+        { avg: 20, max: 200, group: 'g1', __cbt_time_bucket: bucket },
+        { avg: 10, max: 100, group: 'g2', __cbt_time_bucket: bucket },
       ];
 
       const actual = formatResponseForTimeChart({
@@ -1199,13 +1199,13 @@ describe('ChartUtils', () => {
       const meta = [
         { name: 'value', type: 'Float64' },
         { name: 'group', type: 'String' },
-        { name: '__hdx_time_bucket', type: 'DateTime' },
+        { name: '__cbt_time_bucket', type: 'DateTime' },
       ];
       const bucket = '2025-11-26T11:12:00Z';
       // Two distinct groups; one collides with the strip pattern `value · `.
       const data = [
-        { value: 30, group: 'value · x', __hdx_time_bucket: bucket },
-        { value: 20, group: 'x', __hdx_time_bucket: bucket },
+        { value: 30, group: 'value · x', __cbt_time_bucket: bucket },
+        { value: 20, group: 'x', __cbt_time_bucket: bucket },
       ];
 
       const actual = formatResponseForTimeChart({

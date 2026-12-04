@@ -31,7 +31,7 @@ describe('getBuilderFilterKeys', () => {
         ['count()', 'UInt64'],
         ['ServiceName', 'String'],
         ['k', 'String'],
-        ['__hdx_time_bucket', 'DateTime'],
+        ['__cbt_time_bucket', 'DateTime'],
       ),
     );
     expect(Object.fromEntries(keys)).toEqual({

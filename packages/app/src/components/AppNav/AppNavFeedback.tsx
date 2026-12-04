@@ -20,7 +20,7 @@ type FeedbackVote = 'up' | 'down' | null;
 
 type FeedbackState = 'idle' | 'voted' | 'thanks';
 
-const FORCE_ENABLE_KEY = 'hdx-feedback-enabled';
+const FORCE_ENABLE_KEY = 'cbt-feedback-enabled';
 
 class FeedbackErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -61,7 +61,7 @@ const AppNavFeedbackInner = () => {
   const router = useRouter();
 
   // Only show when HyperDX SDK is active (non-local mode),
-  // or when overridden via: localStorage.setItem('hdx-feedback-enabled', 'true')
+  // or when overridden via: localStorage.setItem('cbt-feedback-enabled', 'true')
   const sdkEnabled = !IS_LOCAL_MODE || forceEnabled === true;
 
   const reset = useCallback(() => {

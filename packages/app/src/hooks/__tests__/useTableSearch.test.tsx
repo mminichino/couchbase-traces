@@ -7,63 +7,63 @@ describe('useTableSearch', () => {
   const mockRows = [
     {
       timestamp: 'Jan 15 4:43:28.966 PM',
-      ServiceName: 'hdx-oss-dev-app',
+      ServiceName: 'cbt-oss-dev-app',
       StatusCode: 'Unset',
       SpanName: 'longtask',
       Duration: 69,
     },
     {
       timestamp: 'Jan 15 4:43:28.912 PM',
-      ServiceName: 'hdx-oss-dev-app',
+      ServiceName: 'cbt-oss-dev-app',
       StatusCode: 'Unset',
       SpanName: 'longtask',
       Duration: 54,
     },
     {
       timestamp: 'Jan 15 4:43:25.034 PM',
-      ServiceName: 'hdx-oss-dev-api',
+      ServiceName: 'cbt-oss-dev-api',
       StatusCode: 'Unset',
       SpanName: 'mongodb.update',
       Duration: 1,
     },
     {
       timestamp: 'Jan 15 4:43:25.021 PM',
-      ServiceName: 'hdx-oss-dev-api',
+      ServiceName: 'cbt-oss-dev-api',
       StatusCode: 'Unset',
       SpanName: 'dns.lookup',
       Duration: 0,
     },
     {
       timestamp: 'Jan 15 4:43:25.021 PM',
-      ServiceName: 'hdx-oss-dev-api',
+      ServiceName: 'cbt-oss-dev-api',
       StatusCode: 'Unset',
       SpanName: 'POST',
       Duration: 13,
     },
     {
       timestamp: 'Jan 15 4:43:25.020 PM',
-      ServiceName: 'hdx-oss-dev-api',
+      ServiceName: 'cbt-oss-dev-api',
       StatusCode: 'Unset',
       SpanName: 'router - /health',
       Duration: 0,
     },
     {
       timestamp: 'Jan 15 4:43:25.020 PM',
-      ServiceName: 'hdx-oss-dev-api',
+      ServiceName: 'cbt-oss-dev-api',
       StatusCode: 'Unset',
       SpanName: 'tcp.connect',
       Duration: 1,
     },
     {
       timestamp: 'Jan 15 4:43:25.020 PM',
-      ServiceName: 'hdx-oss-dev-api',
+      ServiceName: 'cbt-oss-dev-api',
       StatusCode: 'Unset',
       SpanName: 'middleware - isUserAuthenticated',
       Duration: 0,
     },
     {
       timestamp: 'Jan 15 4:43:25.019 PM',
-      ServiceName: 'hdx-oss-dev-api',
+      ServiceName: 'cbt-oss-dev-api',
       StatusCode: 'Unset',
       SpanName: 'middleware - corsMiddleware',
       Duration: 0,
@@ -91,7 +91,7 @@ describe('useTableSearch', () => {
   });
 
   describe('search functionality', () => {
-    it('should find matches for service name "hdx-oss-dev-api"', async () => {
+    it('should find matches for service name "cbt-oss-dev-api"', async () => {
       const { result } = renderHook(() =>
         useTableSearch({
           rows: mockRows,
@@ -101,7 +101,7 @@ describe('useTableSearch', () => {
       );
 
       act(() => {
-        result.current.handleSearchChange('hdx-oss-dev-api');
+        result.current.handleSearchChange('cbt-oss-dev-api');
       });
 
       await waitFor(() => {
@@ -431,7 +431,7 @@ describe('useTableSearch', () => {
       );
 
       act(() => {
-        result.current.handleSearchChange('hdx-oss-dev-api');
+        result.current.handleSearchChange('cbt-oss-dev-api');
       });
 
       await waitFor(() => {

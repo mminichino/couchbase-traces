@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { hdxServer } from './api';
+import { cbtServer } from './api';
 
 export type Favorite = {
   id: string;
@@ -9,7 +9,7 @@ export type Favorite = {
 };
 
 async function fetchFavorites(): Promise<Favorite[]> {
-  return hdxServer('favorites').json<Favorite[]>();
+  return cbtServer('favorites').json<Favorite[]>();
 }
 
 export function useFavorites() {
@@ -29,7 +29,7 @@ function useAddFavorite() {
       resourceType: Favorite['resourceType'];
       resourceId: string;
     }) =>
-      hdxServer('favorites', {
+      cbtServer('favorites', {
         method: 'PUT',
         json: data,
       }).json<Favorite>(),
@@ -64,7 +64,7 @@ function useRemoveFavorite() {
       resourceType: Favorite['resourceType'];
       resourceId: string;
     }) =>
-      hdxServer(`favorites/${data.resourceType}/${data.resourceId}`, {
+      cbtServer(`favorites/${data.resourceType}/${data.resourceId}`, {
         method: 'DELETE',
       }).json<void>(),
     onMutate: async data => {

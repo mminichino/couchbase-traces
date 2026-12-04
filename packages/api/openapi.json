@@ -762,10 +762,9 @@
           "kind": {
             "type": "string",
             "enum": [
-              "clickhouse",
               "couchbase"
             ],
-            "description": "Data store type. `couchbase` for every connection the product queries; `clickhouse` marks a connection stored by an earlier release, which is returned with `unsupported` set and is not queried.",
+            "description": "Data store type (`couchbase`).",
             "example": "couchbase"
           },
           "host": {
@@ -778,11 +777,11 @@
             "description": "Couchbase user that runs queries.",
             "example": "default"
           },
-          "hyperdxSettingPrefix": {
+          "cbtSettingPrefix": {
             "type": "string",
             "description": "Optional settings prefix kept from earlier releases. SQL++ queries do not use it. Must only contain alphanumeric characters and underscores.",
             "nullable": true,
-            "example": "hyperdx_"
+            "example": "cbt_"
           },
           "isPrometheusEndpoint": {
             "type": "boolean",
@@ -846,11 +845,11 @@
             "description": "Password for `username`. Never returned by the API.",
             "example": "my-secret-password"
           },
-          "hyperdxSettingPrefix": {
+          "cbtSettingPrefix": {
             "type": "string",
             "description": "Optional settings prefix kept from earlier releases. SQL++ queries do not use it. Must only contain alphanumeric characters and underscores.",
             "nullable": true,
-            "example": "hyperdx_"
+            "example": "cbt_"
           },
           "isPrometheusEndpoint": {
             "type": "boolean",
@@ -927,11 +926,11 @@
             "description": "Password for `username`. If omitted or empty, the existing password is kept.",
             "example": "my-new-secret-password"
           },
-          "hyperdxSettingPrefix": {
+          "cbtSettingPrefix": {
             "type": "string",
             "description": "Optional settings prefix kept from earlier releases. SQL++ queries do not use it. Set to null or an empty string to clear the existing value. If omitted, the existing value is kept.",
             "nullable": true,
-            "example": "hyperdx_"
+            "example": "cbt_"
           },
           "isPrometheusEndpoint": {
             "type": "boolean",
@@ -1080,7 +1079,7 @@
             "type": "string",
             "maxLength": 10000,
             "description": "SQL filter condition. For example use expressions in the form \"column IN ('value')\".",
-            "example": "ServiceName IN ('hdx-oss-dev-api')"
+            "example": "ServiceName IN ('cbt-oss-dev-api')"
           }
         }
       },
@@ -1116,7 +1115,7 @@
               "maxLength": 10000
             },
             "example": [
-              "hdx-oss-dev-api"
+              "cbt-oss-dev-api"
             ]
           }
         }
@@ -6133,7 +6132,7 @@
           "service",
           "url"
         ],
-        "description": "Webhook create/update body. `body`, `headers`, and `queryParams`\nonly take effect for services that issue a templated HTTP request\n(`generic`, `incidentio`). The `slack` service posts a fixed payload\nto its incoming-webhook URL and ignores them, so supplying any of\nthese fields on a `slack` webhook is rejected. `headers` and\n`queryParams` are write-only — they are accepted here but never\nreturned by any read endpoint, so secrets such as auth tokens do\nnot leak. On\nupdate (PUT), omitted readable fields (`description`, `titleEmoji`, `body`) are\ncleared, while omitted `headers`/`queryParams` are preserved —\nsend an explicit `{}` to clear them. Exception: if the destination\n(`url` or `service`) changes, omitted `headers`/`queryParams` are\ncleared rather than preserved, so stored secrets are never forwarded\nto a new destination; re-supply them for the new destination.\n",
+        "description": "Webhook create/update body. `body`, `headers`, `queryParams`,\n`secret`, and `previousSecret` only take effect for services that\nissue a templated HTTP request (`generic`, `incidentio`). The `slack`\nservice posts a fixed payload to its incoming-webhook URL and ignores\nthem, so supplying any of these fields on a `slack` webhook is\nrejected. `headers`, `queryParams`, `secret`, and `previousSecret`\nare write-only — they are accepted here but never returned by any\nread endpoint, so secrets such as auth tokens and signing keys do\nnot leak. On update (PUT), omitted readable fields (`description`,\n`titleEmoji`, `body`) are cleared, while omitted `headers`/\n`queryParams`/`secret`/`previousSecret` are preserved — send `{}` to\nclear map fields or `\"\"` to clear signing secrets. Exception: if the\ndestination (`url` or `service`) changes, omitted secrets are cleared\nrather than preserved, so stored secrets are never forwarded to a new\ndestination; re-supply them for the new destination.\n",
         "properties": {
           "name": {
             "type": "string",
@@ -6195,6 +6194,18 @@
               "type": "string",
               "maxLength": 4096
             }
+          },
+          "secret": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "Write-only. Optional HMAC-SHA256 signing secret used to compute the `X-CBT-Signature` header (`t=<unix_sec>,v1=<hex>` over `<t>.<rawBody>`). Never returned on read. Only for generic/incidentio; rejected for slack. Send `\"\"` on PUT to clear.",
+            "example": "whsec_primary_signing_secret"
+          },
+          "previousSecret": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "Write-only. Optional secondary HMAC-SHA256 signing secret appended as a second `v1=<hex>` tag in `X-CBT-Signature` during key rotation. Requires `secret` to be set. Never returned on read. Send `\"\"` on PUT to clear.",
+            "example": "whsec_previous_signing_secret"
           }
         }
       },
@@ -7184,7 +7195,7 @@
       },
       "put": {
         "summary": "Update Connection",
-        "description": "Updates an existing connection. `kind` cannot change.\n\nField semantics: if `password` is omitted or empty the existing\npassword is kept. `hyperdxSettingPrefix` is cleared when set to null\nor an empty string, and `prometheusEndpoint` is cleared when set to\nnull; both are kept unchanged when omitted.\n",
+        "description": "Updates an existing connection. `kind` cannot change.\n\nField semantics: if `password` is omitted or empty the existing\npassword is kept. `cbtSettingPrefix` is cleared when set to null\nor an empty string, and `prometheusEndpoint` is cleared when set to\nnull; both are kept unchanged when omitted.\n",
         "operationId": "updateConnection",
         "tags": [
           "Connections"

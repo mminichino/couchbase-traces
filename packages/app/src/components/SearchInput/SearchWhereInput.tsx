@@ -13,7 +13,7 @@ import SyntaxReferenceModal from './SyntaxReferenceModal';
 
 import styles from './SearchWhereInput.module.scss';
 
-const STORAGE_KEY = 'hdx-search-where-language';
+const STORAGE_KEY = 'cbt-search-where-language';
 
 /**
  * Returns the user's stored WHERE language preference, or null if none or unavailable.

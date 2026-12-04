@@ -3,7 +3,7 @@
 // writes only these; the unit test pins the list so a new location is a
 // deliberate change.
 //
-// Not listed on purpose: packages/hdx-eval (stays 0.3.3, Q5), the OpenAPI
+// Not listed on purpose: packages/cbt-eval (stays 0.3.3, Q5), the OpenAPI
 // `info.version` (versions the /api/v2 contract, Q7), OTel collector component
 // versions, Couchbase Server and SDK versions, and METADATA_SCHEMA_VERSION.
 

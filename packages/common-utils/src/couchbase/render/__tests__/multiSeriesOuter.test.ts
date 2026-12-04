@@ -64,7 +64,7 @@ describe('D17 multi-series outer HAVING / ORDER BY / LIMIT', () => {
       orderBy: [{ valueExpression: 'ServiceName', ordering: 'ASC' }],
     });
     expect(outer(sql)).toContain(
-      'ORDER BY `__hdx_time_bucket`, `ServiceName` ASC',
+      'ORDER BY `__cbt_time_bucket`, `ServiceName` ASC',
     );
   });
 
@@ -167,6 +167,6 @@ describe('D17 multi-series outer HAVING / ORDER BY / LIMIT', () => {
   it('leaves a chart without having, orderBy or limit unwrapped', async () => {
     const sql = await sqlOf({ groupBy: SERVICE });
     expect(sql).toMatch(/^SELECT MAX\(CASE/);
-    expect(sql).toMatch(/ AS multi GROUP BY .* ORDER BY `__hdx_time_bucket`$/);
+    expect(sql).toMatch(/ AS multi GROUP BY .* ORDER BY `__cbt_time_bucket`$/);
   });
 });

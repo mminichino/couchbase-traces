@@ -1,5 +1,3 @@
-import { ensureOutermostSelectLimit } from '@couchbase-traces/common-utils/dist/couchbase/rawSqlLimit';
-import { resolveConnectionKind } from '@couchbase-traces/common-utils/dist/dataLayer';
 import { hasMacro } from '@couchbase-traces/common-utils/dist/macros';
 import { hasVariableMacro } from '@couchbase-traces/common-utils/dist/variables';
 
@@ -86,9 +84,7 @@ export async function prepareSqlQuery(
     };
   }
 
-  const kind = await resolveConnectionKind(query.connectionId);
-  const sqlTemplate =
-    kind === 'clickhouse' ? ensureOutermostSelectLimit(query.sql) : query.sql;
+  const sqlTemplate = query.sql;
 
   // Raw SQL only uses displayType to pick which query params to bind, and
   // only time-series types bind the interval params this tool advertises

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { UserPreferencesModal } from '@/UserPreferencesModal';
 import type { UserPreferences } from '@/useUserPreferences';
 
-const STORAGE_KEY = 'hdx-user-preferences';
+const STORAGE_KEY = 'cbt-user-preferences';
 
 const renderModal = (stored?: Partial<UserPreferences>) => {
   window.localStorage.clear();

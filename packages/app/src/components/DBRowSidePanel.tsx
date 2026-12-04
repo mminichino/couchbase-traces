@@ -485,7 +485,7 @@ export const DBRowSidePanelInner = ({
   );
 
   const normalizedRow = rowData?.data?.[0];
-  const timestampValue = normalizedRow?.['__hdx_timestamp'];
+  const timestampValue = normalizedRow?.['__cbt_timestamp'];
 
   let timestampDate: Date;
   if (typeof timestampValue === 'number') {
@@ -495,13 +495,13 @@ export const DBRowSidePanelInner = ({
   }
 
   const mainContentColumn = getEventBody(source);
-  const mainContent = isString(normalizedRow?.['__hdx_body'])
-    ? normalizedRow['__hdx_body']
-    : normalizedRow?.['__hdx_body'] !== undefined
-      ? JSON.stringify(normalizedRow['__hdx_body'])
+  const mainContent = isString(normalizedRow?.['__cbt_body'])
+    ? normalizedRow['__cbt_body']
+    : normalizedRow?.['__cbt_body'] !== undefined
+      ? JSON.stringify(normalizedRow['__cbt_body'])
       : undefined;
   const severityText: string | undefined =
-    normalizedRow?.['__hdx_severity_text'];
+    normalizedRow?.['__cbt_severity_text'];
 
   // Owns the View Trace nudge's auto-open latch. Kept here (above the loading
   // gate that unmounts the row content on every navigation) so the one-time
@@ -574,7 +574,7 @@ export const DBRowSidePanelInner = ({
   // Coerce empty / falsy trace ids to undefined so "View Trace" / Trace ID
   // is hidden for logs without trace context.
   const traceId: string | undefined =
-    normalizedRow?.['__hdx_trace_id'] || undefined;
+    normalizedRow?.['__cbt_trace_id'] || undefined;
 
   const childSourceId = isLogSource(source)
     ? source.traceSourceId
@@ -602,7 +602,7 @@ export const DBRowSidePanelInner = ({
 
   const { data: traceSourceData } = useSource({ id: traceSourceId });
 
-  const spanId = normalizedRow?.['__hdx_span_id'];
+  const spanId = normalizedRow?.['__cbt_span_id'];
   const traceIdExpression =
     traceSourceData?.kind === SourceKind.Log ||
     traceSourceData?.kind === SourceKind.Trace
@@ -787,9 +787,9 @@ export const DBRowSidePanelInner = ({
   const initialRowHighlightHint = useMemo(() => {
     if (normalizedRow) {
       return {
-        timestamp: normalizedRow['__hdx_timestamp'],
-        spanId: normalizedRow['__hdx_span_id'],
-        body: normalizedRow['__hdx_body'],
+        timestamp: normalizedRow['__cbt_timestamp'],
+        spanId: normalizedRow['__cbt_span_id'],
+        body: normalizedRow['__cbt_body'],
       };
     }
   }, [normalizedRow]);

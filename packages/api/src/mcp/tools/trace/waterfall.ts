@@ -427,7 +427,7 @@ export function registerTraceWaterfall({
         // The grouped traceId column is rendered into the result with the
         // expression text as its alias. Locate it by stripping non-data keys.
         const candidate = Object.entries(firstRow).find(
-          ([k]) => k !== 'span_count' && k !== '__hdx_time_bucket',
+          ([k]) => k !== 'span_count' && k !== '__cbt_time_bucket',
         );
         if (!candidate || candidate[1] == null) {
           return mcpUserError(

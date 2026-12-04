@@ -19,12 +19,12 @@ import {
   IconSearch,
 } from '@tabler/icons-react';
 
-import { MAX_EXPANDED_TOOLTIP_ROWS } from '@/defaults';
-import type { ActiveClickSeries } from '@/HDXMultiSeriesTimeChart';
+import type { ActiveClickSeries } from '@/CBTMultiSeriesTimeChart';
 import {
   getVisibleTooltipRows,
   MAX_TOOLTIP_ROWS,
-} from '@/HDXMultiSeriesTimeChart';
+} from '@/CBTMultiSeriesTimeChart';
+import { MAX_EXPANDED_TOOLTIP_ROWS } from '@/defaults';
 import type { NumberFormat } from '@/types';
 
 import {

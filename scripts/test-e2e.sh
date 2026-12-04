@@ -55,7 +55,7 @@ cbt_e2e_isolate_env
 # ---------------------------------------------------------------------------
 # shellcheck source=./slots.sh
 . "$SCRIPT_DIR/slots.sh"
-hdx_e2e_ports "$REPO_ROOT"
+cbt_e2e_ports "$REPO_ROOT"
 
 # Prevent Playwright's html reporter from spawning a blocking server on port
 # 9323 ("Serving HTML report... Press Ctrl+C to quit.") after a failed/flaky
@@ -67,7 +67,7 @@ hdx_e2e_ports "$REPO_ROOT"
 export PLAYWRIGHT_HTML_OPEN=never
 
 # --- Log capture for dev-portal visibility ---
-CBT_E2E_SLOTS_DIR="${HOME}/.config/hyperdx/dev-slots"
+CBT_E2E_SLOTS_DIR="${HOME}/.config/couchbase-traces/dev-slots"
 CBT_E2E_LOGS_DIR="${CBT_E2E_SLOTS_DIR}/${CBT_E2E_SLOT}/logs-e2e"
 mkdir -p "$CBT_E2E_LOGS_DIR"
 exec > >(tee "$CBT_E2E_LOGS_DIR/e2e.log") 2>&1
@@ -81,7 +81,7 @@ echo "Using E2E slot ${CBT_E2E_SLOT} (project=${E2E_PROJECT} cb-mgmt=${CBT_E2E_C
 # Configuration constants
 readonly MAX_COUCHBASE_WAIT_ATTEMPTS=60
 readonly COUCHBASE_WAIT_DELAY_SECONDS=2
-# CBT_E2E_CB_* ports come from hdx_e2e_ports (slot-based).
+# CBT_E2E_CB_* ports come from cbt_e2e_ports (slot-based).
 export CBT_E2E_CB_QUERY_PORT CBT_E2E_CB_MGMT_PORT CBT_E2E_CB_KV_PORT \
   CBT_E2E_CB_VIEW_PORT CBT_E2E_CB_FTS_PORT CBT_E2E_CB_ANALYTICS_PORT \
   CBT_E2E_CB_EVENTING_PORT CBT_E2E_CB_BACKUP_PORT

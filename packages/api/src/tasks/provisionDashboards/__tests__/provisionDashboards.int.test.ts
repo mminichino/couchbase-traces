@@ -27,7 +27,7 @@ describe('provisionDashboards', () => {
   });
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hdx-dash-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cbt-dash-test-'));
   });
 
   afterEach(async () => {

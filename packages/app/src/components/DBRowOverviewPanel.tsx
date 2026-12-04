@@ -129,8 +129,8 @@ export function RowOverviewPanel({
     isLogSource(source) &&
     source.eventNameExpression?.trim() === 'EventName' &&
     firstRow?.EventName == null &&
-    firstRow?.__hdx_event_name != null
-      ? { ...firstRow, EventName: firstRow.__hdx_event_name }
+    firstRow?.__cbt_event_name != null
+      ? { ...firstRow, EventName: firstRow.__cbt_event_name }
       : firstRow;
   const topLevelAttributes = pickBy(rowWithEventName, (value, key) => {
     if (value === '') {
@@ -142,9 +142,9 @@ export function RowOverviewPanel({
     return false;
   });
 
-  const resourceAttributes = firstRow?.__hdx_resource_attributes ?? EMPTY_OBJ;
+  const resourceAttributes = firstRow?.__cbt_resource_attributes ?? EMPTY_OBJ;
   const flattenedEventAttributes =
-    firstRow?.__hdx_event_attributes ?? EMPTY_OBJ;
+    firstRow?.__cbt_event_attributes ?? EMPTY_OBJ;
 
   const dataAttributes = useMemo(
     () =>
@@ -181,7 +181,7 @@ export function RowOverviewPanel({
     }
 
     const row = {
-      eventName: firstRow?.__hdx_event_name,
+      eventName: firstRow?.__cbt_event_name,
       attributes: flattenedEventAttributes,
     };
 
@@ -189,10 +189,10 @@ export function RowOverviewPanel({
       browserEventKind: getBrowserEventKind(row),
       isBrowserRow: isBrowserEventRow(row),
     };
-  }, [source, firstRow?.__hdx_event_name, flattenedEventAttributes]);
+  }, [source, firstRow?.__cbt_event_name, flattenedEventAttributes]);
 
   const exceptionAttributes = useMemo(() => {
-    const spanEventAttributes = firstRow?.__hdx_events_exception_attributes;
+    const spanEventAttributes = firstRow?.__cbt_events_exception_attributes;
     if (
       spanEventAttributes != null &&
       Object.keys(spanEventAttributes).length > 0
@@ -204,7 +204,7 @@ export function RowOverviewPanel({
     )
       ? flattenedEventAttributes
       : undefined;
-  }, [firstRow?.__hdx_events_exception_attributes, flattenedEventAttributes]);
+  }, [firstRow?.__cbt_events_exception_attributes, flattenedEventAttributes]);
 
   const exceptionValues = useMemo(() => {
     const parsedEvents = exceptionAttributes ?? EMPTY_OBJ;
@@ -254,14 +254,14 @@ export function RowOverviewPanel({
 
   const hasSpanEvents = useMemo(() => {
     return (
-      Array.isArray(firstRow?.__hdx_span_events) &&
-      firstRow?.__hdx_span_events.length > 0
+      Array.isArray(firstRow?.__cbt_span_events) &&
+      firstRow?.__cbt_span_events.length > 0
     );
-  }, [firstRow?.__hdx_span_events]);
+  }, [firstRow?.__cbt_span_events]);
 
   const validSpanLinks = useMemo(() => {
-    return getValidSpanLinks(firstRow?.__hdx_span_links);
-  }, [firstRow?.__hdx_span_links]);
+    return getValidSpanLinks(firstRow?.__cbt_span_links);
+  }, [firstRow?.__cbt_span_links]);
   const hasSpanLinks = validSpanLinks.length > 0;
 
   const rowMeta = data?.meta;
@@ -275,8 +275,8 @@ export function RowOverviewPanel({
     [source.timestampValueExpression, firstRow, rowMeta],
   );
 
-  const rowTraceId = firstRow?.__hdx_trace_id;
-  const rowSpanId = firstRow?.__hdx_span_id;
+  const rowTraceId = firstRow?.__cbt_trace_id;
+  const rowSpanId = firstRow?.__cbt_span_id;
 
   const { links: reverseSpanLinks } = useReverseSpanLinks({
     source,
@@ -292,10 +292,10 @@ export function RowOverviewPanel({
   });
 
   const mainContentColumn = getEventBody(source);
-  const mainContent = isString(firstRow?.['__hdx_body'])
-    ? firstRow['__hdx_body']
-    : firstRow?.['__hdx_body'] !== undefined
-      ? JSON.stringify(firstRow['__hdx_body'])
+  const mainContent = isString(firstRow?.['__cbt_body'])
+    ? firstRow['__cbt_body']
+    : firstRow?.['__cbt_body'] !== undefined
+      ? JSON.stringify(firstRow['__cbt_body'])
       : undefined;
 
   if (isLoading) {
@@ -316,7 +316,7 @@ export function RowOverviewPanel({
             // rendering an "[Empty]" placeholder.
             bodyConfigured={mainContentColumn !== undefined}
             hideEmptyBody={isBrowserRow}
-            severityText={firstRow?.__hdx_severity_text}
+            severityText={firstRow?.__cbt_severity_text}
             rowData={firstRow}
           />
         </Box>
@@ -349,7 +349,7 @@ export function RowOverviewPanel({
                 <ExceptionSubpanel
                   exceptionValues={exceptionValues}
                   logData={{
-                    timestamp: firstRow?.__hdx_timestamp,
+                    timestamp: firstRow?.__cbt_timestamp,
                   }}
                 />
               </Box>
@@ -390,7 +390,7 @@ export function RowOverviewPanel({
               <Box px={contentPx}>
                 <NetworkPropertySubpanel
                   eventAttributes={flattenedEventAttributes}
-                  spanKind={firstRow?.__hdx_span_kind}
+                  spanKind={firstRow?.__cbt_span_kind}
                 />
               </Box>
             </Accordion.Panel>
@@ -444,7 +444,7 @@ export function RowOverviewPanel({
             </Accordion.Control>
             <Accordion.Panel>
               <Box ps={contentPx}>
-                <SpanEventsSubpanel spanEvents={firstRow?.__hdx_span_events} />
+                <SpanEventsSubpanel spanEvents={firstRow?.__cbt_span_events} />
               </Box>
             </Accordion.Panel>
           </Accordion.Item>
@@ -460,7 +460,7 @@ export function RowOverviewPanel({
             <Accordion.Panel>
               <Box ps={contentPx}>
                 <SpanLinksSubpanel
-                  spanLinks={firstRow?.__hdx_span_links}
+                  spanLinks={firstRow?.__cbt_span_links}
                   linkedSpanDetails={linkedSpanDetails}
                   onOpenTrace={onOpenLinkedTrace}
                 />

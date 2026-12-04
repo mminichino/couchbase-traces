@@ -93,7 +93,7 @@ describe('useHeatmapData', () => {
         granularity,
       });
 
-      expect(boundsQuery.timestampValueExpression).toBe('__hdx_time_bucket');
+      expect(boundsQuery.timestampValueExpression).toBe('__cbt_time_bucket');
       expect(boundsQuery.with[0].chartConfig.granularity).toBe('30 second');
     },
   );

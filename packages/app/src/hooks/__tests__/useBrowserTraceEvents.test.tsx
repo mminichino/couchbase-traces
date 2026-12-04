@@ -159,17 +159,17 @@ describe('useBrowserTraceEvents', () => {
       type: SourceKind.Log,
       id: `Timestamp=parseDateTime64BestEffort('${CLICK_TIMESTAMP}', 9) AND toString(EventName)='browser.user_action.click' AND LogAttributes['session.id']='s1' AND Body=''`,
       aliasWith: [],
-      __hdx_hidden: false,
+      __cbt_hidden: false,
       triggeredBy: 'Triggered by: Clicked testid=checkout · 3ms before',
     });
   });
 
   it('hides the click row with the span it anchors on', () => {
     const { result } = setup({
-      traceRows: [{ ...browserSpan, __hdx_hidden: true }],
+      traceRows: [{ ...browserSpan, __cbt_hidden: true }],
     });
 
-    expect(result.current.triggerRow?.__hdx_hidden).toBe(true);
+    expect(result.current.triggerRow?.__cbt_hidden).toBe(true);
   });
 
   it('skips the click lookup, metadata included, when the span has no session id', () => {

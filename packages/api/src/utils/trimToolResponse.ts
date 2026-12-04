@@ -285,7 +285,7 @@ function trimArray(
   return result;
 }
 
-const TRIMMED_FLAG_LENGTH = '"__hdx_trimmed":true'.length;
+const TRIMMED_FLAG_LENGTH = '"__cbt_trimmed":true'.length;
 
 function trimObject(
   obj: any,
@@ -303,7 +303,7 @@ function trimObject(
   // Values within an equal share stay whole; the large ones split what is left,
   // so one large value (e.g. `patterns`) gets the room the small ones don't
   // use. The budget excludes what the values don't control: braces, quoted
-  // keys, colons, commas and the `"__hdx_trimmed":true` flag added below.
+  // keys, colons, commas and the `"__cbt_trimmed":true` flag added below.
   const overhead = entries.reduce(
     (sum, [key]) => sum + JSON.stringify(key).length + 2,
     2 + TRIMMED_FLAG_LENGTH,
@@ -348,7 +348,7 @@ function trimObject(
   );
 
   if (trimmed) {
-    result.__hdx_trimmed = true;
+    result.__cbt_trimmed = true;
   }
 
   return result;

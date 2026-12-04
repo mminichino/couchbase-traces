@@ -138,7 +138,7 @@
     <script>
       // --- Theme ---
       function getPreferredTheme() {
-        const stored = localStorage.getItem('hdx-dev-portal-theme');
+        const stored = localStorage.getItem('cbt-dev-portal-theme');
         if (stored === 'light' || stored === 'dark') return stored;
         return window.matchMedia('(prefers-color-scheme: light)').matches
           ? 'light'
@@ -160,7 +160,7 @@
         const current =
           document.documentElement.getAttribute('data-theme') || 'dark';
         const next = current === 'dark' ? 'light' : 'dark';
-        localStorage.setItem('hdx-dev-portal-theme', next);
+        localStorage.setItem('cbt-dev-portal-theme', next);
         applyTheme(next);
       }
 
@@ -171,7 +171,7 @@
       window
         .matchMedia('(prefers-color-scheme: light)')
         .addEventListener('change', () => {
-          if (!localStorage.getItem('hdx-dev-portal-theme')) {
+          if (!localStorage.getItem('cbt-dev-portal-theme')) {
             applyTheme(getPreferredTheme());
           }
         });

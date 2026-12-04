@@ -716,10 +716,14 @@ describe('useRowWhere', () => {
       { name: 'Timestamp', type: 'DateTime64' },
       { name: 'ServiceName', type: 'String' },
       { name: 'Body', type: 'String' },
-      { name: '__hdx_id', type: 'String' },
+      { name: '__cbt_pk_id', type: 'String' },
     ];
 
-    const primaryKeyColumns = new Set(['Timestamp', 'ServiceName', '__hdx_id']);
+    const primaryKeyColumns = new Set([
+      'Timestamp',
+      'ServiceName',
+      '__cbt_pk_id',
+    ]);
 
     const { result } = renderHook(() =>
       useRowWhere({ meta, primaryKeyColumns }),
@@ -729,7 +733,7 @@ describe('useRowWhere', () => {
       Timestamp: '2024-01-01T00:00:00Z',
       ServiceName: 'my-service',
       Body: 'a very long log message that should not be in the WHERE clause',
-      __hdx_id: 'abc123',
+      __cbt_pk_id: 'abc123',
     };
     const rowWhereResult = result.current(row);
 
@@ -737,7 +741,7 @@ describe('useRowWhere', () => {
     expect(rowWhereResult.where).not.toContain('Body');
     expect(rowWhereResult.where).toContain('Timestamp');
     expect(rowWhereResult.where).toContain('ServiceName');
-    expect(rowWhereResult.where).toContain('__hdx_id');
+    expect(rowWhereResult.where).toContain('__cbt_pk_id');
   });
 
   it('should use all columns when primaryKeyColumns is not provided', () => {
@@ -853,13 +857,13 @@ describe('useRowWhere', () => {
     expect(rowWhereResult.where).toContain('_block_offset');
   });
 
-  it('otel_logs schema with __hdx_id in PK: hash column included, Body excluded', () => {
+  it('otel_logs schema with __cbt_pk_id in PK: hash column included, Body excluded', () => {
     const meta: ColumnMetaType[] = [
       { name: 'Timestamp', type: "DateTime64(9, 'UTC')" },
       { name: 'ServiceName', type: 'String' },
       { name: 'SeverityText', type: 'String' },
       { name: 'Body', type: 'String' },
-      { name: '__hdx_id', type: 'String' },
+      { name: '__cbt_pk_id', type: 'String' },
       { name: '_block_number', type: 'UInt64' },
       { name: '_block_offset', type: 'UInt64' },
     ];
@@ -867,7 +871,7 @@ describe('useRowWhere', () => {
     const primaryKeyColumns = new Set([
       'Timestamp',
       'ServiceName',
-      '__hdx_id',
+      '__cbt_pk_id',
       'toDate(Timestamp)',
       'toStartOfFiveMinutes(Timestamp)',
       '_block_number',
@@ -883,7 +887,7 @@ describe('useRowWhere', () => {
       ServiceName: 'api-server',
       SeverityText: 'INFO',
       Body: 'Request completed successfully with 200 OK',
-      __hdx_id: 'a1b2c3d4e5f6',
+      __cbt_pk_id: 'a1b2c3d4e5f6',
       _block_number: '500',
       _block_offset: '12',
     };
@@ -894,7 +898,7 @@ describe('useRowWhere', () => {
     expect(rowWhereResult.where).not.toContain('SeverityText');
 
     expect(rowWhereResult.where).toContain('Timestamp');
-    expect(rowWhereResult.where).toContain('__hdx_id');
+    expect(rowWhereResult.where).toContain('__cbt_pk_id');
     expect(rowWhereResult.where).toContain('ServiceName');
     expect(rowWhereResult.where).toContain('_block_number');
     expect(rowWhereResult.where).toContain('_block_offset');

@@ -27,8 +27,8 @@ import { MetricsDataType } from '@/types';
 
 import { renderMultiSeriesOuterCouchbase } from './multiSeriesOuter';
 
-const MULTI_SERIES_VALUE_ALIAS = '__hdx_value';
-const MULTI_SERIES_IDX_ALIAS = '__hdx_series_idx';
+const MULTI_SERIES_VALUE_ALIAS = '__cbt_value';
+const MULTI_SERIES_IDX_ALIAS = '__cbt_series_idx';
 
 function compileFormulaAstCouchbase(
   ast: FormulaAst,
@@ -49,7 +49,7 @@ function isHistogramClassSelect(select: { metricType?: string }): boolean {
 /**
  * NULL pads for a histogram branch, one per scalar group column. SQL++
  * UNION ALL merges rows by field name, so each pad takes its column's name
- * (upstream's positional `__hdx_group_pad_<n>`). A group expression with no
+ * (upstream's positional `__cbt_group_pad_<n>`). A group expression with no
  * single name needs none: over a histogram row it evaluates to MISSING, and
  * the packed `group` keeps those rows apart anyway.
  */

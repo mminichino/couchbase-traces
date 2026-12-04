@@ -34,7 +34,7 @@ const RAW_SQL_DISPLAY_TYPES = new Set<DisplayType>([
  */
 function inlineParams(sql: string, params: Record<string, any>): string {
   return sql.replace(
-    /\{(HYPERDX_PARAM_\d+):(\w+)\}/g,
+    /\{(CBT_PARAM_\d+):(\w+)\}/g,
     (match, key: string, type: string) => {
       // eslint-disable-next-line security/detect-object-injection
       const value = params[key];
@@ -161,7 +161,7 @@ export async function renderBuilderConfigAsSqlTemplate(
   );
 
   const sql = inlineParams(rendered.sql, rendered.params);
-  if (sql.includes('HYPERDX_PARAM_')) {
+  if (sql.includes('CBT_PARAM_')) {
     throw new Error('Unsubstituted query param in generated SQL template');
   }
 

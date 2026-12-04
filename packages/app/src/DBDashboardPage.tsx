@@ -204,6 +204,7 @@ import { useDashboardRefresh } from './hooks/useDashboardRefresh';
 import useTileSelection from './hooks/useTileSelection';
 import { parseAsJsonEncoded, parseAsStringEncoded } from './utils/queryParsers';
 import { usePageTitle } from './brand';
+import CBTMarkdownChart from './CBTMarkdownChart';
 import {
   buildDashboardReplaySearchUrl,
   buildEventsSearchUrl,
@@ -217,7 +218,6 @@ import {
   GranularityPicker,
   GranularityPickerControlled,
 } from './GranularityPicker';
-import HDXMarkdownChart from './HDXMarkdownChart';
 import { withAppNavForSurface } from './layout';
 import {
   getEventBody,
@@ -1352,7 +1352,7 @@ const Tile = ({
                 )}
               {effectiveMarkdownConfig?.displayType === DisplayType.Markdown &&
                 'markdown' in effectiveMarkdownConfig && (
-                  <HDXMarkdownChart
+                  <CBTMarkdownChart
                     key={`${keyPrefix}-${chart.id}`}
                     title={title}
                     toolbarItems={toolbar}

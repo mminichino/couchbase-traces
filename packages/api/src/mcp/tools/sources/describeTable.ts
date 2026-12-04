@@ -67,12 +67,6 @@ export function registerDescribeTable({
       const sliceErr = await assertMcpSliceForConnection(input.connectionId);
       if (sliceErr) return sliceErr;
 
-      if (connection.kind !== 'couchbase' || connection.unsupported) {
-        return mcpUserError(
-          'This connection used ClickHouse, which is no longer supported.',
-        );
-      }
-
       const dataClient = new DataClient(MCP_DATA_CLIENT_OPTIONS);
 
       const outcome = await runWithTimeout(

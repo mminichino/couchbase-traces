@@ -83,7 +83,7 @@ const MAX_CLIENT_CONTEXT_ID = 64;
 
 /**
  * The SQL++ `client_context_id`: the caller's id when it has one, else
- * upstream's `hdx-<surface>-<uuid>` query id. Couchbase keeps 64 characters and
+ * upstream's `cbt-<surface>-<uuid>` query id. Couchbase keeps 64 characters and
  * rejects an id holding `/` or `"` (error 1110), and a caller id can come from
  * the browser, so it keeps only ids-and-separators characters.
  */

@@ -64,7 +64,7 @@ enum SpanDetailTab {
 
 type TraceDetailLayout = 'side' | 'bottom';
 
-const TRACE_DETAIL_LAYOUT_KEY = 'hdx_trace_detail_layout';
+const TRACE_DETAIL_LAYOUT_KEY = 'cbt_trace_detail_layout';
 
 const traceDetailLayoutAtom = atomWithStorage<TraceDetailLayout>(
   TRACE_DETAIL_LAYOUT_KEY,

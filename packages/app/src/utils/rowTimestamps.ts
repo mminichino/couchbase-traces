@@ -10,7 +10,7 @@ import { ColumnMetaType } from '@couchbase-traces/common-utils/dist/query';
  * `timestampValueExpression`, as projected by `useRowData`.
  */
 export function timestampValueAlias(index: number): string {
-  return `__hdx_timestamp_value_${index}`;
+  return `__cbt_timestamp_value_${index}`;
 }
 
 /**

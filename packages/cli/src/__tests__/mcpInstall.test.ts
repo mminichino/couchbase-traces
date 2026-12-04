@@ -17,11 +17,11 @@ import {
   verifyKey,
 } from '@/mcp/install';
 
-const server = { url: 'https://example.com/api/mcp', key: 'hdx_org_abc' };
+const server = { url: 'https://example.com/api/mcp', key: 'cbt_org_abc' };
 
 let dir: string;
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hdx-mcp-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cbt-mcp-'));
 });
 afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
@@ -113,7 +113,7 @@ describe('upsertCodexServer', () => {
           [
             '[mcp_servers.couchbase-traces]',
             'url = "https://example.com/api/mcp"',
-            'http_headers = { Authorization = "Bearer hdx_org_abc" }',
+            'http_headers = { Authorization = "Bearer cbt_org_abc" }',
           ].join('\n'),
         ),
     ).toBe(true);
@@ -123,7 +123,7 @@ describe('upsertCodexServer', () => {
     const file = path.join(dir, '.codex', 'config.toml');
     upsertCodexServer(file, server);
     expect(fs.readFileSync(file, 'utf-8')).toBe(
-      '[mcp_servers.couchbase-traces]\nurl = "https://example.com/api/mcp"\nhttp_headers = { Authorization = "Bearer hdx_org_abc" }\n',
+      '[mcp_servers.couchbase-traces]\nurl = "https://example.com/api/mcp"\nhttp_headers = { Authorization = "Bearer cbt_org_abc" }\n',
     );
   });
 });

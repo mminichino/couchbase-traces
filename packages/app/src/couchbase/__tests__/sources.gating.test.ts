@@ -7,11 +7,11 @@ import {
 } from '@/couchbase/sources';
 
 const sources = [
-  { id: 'ch', connection: 'ch-conn', name: 'CH', kind: SourceKind.Log },
+  { id: 's1', connection: 'cb-1', name: 'Logs 1', kind: SourceKind.Log },
   { id: 'cb', connection: 'cb-conn', name: 'CB', kind: SourceKind.Log },
 ];
 const connections = [
-  { id: 'ch-conn', kind: 'clickhouse' as const },
+  { id: 'cb-1', kind: 'couchbase' as const },
   { id: 'cb-conn', kind: 'couchbase' as const },
 ];
 
@@ -23,7 +23,7 @@ describe('search source gating', () => {
       'search',
       connections,
     );
-    expect(out.map(s => s.id)).toEqual(['ch', 'cb']);
+    expect(out.map(s => s.id)).toEqual(['s1', 'cb']);
   });
 
   it('isSourceAllowed accepts couchbase when search is on', () => {
@@ -42,7 +42,7 @@ describe('search source gating', () => {
       'charts',
       connections,
     );
-    expect(out.map(s => s.id)).toEqual(['ch', 'cb']);
+    expect(out.map(s => s.id)).toEqual(['s1', 'cb']);
     expect(isSourceAllowedForSlice(sources[1]!, 'charts', connections)).toBe(
       true,
     );
@@ -55,7 +55,7 @@ describe('search source gating', () => {
       'traces',
       connections,
     );
-    expect(out.map(s => s.id)).toEqual(['ch', 'cb']);
+    expect(out.map(s => s.id)).toEqual(['s1', 'cb']);
     expect(isSourceAllowedForSlice(sources[1]!, 'traces', connections)).toBe(
       true,
     );
@@ -68,7 +68,7 @@ describe('search source gating', () => {
       'metrics',
       connections,
     );
-    expect(out.map(s => s.id)).toEqual(['ch', 'cb']);
+    expect(out.map(s => s.id)).toEqual(['s1', 'cb']);
     expect(isSourceAllowedForSlice(sources[1]!, 'metrics', connections)).toBe(
       true,
     );
@@ -81,7 +81,7 @@ describe('search source gating', () => {
       'sessions',
       connections,
     );
-    expect(out.map(s => s.id)).toEqual(['ch', 'cb']);
+    expect(out.map(s => s.id)).toEqual(['s1', 'cb']);
     expect(isSourceAllowedForSlice(sources[1]!, 'sessions', connections)).toBe(
       true,
     );
@@ -94,7 +94,7 @@ describe('search source gating', () => {
       'presets',
       connections,
     );
-    expect(out.map(s => s.id)).toEqual(['ch', 'cb']);
+    expect(out.map(s => s.id)).toEqual(['s1', 'cb']);
     expect(isSourceAllowedForSlice(sources[1]!, 'presets', connections)).toBe(
       true,
     );
@@ -107,7 +107,7 @@ describe('search source gating', () => {
       'alerts',
       connections,
     );
-    expect(out.map(s => s.id)).toEqual(['ch', 'cb']);
+    expect(out.map(s => s.id)).toEqual(['s1', 'cb']);
     expect(isSourceAllowedForSlice(sources[1]!, 'alerts', connections)).toBe(
       true,
     );
@@ -120,7 +120,7 @@ describe('search source gating', () => {
       'external_api',
       connections,
     );
-    expect(out.map(s => s.id)).toEqual(['ch', 'cb']);
+    expect(out.map(s => s.id)).toEqual(['s1', 'cb']);
     expect(
       isSourceAllowedForSlice(sources[1]!, 'external_api', connections),
     ).toBe(true);
@@ -133,7 +133,7 @@ describe('search source gating', () => {
       'mcp',
       connections,
     );
-    expect(out.map(s => s.id)).toEqual(['ch', 'cb']);
+    expect(out.map(s => s.id)).toEqual(['s1', 'cb']);
     expect(isSourceAllowedForSlice(sources[1]!, 'mcp', connections)).toBe(true);
   });
 });

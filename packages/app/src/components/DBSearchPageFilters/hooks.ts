@@ -29,7 +29,7 @@ import { mergePath } from '@/utils';
 import {
   listRequestedFacets,
   sortLowCardinalityFirst,
-  toQuotedClickHouseKeyExpression,
+  toQuotedKeyExpression,
 } from './utils';
 
 const INITIAL_LOAD_LIMIT = 20;
@@ -143,7 +143,7 @@ function useFacets({
       .map(({ path }) => path)
       .filter(
         path =>
-          !['body', 'timestamp', '_hdx_body'].includes(path.toLowerCase()),
+          !['body', 'timestamp', '_cbt_body'].includes(path.toLowerCase()),
       );
     return strings;
   }, [
@@ -165,7 +165,7 @@ function useFacets({
 
     const sqlKeyToUiKey = new Map<string, string>();
     const escapedKeysToFetch = keysToFetch.map(key => {
-      const sqlKey = toQuotedClickHouseKeyExpression(key, knownColumns);
+      const sqlKey = toQuotedKeyExpression(key, knownColumns);
       sqlKeyToUiKey.set(sqlKey, key);
       return sqlKey;
     });
@@ -211,7 +211,7 @@ function useFacets({
   const loadMoreFacetsForKey = useCallback(
     async (key: string): Promise<Facet | undefined> => {
       try {
-        const sqlKey = toQuotedClickHouseKeyExpression(key, knownColumns);
+        const sqlKey = toQuotedKeyExpression(key, knownColumns);
         if (mode === 'exact') {
           const strippedFilterState: FilterState = { ...filterState };
           delete strippedFilterState[key];

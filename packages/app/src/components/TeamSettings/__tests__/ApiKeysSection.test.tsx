@@ -15,7 +15,7 @@ jest.mock('@/api', () => ({
     useRotateTeamApiKey: jest.fn(),
     useRotatePersonalAccessKey: jest.fn(),
   },
-  hdxServer: jest.fn(),
+  cbtServer: jest.fn(),
 }));
 
 // The real ConfirmProvider lives in pages/_app.tsx and pulls in next/router,

@@ -9,7 +9,7 @@ import OnboardingModal from '@/components/OnboardingModal';
 
 const mockConfig = { IS_PROMQL_ENABLED: false };
 jest.mock('@/config', () => ({
-  IS_CLICKHOUSE_BUILD: false,
+  IS_LEGACY_ENGINE_BUILD: false,
   IS_LOCAL_MODE: false,
   get IS_PROMQL_ENABLED() {
     return mockConfig.IS_PROMQL_ENABLED;

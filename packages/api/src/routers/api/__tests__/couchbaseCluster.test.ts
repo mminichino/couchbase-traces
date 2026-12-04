@@ -184,18 +184,12 @@ describe('cluster routes', () => {
     expect(res.body.buckets.reason).toBe('not_configured');
   });
 
-  it('returns 404 for another team and 409 for a ClickHouse connection', async () => {
+  it('returns 404 for another team or missing connection', async () => {
     mockGetConnectionById.mockResolvedValue(null);
     const missing = await request(makeApp()).get(
       `/couchbase/cluster/${CONNECTION_ID}/status`,
     );
     expect(missing.status).toBe(404);
-
-    mockGetConnectionById.mockResolvedValue(connection({ kind: 'clickhouse' }));
-    const clickhouse = await request(makeApp()).get(
-      `/couchbase/cluster/${CONNECTION_ID}/status`,
-    );
-    expect(clickhouse.status).toBe(409);
     expect(mockManagementCall).not.toHaveBeenCalled();
   });
 

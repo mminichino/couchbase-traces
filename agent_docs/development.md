@@ -46,7 +46,7 @@ multiple agents or developers working in parallel), use `make dev` instead of
    (see below). It is the only place slots and ports are computed: `yarn dev`,
    `make dev-int`, `make dev-e2e`, and tools all use it.
 2. Each service gets a unique port: `base + slot` (see table below)
-3. Docker Compose runs with a unique project name (`hdx-dev-<slot>`)
+3. Docker Compose runs with a unique project name (`cbt-dev-<slot>`)
 4. Volume paths include the slot to prevent data corruption between worktrees
 
 ### Dev Port Mapping (base + slot)

@@ -9,7 +9,7 @@ import { quoteIdent } from './sqlpp';
  * - a map key, ClickHouse form: `ResourceAttributes['k8s.pod.name']`,
  *   `` `Map-Attributes`['pod-name'] ``
  * - a JSON path: `` ResourceAttributesJSON.`key`.`subKey` ``
- * - a top-level name with dots, quoted: `` `__hdx_materialized_k8s.cluster.name` ``
+ * - a top-level name with dots, quoted: `` `__cbt_materialized_k8s.cluster.name` ``
  * - a bare dot-joined map key: `ResourceAttributes.service.name`, whose rest
  *   is one field (OTel attribute names contain dots)
  *

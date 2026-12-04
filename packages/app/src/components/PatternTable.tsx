@@ -145,7 +145,7 @@ export default function PatternTable({
             isLoading={isLoading}
             rows={sortedGroupedResults ?? []}
             displayedColumns={[
-              '__hdx_pattern_trend',
+              '__cbt_pattern_trend',
               'countStr',
               'level',
               'pattern',
@@ -157,7 +157,7 @@ export default function PatternTable({
             columnTypeMap={emptyMap}
             generateRowId={row => ({ where: row.id, aliasWith: [] })}
             columnNameMap={{
-              __hdx_pattern_trend: 'Trend',
+              __cbt_pattern_trend: 'Trend',
               countStr: 'Count',
               pattern: 'Pattern',
               level: 'Level',

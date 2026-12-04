@@ -4,9 +4,9 @@ import { env } from 'next-runtime-env';
 import packageJson from '../package.json';
 
 const NODE_ENV = process.env.NODE_ENV as string;
-export const HDX_API_KEY = process.env.CBT_API_KEY as string; // for nextjs server
-export const HDX_SERVICE_NAME =
-  process.env.NEXT_PUBLIC_OTEL_SERVICE_NAME ?? 'hdx-oss-dev-app';
+export const CBT_API_KEY = process.env.CBT_API_KEY as string; // for nextjs server
+export const CBT_SERVICE_NAME =
+  process.env.NEXT_PUBLIC_OTEL_SERVICE_NAME ?? 'cbt-oss-dev-app';
 export const CBT_EXPORTER_ENABLED =
   (process.env.CBT_EXPORTER_ENABLED ?? 'true') === 'true';
 
@@ -28,17 +28,17 @@ export function parseResourceAttributes(raw: string): Record<string, string> {
     );
 }
 
-export const HDX_COLLECTOR_URL =
+export const CBT_COLLECTOR_URL =
   process.env.NEXT_PUBLIC_OTEL_EXPORTER_OTLP_ENDPOINT ??
   process.env.OTEL_EXPORTER_OTLP_ENDPOINT ??
   'http://localhost:4318';
-export const HDX_TRACES_COLLECTOR_URL =
+export const CBT_TRACES_COLLECTOR_URL =
   process.env.NEXT_PUBLIC_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT ??
   process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT;
-export const HDX_METRICS_COLLECTOR_URL =
+export const CBT_METRICS_COLLECTOR_URL =
   process.env.NEXT_PUBLIC_OTEL_EXPORTER_OTLP_METRICS_ENDPOINT ??
   process.env.OTEL_EXPORTER_OTLP_METRICS_ENDPOINT;
-export const HDX_LOGS_COLLECTOR_URL =
+export const CBT_LOGS_COLLECTOR_URL =
   process.env.NEXT_PUBLIC_OTEL_EXPORTER_OTLP_LOGS_ENDPOINT ??
   process.env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT;
 export const IS_DEV = NODE_ENV === 'development';
@@ -63,7 +63,7 @@ export const IS_NOINDEX = process.env.NEXT_PUBLIC_NOINDEX === 'true';
 export const NOW = Date.now();
 
 // Features in development
-// When adding an env-configurable flag (one whose value varies by deployment), add it to the feature snapshot in hdxDebug.ts.
+// When adding an env-configurable flag (one whose value varies by deployment), add it to the feature snapshot in cbtDebug.ts.
 export const IS_K8S_DASHBOARD_ENABLED = true;
 // LLM dashboard cost estimation. Default off pending a price-management
 // story: the bundled catalog goes stale between releases and can't account

@@ -112,7 +112,7 @@ export type BusinessContext = {
  * get these attributes.
  *
  * User attributes follow the OTel `user.*` semantic conventions (currently
- * experimental). Team has no OTel equivalent, so it stays under the `hyperdx.*`
+ * experimental). Team has no OTel equivalent, so it stays under the `cbt.*`
  * namespace. The browser SDK's setUser (AppNav.tsx) records the same `user.*`
  * keys on RUM telemetry.
  */
@@ -286,7 +286,7 @@ const operationDurationHistogram = getHistogram('cbt.operation.duration_ms', {
 
 /**
  * Records the SLI signals for a single execution of a named operation: bumps
- * `hyperdx.operation.requests` and records `hyperdx.operation.duration_ms`,
+ * `cbt.operation.requests` and records `cbt.operation.duration_ms`,
  * both tagged with `operation` + `outcome` (plus any extra `attributes`).
  *
  * Prefer {@link withOperationMetrics} for the common async case. Use this
@@ -315,9 +315,9 @@ export function recordOperationOutcome(args: {
  * `success`, a thrown error as `error`; the error is always re-raised
  * unchanged.
  *
- * Build an availability SLO from `hyperdx.operation.requests`
+ * Build an availability SLO from `cbt.operation.requests`
  * (good = `outcome:success`) and a latency SLO from
- * `hyperdx.operation.duration_ms`, filtering both by the `operation` attribute.
+ * `cbt.operation.duration_ms`, filtering both by the `operation` attribute.
  */
 export async function withOperationMetrics<T>(
   operation: string,

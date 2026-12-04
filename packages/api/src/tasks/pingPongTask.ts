@@ -1,7 +1,7 @@
-import { HdxTask, PingTaskArgs } from '@/tasks/types';
+import { CbtTask, PingTaskArgs } from '@/tasks/types';
 import logger from '@/utils/logger';
 
-export default class PingPongTask implements HdxTask {
+export default class PingPongTask implements CbtTask {
   constructor(private args: PingTaskArgs) {}
 
   async execute(): Promise<void> {

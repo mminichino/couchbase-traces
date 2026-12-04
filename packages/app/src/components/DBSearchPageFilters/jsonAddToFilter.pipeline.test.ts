@@ -7,7 +7,7 @@ import {
 import { buildJSONExtractQuery } from '@/components/DBRowJsonViewer';
 import { escapeFilterStateKeys, parseQuery } from '@/searchFilters';
 
-import { cleanClickHouseExpression } from './utils';
+import { cleanKeyExpression } from './utils';
 
 // End-to-end coverage for the "Add to Filters" -> WHERE-clause path, driven
 // through the real producer (buildJSONExtractQuery) and the real serialization
@@ -148,7 +148,7 @@ describe('parsed-JSON "Add to Filters" -> valid SQL pipeline (HDX-4427)', () => 
     const back = parseQuery(query).filters;
     // parseQuery keys are the canonical (escaped) form; clean them the same way
     // unescapeFilterStateKeys does before comparing to the in-memory key.
-    const restoredKeys = Object.keys(back).map(cleanClickHouseExpression);
+    const restoredKeys = Object.keys(back).map(cleanKeyExpression);
     expect(restoredKeys).toEqual([key]);
 
     const entry = back[Object.keys(back)[0]];

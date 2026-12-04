@@ -173,7 +173,7 @@ describe('getResourceTimingMarkers', () => {
   it.each([
     [
       'its span is hidden',
-      [{ ...traceRows[0], __hdx_hidden: true }],
+      [{ ...traceRows[0], __cbt_hidden: true }],
       TIMESTAMP_META,
     ],
     [

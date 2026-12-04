@@ -37,7 +37,7 @@ import {
   UseQueryResult,
 } from '@tanstack/react-query';
 
-import { hdxServer } from '@/api';
+import { cbtServer } from '@/api';
 
 // Columns for the sessions table as of OTEL Collector v0.129.1
 export const SESSION_TABLE_EXPRESSIONS = {
@@ -131,7 +131,7 @@ export function useSources() {
   return useQuery({
     queryKey: ['sources'],
     queryFn: async () => {
-      const rawSources = await hdxServer('sources').json<TSource[]>();
+      const rawSources = await cbtServer('sources').json<TSource[]>();
       const sources = rawSources.map(addDefaultsToSource);
 
       sources.forEach(source => {
@@ -182,7 +182,7 @@ export function useSource({
   return useQuery({
     queryKey: ['sources'],
     queryFn: async () => {
-      const rawSources = await hdxServer('sources').json<TSource[]>();
+      const rawSources = await cbtServer('sources').json<TSource[]>();
       return rawSources.map(addDefaultsToSource);
     },
     select: (data: TSource[]) => {
@@ -208,7 +208,7 @@ export function useUpdateSource() {
 
   return useMutation({
     mutationFn: async ({ source }: { source: TSource }) => {
-      return hdxServer(`sources/${source.id}`, {
+      return cbtServer(`sources/${source.id}`, {
         method: 'PUT',
         json: source,
       });
@@ -227,7 +227,7 @@ export function useCreateSource() {
 
   const mut = useMutation({
     mutationFn: async ({ source }: { source: TSourceNoId }) => {
-      return hdxServer(`sources`, {
+      return cbtServer(`sources`, {
         method: 'POST',
         json: source,
       }).json<TSource>();
@@ -245,7 +245,7 @@ export function useDeleteSource() {
 
   return useMutation({
     mutationFn: async ({ id }: { id: string }) => {
-      return hdxServer(`sources/${id}`, { method: 'DELETE' });
+      return cbtServer(`sources/${id}`, { method: 'DELETE' });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sources'] });

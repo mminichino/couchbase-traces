@@ -58,9 +58,9 @@ const exceptionRow = (
   key = 'exception.stacktrace',
 ) => ({
   ...(language != null && {
-    __hdx_resource_attributes: { 'telemetry.sdk.language': language },
+    __cbt_resource_attributes: { 'telemetry.sdk.language': language },
   }),
-  __hdx_event_attributes: {
+  __cbt_event_attributes: {
     'exception.type': 'Error',
     'exception.message': 'Checkout failed',
     [key]: stacktrace,
@@ -72,7 +72,7 @@ describe('RowOverviewPanel exception section', () => {
 
   it('reads exception.* from the row attributes', () => {
     renderRow({
-      __hdx_event_attributes: {
+      __cbt_event_attributes: {
         'exception.type': 'TypeError',
         'exception.message': 'x is undefined',
         'exception.stacktrace': 'TypeError: x is undefined\n    at main.js:1',
@@ -88,7 +88,7 @@ describe('RowOverviewPanel exception section', () => {
 
   it('passes no stacktrace text when the row has none', () => {
     renderRow({
-      __hdx_event_attributes: {
+      __cbt_event_attributes: {
         'exception.type': 'ValueError',
         'exception.message': 'bad input',
       },
@@ -99,8 +99,8 @@ describe('RowOverviewPanel exception section', () => {
 
   it('prefers the exception span event over the row attributes', () => {
     renderRow({
-      __hdx_event_attributes: { 'exception.type': 'FromAttributes' },
-      __hdx_events_exception_attributes: { 'exception.type': 'FromEvent' },
+      __cbt_event_attributes: { 'exception.type': 'FromAttributes' },
+      __cbt_events_exception_attributes: { 'exception.type': 'FromEvent' },
     });
 
     expect(exceptionShown()).toMatchObject({ type: 'FromEvent' });
@@ -147,8 +147,8 @@ describe('RowOverviewPanel exception section', () => {
 
   it('parses a Node.js exception span event', () => {
     renderRow({
-      __hdx_resource_attributes: { 'telemetry.sdk.language': 'nodejs' },
-      __hdx_events_exception_attributes: {
+      __cbt_resource_attributes: { 'telemetry.sdk.language': 'nodejs' },
+      __cbt_events_exception_attributes: {
         'exception.type': 'Error',
         'exception.stacktrace':
           'Error: boom\n    at handler (/srv/app/dist/server.js:12:9)',
@@ -205,8 +205,8 @@ describe('RowOverviewPanel exception section', () => {
 
   it('hides the section without exception attributes', () => {
     renderRow({
-      __hdx_event_attributes: { 'http.request.method': 'GET' },
-      __hdx_events_exception_attributes: {},
+      __cbt_event_attributes: { 'http.request.method': 'GET' },
+      __cbt_events_exception_attributes: {},
     });
 
     expect(mockExceptionSubpanel).not.toHaveBeenCalled();

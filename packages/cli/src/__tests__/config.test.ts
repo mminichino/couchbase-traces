@@ -6,22 +6,15 @@ import * as path from 'node:path';
 import {
   clearSession,
   loadSession,
-  migrateLegacySession,
   saveSession,
+  setActiveTeam,
 } from '@/utils/config';
 
 let home: string;
 let savedHome: string | undefined;
 
-const legacyFile = () =>
-  path.join(home, '.config', 'hyperdx', 'cli', 'session.json');
 const currentFile = () =>
   path.join(home, '.config', 'couchbase-traces', 'cli', 'session.json');
-
-const writeLegacy = (body: object) => {
-  fs.mkdirSync(path.dirname(legacyFile()), { recursive: true });
-  fs.writeFileSync(legacyFile(), JSON.stringify(body), { mode: 0o644 });
-};
 
 beforeEach(() => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), 'cbt-cli-config-'));
@@ -44,35 +37,23 @@ describe('CLI session config', () => {
     });
   });
 
-  it('moves a pre-1.0 session to the new path on first load', () => {
-    writeLegacy({ appUrl: 'https://old.example.com', cookies: ['c=d'] });
-
+  it('updates activeTeamId without altering appUrl or cookies', () => {
+    saveSession({ appUrl: 'https://traces.example.com', cookies: ['a=b'] });
+    setActiveTeam('team-123');
     expect(loadSession()).toEqual({
-      appUrl: 'https://old.example.com',
-      cookies: ['c=d'],
+      appUrl: 'https://traces.example.com',
+      cookies: ['a=b'],
+      activeTeamId: 'team-123',
     });
-    expect(fs.existsSync(legacyFile())).toBe(false);
-    expect(fs.statSync(currentFile()).mode & 0o777).toBe(0o600);
   });
 
-  it('keeps an existing new session and leaves the legacy file alone', () => {
-    saveSession({ appUrl: 'https://new.example.com', cookies: [] });
-    writeLegacy({ appUrl: 'https://old.example.com', cookies: [] });
-
-    migrateLegacySession();
-
-    expect(loadSession()?.appUrl).toBe('https://new.example.com');
-    expect(fs.existsSync(legacyFile())).toBe(true);
-  });
-
-  it('returns null when neither session exists', () => {
+  it('returns null when no session exists', () => {
     expect(loadSession()).toBeNull();
   });
 
-  it('logout clears a session that only exists at the legacy path', () => {
-    writeLegacy({ appUrl: 'https://old.example.com', cookies: [] });
+  it('clearSession deletes the saved session file', () => {
+    saveSession({ appUrl: 'https://traces.example.com', cookies: [] });
     clearSession();
-    expect(fs.existsSync(legacyFile())).toBe(false);
     expect(fs.existsSync(currentFile())).toBe(false);
   });
 });

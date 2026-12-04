@@ -1,7 +1,7 @@
 import type { AILineTableResponse } from '@couchbase-traces/common-utils/dist/types';
 import { useMutation } from '@tanstack/react-query';
 
-import { hdxServer } from '@/api';
+import { cbtServer } from '@/api';
 
 type AssistantInput = {
   sourceId: string;
@@ -11,7 +11,7 @@ type AssistantInput = {
 export function useChartAssistant() {
   return useMutation<AILineTableResponse, Error, AssistantInput>({
     mutationFn: async ({ sourceId, text }: AssistantInput) =>
-      hdxServer('ai/assistant', {
+      cbtServer('ai/assistant', {
         method: 'POST',
         json: { sourceId, text },
       }).json<AILineTableResponse>(),

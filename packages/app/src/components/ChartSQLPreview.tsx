@@ -7,16 +7,9 @@ import PreviewCopyButton from '@/components/PreviewCopyButton';
 import { useConnectionKind } from '@/couchbase/connection';
 import { formatLanguageForConnection } from '@/couchbase/dialect';
 import { useRenderedSqlChartConfig } from '@/hooks/useChartConfig';
-import {
-  clickhouseSql,
-  formatSqlForDialect,
-  sqlppSql,
-} from '@/utils/codeMirror';
+import { formatSqlForDialect, sqlppSql } from '@/utils/codeMirror';
 
-function tryFormat(
-  data?: string,
-  dialect: 'clickhouse' | 'n1ql' = 'clickhouse',
-) {
+function tryFormat(data?: string, dialect: 'n1ql' = 'n1ql') {
   try {
     if (data != null) {
       return formatSqlForDialect(data, dialect);
@@ -33,14 +26,14 @@ export function SQLPreview({
   enableCopy = false,
   copyButtonSize = 'md',
   enableLineWrapping = false,
-  dialect = 'clickhouse',
+  dialect = 'n1ql',
 }: {
   data?: string;
   formatData?: boolean;
   enableCopy?: boolean;
   copyButtonSize?: 'xs' | 'md';
   enableLineWrapping?: boolean;
-  dialect?: 'clickhouse' | 'n1ql';
+  dialect?: 'n1ql';
 }) {
   const displayed = formatData ? tryFormat(data, dialect) : data;
   const { colorScheme } = useMantineColorScheme();
@@ -58,7 +51,7 @@ export function SQLPreview({
           highlightActiveLineGutter: false,
         }}
         extensions={[
-          dialect === 'n1ql' ? sqlppSql() : clickhouseSql(),
+          sqlppSql(),
           ...(enableLineWrapping ? [EditorView.lineWrapping] : []),
         ]}
         editable={false}

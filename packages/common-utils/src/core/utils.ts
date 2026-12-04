@@ -114,7 +114,7 @@ export function resolvePercentileAggFn<T extends { aggFn?: string }>(
  * Whether a tile's `seriesLimit` should apply an actual limit. Per the schema
  * (SharedChartSettingsSchema.seriesLimit): a positive integer caps the series;
  * `0` means unlimited and `null`/`undefined` means unset — both of which apply
- * no limit. Gates the SQL `__hdx_series_limit` CTE, the pie/bar `LIMIT`, and the
+ * no limit. Gates the SQL `__cbt_series_limit` CTE, the pie/bar `LIMIT`, and the
  * chunked-ranking window. Requires an INTEGER (matching the client-side
  * resolveRenderedSeriesCap): a non-integer or non-finite value from the `Mixed`
  * tiles field would otherwise pass this guard and bind as `{ Int32: 0.5 }`,
@@ -463,7 +463,7 @@ export function findJsonExpressions(sql: string) {
 
 /**
  * Replaces expressions within the given SQL string that represent JSON expressions (eg. `col.key.nestedKey`).
- * Such expression are replaced with placeholders like `__hdx_json_replacement_0`. The resulting string and a
+ * Such expression are replaced with placeholders like `__cbt_json_replacement_0`. The resulting string and a
  * map of replacements --> original expressions is returned.
  *
  * Note - This function does not distinguish between json references and `table.column` references - both are replaced.
@@ -476,7 +476,7 @@ export function replaceJsonExpressions(sql: string) {
   let indexOffsetFromInserts = 0;
   let replacementCounter = 0;
   for (const { expr, index } of jsonExpressions) {
-    const replacement = `__hdx_json_replacement_${replacementCounter++}`;
+    const replacement = `__cbt_json_replacement_${replacementCounter++}`;
     replacements.set(replacement, expr);
 
     const effectiveIndex = index + indexOffsetFromInserts;
@@ -490,7 +490,7 @@ export function replaceJsonExpressions(sql: string) {
   return { sqlWithReplacements, replacements };
 }
 
-const QUOTED_IDENTIFIER_REPLACEMENT_PREFIX = '__hdx_quoted_identifier_';
+const QUOTED_IDENTIFIER_REPLACEMENT_PREFIX = '__cbt_quoted_identifier_';
 
 export type QuotedIdentifierReplacements = {
   /** Map from sentinel token -> the original quoted SQL text, e.g. `` `x-host-header` `` */
@@ -1059,7 +1059,7 @@ export function hasNonEmptyOrderBy(
  *
  * Categorical charts have no time dimension, so `granularity` is dropped and
  * the per-tile `seriesLimit` is reinterpreted as a plain SQL `LIMIT` on the
- * number of slices/bars (the `__hdx_series_limit` ranking CTE it drives on time
+ * number of slices/bars (the `__cbt_series_limit` ranking CTE it drives on time
  * charts is gated on granularity, which categorical charts never set — see
  * `renderSeriesLimitCte`).
  *

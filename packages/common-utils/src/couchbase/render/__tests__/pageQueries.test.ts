@@ -91,7 +91,7 @@ describe('D10 /kubernetes metric series', () => {
   it('aggregates the last cumulative Sum when the series has no aggFn', async () => {
     const sql = await render(k8sSeries('k8s.pod.uptime - Sum', undefined));
     expect(sql).toContain(
-      'MAX([d.__hdx_time_bucket2, Sum])[1] AS `undefined(k8s.pod.uptime)`',
+      'MAX([d.__cbt_time_bucket2, Sum])[1] AS `undefined(k8s.pod.uptime)`',
     );
   });
 

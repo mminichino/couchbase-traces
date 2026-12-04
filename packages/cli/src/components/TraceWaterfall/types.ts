@@ -64,7 +64,7 @@ export interface TraceWaterfallProps {
   /** Max visible rows before truncation */
   maxRows?: number;
   /** Callback when the trace query SQL changes (for SQL preview) */
-  onChSqlChange?: (
+  onSqlChange?: (
     sqlExpr: { sql: string; params: Record<string, unknown> } | null,
   ) => void;
   /** Callback when the selected span/log node changes (for browser URL) */

@@ -516,7 +516,7 @@ describe('filters', () => {
 
     it('accepts a valid single-value lucene condition', () => {
       const filters: Filter[] = [
-        { type: 'lucene', condition: 'ServiceName:"hdx-oss-dev-api"' },
+        { type: 'lucene', condition: 'ServiceName:"cbt-oss-dev-api"' },
       ];
       expect(validateSavedFilterValues(filters)).toEqual([]);
     });
@@ -526,7 +526,7 @@ describe('filters', () => {
         {
           type: 'lucene',
           condition:
-            '(ServiceName:"hdx-oss-dev-api" OR ServiceName:"hdx-oss-dev-app")',
+            '(ServiceName:"cbt-oss-dev-api" OR ServiceName:"cbt-oss-dev-app")',
         },
       ];
       expect(validateSavedFilterValues(filters)).toEqual([]);
@@ -544,7 +544,7 @@ describe('filters', () => {
 
     it('accepts a valid sql condition', () => {
       const filters: Filter[] = [
-        { type: 'sql', condition: "ServiceName = 'hdx-oss-dev-api'" },
+        { type: 'sql', condition: "ServiceName = 'cbt-oss-dev-api'" },
       ];
       expect(validateSavedFilterValues(filters)).toEqual([]);
     });

@@ -59,10 +59,10 @@ jest.mock('../DBRowDataPanel', () => ({
 
   useRowData: (args: unknown) => mockUseRowData(args),
   ROW_DATA_ALIASES: {
-    DURATION_MS: '__hdx_duration',
-    SPAN_KIND: '__hdx_span_kind',
-    SERVICE_NAME: '__hdx_service_name',
-    SEVERITY_TEXT: '__hdx_severity_text',
+    DURATION_MS: '__cbt_duration',
+    SPAN_KIND: '__cbt_span_kind',
+    SERVICE_NAME: '__cbt_service_name',
+    SEVERITY_TEXT: '__cbt_severity_text',
   },
   rowHasK8sContext: () => false,
   RowDataPanel: () => null,
@@ -222,7 +222,7 @@ describe('DBRowSidePanelInner, span link "Open trace" push wiring (HDX-3191)', (
     resetQueryState();
     mockUseRowData.mockReset();
     mockUseRowData.mockReturnValue({
-      data: { data: [{ __hdx_span_links: [LINK] }], meta: [] },
+      data: { data: [{ __cbt_span_links: [LINK] }], meta: [] },
       isLoading: false,
       isSuccess: true,
       isError: false,
@@ -261,9 +261,9 @@ describe('DBRowSidePanelInner, span link "Open trace" push wiring (HDX-3191)', (
       data: {
         data: [
           {
-            __hdx_span_links: [LINK],
-            __hdx_trace_id: 'origin-trace',
-            __hdx_span_id: 'origin-span',
+            __cbt_span_links: [LINK],
+            __cbt_trace_id: 'origin-trace',
+            __cbt_span_id: 'origin-span',
           },
         ],
         meta: [],

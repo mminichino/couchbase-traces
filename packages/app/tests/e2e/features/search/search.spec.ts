@@ -117,7 +117,7 @@ test.describe('Search', { tag: '@search' }, () => {
     test.beforeEach(async ({ page }) => {
       await page.addInitScript(() => {
         window.localStorage.setItem(
-          'hdx-user-preferences',
+          'cbt-user-preferences',
           // `colorMode` is what marks stored preferences as already migrated.
           JSON.stringify({ colorMode: 'dark', rowClickAction: 'expand' }),
         );

@@ -32,7 +32,7 @@ describe("D1 granularity 'auto' on metric series", () => {
       const widths = bucketWidths(q.sql);
       expect(widths.length).toBeGreaterThanOrEqual(2);
       expect(new Set(widths)).toEqual(new Set(['60000']));
-      expect(q.sql).toContain('`__hdx_time_bucket`');
+      expect(q.sql).toContain('`__cbt_time_bucket`');
     },
   );
 
@@ -83,7 +83,7 @@ describe("D1 granularity 'auto' on metric series", () => {
         { granularity: undefined, displayType: DisplayType.Number },
       ),
     );
-    expect(q.sql).not.toContain('AS `__hdx_time_bucket`');
+    expect(q.sql).not.toContain('AS `__cbt_time_bucket`');
   });
 
   it('still rejects auto when there is no date range to size it', async () => {

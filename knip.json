@@ -80,7 +80,7 @@
         "@couchbase-traces/common-utils"
       ]
     },
-    "packages/hdx-eval": {
+    "packages/cbt-eval": {
       "project": [
         "src/**/*.ts"
       ],
@@ -96,7 +96,7 @@
     "scripts/dev-portal/**",
     ".github/scripts/**",
     ".github/actions/**",
-    "docker/hyperdx/**",
+    "docker/cbt/**",
     ".claude/**",
     "port/**",
     "packages/api/src/controllers/aiSummarize.ts",

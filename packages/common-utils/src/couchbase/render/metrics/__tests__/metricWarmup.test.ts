@@ -152,7 +152,7 @@ describe('D23 metric source warm-up window', () => {
     const q = await render(MetricsDataType.Sum);
     const outer = q.sql.slice(q.sql.lastIndexOf('FROM `Bucketed`'));
     const m =
-      /d\.__hdx_time_bucket2 >= \$(p\d+) AND d\.__hdx_time_bucket2 <= \$(p\d+)/.exec(
+      /d\.__cbt_time_bucket2 >= \$(p\d+) AND d\.__cbt_time_bucket2 <= \$(p\d+)/.exec(
         outer,
       );
     expect(m).not.toBeNull();

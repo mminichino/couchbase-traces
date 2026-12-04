@@ -449,7 +449,7 @@ export default function DOMPlayer({
 
     if (debug) {
       // @ts-expect-error this is for debugging purposes only
-      window.__hdx_replayer = replayerRef.current;
+      window.__cbt_replayer = replayerRef.current;
     }
 
     replayerRef.current.enableInteract();

@@ -68,12 +68,6 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "CONTRIBUTING.md",
-      "pattern": "@clickhouse/(click-ui|clickstack-node|clickstack-browser)",
-      "reason": "retained_dependency",
-      "note": "Retained @clickhouse package import or reference."
-    },
-    {
       "path": "agent_docs/code_style.md",
       "pattern": "@clickhouse/(click-ui|clickstack-node|clickstack-browser)",
       "reason": "retained_dependency",
@@ -81,24 +75,6 @@
     },
     {
       "path": "agent_docs/observability.md",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "agent_docs/tech_stack.md",
-      "pattern": "@clickhouse/(click-ui|clickstack-node|clickstack-browser)",
-      "reason": "retained_dependency",
-      "note": "Retained @clickhouse package import or reference."
-    },
-    {
-      "path": "packages/api/openapi.json",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/api/src/__tests__/setupDefaults.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -278,12 +254,6 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/api/src/mcp/tools/query/prepareSql.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/api/src/mcp/tools/sources/describeMetric.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
@@ -291,12 +261,6 @@
     },
     {
       "path": "packages/api/src/mcp/tools/sources/describeSource.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/api/src/mcp/tools/sources/describeTable.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -350,24 +314,6 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/api/src/routers/api/__tests__/couchbase.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/api/src/routers/api/__tests__/couchbaseCluster.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/api/src/routers/api/__tests__/couchbaseConnections.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/api/src/routers/api/__tests__/dashboard.int.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
@@ -375,24 +321,6 @@
     },
     {
       "path": "packages/api/src/routers/api/__tests__/iac.int.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/api/src/routers/api/connections.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/api/src/routers/api/couchbaseCluster.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/api/src/routers/api/sources.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -422,18 +350,6 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/api/src/routers/external-api/v2/connections.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/api/src/routers/external-api/v2/sources.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/api/src/tasks/checkAlerts/__tests__/checkAlerts.int.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
@@ -458,12 +374,6 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/api/src/tasks/checkAlerts/__tests__/renderAlertTemplate.int.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/api/src/tasks/checkAlerts/__tests__/singleInvocationAlert.int.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
@@ -471,12 +381,6 @@
     },
     {
       "path": "packages/api/src/utils/__tests__/redactSecrets.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/api/src/utils/couchbaseConsumerErrors.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -506,25 +410,7 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/app/src/KubernetesDashboardPage.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/app/src/OnboardingChecklist/useOnboardingCompletion.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/ServicesDashboardPage/DatabaseTab.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/ServicesDashboardPage/HttpTab.tsx",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -542,7 +428,7 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/app/src/__tests__/HDXMultiSeriesTableChart.test.tsx",
+      "path": "packages/app/src/__tests__/CBTMultiSeriesTableChart.test.tsx",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -572,24 +458,6 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/app/src/api.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/components/AdhocDashboardFilter/useAdhocFilterOptions.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/components/ChartSQLPreview.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/app/src/components/CollectorOnboarding/__tests__/installSnippets.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
@@ -597,12 +465,6 @@
     },
     {
       "path": "packages/app/src/components/CollectorOnboarding/installSnippets.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/components/ConnectionForm.tsx",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -632,18 +494,6 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/app/src/components/DBSearchPageFilters.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/components/DBSearchPageFilters/hooks.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/app/src/components/DBSearchPageFilters/jsonAddToFilter.pipeline.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
@@ -651,12 +501,6 @@
     },
     {
       "path": "packages/app/src/components/DBSearchPageFilters/utils.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/components/DBSearchPageFilters/utils.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -680,12 +524,6 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/app/src/components/KubeComponents.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/app/src/components/MetricExplorer/MetricExplorer.tsx",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
@@ -704,37 +542,7 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/app/src/components/SQLEditor/SQLEditor.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/components/SQLEditor/SQLInlineEditor.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/components/SQLEditor/__tests__/SQLInlineEditor.test.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/app/src/components/SQLEditor/__tests__/variableCompletions.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/components/SQLEditor/utils.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/components/SearchGroupBy/searchGroupBy.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -746,31 +554,7 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/app/src/components/Sources/SourceForm/MetricTableModelForm.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/components/Sources/SourceForm/SourceForm.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/app/src/components/Sources/SourceForm/constants.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/components/TeamSettings/ConnectionsSection.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/components/TeamSettings/TeamQueryConfigSection.tsx",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -878,12 +662,6 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/app/src/components/__tests__/OnboardingModal.test.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/app/src/components/__tests__/TraceLogsPanel.test.tsx",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
@@ -908,12 +686,6 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/app/src/couchbase/__tests__/dialect.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/app/src/couchbase/__tests__/dialectExpr.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
@@ -926,43 +698,7 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/app/src/couchbase/__tests__/sources.gating.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/couchbase/__tests__/sources.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/couchbase/connection.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/couchbase/dialect.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/app/src/couchbase/dialectExpr.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/dataLayerSetup.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/hdxDebug.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -1022,12 +758,6 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/app/src/searchFilters.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/app/src/sessions.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
@@ -1059,12 +789,6 @@
     },
     {
       "path": "packages/app/src/utils/__tests__/rrwebChunkAssembler.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/app/src/utils/codeMirror.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -1184,60 +908,6 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/cli/src/api/client.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/cli/src/components/EventViewer/DetailPanel.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/cli/src/components/EventViewer/EventViewer.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/cli/src/components/EventViewer/usePatternData.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/cli/src/components/TraceWaterfall/TraceWaterfall.tsx",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/cli/src/components/TraceWaterfall/types.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/cli/src/components/TraceWaterfall/useTraceData.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/cli/src/mcp/install.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/cli/src/utils/parseError.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/common-utils/src/__tests__/filters.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
@@ -1251,12 +921,6 @@
     },
     {
       "path": "packages/common-utils/src/__tests__/macros.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/common-utils/src/__tests__/sqlFormatter.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -1286,31 +950,7 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/common-utils/src/couchbase/__tests__/source.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/common-utils/src/couchbase/__tests__/types.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/common-utils/src/couchbase/functions.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/common-utils/src/couchbase/source.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
-      "path": "packages/common-utils/src/dataLayer/index.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -1334,12 +974,6 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/common-utils/src/sqlFormatter.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
-    },
-    {
       "path": "packages/common-utils/src/types.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
@@ -1352,73 +986,73 @@
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/hdx-eval/src/__tests__/aggregate.test.ts",
+      "path": "packages/cbt-eval/src/__tests__/aggregate.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/hdx-eval/src/__tests__/blind.test.ts",
+      "path": "packages/cbt-eval/src/__tests__/blind.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/hdx-eval/src/__tests__/grade.test.ts",
+      "path": "packages/cbt-eval/src/__tests__/grade.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/hdx-eval/src/__tests__/markdown.test.ts",
+      "path": "packages/cbt-eval/src/__tests__/markdown.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/hdx-eval/src/__tests__/mcpConfig.test.ts",
+      "path": "packages/cbt-eval/src/__tests__/mcpConfig.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/hdx-eval/src/__tests__/metrics.test.ts",
+      "path": "packages/cbt-eval/src/__tests__/metrics.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/hdx-eval/src/__tests__/preflight.test.ts",
+      "path": "packages/cbt-eval/src/__tests__/preflight.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/hdx-eval/src/__tests__/programmatic.test.ts",
+      "path": "packages/cbt-eval/src/__tests__/programmatic.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/hdx-eval/src/cli.ts",
+      "path": "packages/cbt-eval/src/cli.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/hdx-eval/src/grading/types.ts",
+      "path": "packages/cbt-eval/src/grading/types.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/hdx-eval/src/harness/systemPrompt.ts",
+      "path": "packages/cbt-eval/src/harness/systemPrompt.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
     },
     {
-      "path": "packages/hdx-eval/src/hyperdx/setup.ts",
+      "path": "packages/cbt-eval/src/cbt/setup.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Legacy kind, MCP tool ids, IaC names, mapping table, residual docs, or §12 messaging."
@@ -1433,13 +1067,13 @@
       "path": ".opencode/commands/eval-summary.md",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "retained_dependency",
-      "note": "hdx-eval compares the MCP server against a ClickHouse eval store."
+      "note": "cbt-eval compares the MCP server against a ClickHouse eval store."
     },
     {
       "path": "Makefile",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "retained_dependency",
-      "note": "Ports reserved for the hdx-eval ClickHouse eval store."
+      "note": "Ports reserved for the cbt-eval ClickHouse eval store."
     },
     {
       "path": "README.md",
@@ -1451,10 +1085,10 @@
       "path": "agent_docs/evals.md",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "retained_dependency",
-      "note": "hdx-eval compares the MCP server against a ClickHouse eval store."
+      "note": "cbt-eval compares the MCP server against a ClickHouse eval store."
     },
     {
-      "path": "docker/hyperdx/Dockerfile",
+      "path": "docker/cbt/Dockerfile",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Explains the upstream ClickHouse behavior the SQL++ code reproduces."
@@ -1556,12 +1190,6 @@
       "note": "Explains the upstream ClickHouse behavior the SQL++ code reproduces."
     },
     {
-      "path": "packages/api/src/metadata/schemas/connection.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "type_vocabulary",
-      "note": "Connection kind enum keeps the legacy clickhouse value."
-    },
-    {
       "path": "packages/api/src/tasks/checkAlerts/__tests__/aliasConnection.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
@@ -1587,12 +1215,6 @@
     },
     {
       "path": "packages/app/src/__tests__/ChartUtils.test.ts",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "port_history",
-      "note": "Explains the upstream ClickHouse behavior the SQL++ code reproduces."
-    },
-    {
-      "path": "packages/app/src/__tests__/connection.test.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Explains the upstream ClickHouse behavior the SQL++ code reproduces."
@@ -2078,64 +1700,64 @@
       "note": "Explains the upstream ClickHouse behavior the SQL++ code reproduces."
     },
     {
-      "path": "packages/hdx-eval/README.md",
+      "path": "packages/cbt-eval/README.md",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "retained_dependency",
-      "note": "hdx-eval compares the MCP server against a ClickHouse eval store."
+      "note": "cbt-eval compares the MCP server against a ClickHouse eval store."
     },
     {
-      "path": "packages/hdx-eval/eval.config.example.json",
+      "path": "packages/cbt-eval/eval.config.example.json",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "retained_dependency",
-      "note": "hdx-eval compares the MCP server against a ClickHouse eval store."
+      "note": "cbt-eval compares the MCP server against a ClickHouse eval store."
     },
     {
-      "path": "packages/hdx-eval/src/generators/metrics.ts",
+      "path": "packages/cbt-eval/src/generators/metrics.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "retained_dependency",
-      "note": "hdx-eval compares the MCP server against a ClickHouse eval store."
+      "note": "cbt-eval compares the MCP server against a ClickHouse eval store."
     },
     {
-      "path": "packages/hdx-eval/src/generators/templates.ts",
+      "path": "packages/cbt-eval/src/generators/templates.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "retained_dependency",
-      "note": "hdx-eval compares the MCP server against a ClickHouse eval store."
+      "note": "cbt-eval compares the MCP server against a ClickHouse eval store."
     },
     {
-      "path": "packages/hdx-eval/src/generators/types.ts",
+      "path": "packages/cbt-eval/src/generators/types.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "retained_dependency",
-      "note": "hdx-eval compares the MCP server against a ClickHouse eval store."
+      "note": "cbt-eval compares the MCP server against a ClickHouse eval store."
     },
     {
-      "path": "packages/hdx-eval/src/runs/instrument.ts",
+      "path": "packages/cbt-eval/src/runs/instrument.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "retained_dependency",
-      "note": "hdx-eval compares the MCP server against a ClickHouse eval store."
+      "note": "cbt-eval compares the MCP server against a ClickHouse eval store."
     },
     {
-      "path": "packages/hdx-eval/src/scenarios/dashboard-build/generate.ts",
+      "path": "packages/cbt-eval/src/scenarios/dashboard-build/generate.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "retained_dependency",
-      "note": "hdx-eval compares the MCP server against a ClickHouse eval store."
+      "note": "cbt-eval compares the MCP server against a ClickHouse eval store."
     },
     {
-      "path": "packages/hdx-eval/src/scenarios/dashboard-build/ground-truth.json",
+      "path": "packages/cbt-eval/src/scenarios/dashboard-build/ground-truth.json",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "retained_dependency",
-      "note": "hdx-eval compares the MCP server against a ClickHouse eval store."
+      "note": "cbt-eval compares the MCP server against a ClickHouse eval store."
     },
     {
-      "path": "packages/hdx-eval/src/store/client.ts",
+      "path": "packages/cbt-eval/src/store/client.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "retained_dependency",
-      "note": "hdx-eval compares the MCP server against a ClickHouse eval store."
+      "note": "cbt-eval compares the MCP server against a ClickHouse eval store."
     },
     {
-      "path": "packages/hdx-eval/src/store/insert.ts",
+      "path": "packages/cbt-eval/src/store/insert.ts",
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "retained_dependency",
-      "note": "hdx-eval compares the MCP server against a ClickHouse eval store."
+      "note": "cbt-eval compares the MCP server against a ClickHouse eval store."
     },
     {
       "path": "packages/ingest/src/setup/docs.ts",
@@ -2154,12 +1776,6 @@
       "pattern": "clickhouse|clickstack|chSql",
       "reason": "port_history",
       "note": "Explains the upstream ClickHouse behavior the SQL++ code reproduces."
-    },
-    {
-      "path": "scripts/slots.sh",
-      "pattern": "clickhouse|clickstack|chSql",
-      "reason": "retained_dependency",
-      "note": "Ports reserved for the hdx-eval ClickHouse eval store."
     },
     {
       "path": "smoke-tests/otel-collector-removed.md",
@@ -2220,6 +1836,30 @@
       "pattern": "ClickHouse Terraform",
       "reason": "retained_dependency",
       "note": "The Terraform provider is ClickHouse's; named on purpose (D2b, docs/port-notes.md)."
+    },
+    {
+      "path": "DEPLOY.md",
+      "pattern": "clickhouse|clickstack|chSql",
+      "reason": "port_history",
+      "note": "Historical upgrade note."
+    },
+    {
+      "path": "agent_docs/tech_stack.md",
+      "pattern": "clickhouse|clickstack|chSql",
+      "reason": "port_history",
+      "note": "Documents removal of @clickhouse/* packages."
+    },
+    {
+      "path": "docs/backlog.md",
+      "pattern": "clickhouse|clickstack|chSql",
+      "reason": "port_history",
+      "note": "Post-port backlog history."
+    },
+    {
+      "path": "packages/*/CHANGELOG.md",
+      "pattern": "clickhouse|clickstack|chSql",
+      "reason": "port_history",
+      "note": "Historical release notes."
     }
   ]
 }

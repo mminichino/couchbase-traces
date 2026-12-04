@@ -151,7 +151,7 @@ describe('UserRepository', () => {
     expect((await store.users.getByAccessKey(user.accessKey))?._id).toBe(
       user._id,
     );
-    const key = 'hdx_org_' + 'k'.repeat(43);
+    const key = 'cbt_org_' + 'k'.repeat(43);
     const org = await store.users.createVirtual({
       teamId: team._id,
       name: 'ci',

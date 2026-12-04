@@ -8,19 +8,19 @@ merges; record the outcome in `port-notes.md` under the release that ships it.
 
 Targets were accepted by the user on 2026-11-27; 1.1.1 shipped P3 only, 1.1.2
 shipped the non-default `scopeName` fix (#62), and 1.1.3 shipped P9, P5, P7, and
-P17 (#64). Patch releases (`1.1.x`) take fixes and CI or tooling work with no
-user-visible change; minor releases (`1.x.0`) take anything users or API clients
-can see.
+P17 (#64). On 2026-12-03 the user retargeted the 1.2.0 batch (P6a, P6, P12
+webhook signing, P1, and P4) to 1.1.4 with no backwards-compatibility shims for
+legacy ClickHouse connections or `hdx` identifiers/headers.
 
 ## Summary
 
-| ID  | Title                                                 | Proposed target                  | Size | Blocked on                       |
-| --- | ----------------------------------------------------- | -------------------------------- | ---- | -------------------------------- |
-| P6  | Make the jscpd clone check blocking                   | 1.2.0                            | M    | P6a                              |
-| P6a | Fold the existing duplicate-code clones               | 1.2.0                            | M    | —                                |
-| P12 | Upstream TODOs (webhook signing first)                | 1.2.0 (signing), later (rest)    | M    | design decision for signing      |
-| P1  | ClickHouse-named identifiers and legacy connection UI | 1.2.0                            | M    | —                                |
-| P4  | Internal `hdx` / `HyperDX` naming                     | 1.2.0 (internal), 2.0.0 (header) | L    | `x-hdx-team` transition decision |
+| ID  | Title                                                 | Proposed target               | Size | Blocked on |
+| --- | ----------------------------------------------------- | ----------------------------- | ---- | ---------- |
+| P6  | Make the jscpd clone check blocking                   | 1.1.4                         | M    | P6a        |
+| P6a | Fold the existing duplicate-code clones               | 1.1.4                         | M    | —          |
+| P12 | Upstream TODOs (webhook signing first)                | 1.1.4 (signing), later (rest) | M    | —          |
+| P1  | ClickHouse-named identifiers and legacy connection UI | 1.1.4                         | M    | —          |
+| P4  | Internal `hdx` / `HyperDX` naming                     | 1.1.4                         | L    | —          |
 | P16 | Browser telemetry on experimental OTel packages       | watch                            | S    | upstream releases                |
 | F1  | Couchbase Node SDK 4.8                                | when listed                      | S    | Couchbase compatibility list     |
 | P8  | Rollup collections for value lists                    | only on regression               | L    | latency evidence                 |
@@ -40,7 +40,7 @@ can see.
   ignores with a reason.
 - **Rationale:** P6 cannot become blocking while the baseline has real
   duplicates.
-- **Target:** 1.2.0.
+- **Target:** 1.1.4.
 - **Dependencies:** none.
 - **Acceptance:** `yarn dupes:all` lists only clones that are ignored with a
   reason; tests green.
@@ -50,7 +50,7 @@ can see.
 - **Description:** `.github/workflows/jscpd.yml` runs with `continue-on-error`,
   and the Makefile runs `-yarn dupes`, so new clones never fail a build.
 - **Rationale:** duplication grows unnoticed.
-- **Target:** 1.2.0.
+- **Target:** 1.1.4.
 - **Dependencies:** P6a.
 - **Acceptance:** a PR that adds a clone over the configured size fails `jscpd`
   and `make ci-lint`; `main` is green.
@@ -63,10 +63,12 @@ can see.
   (dedup with `DBSearchPageFilters`, JSON support, sort order, recovery logic).
 - **Rationale:** webhook signing has security value: receivers cannot verify
   that an alert came from this server. The others are code-quality items.
-- **Target:** webhook signing in 1.2.0 (user-visible: new webhook setting and
+- **Target:** webhook signing in 1.1.4 (user-visible: new webhook setting and
   header); the rest as normal backlog.
-- **Dependencies:** a decision on the signing scheme (HMAC-SHA256 over the body
-  with a per-webhook secret, header name, rotation).
+- **Dependencies:** decided 2026-12-03: `X-CBT-Signature: t=<unix_sec>,v1=<hex>`
+  (HMAC-SHA256 over `<t>.<rawBody>`) with optional `previousSecret` for
+  zero-downtime rotation, masked on internal API GET and write-only on External
+  API v2 / MCP.
 - **Acceptance (signing):** each webhook can have a secret; deliveries carry a
   timestamped HMAC header; docs show verification; unit tests cover signing,
   missing secret (no header), and rotation; existing webhooks keep working.
@@ -81,27 +83,32 @@ can see.
   Terraform provider" strings stay: that provider is ClickHouse's (D2b).
 - **Rationale:** the names describe a data store this product does not use and
   slow down anyone reading the code.
-- **Target:** 1.2.0.
-- **Dependencies:** none; stored `kind` values and IaC names that clients send
-  keep their wire names.
+- **Target:** 1.1.4.
+- **Dependencies:** decided 2026-12-03: no legacy ClickHouse connection
+  compatibility needed; remove ClickHouse-named identifiers and the legacy
+  read-only connection UI branch (keeping only D2b Terraform provider references
+  and the SQL++ function mapping / ClickHouse-only SQL guard).
 - **Acceptance:** no `ClickHouse`/`Clickhouse` identifiers in `packages/*/src`
-  outside the allowlisted wire names; remove-ch verify and the rebrand verify
-  pass; tests green.
+  outside the allowlisted Terraform/guard modules; legacy connection UI removed;
+  remove-ch verify and the rebrand verify pass; tests green.
 
 ### P4: Internal `hdx` / `HyperDX` naming
 
-- **Description:** 28 `hdx`/`HDX_` references in `packages` (`HDX_*` constants
+- **Description:** `hdx`/`HDX_` references in `packages` (`HDX_*` constants
   in `packages/app/src/config.ts`, `hdxMTViews.ts`, `hdxDebug.ts`), the
-  `x-hdx-team` header the CLI sends, the `packages/hdx-eval` package name, and
-  dev tooling paths `~/.config/hyperdx/{dev-slots,nx-cache}`.
+  `x-hdx-team` header the CLI sends, the `packages/hdx-eval` package name,
+  `docker/hyperdx/`, and dev tooling paths
+  `~/.config/hyperdx/{dev-slots,nx-cache}`.
 - **Rationale:** consistency with the product name.
-- **Target:** internal names in 1.2.0. The `x-hdx-team` header is part of the
-  API contract: accept both `x-hdx-team` and `x-cbt-team` from 1.2.0, and drop
-  the old name no earlier than 2.0.0.
-- **Dependencies:** a decision on the header transition period.
-- **Acceptance:** no `hdx` identifiers outside the header compatibility shim and
-  `docs/upstream/`; the API accepts both headers with a test for each; the CLI
-  sends the new one.
+- **Target:** 1.1.4.
+- **Dependencies:** decided 2026-12-03: no backwards-compatibility shim needed;
+  rename everything to `cbt` (`x-cbt-team`, `docker/cbt/`, `packages/cbt-eval`,
+  `~/.config/couchbase-traces/*`, `__cbt_*` aliases), keeping external
+  third-party `@hyperdx/lucene` and required `NOTICE` / `UPSTREAM.md`
+  attributions intact.
+- **Acceptance:** no `hdx` identifiers outside third-party `@hyperdx/lucene`,
+  upstream attributions, and `docs/upstream/`; the API accepts `x-cbt-team` and
+  the CLI sends `x-cbt-team`; tests and verifiers green.
 
 ### P16: Browser telemetry on experimental OTel packages (new in P3)
 

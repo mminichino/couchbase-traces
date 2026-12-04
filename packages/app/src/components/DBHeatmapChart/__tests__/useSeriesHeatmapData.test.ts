@@ -32,23 +32,23 @@ const seriesConfig: BuilderChartConfigWithDateRange = {
 
 const seriesResponse = {
   meta: [
-    { name: '__hdx_time_bucket', type: 'DateTime' },
+    { name: '__cbt_time_bucket', type: 'DateTime' },
     { name: 'count()', type: 'UInt64' },
     { name: 'ServiceName', type: 'String' },
   ],
   data: [
     {
-      __hdx_time_bucket: new Date(T0).toISOString(),
+      __cbt_time_bucket: new Date(T0).toISOString(),
       'count()': '4',
       ServiceName: 'web',
     },
     {
-      __hdx_time_bucket: new Date(T0).toISOString(),
+      __cbt_time_bucket: new Date(T0).toISOString(),
       'count()': '1',
       ServiceName: 'api',
     },
     {
-      __hdx_time_bucket: new Date(T0 + HOUR).toISOString(),
+      __cbt_time_bucket: new Date(T0 + HOUR).toISOString(),
       'count()': '2',
       ServiceName: 'api',
     },
@@ -151,7 +151,7 @@ describe('useSeriesHeatmapData', () => {
     mockSeriesQuery({
       ...seriesResponse,
       data: Array.from({ length: 51 }, (_, i) => ({
-        __hdx_time_bucket: new Date(T0).toISOString(),
+        __cbt_time_bucket: new Date(T0).toISOString(),
         'count()': String(i + 1),
         ServiceName: `service-${i}`,
       })),

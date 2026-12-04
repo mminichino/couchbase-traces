@@ -9,7 +9,7 @@ jest.mock('@/api', () => ({
   __esModule: true,
   default: {
     useMe: () => ({ data: { team: {} }, refetch: jest.fn() }),
-    useUpdateClickhouseSettings: () => ({ mutate, isPending: false }),
+    useUpdateQuerySettings: () => ({ mutate, isPending: false }),
   },
 }));
 

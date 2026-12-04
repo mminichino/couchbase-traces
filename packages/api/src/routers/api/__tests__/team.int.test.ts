@@ -450,7 +450,7 @@ describe('team router', () => {
     it('returns the key on create only', async () => {
       const { agent, user } = await getLoggedInAgent(server);
       const created = await agent.post('/team/api-keys').send(body).expect(200);
-      expect(created.body.key).toMatch(/^hdx_org_/);
+      expect(created.body.key).toMatch(/^cbt_org_/);
 
       const list = await agent.get('/team/api-keys').expect(200);
       expect(list.body.data).toHaveLength(1);

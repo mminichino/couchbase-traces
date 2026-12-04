@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 
 import { useWhatsNewUnseen } from '@/components/AppNav/useWhatsNewUnseen';
 
-const SEEN_KEY = 'hdx-whats-new-seen';
+const SEEN_KEY = 'cbt-whats-new-seen';
 
 describe('useWhatsNewUnseen', () => {
   beforeEach(() => {

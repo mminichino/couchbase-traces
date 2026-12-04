@@ -17,7 +17,7 @@ jest.mock('@/useFormatTime', () => ({
   FormatTime: jest.fn(() => null),
 }));
 
-const VIEWER_OPTIONS_KEY = 'hdx_json_viewer_options';
+const VIEWER_OPTIONS_KEY = 'cbt_json_viewer_options';
 
 // Options written before the sort setting existed — no `keyOrder` key.
 const LEGACY_STORED_OPTIONS = {

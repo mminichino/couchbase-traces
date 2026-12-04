@@ -8,15 +8,18 @@ import { newId } from '@/metadata/ids';
 import { AlertState } from '@/metadata/schemas/alert';
 import {
   buildWebhookTemplateVariables,
+  computeWebhookSignatureHeader,
   createHandlebarsWithHelpers,
   getWebhookFetchTimeoutMs,
   handleSendGenericWebhook,
+  verifyWebhookSignatureHeader,
+  WEBHOOK_SIGNATURE_HEADER,
 } from '@/tasks/checkAlerts/transports/generic';
 import type { Message } from '@/tasks/checkAlerts/transports/types';
 import { WebhookUrlValidationError } from '@/utils/validators';
 
 const message: Message = {
-  hdxLink: 'https://example.test/alert',
+  cbtLink: 'https://example.test/alert',
   title: 'title',
   body: 'body',
   state: AlertState.ALERT,
@@ -335,5 +338,136 @@ describe('a webhook saved without a body', () => {
       status: 'firing',
       deduplication_key: 'evt-1',
     });
+  });
+});
+
+describe('webhook HMAC-SHA256 signing (X-CBT-Signature)', () => {
+  const originalFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('computes and verifies a primary signature and rejects tampered bodies or stale timestamps', () => {
+    const rawBody = '{"status":"firing","value":42}';
+    const header = computeWebhookSignatureHeader(
+      rawBody,
+      'whsec_primary',
+      undefined,
+      1_700_000_000,
+    );
+    expect(header).toMatch(/^t=1700000000,v1=[0-9a-f]{64}$/);
+    expect(
+      verifyWebhookSignatureHeader({
+        header,
+        rawBody,
+        secret: 'whsec_primary',
+        nowSec: 1_700_000_120,
+      }),
+    ).toBe(true);
+    expect(
+      verifyWebhookSignatureHeader({
+        header,
+        rawBody: '{"status":"firing","value":43}',
+        secret: 'whsec_primary',
+        nowSec: 1_700_000_120,
+      }),
+    ).toBe(false);
+    expect(
+      verifyWebhookSignatureHeader({
+        header,
+        rawBody,
+        secret: 'whsec_wrong',
+        nowSec: 1_700_000_120,
+      }),
+    ).toBe(false);
+    expect(
+      verifyWebhookSignatureHeader({
+        header,
+        rawBody,
+        secret: 'whsec_primary',
+        toleranceSec: 300,
+        nowSec: 1_700_000_301,
+      }),
+    ).toBe(false);
+  });
+
+  it('emits two v1 signatures during key rotation so either secret verifies', () => {
+    const rawBody = '{"event":"alert"}';
+    const header = computeWebhookSignatureHeader(
+      rawBody,
+      'whsec_new',
+      'whsec_old',
+      1_700_000_000,
+    );
+    expect(header).toMatch(/^t=1700000000,v1=[0-9a-f]{64},v1=[0-9a-f]{64}$/);
+    expect(
+      verifyWebhookSignatureHeader({
+        header,
+        rawBody,
+        secret: 'whsec_new',
+        nowSec: 1_700_000_010,
+      }),
+    ).toBe(true);
+    expect(
+      verifyWebhookSignatureHeader({
+        header,
+        rawBody,
+        secret: 'whsec_old',
+        nowSec: 1_700_000_010,
+      }),
+    ).toBe(true);
+  });
+
+  it('attaches X-CBT-Signature when secret is set, strips spoofed custom headers, and omits it when unset', async () => {
+    const fetchMock: jest.Mock = jest.fn(async () => new Response('ok'));
+    global.fetch = fetchMock as typeof global.fetch;
+
+    await handleSendGenericWebhook(
+      {
+        type: 'webhook',
+        channel: {
+          ...webhook,
+          url: 'https://example.test/signed',
+          headers: { 'x-cbt-signature': 'spoofed' },
+          secret: 'whsec_live',
+          previousSecret: 'whsec_prev',
+        },
+      },
+      message,
+    );
+
+    const signedOpts = fetchMock.mock.calls[0][1];
+    expect(WEBHOOK_SIGNATURE_HEADER).toBe('X-CBT-Signature');
+    expect(signedOpts.headers).not.toHaveProperty('x-cbt-signature');
+    const sigHeader = signedOpts.headers['X-CBT-Signature'];
+    expect(
+      verifyWebhookSignatureHeader({
+        header: sigHeader,
+        rawBody: signedOpts.body,
+        secret: 'whsec_live',
+      }),
+    ).toBe(true);
+    expect(
+      verifyWebhookSignatureHeader({
+        header: sigHeader,
+        rawBody: signedOpts.body,
+        secret: 'whsec_prev',
+      }),
+    ).toBe(true);
+
+    fetchMock.mockClear();
+    await handleSendGenericWebhook(
+      {
+        type: 'webhook',
+        channel: {
+          ...webhook,
+          url: 'https://example.test/unsigned',
+          headers: { 'X-CBT-Signature': 'spoofed' },
+        },
+      },
+      message,
+    );
+    const unsignedHeaders = fetchMock.mock.calls[0][1].headers;
+    expect(unsignedHeaders['X-CBT-Signature']).toBeUndefined();
   });
 });

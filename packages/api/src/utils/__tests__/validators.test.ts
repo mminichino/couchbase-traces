@@ -555,6 +555,38 @@ describe('validators', () => {
         }),
       ).toThrow(WebhookBodyValidationError);
     });
+
+    it('rejects previousSecret when secret is not set and accepts both together', () => {
+      expect(() =>
+        validators.validateWebhookConfig({
+          service: WebhookService.Generic,
+          url: 'https://example.com/webhook',
+          previousSecret: 'whsec_old',
+        }),
+      ).toThrow(validators.WebhookSecretValidationError);
+
+      expect(
+        validators.getWebhookConfigErrors({
+          service: WebhookService.Generic,
+          url: 'https://example.com/webhook',
+          previousSecret: 'whsec_old',
+        }),
+      ).toEqual([
+        {
+          path: 'previousSecret',
+          message: 'previousSecret requires secret to be set',
+        },
+      ]);
+
+      expect(() =>
+        validators.validateWebhookConfig({
+          service: WebhookService.Generic,
+          url: 'https://example.com/webhook',
+          secret: 'whsec_new',
+          previousSecret: 'whsec_old',
+        }),
+      ).not.toThrow();
+    });
   });
 
   describe('validatePassword', () => {

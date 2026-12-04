@@ -226,7 +226,7 @@ const MAX_MESSAGE_LENGTH = 500;
 // {{sourceQuery}} goes straight into a webhook body, so cap it the way the
 // sample-log block is capped.
 const MAX_SOURCE_QUERY_LENGTH = 2000;
-const NOTIFY_FN_NAME = '__hdx_notify_channel__';
+const NOTIFY_FN_NAME = '__cbt_notify_channel__';
 const IS_MATCH_FN_NAME = 'is_match';
 
 // Bounds how many targets one fire/resolve event can notify, counting
@@ -302,7 +302,7 @@ export const formatValueToMatchThreshold = (
   }).format(value);
 };
 
-export const buildAlertMessageTemplateHdxLink = (
+export const buildAlertMessageTemplateCbtLink = (
   alertProvider: AlertProvider,
   {
     alert,
@@ -656,14 +656,14 @@ export const renderAlertTemplate = async ({
   // Flat, unlike view.attributes, so a dotted column name stays one key.
   groupValues?: Record<string, string>;
 }): Promise<RenderedAlert> => {
-  // Internal mutable view with __hdx_query_results__ populated on the
+  // Internal mutable view with __cbt_query_results__ populated on the
   // saved-search path. Untrusted values must flow through the view so
   // Handlebars treats them as literal data, never as template syntax.
   const view: AlertMessageTemplateDefaultView & {
-    __hdx_query_results__: string;
+    __cbt_query_results__: string;
   } = {
     ...inputView,
-    __hdx_query_results__: '',
+    __cbt_query_results__: '',
   };
 
   const {
@@ -752,7 +752,7 @@ export const renderAlertTemplate = async ({
       group,
       populatedChannel: channel,
       message: {
-        hdxLink: buildAlertMessageTemplateHdxLink(alertProvider, view),
+        cbtLink: buildAlertMessageTemplateCbtLink(alertProvider, view),
         // The state emoji is added per channel; a webhook can opt out.
         title:
           channel.channel.titleEmoji === false
@@ -932,7 +932,7 @@ ${targetTemplate}`;
     // TODO: show group + total count for group-by alerts
     // Pass query results through the view so Handlebars syntax in log lines
     // is treated as literal text rather than parsed as template source.
-    view.__hdx_query_results__ = await (
+    view.__cbt_query_results__ = await (
       sampleLines ??
       (() =>
         fetchSampleLines({
@@ -949,7 +949,7 @@ ${targetTemplate}`;
 ${value} lines found, which ${describeThresholdViolation(alert.thresholdType)} the threshold of ${describeThreshold(alert)} lines\n${timeRangeMessage}
 ${targetTemplate}
 \`\`\`
-{{{__hdx_query_results__}}}
+{{{__cbt_query_results__}}}
 \`\`\``;
   } else if (
     alert.source === AlertSource.TILE ||

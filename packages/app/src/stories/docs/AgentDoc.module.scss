@@ -26,7 +26,7 @@
     background: var(--color-bg-muted);
   }
 
-  // Override `.hdx-markdown code { color: var(--color-json-string) }` so
+  // Override `.cbt-markdown code { color: var(--color-json-string) }` so
   // Mantine Code / CopySnippet keep theme text instead of JSON-green.
   /* stylelint-disable-next-line selector-pseudo-class-no-unknown */
   :global(.mantine-Code-root) {

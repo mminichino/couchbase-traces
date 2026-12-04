@@ -7,7 +7,7 @@ import { isHiddenRowColumn } from '@/couchbase/rowColumns';
 describe('couchbase dialect helpers', () => {
   it('switches formatter language for couchbase', () => {
     expect(formatLanguageForConnection('couchbase')).toBe('n1ql');
-    expect(formatLanguageForConnection('clickhouse')).toBe('clickhouse');
+    expect(formatLanguageForConnection()).toBe('n1ql');
   });
 
   it('hides row identity columns', () => {

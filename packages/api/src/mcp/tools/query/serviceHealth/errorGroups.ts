@@ -19,11 +19,11 @@ import {
 } from './queries';
 import type { Window } from './schema';
 
-const ERROR_COUNT_ALIAS = '__hdx_error_count';
-const FIRST_SEEN_ALIAS = '__hdx_first_seen';
-const HASH_ALIAS = '__hdx_group_hash';
-const LAST_SEEN_ALIAS = '__hdx_last_seen';
-const errorKeyAlias = (i: number) => `__hdx_error_key_${i}`;
+const ERROR_COUNT_ALIAS = '__cbt_error_count';
+const FIRST_SEEN_ALIAS = '__cbt_first_seen';
+const HASH_ALIAS = '__cbt_group_hash';
+const LAST_SEEN_ALIAS = '__cbt_last_seen';
+const errorKeyAlias = (i: number) => `__cbt_error_key_${i}`;
 
 /** Upper bound on error-group rows fetched, before bucketing per service. */
 export const MAX_ERROR_ROWS = 2500;

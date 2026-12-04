@@ -12,7 +12,12 @@ export interface WebhookInput {
   queryParams?: Record<string, string>;
   headers?: Record<string, string>;
   body?: string;
+  secret?: string;
+  previousSecret?: string;
 }
+
+const normalizeSecret = (value?: string): string | undefined =>
+  value != null && value.length > 0 ? value : undefined;
 
 /**
  * Create a team-scoped webhook. Shared by the internal API, External API v2, and
@@ -29,9 +34,19 @@ export async function createWebhook(
     queryParams,
     headers,
     body,
+    secret,
+    previousSecret,
   }: WebhookInput,
 ) {
-  validateWebhookConfig({ service, url, body });
+  const normalizedSecret = normalizeSecret(secret);
+  const normalizedPreviousSecret = normalizeSecret(previousSecret);
+  validateWebhookConfig({
+    service,
+    url,
+    body,
+    secret: normalizedSecret,
+    previousSecret: normalizedPreviousSecret,
+  });
 
   return getMetadataStore().webhooks.create(team.toString(), {
     name,
@@ -42,6 +57,8 @@ export async function createWebhook(
     queryParams,
     headers,
     body,
+    secret: normalizedSecret,
+    previousSecret: normalizedPreviousSecret,
   });
 }
 
@@ -52,10 +69,11 @@ export type UpdateWebhookResult =
 
 /**
  * Update (full replace) a team-scoped webhook. Readable fields (description,
- * body) are set/cleared by presence; write-only fields (headers, queryParams)
- * are preserved when omitted and cleared on empty {} — or cleared outright when
- * the destination (url/service) changes, so stored secrets are never forwarded
- * to a new destination. Shared by External API v2 and MCP.
+ * body) are set/cleared by presence; write-only fields (headers, queryParams,
+ * secret, previousSecret) are preserved when omitted and cleared on empty
+ * {} / "" — or cleared outright when the destination (url/service) changes, so
+ * stored secrets are never forwarded to a new destination. Shared by External
+ * API v2 and MCP.
  */
 export async function updateWebhook(
   team: string,
@@ -69,6 +87,8 @@ export async function updateWebhook(
     queryParams,
     headers,
     body,
+    secret,
+    previousSecret,
   }: WebhookInput,
 ): Promise<UpdateWebhookResult> {
   const teamId = team.toString();
@@ -77,10 +97,29 @@ export async function updateWebhook(
     return { status: 'not_found' };
   }
 
-  validateWebhookConfig({ service, url, body });
-
   const destinationChanged =
     url !== existing.url || service !== existing.service;
+
+  const effectiveSecret =
+    secret === undefined
+      ? destinationChanged
+        ? undefined
+        : existing.secret
+      : normalizeSecret(secret);
+  const effectivePreviousSecret =
+    previousSecret === undefined
+      ? destinationChanged
+        ? undefined
+        : existing.previousSecret
+      : normalizeSecret(previousSecret);
+
+  validateWebhookConfig({
+    service,
+    url,
+    body,
+    secret: effectiveSecret,
+    previousSecret: effectivePreviousSecret,
+  });
 
   const set: WebhookChange['set'] = { name, service, url };
   const unset: NonNullable<WebhookChange['unset']>[number][] = [];
@@ -108,6 +147,22 @@ export async function updateWebhook(
     unset.push('queryParams');
   } else {
     set.queryParams = queryParams;
+  }
+
+  if (typeof secret === 'undefined') {
+    if (destinationChanged) unset.push('secret');
+  } else if (secret.length === 0) {
+    unset.push('secret');
+  } else {
+    set.secret = secret;
+  }
+
+  if (typeof previousSecret === 'undefined') {
+    if (destinationChanged) unset.push('previousSecret');
+  } else if (previousSecret.length === 0) {
+    unset.push('previousSecret');
+  } else {
+    set.previousSecret = previousSecret;
   }
 
   // Pinned to the snapshotted url/service so a concurrent destination change

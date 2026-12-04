@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { hdxServer } from '@/api';
+import { cbtServer } from '@/api';
 
 export type SectionDetail = {
   httpStatus?: number;
@@ -117,7 +117,7 @@ export function useClusterStatus(connectionId: string | null, refresh: number) {
     queryKey: ['couchbase-cluster', 'status', connectionId, refresh],
     enabled: connectionId != null,
     queryFn: () =>
-      hdxServer(
+      cbtServer(
         `couchbase/cluster/${connectionId}/status${refresh > 0 ? `?refresh=${refresh}` : ''}`,
       ).json<StatusResponse>(),
   });
@@ -144,7 +144,7 @@ export function useClusterInfrastructure(
     ],
     enabled: connectionId != null,
     queryFn: () =>
-      hdxServer(
+      cbtServer(
         `couchbase/cluster/${connectionId}/infrastructure?${rangeQuery(spanMs)}`,
       ).json<InfrastructureResponse>(),
   });
@@ -159,7 +159,7 @@ export function useClusterQueries(
     queryKey: ['couchbase-cluster', 'queries', connectionId, spanMs, refresh],
     enabled: connectionId != null,
     queryFn: () =>
-      hdxServer(
+      cbtServer(
         `couchbase/cluster/${connectionId}/queries?${rangeQuery(spanMs)}`,
       ).json<QueriesResponse>(),
   });

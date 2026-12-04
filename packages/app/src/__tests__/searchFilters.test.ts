@@ -1038,8 +1038,8 @@ describe('searchFilters', () => {
       const { result } = renderHook(() =>
         useSearchPageFilterState({
           searchQuery: [
-            { type: 'sql', condition: `service IN ['hdx-oss-dev-app']` },
-            { type: 'sql', condition: `hyperdx_event_type IN ['span']` },
+            { type: 'sql', condition: `service IN ['cbt-oss-dev-app']` },
+            { type: 'sql', condition: `cbt_event_type IN ['span']` },
             { type: 'sql', condition: `level IN ['info', 'ok']` },
           ],
           onFilterChange,
@@ -1048,12 +1048,12 @@ describe('searchFilters', () => {
       );
 
       act(() => {
-        result.current.setFilterValue('service', 'hdx-oss-dev-app'); // deselect
+        result.current.setFilterValue('service', 'cbt-oss-dev-app'); // deselect
         result.current.setFilterValue('another_facet', 'some_value');
       });
 
       expect(onFilterChange).toHaveBeenLastCalledWith([
-        { type: 'sql', condition: `hyperdx_event_type IN ['span']` },
+        { type: 'sql', condition: `cbt_event_type IN ['span']` },
         { type: 'sql', condition: `level IN ['info', 'ok']` },
         { type: 'sql', condition: `another_facet IN ['some_value']` },
       ]);
@@ -1063,8 +1063,8 @@ describe('searchFilters', () => {
       const { result } = renderHook(() =>
         useSearchPageFilterState({
           searchQuery: [
-            { type: 'sql', condition: `service IN ['hdx-oss-dev-app']` },
-            { type: 'sql', condition: `hyperdx_event_type IN ['span']` },
+            { type: 'sql', condition: `service IN ['cbt-oss-dev-app']` },
+            { type: 'sql', condition: `cbt_event_type IN ['span']` },
             { type: 'sql', condition: `level IN ['info', 'ok']` },
           ],
           onFilterChange,
@@ -1077,8 +1077,8 @@ describe('searchFilters', () => {
       });
 
       expect(onFilterChange).toHaveBeenLastCalledWith([
-        { type: 'sql', condition: `service IN ['hdx-oss-dev-app']` },
-        { type: 'sql', condition: `hyperdx_event_type IN ['span']` },
+        { type: 'sql', condition: `service IN ['cbt-oss-dev-app']` },
+        { type: 'sql', condition: `cbt_event_type IN ['span']` },
       ]);
     });
 
@@ -1086,8 +1086,8 @@ describe('searchFilters', () => {
       const { result } = renderHook(() =>
         useSearchPageFilterState({
           searchQuery: [
-            { type: 'sql', condition: `service IN ['hdx-oss-dev-app']` },
-            { type: 'sql', condition: `hyperdx_event_type IN ['span']` },
+            { type: 'sql', condition: `service IN ['cbt-oss-dev-app']` },
+            { type: 'sql', condition: `cbt_event_type IN ['span']` },
             { type: 'sql', condition: `level IN ['info', 'ok']` },
           ],
           onFilterChange,
@@ -1097,10 +1097,10 @@ describe('searchFilters', () => {
 
       expect(result.current.filters).toEqual({
         service: {
-          included: new Set(['hdx-oss-dev-app']),
+          included: new Set(['cbt-oss-dev-app']),
           excluded: new Set(),
         },
-        hyperdx_event_type: {
+        cbt_event_type: {
           included: new Set(['span']),
           excluded: new Set(),
         },

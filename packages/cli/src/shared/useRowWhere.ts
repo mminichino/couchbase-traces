@@ -33,8 +33,8 @@ type WithClause = NonNullable<BuilderChartConfig['with']>[number];
 
 // Internal row field names used by the table component for row tracking
 const INTERNAL_ROW_FIELDS = {
-  ID: '__hyperdx_id',
-  ALIAS_WITH: '__hyperdx_alias_with',
+  ID: '__cbt_row_id',
+  ALIAS_WITH: '__cbt_alias_with',
 } as const;
 
 // Result type for row WHERE clause with alias support

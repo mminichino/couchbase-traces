@@ -194,8 +194,7 @@ function HttpTab({
     id: appliedConfig.source,
     kinds: [SourceKind.Trace],
   });
-  const connectionKind = useConnectionKind(source?.connection);
-  const dialect = connectionKind === 'couchbase' ? 'couchbase' : 'clickhouse';
+  const dialect = useConnectionKind(source?.connection);
   const { expressions } = useServiceDashboardExpressions({ source });
 
   const [reqChartType, setReqChartType] = useQueryState(
@@ -334,7 +333,7 @@ function HttpTab({
             name: 'selected_error_series',
             isSubquery: true,
             chartConfig: {
-              timestampValueExpression: '__hdx_time_bucket',
+              timestampValueExpression: '__cbt_time_bucket',
               connection: source.connection,
               select: [
                 {
@@ -343,8 +342,8 @@ function HttpTab({
                 },
                 { valueExpression: 'endpoint' },
                 {
-                  valueExpression: groupArrayExpr('__hdx_time_bucket', dialect),
-                  alias: '__hdx_time_buckets',
+                  valueExpression: groupArrayExpr('__cbt_time_bucket', dialect),
+                  alias: '__cbt_time_buckets',
                 },
               ],
               from: { databaseName: '', tableName: 'error_series' },
@@ -371,13 +370,13 @@ function HttpTab({
                 name: 'zipped_error_series',
                 isSubquery: true,
                 chartConfig: {
-                  timestampValueExpression: '__hdx_time_bucket',
+                  timestampValueExpression: '__cbt_time_bucket',
                   connection: source.connection,
                   select: [
                     { valueExpression: 'endpoint' },
                     {
                       valueExpression:
-                        'arrayJoin(arrayZip(error_rate, __hdx_time_buckets))',
+                        'arrayJoin(arrayZip(error_rate, __cbt_time_buckets))',
                       alias: 'zipped',
                     },
                   ],

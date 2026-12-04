@@ -8,7 +8,7 @@
  * Two places carry the tag (upstream used ClickHouse `log_comment` and
  * `query_id`). The `buildLogComment` JSON goes in a trailing block comment on
  * the statement, which `completed_requests.statement` keeps. The
- * `clientContextId` gets an `hdx-<surface>-<uuid>` id, readable in
+ * `clientContextId` gets an `cbt-<surface>-<uuid>` id, readable in
  * `system:active_requests` while the query is still running.
  *
  * None of this changes what a query returns, so it must never throw.
@@ -194,7 +194,7 @@ export function buildLogComment(
   return payload.size > 1 ? serialized : undefined;
 }
 
-export const QUERY_ATTRIBUTION_HEADER = 'x-hyperdx-query-attribution';
+export const QUERY_ATTRIBUTION_HEADER = 'x-cbt-query-attribution';
 
 const optionalString = z.string().optional().catch(undefined);
 const wireAttributionSchema = z.object({
@@ -260,5 +260,5 @@ export function buildQueryId(
   const surface = isQuerySurface(attribution?.surface)
     ? attribution.surface
     : 'unknown';
-  return `hdx-${surface}-${randomId()}`;
+  return `cbt-${surface}-${randomId()}`;
 }

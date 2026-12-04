@@ -187,10 +187,6 @@ async function loadConnection(
     res.status(404).send();
     return null;
   }
-  if ((connection.kind ?? 'clickhouse') !== 'couchbase') {
-    res.status(409).send();
-    return null;
-  }
   return { teamId: teamId.toString(), connection };
 }
 

@@ -2,7 +2,7 @@ import { Page } from '@playwright/test';
 
 import { expect, test } from '../utils/base-test';
 
-const STORAGE_KEY = 'hdx-service-map-sampling-factor';
+const STORAGE_KEY = 'cbt-service-map-sampling-factor';
 
 function getStoredSamplingFactor(page: Page) {
   return page.evaluate(key => window.localStorage.getItem(key), STORAGE_KEY);

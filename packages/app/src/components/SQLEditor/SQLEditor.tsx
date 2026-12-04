@@ -12,7 +12,7 @@ import CodeMirror, {
 } from '@uiw/react-codemirror';
 
 import { useMultipleAllFields } from '@/hooks/useMetadata';
-import { clickhouseSql } from '@/utils/codeMirror';
+import { sqlppSql } from '@/utils/codeMirror';
 
 import {
   createCodeMirrorSqlDialect,
@@ -126,7 +126,7 @@ export default function SQLEditor({
           createCodeMirrorStyleTheme(),
           // eslint-disable-next-line react-hooks/refs
           compartmentRef.current.of(
-            clickhouseSql({
+            sqlppSql({
               upperCaseKeywords: true,
             }),
           ),

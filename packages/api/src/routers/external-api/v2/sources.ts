@@ -84,7 +84,7 @@ async function requireValidSourceForConnection(
         : null;
     const message = validateSourceForConnectionKind(
       req.body,
-      connection?.kind ?? 'clickhouse',
+      connection?.kind ?? 'couchbase',
     );
     if (message) return res.status(400).json({ message });
     next();

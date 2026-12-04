@@ -85,24 +85,4 @@ describe('validateSourceForConnectionKind', () => {
       ),
     ).toMatch(/max_threads/);
   });
-
-  it('rejects Couchbase-only fields on ClickHouse sources', () => {
-    expect(
-      validateSourceForConnectionKind(
-        { from: { databaseName: 'd', tableName: 't' } },
-        'clickhouse',
-      ),
-    ).toBeNull();
-    expect(
-      validateSourceForConnectionKind(
-        {
-          from: { databaseName: 'd', scopeName: 's', tableName: 't' },
-          searchIndexName: 'idx',
-        },
-        'clickhouse',
-      ),
-    ).toBe(
-      'scopeName, searchIndexName are only valid for Couchbase connections',
-    );
-  });
 });

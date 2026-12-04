@@ -1244,9 +1244,7 @@ function KubernetesDashboardPage() {
       },
     );
 
-  const logConnectionKind = useConnectionKind(logSource?.connection);
-  const logDialect =
-    logConnectionKind === 'couchbase' ? 'couchbase' : 'clickhouse';
+  const logDialect = useConnectionKind(logSource?.connection);
   const isSourceAllowedForPresets = useIsSourceAllowedForSlice('presets');
 
   const eventAttributeExpressions = useMemo(() => {

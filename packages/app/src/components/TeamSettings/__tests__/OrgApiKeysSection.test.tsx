@@ -13,7 +13,7 @@ jest.mock('@/api', () => ({
     useUpdateOrgApiKey: jest.fn(),
     useDeleteOrgApiKey: jest.fn(),
   },
-  hdxServer: jest.fn(),
+  cbtServer: jest.fn(),
 }));
 
 jest.mock('@/useConfirm', () => ({ useConfirm: jest.fn() }));
@@ -90,7 +90,7 @@ describe('OrgApiKeysSection', () => {
 
   it('creates a key expiring in 30 days by default and shows it once', async () => {
     createMutate.mockImplementation((_vars, options) =>
-      options?.onSuccess?.({ ...key(), key: 'hdx_org_secret' }),
+      options?.onSuccess?.({ ...key(), key: 'cbt_org_secret' }),
     );
     renderWithMantine(<OrgApiKeysSection />);
 

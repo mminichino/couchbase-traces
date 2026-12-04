@@ -80,9 +80,9 @@ describe('transformLogs', () => {
     expect((full.value.ResourceAttributes as Record<string, string>).dup).toBe(
       'second',
     );
-    expect(full.value['__hdx_materialized_k8s.pod.name']).toBe('pod-a');
-    expect(full.value['__hdx_materialized_session.id']).toBe('sess');
-    expect(full.value['__hdx_materialized_k8s.cluster.name']).toBe('');
+    expect(full.value['__cbt_materialized_k8s.pod.name']).toBe('pod-a');
+    expect(full.value['__cbt_materialized_session.id']).toBe('sess');
+    expect(full.value['__cbt_materialized_k8s.cluster.name']).toBe('');
     expect(observed.value.Timestamp).toBe(full.value.Timestamp);
     expect(observed.value.Body).toBe('observed');
     expect(fallback.value.Timestamp).toBe('2026-11-12T18:00:00.000000000Z');
@@ -205,7 +205,7 @@ describe('transformTraces', () => {
     expect(span.value.Duration).toBe(1500);
     expect(span.value.ParentSpanId).toBe('');
     expect(span.value.SampleRate).toBe(5);
-    expect(span.value['__hdx_materialized_rum.sessionId']).toBe('rum');
+    expect(span.value['__cbt_materialized_rum.sessionId']).toBe('rum');
     expect(span.value.Events).toEqual([
       {
         Timestamp: '1970-01-01T00:00:00.000001500Z',
@@ -386,7 +386,7 @@ describe('transformSessions', () => {
     expect(doc.EventName).toBeUndefined();
     expect(doc.Timestamp).toBe('1970-01-01T00:00:01.500000001Z');
     expect(doc.TimestampTime).toBe('1970-01-01T00:00:01.000000000Z');
-    expect(doc['__hdx_materialized_session.id']).toBe('sess');
-    expect(doc['__hdx_materialized_rum.sessionId']).toBe('rum');
+    expect(doc['__cbt_materialized_session.id']).toBe('sess');
+    expect(doc['__cbt_materialized_rum.sessionId']).toBe('rum');
   });
 });

@@ -5,12 +5,6 @@ import { validateSourceSettings } from './settings';
 /** Bucket, scope, and collection names; `_default` matches. */
 export const COUCHBASE_NAME_RE = /^[A-Za-z0-9%_-]{1,251}$/;
 
-export const COUCHBASE_ONLY_SOURCE_FIELDS = [
-  'scopeName',
-  'timestampFormat',
-  'searchIndexName',
-] as const;
-
 type SourceLike = {
   kind?: string;
   from?: { databaseName?: string; scopeName?: string; tableName?: string };
@@ -23,30 +17,13 @@ type SourceLike = {
 const isSet = (v: unknown) => v !== undefined && v !== null && v !== '';
 
 /**
- * Checks the source fields that depend on the connection kind. Returns an
- * error message, or null when the source is valid for that kind.
+ * Checks the source fields required for Couchbase connections. Returns an
+ * error message, or null when the source is valid.
  */
 export function validateSourceForConnectionKind(
   source: SourceLike,
-  kind: ConnectionKind,
+  _kind: ConnectionKind = 'couchbase',
 ): string | null {
-  if (kind === 'clickhouse') {
-    const values: Record<
-      (typeof COUCHBASE_ONLY_SOURCE_FIELDS)[number],
-      unknown
-    > = {
-      scopeName: source.from?.scopeName,
-      timestampFormat: source.timestampFormat,
-      searchIndexName: source.searchIndexName,
-    };
-    const present = Object.entries(values)
-      .filter(([, v]) => isSet(v))
-      .map(([f]) => f);
-    return present.length > 0
-      ? `${present.join(', ')} ${present.length > 1 ? 'are' : 'is'} only valid for Couchbase connections`
-      : null;
-  }
-
   const from = source.from ?? {};
   if (!isSet(from.scopeName)) return 'Scope is required';
   if (!isSet(source.timestampFormat)) return 'Timestamp format is required';

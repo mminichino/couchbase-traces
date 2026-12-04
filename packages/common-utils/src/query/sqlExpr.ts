@@ -13,7 +13,7 @@ import {
 
 const hash = (input: string | number) => Math.abs(hashCode(`${input}`));
 const paramHash = (str: string | number) => {
-  return `HYPERDX_PARAM_${hash(str)}`;
+  return `CBT_PARAM_${hash(str)}`;
 };
 
 export type SqlFrag = {
@@ -238,7 +238,7 @@ export function parameterizedQueryToSql({
 
 // Table name used when re-parsing only the outer projection (see
 // extractOuterSelectProjection). It is never executed, only fed to the parser.
-const ALIAS_FALLBACK_TABLE = '__hdx_alias_src';
+const ALIAS_FALLBACK_TABLE = '__cbt_alias_src';
 
 /**
  * Builds an alias map from a SELECT statement that node-sql-parser can parse.

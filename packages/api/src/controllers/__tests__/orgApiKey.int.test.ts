@@ -57,7 +57,7 @@ describe('orgApiKey controller', () => {
     const team = await createTeam({ name: 'A' });
     const { doc, key } = await create(team._id);
 
-    expect(key).toMatch(/^hdx_org_[A-Za-z0-9_-]{43}$/);
+    expect(key).toMatch(/^cbt_org_[A-Za-z0-9_-]{43}$/);
     const stored = await getUserDoc(doc._id);
     expect(stored?.accessKey).toBe(hashOrgApiKey(key));
     expect(Object.values(stored ?? {})).not.toContain(key);
@@ -88,7 +88,7 @@ describe('orgApiKey controller', () => {
     expect(
       await findUserByAccessKey(key, doc.expiresAt ?? new Date(0)),
     ).toBeNull();
-    expect(await findUserByAccessKey(`hdx_org_${'x'.repeat(43)}`)).toBeNull();
+    expect(await findUserByAccessKey(`cbt_org_${'x'.repeat(43)}`)).toBeNull();
     expect(
       await findUserByAccessKey('4b9e3c1a-7f2d-4e8b-9a6c-1d2e3f4a5b6c'),
     ).toBeNull();

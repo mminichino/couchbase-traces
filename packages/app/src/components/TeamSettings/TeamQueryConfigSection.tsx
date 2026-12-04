@@ -25,13 +25,13 @@ import {
   DEFAULT_SEARCH_ROW_LIMIT,
 } from '@/defaults';
 
-type ClickhouseSettingType = 'number' | 'boolean' | 'select';
+type QuerySettingType = 'number' | 'boolean' | 'select';
 
-interface ClickhouseSettingFormProps {
+interface QuerySettingFormProps {
   settingKey: keyof TeamQuerySettings;
   label: string;
   tooltip?: string;
-  type: ClickhouseSettingType;
+  type: QuerySettingType;
   defaultValue?: number | string;
   placeholder?: string;
   min?: number;
@@ -50,7 +50,7 @@ function getFieldErrorMessage(error: unknown): string | undefined {
     : undefined;
 }
 
-function ClickhouseSettingForm({
+function QuerySettingForm({
   settingKey,
   label,
   tooltip,
@@ -62,9 +62,9 @@ function ClickhouseSettingForm({
   options,
   displayValue,
   description,
-}: ClickhouseSettingFormProps) {
+}: QuerySettingFormProps) {
   const { data: me, refetch: refetchMe } = api.useMe();
-  const updateClickhouseSettings = api.useUpdateClickhouseSettings();
+  const updateQuerySettings = api.useUpdateQuerySettings();
   const hasAdminAccess = true;
   const [isEditing, setIsEditing] = useState(false);
   const currentValue = me?.team[settingKey];
@@ -88,7 +88,7 @@ function ClickhouseSettingForm({
               ? values.value
               : Number(values.value);
 
-        updateClickhouseSettings.mutate(
+        updateQuerySettings.mutate(
           { [settingKey]: settingValue },
           {
             onError: _e => {
@@ -114,19 +114,12 @@ function ClickhouseSettingForm({
         });
       }
     },
-    [
-      refetchMe,
-      updateClickhouseSettings,
-      settingKey,
-      label,
-      type,
-      displayValue,
-    ],
+    [refetchMe, updateQuerySettings, settingKey, label, type, displayValue],
   );
 
   const handleReset = useCallback(() => {
     if (defaultValue == null) return;
-    updateClickhouseSettings.mutate(
+    updateQuerySettings.mutate(
       { [settingKey]: null },
       {
         onError: () => {
@@ -146,14 +139,7 @@ function ClickhouseSettingForm({
         },
       },
     );
-  }, [
-    refetchMe,
-    updateClickhouseSettings,
-    settingKey,
-    label,
-    defaultValue,
-    form,
-  ]);
+  }, [refetchMe, updateQuerySettings, settingKey, label, defaultValue, form]);
 
   const isCustomValue = currentValue !== undefined;
 
@@ -239,7 +225,7 @@ function ClickhouseSettingForm({
               type="submit"
               size="xs"
               variant="primary"
-              loading={updateClickhouseSettings.isPending}
+              loading={updateQuerySettings.isPending}
             >
               Save
             </Button>
@@ -247,7 +233,7 @@ function ClickhouseSettingForm({
               type="button"
               size="xs"
               variant="secondary"
-              disabled={updateClickhouseSettings.isPending}
+              disabled={updateQuerySettings.isPending}
               onClick={() => {
                 setIsEditing(false);
               }}
@@ -282,7 +268,7 @@ function ClickhouseSettingForm({
             <Button
               size="xs"
               variant="subtle"
-              loading={updateClickhouseSettings.isPending}
+              loading={updateQuerySettings.isPending}
               onClick={handleReset}
             >
               Reset to default
@@ -318,7 +304,7 @@ export default function TeamQueryConfigSection() {
       <Separator size="lg" />
       <Card>
         <Stack>
-          <ClickhouseSettingForm
+          <QuerySettingForm
             settingKey="searchRowLimit"
             label="Search Row Limit"
             tooltip="How many rows a search returns. Applies to all sources."
@@ -329,7 +315,7 @@ export default function TeamQueryConfigSection() {
             max={100000}
             displayValue={displayValueWithUnit('rows')}
           />
-          <ClickhouseSettingForm
+          <QuerySettingForm
             settingKey="queryTimeout"
             label="Query Timeout (seconds)"
             tooltip="Applies to all sources."
@@ -340,7 +326,7 @@ export default function TeamQueryConfigSection() {
             min={0}
             displayValue={displayValueWithUnit('seconds')}
           />
-          <ClickhouseSettingForm
+          <QuerySettingForm
             settingKey="metadataMaxRowsToRead"
             label="Max Rows to Read (METADATA ONLY)"
             tooltip="On Couchbase sources, the number of recent documents sampled to list fields and values."
@@ -351,7 +337,7 @@ export default function TeamQueryConfigSection() {
             min={0}
             displayValue={displayValueWithUnit('rows')}
           />
-          <ClickhouseSettingForm
+          <QuerySettingForm
             settingKey="queryScanConsistency"
             label="Couchbase scan consistency"
             type="select"
@@ -360,7 +346,7 @@ export default function TeamQueryConfigSection() {
             tooltip="Consistent waits for indexes to include all writes made before the query; it is slower under heavy ingest."
             description="Consistent waits for indexes to include all writes made before the query; it is slower under heavy ingest."
           />
-          <ClickhouseSettingForm
+          <QuerySettingForm
             settingKey="queryMaxParallelism"
             label="Couchbase max parallelism"
             type="number"
@@ -370,7 +356,7 @@ export default function TeamQueryConfigSection() {
             tooltip="Upper bound on parallel execution per query. The server's own limit still applies."
             description="Upper bound on parallel execution per query. The server's own limit still applies."
           />
-          <ClickhouseSettingForm
+          <QuerySettingForm
             settingKey="filterKeysFetchLimit"
             label="Filter Keys Fetch Limit"
             tooltip="How many field names to list per attribute map. Applies to all sources."
@@ -382,14 +368,14 @@ export default function TeamQueryConfigSection() {
             displayValue={displayValueWithUnit('keys')}
             description={`Default is ${DEFAULT_FILTER_KEYS_FETCH_LIMIT}`}
           />
-          <ClickhouseSettingForm
+          <QuerySettingForm
             settingKey="fieldMetadataDisabled"
             label="Field Metadata Queries"
             tooltip="When disabled, field lists are not loaded. Applies to all sources."
             type="boolean"
             displayValue={value => (value ? 'Disabled' : 'Enabled')}
           />
-          <ClickhouseSettingForm
+          <QuerySettingForm
             settingKey="parallelizeWhenPossible"
             label="Parallelize Queries When Possible"
             tooltip="Runs independent parts of a query at the same time. Applies to all sources."

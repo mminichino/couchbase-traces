@@ -10,7 +10,7 @@ jest.mock('@/source', () => ({
   useSource: jest.fn().mockReturnValue({ data: undefined }),
 }));
 jest.mock('@/couchbase/connection', () => ({
-  useConnectionKind: jest.fn().mockReturnValue('clickhouse'),
+  useConnectionKind: jest.fn().mockReturnValue('couchbase'),
 }));
 
 const noop = () => {};

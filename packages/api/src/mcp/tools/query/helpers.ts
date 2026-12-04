@@ -718,7 +718,7 @@ export async function runConfigTile(
     // it, but buildTile parses through externalDashboardTileSchemaWithId,
     // whose line/stacked_bar schemas don't declare `granularity`, so Zod
     // strips it. Without this the renderer's `granularity != null` guard
-    // fails and no __hdx_time_bucket is emitted — every timeseries call
+    // fails and no __cbt_time_bucket is emitted — every timeseries call
     // collapses to one row per group. Default to "auto" so the renderer
     // picks a bucket, mirroring the REST charts path
     // (packages/api/src/routers/external-api/v2/charts.ts:289).

@@ -41,7 +41,7 @@ export const EVENT_NAME_EXPRESSION_HELP_TEXT =
 export const PROMETHEUS_PLACEHOLDER = 'prometheus';
 
 // TODO: maybe otel export migrate the schema?
-export const OTEL_CLICKHOUSE_EXPRESSIONS = {
+export const OTEL_DEFAULT_EXPRESSIONS = {
   timestampValueExpression: 'TimeUnix',
   resourceAttributesExpression: 'ResourceAttributes',
 };

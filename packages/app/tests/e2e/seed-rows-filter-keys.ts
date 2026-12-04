@@ -37,7 +37,7 @@ export function buildInterestingFilterKeyDocs(seedRef: number): Doc[] {
         key: { subKey: { subSubKey: row.jsonValue } },
         [INTERESTING_FILTER_KEYS_JSON_AT_KEY]: row.jsonAtKeyValue,
       },
-      '__hdx_materialized_k8s.cluster.name': row.clusterName,
+      '__cbt_materialized_k8s.cluster.name': row.clusterName,
       'service-name': row.serviceNameHyphen,
       'Map-Attributes': { 'pod-name': row.mapHyphenValue },
       'JSON-Attributes': { 'key-1': { 'key-2': row.jsonHyphenValue } },
