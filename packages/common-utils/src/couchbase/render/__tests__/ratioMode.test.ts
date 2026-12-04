@@ -5,7 +5,7 @@ import { metadata } from './defectFixtures';
 // D16: inputs follow the deferred checkAlerts case "TILE alert (metrics,
 // grouped ratio) - honors ratioMode share_of_total". Upstream divides each
 // group's numerator by the denominator total across the bucket's groups:
-// `sum(<denominator>) OVER (PARTITION BY __hdx_time_bucket)`.
+// `sum(<denominator>) OVER (PARTITION BY __cbt_time_bucket)`.
 
 const config = (extra: Record<string, unknown> = {}) => ({
   connection: 'conn-d16',
@@ -43,13 +43,13 @@ const render = async (c: unknown) =>
   (await renderChartConfigCouchbase(c as never, metadata, undefined)).sql;
 
 const DENOMINATOR =
-  'MAX(CASE WHEN `__hdx_series_idx` = 1 THEN `__hdx_value` END)';
+  'MAX(CASE WHEN `__cbt_series_idx` = 1 THEN `__cbt_value` END)';
 
 describe('D16 multi-series ratio modes', () => {
   it('divides by the per-bucket denominator total in share_of_total mode', async () => {
     const sql = await render(config({ ratioMode: 'share_of_total' }));
     expect(sql).toContain(
-      `NULLIF(SUM(${DENOMINATOR}) OVER (PARTITION BY \`__hdx_time_bucket\`), 0)`,
+      `NULLIF(SUM(${DENOMINATOR}) OVER (PARTITION BY \`__cbt_time_bucket\`), 0)`,
     );
   });
 

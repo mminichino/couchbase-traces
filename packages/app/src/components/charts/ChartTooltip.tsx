@@ -12,7 +12,7 @@ import { FormatTime } from '@/useFormatTime';
 import { formatNumber, truncateMiddle } from '@/utils';
 import { useZIndex } from '@/zIndex';
 
-import styles from '@styles/HDXLineChart.module.scss';
+import styles from '@styles/CBTLineChart.module.scss';
 
 /**
  * z-index for a body-portaled chart tooltip: above any modal/drawer the chart

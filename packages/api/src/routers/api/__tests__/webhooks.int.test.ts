@@ -1770,5 +1770,69 @@ describe('webhooks router', () => {
         })
         .expect(400);
     });
+
+    it('masks signing secrets on GET/POST/PUT, preserves ****, clears on empty string, and guards against URL exfiltration', async () => {
+      const { agent } = await getLoggedInAgent(server);
+
+      const createdRes = await agent
+        .post('/webhooks')
+        .send({
+          name: 'Signed Generic',
+          service: WebhookService.Generic,
+          url: 'https://example.com/signed',
+          secret: 'whsec_one',
+          previousSecret: 'whsec_zero',
+        })
+        .expect(200);
+
+      expect(createdRes.body.data.secret).toBe('****');
+      expect(createdRes.body.data.previousSecret).toBe('****');
+      const id = createdRes.body.data._id;
+
+      // Test send resolves masked secrets when URL matches stored
+      await agent
+        .post('/webhooks/test')
+        .send({
+          service: WebhookService.Generic,
+          url: 'https://example.com/****',
+          secret: '****',
+          previousSecret: '****',
+          webhookId: id,
+        })
+        .expect(200);
+      expect(genericSpy.mock.calls[0][0].channel).toMatchObject({
+        secret: 'whsec_one',
+        previousSecret: 'whsec_zero',
+      });
+
+      // Rejects preserving masked signing secret when URL changes
+      await agent
+        .put(`/webhooks/${id}`)
+        .send({
+          name: 'Signed Generic',
+          service: WebhookService.Generic,
+          url: 'https://attacker.example.com/hook',
+          secret: '****',
+        })
+        .expect(400);
+
+      // Preserves primary **** and clears previousSecret with empty string
+      const updatedRes = await agent
+        .put(`/webhooks/${id}`)
+        .send({
+          name: 'Signed Generic',
+          service: WebhookService.Generic,
+          url: 'https://example.com/****',
+          secret: '****',
+          previousSecret: '',
+        })
+        .expect(200);
+
+      expect(updatedRes.body.data.secret).toBe('****');
+      expect(updatedRes.body.data.previousSecret).toBeUndefined();
+      const stored = await findWebhook(id);
+      expect(stored?.secret).toBe('whsec_one');
+      expect(stored?.previousSecret).toBeUndefined();
+    });
   });
 });

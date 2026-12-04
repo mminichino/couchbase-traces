@@ -90,7 +90,7 @@ export function asTaskArgs(argv: any): TaskArgs {
  * Interface for HyperDX task implementations.
  * All tasks must implement execute and asyncDispose methods.
  */
-export interface HdxTask {
+export interface CbtTask {
   /**
    * Executes the main task logic. Validated arguments are injected via the
    * implementing class's constructor rather than passed to execute().

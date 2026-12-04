@@ -50,10 +50,10 @@ jest.mock('../DBRowDataPanel', () => ({
   __esModule: true,
   useRowData: (args: unknown) => mockUseRowData(args),
   ROW_DATA_ALIASES: {
-    DURATION_MS: '__hdx_duration',
-    SPAN_KIND: '__hdx_span_kind',
-    SERVICE_NAME: '__hdx_service_name',
-    SEVERITY_TEXT: '__hdx_severity_text',
+    DURATION_MS: '__cbt_duration',
+    SPAN_KIND: '__cbt_span_kind',
+    SERVICE_NAME: '__cbt_service_name',
+    SEVERITY_TEXT: '__cbt_severity_text',
   },
   rowHasK8sContext: () => false,
   RowDataPanel: () => null,
@@ -61,7 +61,7 @@ jest.mock('../DBRowDataPanel', () => ({
 
 jest.mock('@/source', () => ({
   __esModule: true,
-  getEventBody: () => '__hdx_body',
+  getEventBody: () => '__cbt_body',
   // A non-null id resolves to a trace source so `isResolvingSource` is false and
   // the leaf frame's row id is used; a null id (no active frame) resolves to
   // undefined so the panel falls back to the root source.

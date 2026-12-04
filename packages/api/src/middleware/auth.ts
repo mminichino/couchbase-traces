@@ -23,7 +23,7 @@ declare global {
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
     interface User extends IUser {}
     interface Request {
-      _hdx_connection?: Connection;
+      _cbt_connection?: Connection;
     }
   }
 }
@@ -154,7 +154,7 @@ function nextWithQueryAttribution(req: Request, next: NextFunction): void {
 // never writes user state.
 const LOCAL_APP_USER: IUser = {
   _id: '_local_user_',
-  email: 'local-user@hyperdx.io',
+  email: 'local-user@example.com',
   team: '_local_team_',
   name: '',
   accessKey: '',

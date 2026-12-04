@@ -128,8 +128,8 @@ to your ingestion key (visit the Team settings page after creating your account)
 The API and the Next.js server pass it to the OpenTelemetry SDK
 (`@couchbase-traces/otel-node`) as `apiKey`, and the browser telemetry
 (`packages/app/src/telemetry`) gets it from `/api/config`. The API and the
-alert task report as `hdx-oss-dev-api`, the Next.js server as
-`hdx-oss-dev-app-next`, and the browser as `hdx-oss-dev-app`.
+alert task report as `cbt-oss-dev-api`, the Next.js server as
+`cbt-oss-dev-app-next`, and the browser as `cbt-oss-dev-app`.
 
 To do this, create a `.env.local` file in the root of the project and add the
 following:

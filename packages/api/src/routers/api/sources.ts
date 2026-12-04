@@ -33,7 +33,7 @@ async function checkSourceForConnection(
   const connection = await getConnectionById(teamId, source.connection);
   return validateSourceForConnectionKind(
     source,
-    connection?.kind ?? 'clickhouse',
+    connection?.kind ?? 'couchbase',
   );
 }
 
@@ -49,6 +49,28 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+async function validateSourceRequest(
+  teamId: string,
+  body: Parameters<typeof checkSourceForConnection>[1],
+  res: express.Response,
+): Promise<boolean> {
+  const connectionCheck = await validateConnectionId(body.connection, teamId);
+  if (!connectionCheck.ok) {
+    res
+      .status(connectionCheck.status)
+      .json({ message: connectionCheck.message });
+    return false;
+  }
+
+  const sourceError = await checkSourceForConnection(teamId, body);
+  if (sourceError) {
+    res.status(400).json({ message: sourceError });
+    return false;
+  }
+
+  return true;
+}
+
 router.post(
   '/',
   rejectPromqlBody,
@@ -58,23 +80,8 @@ router.post(
   async (req, res, next) => {
     try {
       const { teamId } = getNonNullUserWithTeam(req);
-
-      const connectionCheck = await validateConnectionId(
-        req.body.connection,
-        teamId,
-      );
-      if (!connectionCheck.ok) {
-        return res
-          .status(connectionCheck.status)
-          .json({ message: connectionCheck.message });
-      }
-
-      const sourceError = await checkSourceForConnection(
-        teamId.toString(),
-        req.body,
-      );
-      if (sourceError) {
-        return res.status(400).json({ message: sourceError });
+      if (!(await validateSourceRequest(teamId.toString(), req.body, res))) {
+        return;
       }
 
       const source = await createSource(teamId.toString(), {
@@ -101,23 +108,8 @@ router.put(
   async (req, res, next) => {
     try {
       const { teamId } = getNonNullUserWithTeam(req);
-
-      const connectionCheck = await validateConnectionId(
-        req.body.connection,
-        teamId,
-      );
-      if (!connectionCheck.ok) {
-        return res
-          .status(connectionCheck.status)
-          .json({ message: connectionCheck.message });
-      }
-
-      const sourceError = await checkSourceForConnection(
-        teamId.toString(),
-        req.body,
-      );
-      if (sourceError) {
-        return res.status(400).json({ message: sourceError });
+      if (!(await validateSourceRequest(teamId.toString(), req.body, res))) {
+        return;
       }
 
       const source = await updateSource(teamId.toString(), req.params.id, {

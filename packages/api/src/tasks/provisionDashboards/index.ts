@@ -13,7 +13,7 @@ import {
   getMetadataStore,
   startMetadataStore,
 } from '@/metadata';
-import type { HdxTask } from '@/tasks/types';
+import type { CbtTask } from '@/tasks/types';
 import { ProvisionDashboardsTaskArgs } from '@/tasks/types';
 import logger from '@/utils/logger';
 
@@ -110,7 +110,7 @@ export async function syncDashboards(teamId: string, dir: string) {
   }
 }
 
-export default class ProvisionDashboardsTask implements HdxTask {
+export default class ProvisionDashboardsTask implements CbtTask {
   constructor(private args: ProvisionDashboardsTaskArgs) {}
 
   name(): string {

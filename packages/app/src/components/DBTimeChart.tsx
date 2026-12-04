@@ -30,6 +30,7 @@ import {
 } from '@tabler/icons-react';
 
 import api from '@/api';
+import { type ActiveClickPayload, MemoChart } from '@/CBTMultiSeriesTimeChart';
 import {
   AGG_FNS,
   buildEventsSearchUrl,
@@ -52,7 +53,6 @@ import {
   MAX_LOADABLE_TIME_CHART_SERIES,
   resolveRenderedSeriesCap,
 } from '@/defaults';
-import { type ActiveClickPayload, MemoChart } from '@/HDXMultiSeriesTimeChart';
 import {
   getMinGranularitySeconds,
   useQueriedChartConfig,
@@ -260,7 +260,7 @@ function ChartTooltipOverlay({
 
   // Dismiss on outside click. Mantine's closeOnClickOutside misses it because
   // the chart's recharts onClick calls stopPropagation (see
-  // HDXMultiSeriesTimeChart handleClick); a capture-phase listener sees the
+  // CBTMultiSeriesTimeChart handleClick); a capture-phase listener sees the
   // click regardless, ignoring clicks inside the tooltip's own dropdown.
   useEffect(() => {
     if (!isOpen) return;

@@ -4,11 +4,20 @@ import {
   pickSampleWeightExpressionProps,
 } from '@couchbase-traces/common-utils/dist/types';
 
+import { INTEGER_NUMBER_FORMAT } from '@/ChartUtils';
 import { IS_LLM_COST_ENABLED } from '@/config';
 import type { SqlDialect } from '@/couchbase/dialectExpr';
-import { LLM_COST_SQL_ALIAS } from '@/llm/lib/expressions';
+import {
+  LLM_COST_SQL_ALIAS,
+  llmGatedCountExpr,
+  llmGatedSumExpr,
+} from '@/llm/lib/expressions';
 
-import { LLMChartProps } from './types';
+import {
+  COST_USD_NUMBER_FORMAT,
+  LLMChartProps,
+  TOKEN_NUMBER_FORMAT,
+} from './types';
 
 /**
  * `scopeExpr = 'value'` condition, SQL-escaped.
@@ -198,4 +207,30 @@ export function buildLLMSearchUrl({
     to: dateRange[1].getTime().toString(),
   });
   return `/search?${params.toString()}`;
+}
+
+export function buildLLMUsageSelectItems(
+  expressions: LLMChartProps['expressions'],
+) {
+  return [
+    {
+      alias: 'Calls',
+      valueExpression: llmGatedCountExpr(expressions),
+      numberFormat: INTEGER_NUMBER_FORMAT,
+    },
+    {
+      alias: 'Total Tokens',
+      valueExpression: llmGatedSumExpr(expressions, expressions.totalTokens),
+      numberFormat: TOKEN_NUMBER_FORMAT,
+    },
+    ...(IS_LLM_COST_ENABLED
+      ? [
+          {
+            alias: 'Est. Cost',
+            valueExpression: llmGatedSumExpr(expressions, LLM_COST_SQL_ALIAS),
+            numberFormat: COST_USD_NUMBER_FORMAT,
+          },
+        ]
+      : []),
+  ];
 }

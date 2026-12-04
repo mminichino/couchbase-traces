@@ -15,51 +15,51 @@
     "rows": [
       {
         "value": 3,
-        "__hdx_time_bucket": -3600000
+        "__cbt_time_bucket": -3600000
       },
       {
         "value": 3,
-        "__hdx_time_bucket": -3300000
+        "__cbt_time_bucket": -3300000
       },
       {
         "value": 3,
-        "__hdx_time_bucket": -3000000
+        "__cbt_time_bucket": -3000000
       },
       {
         "value": 3,
-        "__hdx_time_bucket": -2700000
+        "__cbt_time_bucket": -2700000
       },
       {
         "value": 3,
-        "__hdx_time_bucket": -2400000
+        "__cbt_time_bucket": -2400000
       },
       {
         "value": 3,
-        "__hdx_time_bucket": -2100000
+        "__cbt_time_bucket": -2100000
       },
       {
         "value": 3,
-        "__hdx_time_bucket": -1800000
+        "__cbt_time_bucket": -1800000
       },
       {
         "value": 3,
-        "__hdx_time_bucket": -1500000
+        "__cbt_time_bucket": -1500000
       },
       {
         "value": 3,
-        "__hdx_time_bucket": -1200000
+        "__cbt_time_bucket": -1200000
       },
       {
         "value": 3,
-        "__hdx_time_bucket": -900000
+        "__cbt_time_bucket": -900000
       },
       {
         "value": 3,
-        "__hdx_time_bucket": -600000
+        "__cbt_time_bucket": -600000
       },
       {
         "value": 3,
-        "__hdx_time_bucket": -300000
+        "__cbt_time_bucket": -300000
       }
     ]
   }

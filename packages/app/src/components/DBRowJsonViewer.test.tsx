@@ -212,7 +212,7 @@ describe('DBRowJsonViewer', () => {
     await toggle();
     expect(option).toHaveTextContent('true');
     expect(
-      localStorage.getItem('hdx-row-show-materialized-alias-columns'),
+      localStorage.getItem('cbt-row-show-materialized-alias-columns'),
     ).toBe('true');
     await toggle();
     expect(option).toHaveTextContent('false');

@@ -2,9 +2,9 @@ import React from 'react';
 import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import type { ActiveClickSeries } from '@/CBTMultiSeriesTimeChart';
+import { MAX_TOOLTIP_ROWS } from '@/CBTMultiSeriesTimeChart';
 import { ChartSeriesTooltip } from '@/components/charts/ChartSeriesTooltip';
-import type { ActiveClickSeries } from '@/HDXMultiSeriesTimeChart';
-import { MAX_TOOLTIP_ROWS } from '@/HDXMultiSeriesTimeChart';
 
 // Build `count` current-period series with descending values so the tooltip's
 // value-desc sort/cap is deterministic.

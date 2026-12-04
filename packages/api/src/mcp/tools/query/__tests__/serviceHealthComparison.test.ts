@@ -112,8 +112,8 @@ describe('resolveComparison', () => {
 
 describe('findNewOperations', () => {
   const row = (service: string, op: string, requests: number) => ({
-    __hdx_service: service,
-    __hdx_operation: op,
+    __cbt_service: service,
+    __cbt_operation: op,
     requests,
   });
 

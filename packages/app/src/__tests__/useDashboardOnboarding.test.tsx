@@ -33,7 +33,7 @@ jest.mock('@tanstack/react-query', () => ({
 jest.mock('../api', () => ({
   __esModule: true,
   default: { useMe: () => ({ data: meData }) },
-  hdxServer: jest.fn(),
+  cbtServer: jest.fn(),
   useMarkOnboardingTaskComplete: () => jest.fn(),
   useInvalidateTags: () => jest.fn(),
   useCompleteOnboardingTask: () => ({ mutate }),

@@ -474,7 +474,7 @@ describe('MCP Dashboard Tools - cbt_query_tile', () => {
       JSON.parse(getFirstText(result));
     expect(parsed.result.data).toHaveLength(4);
     for (const row of parsed.result.data) {
-      expect(row).toHaveProperty('__hdx_time_bucket');
+      expect(row).toHaveProperty('__cbt_time_bucket');
     }
   });
 

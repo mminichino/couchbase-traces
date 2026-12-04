@@ -1,6 +1,14 @@
+import type {
+  BucketStatus,
+  ClusterSummary,
+  NodeStatus,
+  TaskStatus,
+} from '@couchbase-traces/common-utils/dist/couchbase/cluster';
 import { useQuery } from '@tanstack/react-query';
 
-import { hdxServer } from '@/api';
+import { cbtServer } from '@/api';
+
+export type { BucketStatus, ClusterSummary, NodeStatus, TaskStatus };
 
 export type SectionDetail = {
   httpStatus?: number;
@@ -15,43 +23,6 @@ export type Section<T> =
       reason: 'not_configured' | 'restricted';
       detail: SectionDetail;
     };
-
-export type ClusterSummary = {
-  name: string;
-  version: string;
-  balanced: boolean;
-  nodeCount: number;
-};
-
-export type NodeStatus = {
-  hostname: string;
-  status: string;
-  membership: string;
-  services: string[];
-  version: string;
-  cpuUtilization: number | null;
-  memTotalBytes: number | null;
-  memFreeBytes: number | null;
-  uptimeSeconds: number | null;
-};
-
-export type BucketStatus = {
-  name: string;
-  type: string;
-  storageBackend: string;
-  ramQuotaBytes: number;
-  memUsedBytes: number;
-  itemCount: number;
-  opsPerSec: number;
-  diskUsedBytes: number;
-};
-
-export type TaskStatus = {
-  type: string;
-  status: string;
-  progress: number | null;
-  detail: string;
-};
 
 export type StatusResponse = {
   cluster: Section<ClusterSummary>;
@@ -117,7 +88,7 @@ export function useClusterStatus(connectionId: string | null, refresh: number) {
     queryKey: ['couchbase-cluster', 'status', connectionId, refresh],
     enabled: connectionId != null,
     queryFn: () =>
-      hdxServer(
+      cbtServer(
         `couchbase/cluster/${connectionId}/status${refresh > 0 ? `?refresh=${refresh}` : ''}`,
       ).json<StatusResponse>(),
   });
@@ -144,7 +115,7 @@ export function useClusterInfrastructure(
     ],
     enabled: connectionId != null,
     queryFn: () =>
-      hdxServer(
+      cbtServer(
         `couchbase/cluster/${connectionId}/infrastructure?${rangeQuery(spanMs)}`,
       ).json<InfrastructureResponse>(),
   });
@@ -159,7 +130,7 @@ export function useClusterQueries(
     queryKey: ['couchbase-cluster', 'queries', connectionId, spanMs, refresh],
     enabled: connectionId != null,
     queryFn: () =>
-      hdxServer(
+      cbtServer(
         `couchbase/cluster/${connectionId}/queries?${rangeQuery(spanMs)}`,
       ).json<QueriesResponse>(),
   });

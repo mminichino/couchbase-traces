@@ -39,7 +39,7 @@ export type LLMSql = {
   indexHint: ((x: string) => string) | undefined;
 };
 
-const CLICKHOUSE: LLMSql = {
+const LEGACY_DIALECT: LLMSql = {
   dialect: 'clickhouse',
   mapValue: (field, key) => `${field}['${key}']`,
   mapHasKey: (field, key) => `mapContains(${field}, ${SqlString.escape(key)})`,
@@ -69,7 +69,7 @@ const COUCHBASE: LLMSql = {
 };
 
 export function llmSql(dialect: SqlDialect = 'clickhouse'): LLMSql {
-  return dialect === 'couchbase' ? COUCHBASE : CLICKHOUSE;
+  return dialect === 'couchbase' ? COUCHBASE : LEGACY_DIALECT;
 }
 
 /**

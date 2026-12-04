@@ -6,18 +6,13 @@ import { INTEGER_NUMBER_FORMAT } from '@/ChartUtils';
 import { ChartCard } from '@/components/charts/ChartCard';
 import DBTableChart from '@/components/DBTableChart';
 import { IS_LLM_COST_ENABLED } from '@/config';
-import {
-  LLM_COST_SQL_ALIAS,
-  llmGatedCountExpr,
-  llmGatedSumExpr,
-} from '@/llm/lib/expressions';
 
-import { baseLLMChartConfig, buildLLMSearchUrl } from './chartConfig';
 import {
-  COST_USD_NUMBER_FORMAT,
-  LLMChartProps,
-  TOKEN_NUMBER_FORMAT,
-} from './types';
+  baseLLMChartConfig,
+  buildLLMSearchUrl,
+  buildLLMUsageSelectItems,
+} from './chartConfig';
+import { LLMChartProps } from './types';
 
 const CHART_HEIGHT = 320;
 
@@ -86,31 +81,7 @@ export function AttributionCharts(props: LLMChartProps) {
                 : '"Calls" DESC',
               select: [
                 { alias: 'User', valueExpression: expressions.userId },
-                {
-                  alias: 'Calls',
-                  valueExpression: llmGatedCountExpr(expressions),
-                  numberFormat: INTEGER_NUMBER_FORMAT,
-                },
-                {
-                  alias: 'Total Tokens',
-                  valueExpression: llmGatedSumExpr(
-                    expressions,
-                    expressions.totalTokens,
-                  ),
-                  numberFormat: TOKEN_NUMBER_FORMAT,
-                },
-                ...(IS_LLM_COST_ENABLED
-                  ? [
-                      {
-                        alias: 'Est. Cost',
-                        valueExpression: llmGatedSumExpr(
-                          expressions,
-                          LLM_COST_SQL_ALIAS,
-                        ),
-                        numberFormat: COST_USD_NUMBER_FORMAT,
-                      },
-                    ]
-                  : []),
+                ...buildLLMUsageSelectItems(expressions),
               ],
               limit: { limit: 50 },
             }}

@@ -339,10 +339,10 @@
     },
     {
       "id": "api-team-query-settings",
-      "name": "ClickHouse query settings",
+      "name": "Team query settings",
       "area": "admin",
       "visibility": "admin",
-      "description": "Edit the ClickHouse query settings applied to every team query.",
+      "description": "Edit the query settings applied to every team query.",
       "entryPoints": [
         "api_route:PATCH /team/query-settings"
       ],

@@ -28,7 +28,7 @@ import {
 } from '@/metadata/schemas/user';
 import { claimUnique, releaseUnique, resolveUnique } from '@/metadata/unique';
 
-export const ORG_API_KEY_PREFIX = 'hdx_org_';
+export const ORG_API_KEY_PREFIX = 'cbt_org_';
 
 export function hashOrgApiKey(key: string) {
   return createHash('sha256').update(key).digest('hex');

@@ -2,7 +2,7 @@
  * Tile content rendering — turns a tile query result into an ANSI
  * string for the given display type. Mirror of the web Tile's
  * `renderChartContent` dispatch (packages/app/src/DBDashboardPage.tsx),
- * shared by the interactive TUI and the `hdx chart` command.
+ * shared by the interactive TUI and the `cbt chart` command.
  */
 
 import chalk from 'chalk';

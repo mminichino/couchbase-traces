@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { hdxServer } from './api';
+import { cbtServer } from './api';
 
 export type Favorite = {
   id: string;
@@ -9,7 +9,7 @@ export type Favorite = {
 };
 
 async function fetchFavorites(): Promise<Favorite[]> {
-  return hdxServer('favorites').json<Favorite[]>();
+  return cbtServer('favorites').json<Favorite[]>();
 }
 
 export function useFavorites() {
@@ -20,29 +20,25 @@ export function useFavorites() {
   });
 }
 
-function useAddFavorite() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationKey: ['favorites'],
-    mutationFn: (data: {
-      resourceType: Favorite['resourceType'];
-      resourceId: string;
-    }) =>
-      hdxServer('favorites', {
-        method: 'PUT',
-        json: data,
-      }).json<Favorite>(),
-    onMutate: async data => {
+function buildOptimisticFavoriteCallbacks<TData>(
+  queryClient: ReturnType<typeof useQueryClient>,
+  applyOptimistic: (old: Favorite[] | undefined, data: TData) => Favorite[],
+) {
+  return {
+    mutationKey: ['favorites'] as const,
+    onMutate: async (data: TData) => {
       await queryClient.cancelQueries({ queryKey: ['favorites'] });
       const previous = queryClient.getQueryData<Favorite[]>(['favorites']);
-      queryClient.setQueryData<Favorite[]>(['favorites'], old => [
-        ...(old ?? []),
-        { id: `optimistic-${Math.random().toString(36).slice(2)}`, ...data },
-      ]);
+      queryClient.setQueryData<Favorite[]>(['favorites'], old =>
+        applyOptimistic(old, data),
+      );
       return { previous };
     },
-    onError: (_err, _data, context) => {
+    onError: (
+      _err: unknown,
+      _data: TData,
+      context: { previous: Favorite[] | undefined } | undefined,
+    ) => {
       if (context !== undefined) {
         queryClient.setQueryData(['favorites'], context.previous);
       }
@@ -52,6 +48,25 @@ function useAddFavorite() {
         queryClient.invalidateQueries({ queryKey: ['favorites'] });
       }
     },
+  };
+}
+
+function useAddFavorite() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: {
+      resourceType: Favorite['resourceType'];
+      resourceId: string;
+    }) =>
+      cbtServer('favorites', {
+        method: 'PUT',
+        json: data,
+      }).json<Favorite>(),
+    ...buildOptimisticFavoriteCallbacks(queryClient, (old, data) => [
+      ...(old ?? []),
+      { id: `optimistic-${data.resourceType}-${data.resourceId}`, ...data },
+    ]),
   });
 }
 
@@ -59,38 +74,22 @@ function useRemoveFavorite() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationKey: ['favorites'],
     mutationFn: (data: {
       resourceType: Favorite['resourceType'];
       resourceId: string;
     }) =>
-      hdxServer(`favorites/${data.resourceType}/${data.resourceId}`, {
+      cbtServer(`favorites/${data.resourceType}/${data.resourceId}`, {
         method: 'DELETE',
       }).json<void>(),
-    onMutate: async data => {
-      await queryClient.cancelQueries({ queryKey: ['favorites'] });
-      const previous = queryClient.getQueryData<Favorite[]>(['favorites']);
-      queryClient.setQueryData<Favorite[]>(['favorites'], old =>
-        (old ?? []).filter(
-          f =>
-            !(
-              f.resourceType === data.resourceType &&
-              f.resourceId === data.resourceId
-            ),
-        ),
-      );
-      return { previous };
-    },
-    onError: (_err, _data, context) => {
-      if (context !== undefined) {
-        queryClient.setQueryData(['favorites'], context.previous);
-      }
-    },
-    onSettled: () => {
-      if (queryClient.isMutating({ mutationKey: ['favorites'] }) === 1) {
-        queryClient.invalidateQueries({ queryKey: ['favorites'] });
-      }
-    },
+    ...buildOptimisticFavoriteCallbacks(queryClient, (old, data) =>
+      (old ?? []).filter(
+        f =>
+          !(
+            f.resourceType === data.resourceType &&
+            f.resourceId === data.resourceId
+          ),
+      ),
+    ),
   });
 }
 

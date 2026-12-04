@@ -1,4 +1,4 @@
-name: hdx-ci
+name: cbt-ci
 
 # development only — CI Couchbase credentials
 x-cbt-couchbase-env: &cbt-couchbase-env

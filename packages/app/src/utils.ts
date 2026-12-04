@@ -8,7 +8,13 @@ import {
   TableConnection,
   unquoteIdentifier,
 } from '@couchbase-traces/common-utils/dist/core/metadata';
-import { splitAndTrimWithBracket } from '@couchbase-traces/common-utils/dist/core/utils';
+import {
+  hashCode,
+  parseJSON,
+  splitAndTrimWithBracket,
+} from '@couchbase-traces/common-utils/dist/core/utils';
+
+export { hashCode, parseJSON };
 import {
   CATEGORICAL_PALETTE_TOKENS,
   ChartPaletteToken,
@@ -668,19 +674,6 @@ export function resolveConditionalColor(
   return match;
 }
 
-export function hashCode(str: string) {
-  let hash = 0,
-    i,
-    chr;
-  if (str.length === 0) return hash;
-  for (i = 0; i < str.length; i++) {
-    chr = str.charCodeAt(i);
-    hash = (hash << 5) - hash + chr;
-    hash |= 0; // Convert to 32bit integer
-  }
-  return hash;
-}
-
 /**
  * Semantic chart color resolver. Reads `cssVarName` from
  * `documentElement` and falls back to `SEMANTIC_CHART_PALETTE`.
@@ -1302,23 +1295,6 @@ export const orderByAfterRemovingSelectItem = (
     return orderBy;
   }
   return kept.length === 0 ? defaultOrderBy : kept.join(', ');
-};
-
-const _useTry = <T>(fn: () => T): [null | Error | unknown, null | T] => {
-  let output = null;
-  let error = null;
-  try {
-    output = fn();
-    return [error, output];
-  } catch (e) {
-    error = e;
-    return [error, output];
-  }
-};
-
-export const parseJSON = <T = any>(json: string) => {
-  const [_error, result] = _useTry<T>(() => JSON.parse(json));
-  return result;
 };
 
 export const optionsToSelectData = (options: Record<string, string>) =>

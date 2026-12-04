@@ -116,17 +116,14 @@ export function updateConnection(
 /**
  * Shared by the internal and external PUT handlers. An empty password keeps
  * the stored one; optional secrets are only written when set; a null
- * `managementPort` clears the stored port; `hyperdxSettingPrefix` is cleared
+ * `managementPort` clears the stored port; `cbtSettingPrefix` is cleared
  * by null or '' and kept when omitted (upstream PUT). A stored legacy
  * `isPrometheusEndpoint` flag is turned off, as upstream's PUT with `false`:
  * PromQL is dropped and `rejectPromqlBody` rejects writes that set it.
  */
 export function buildCouchbaseConnectionUpdate(
-  body: Omit<
-    z.infer<typeof ConnectionSchema>,
-    'id' | 'hyperdxSettingPrefix'
-  > & {
-    hyperdxSettingPrefix?: string | null;
+  body: Omit<z.infer<typeof ConnectionSchema>, 'id' | 'cbtSettingPrefix'> & {
+    cbtSettingPrefix?: string | null;
   },
   stored: { password?: string; isPrometheusEndpoint?: boolean },
 ) {
@@ -134,7 +131,7 @@ export function buildCouchbaseConnectionUpdate(
     tlsCaCertificate,
     monitorPassword,
     managementPort,
-    hyperdxSettingPrefix,
+    cbtSettingPrefix,
     ...rest
   } = body;
   const update = {
@@ -144,15 +141,15 @@ export function buildCouchbaseConnectionUpdate(
     ...(tlsCaCertificate ? { tlsCaCertificate } : {}),
     ...(monitorPassword ? { monitorPassword } : {}),
     ...(typeof managementPort === 'number' ? { managementPort } : {}),
-    ...(hyperdxSettingPrefix ? { hyperdxSettingPrefix } : {}),
+    ...(cbtSettingPrefix ? { cbtSettingPrefix } : {}),
     ...(stored.isPrometheusEndpoint != null
       ? { isPrometheusEndpoint: false }
       : {}),
   };
   const unsetFields = [
     ...(managementPort === null ? ['managementPort'] : []),
-    ...(hyperdxSettingPrefix === null || hyperdxSettingPrefix === ''
-      ? ['hyperdxSettingPrefix']
+    ...(cbtSettingPrefix === null || cbtSettingPrefix === ''
+      ? ['cbtSettingPrefix']
       : []),
   ];
   return { update, unsetFields };

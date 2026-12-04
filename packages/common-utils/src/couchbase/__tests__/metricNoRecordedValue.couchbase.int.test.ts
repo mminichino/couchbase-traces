@@ -93,7 +93,7 @@ const runConfig = async (
     metadata,
   )) as Row[];
   return new Map(
-    rows.map(row => [String(row.__hdx_time_bucket), Number(row.Value)]),
+    rows.map(row => [String(row.__cbt_time_bucket), Number(row.Value)]),
   );
 };
 

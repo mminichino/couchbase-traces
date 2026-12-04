@@ -146,8 +146,8 @@ describe('isCriticalFile', () => {
     assert.ok(!isCriticalFile('.github/workflows/claude.yml'));
   });
 
-  it('matches docker/hyperdx/', () => {
-    assert.ok(isCriticalFile('docker/hyperdx/Dockerfile'));
+  it('matches docker/cbt/', () => {
+    assert.ok(isCriticalFile('docker/cbt/Dockerfile'));
   });
 
   it('does NOT match non-critical API models', () => {
@@ -198,7 +198,7 @@ describe('critical-path bands', () => {
       'packages/api/src/tasks/checkAlerts/index.ts',
       'packages/otel-collector/package.json',
       'docker/otel-collector/schema/seed/00006_otel_logs_rollups.sql',
-      'docker/hyperdx/Dockerfile',
+      'docker/cbt/Dockerfile',
       '.github/workflows/main.yml',
     ]) {
       assert.ok(isInfraCriticalFile(f), `expected infra-critical: ${f}`);
@@ -233,15 +233,15 @@ describe('critical-path bands', () => {
 
   it('isCriticalFile still matches any band (path-level check)', () => {
     assert.ok(isCriticalFile('packages/api/src/middleware/auth.ts'));
-    assert.ok(isCriticalFile('docker/hyperdx/Dockerfile'));
+    assert.ok(isCriticalFile('docker/cbt/Dockerfile'));
     assert.ok(isCriticalFile('packages/common-utils/src/core/renderChartConfig.ts'));
     assert.ok(!isCriticalFile('packages/app/src/App.tsx'));
   });
 });
 
 describe('isInternalToolingFile', () => {
-  it('matches the private hdx-eval package only', () => {
-    assert.ok(isInternalToolingFile('packages/hdx-eval/src/grade.ts'));
+  it('matches the private cbt-eval package only', () => {
+    assert.ok(isInternalToolingFile('packages/cbt-eval/src/grade.ts'));
     assert.ok(!isInternalToolingFile('packages/app/src/App.tsx'));
     assert.ok(!isInternalToolingFile('packages/api/src/services/logs.ts'));
   });
@@ -539,7 +539,7 @@ describe('determineTier', () => {
     it('does NOT escalate a light touch on an infra-critical path (PR #2684 pattern)', () => {
       // A Help-menu feature that incidentally edits three lines of Dockerfile
       assert.equal(classify('alice', 'feat/changelog-viewer', [
-        makeFile('docker/hyperdx/Dockerfile', 2, 1),
+        makeFile('docker/cbt/Dockerfile', 2, 1),
         makeFile('packages/app/src/HelpMenu.tsx', 100, 24),
       ]), 2);
     });
@@ -696,7 +696,7 @@ describe('determineTier', () => {
     });
 
     it('grazing counts churn in buckets excluded from prodLines', () => {
-      // Workflows, Actions scripts and hdx-eval are excluded from prodLines for
+      // Workflows, Actions scripts and cbt-eval are excluded from prodLines for
       // tiering, but they are still code a reviewer has to read — they must not
       // let a large PR pass itself off as a graze.
       assert.equal(classify('alice', 'infra/evalstore-and-ci', [
@@ -705,7 +705,7 @@ describe('determineTier', () => {
       ]), 4);
       assert.equal(classify('alice', 'feat/evals-and-config', [
         makeFile('packages/api/src/config.ts', 3, 2),
-        makeFile('packages/hdx-eval/src/big.ts', 5000, 0),
+        makeFile('packages/cbt-eval/src/big.ts', 5000, 0),
       ]), 4);
       // Lockfile churn is unreadable and does not count against a graze
       assert.equal(classify('alice', 'chore/bump', [
@@ -736,14 +736,14 @@ describe('determineTier', () => {
 
     it('evals-only PR is Tier 2, not Tier 1 — private package, but still reviewed', () => {
       assert.equal(classify('alice', 'feat/eval-metrics', [
-        makeFile('packages/hdx-eval/src/scenarios/metrics.ts', 500, 120),
-        makeFile('packages/hdx-eval/src/grade.ts', 200, 30),
+        makeFile('packages/cbt-eval/src/scenarios/metrics.ts', 500, 120),
+        makeFile('packages/cbt-eval/src/grade.ts', 200, 30),
       ]), 2);
     });
 
-    it('hdx-eval lines do not push a product change over the Tier 2 ceiling', () => {
+    it('cbt-eval lines do not push a product change over the Tier 2 ceiling', () => {
       assert.equal(classify('alice', 'feat/eval-and-app', [
-        makeFile('packages/hdx-eval/src/grade.ts', 600, 100),  // excluded from the count
+        makeFile('packages/cbt-eval/src/grade.ts', 600, 100),  // excluded from the count
         makeFile('packages/app/src/Foo.tsx', 30, 10),          // 40 prod lines
       ]), 2);
     });
@@ -872,7 +872,7 @@ describe('buildTierComment', () => {
   });
 
   it('distinguishes a substantial pipeline change from a critical-path file', () => {
-    const infraCriticalFiles = [makeFile('docker/hyperdx/Dockerfile', 30, 10)];
+    const infraCriticalFiles = [makeFile('docker/cbt/Dockerfile', 30, 10)];
     const body = buildTierComment(4, makeSignals({
       criticalFiles: infraCriticalFiles,
       infraCriticalFiles,
@@ -886,7 +886,7 @@ describe('buildTierComment', () => {
 
   it('notes a light pipeline touch as context rather than a trigger', () => {
     const body = buildTierComment(2, makeSignals({
-      infraCriticalFiles: [makeFile('docker/hyperdx/Dockerfile', 2, 1)],
+      infraCriticalFiles: [makeFile('docker/cbt/Dockerfile', 2, 1)],
       infraCriticalLines: 3,
       infraCriticalEscalates: false,
     }));
@@ -931,7 +931,7 @@ describe('buildTierComment', () => {
       // comment should stay quiet about them.
       infraCriticalFiles: [makeFile('packages/otel-collector/package.json', 1, 1)],
       infraCriticalLines: 2,
-      internalToolingFiles: [makeFile('packages/hdx-eval/package.json', 1, 1)],
+      internalToolingFiles: [makeFile('packages/cbt-eval/package.json', 1, 1)],
       spansLayers: true,
     }));
     assert.ok(body.includes('Automated release'));
@@ -941,7 +941,7 @@ describe('buildTierComment', () => {
 
   it('notes internal-tooling files excluded from the line count', () => {
     const body = buildTierComment(2, makeSignals({
-      internalToolingFiles: [makeFile('packages/hdx-eval/src/grade.ts', 400, 50)],
+      internalToolingFiles: [makeFile('packages/cbt-eval/src/grade.ts', 400, 50)],
     }));
     assert.ok(body.includes('internal-tooling'));
   });

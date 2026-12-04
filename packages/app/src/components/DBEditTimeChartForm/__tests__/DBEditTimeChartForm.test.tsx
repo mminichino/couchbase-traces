@@ -233,7 +233,7 @@ jest.mock('../../SQLEditor/SQLInlineEditor', () => ({
   SQLInlineEditorControlled: () => <div>SQL Editor</div>,
 }));
 
-jest.mock('@/HDXMarkdownChart', () => ({
+jest.mock('@/CBTMarkdownChart', () => ({
   __esModule: true,
   default: () => <div>Markdown Chart</div>,
 }));

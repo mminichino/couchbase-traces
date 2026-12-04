@@ -228,15 +228,15 @@ describe('parseLogComment', () => {
 
 describe('buildQueryId', () => {
   it('prefixes with the surface', () => {
-    expect(buildQueryId({ surface: 'alert' })).toMatch(/^hdx-alert-/);
+    expect(buildQueryId({ surface: 'alert' })).toMatch(/^cbt-alert-/);
   });
 
   it('falls back to unknown without a surface', () => {
-    expect(buildQueryId(undefined)).toMatch(/^hdx-unknown-/);
+    expect(buildQueryId(undefined)).toMatch(/^cbt-unknown-/);
 
     expect(
       buildQueryId({ surface: 'nope' as unknown as QuerySurface }),
-    ).toMatch(/^hdx-unknown-/);
+    ).toMatch(/^cbt-unknown-/);
   });
 
   it('is unique per call', () => {

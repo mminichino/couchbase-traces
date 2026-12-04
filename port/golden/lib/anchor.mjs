@@ -28,7 +28,7 @@ export function fromAnchorOffsetMs(offsetMs, anchorMs) {
   return anchorMs + offsetMs;
 }
 
-const TIME_KEY = /time|timestamp|date|__hdx_time_bucket/i;
+const TIME_KEY = /time|timestamp|date|__cbt_time_bucket/i;
 
 /**
  * Rewrites absolute epoch-ms values under time-like keys to anchor offsets (ms).

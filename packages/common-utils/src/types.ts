@@ -267,7 +267,7 @@ export const RootValueExpressionSchema = z
  * brand-primary (e.g. info-level log series, `getChartColorInfo()`).
  *
  * Storing tokens (not hex) lets user choices reflow correctly across
- * color modes; see notes/repo-conventions/hyperdx/tile-styling.md.
+ * color modes; see notes/repo-conventions/cbt/tile-styling.md.
  *
  * Lives in common-utils because the schema is shared between the app
  * and the API; the theme-aware CSS resolver (`getColorFromCSSToken`)
@@ -511,7 +511,7 @@ export const LimitSchema = z.object({
   offset: z.number().optional(),
 });
 
-export const ChSqlSchema = z.object({
+const ParameterizedSqlSchema = z.object({
   sql: z.string(),
   params: z.record(z.string(), z.any()),
 });
@@ -536,7 +536,7 @@ export const SelectSQLStatementSchema = z.object({
   // so the cleared state survives JSON round-tripping (e.g. through the URL
   // query state). See SharedChartSettingsSchema.seriesLimit for full semantics
   // (0 = unlimited, null/undefined = default cap). On builder group-by time
-  // charts a positive value additionally drives the __hdx_series_limit CTE.
+  // charts a positive value additionally drives the __cbt_series_limit CTE.
   seriesLimit: z.number().int().nonnegative().nullish(),
 });
 
@@ -706,6 +706,18 @@ export const WebhookSchema = z.object({
       'Internal API returns keys with values replaced by ****. PUT merges **** back to stored values.',
     ),
   body: z.string().optional(),
+  secret: z
+    .string()
+    .optional()
+    .describe(
+      'HMAC-SHA256 signing secret. Internal API returns **** when set; PUT merges **** back to stored value.',
+    ),
+  previousSecret: z
+    .string()
+    .optional()
+    .describe(
+      'Optional secondary HMAC-SHA256 signing secret used during key rotation. Internal API returns **** when set.',
+    ),
 });
 
 export type IWebhook = z.infer<typeof WebhookSchema>;
@@ -1764,7 +1776,7 @@ const SharedChartSettingsSchema = z.object({
   alternateRowBackground: z.boolean().optional(),
   // Per-tile cap on the number of series a time chart renders. Shared level so
   // it applies to BOTH builder and raw SQL time charts (raw SQL cannot inject
-  // the __hdx_series_limit CTE, so there the cap is enforced client-side in
+  // the __cbt_series_limit CTE, so there the cap is enforced client-side in
   // `formatResponseForTimeChart`). Semantics:
   //   - null / undefined: use the default client render cap
   //     (MAX_RENDERED_TIME_CHART_SERIES) — high-cardinality tiles stay
@@ -1774,7 +1786,7 @@ const SharedChartSettingsSchema = z.object({
   //     high-cardinality group-by can then exhaust browser memory).
   // On builder pie/bar charts this instead becomes a plain SQL LIMIT, and on
   // builder group-by time charts a positive value also drives the
-  // __hdx_series_limit CTE (see SelectSQLStatementSchema.seriesLimit).
+  // __cbt_series_limit CTE (see SelectSQLStatementSchema.seriesLimit).
   seriesLimit: z.number().int().nonnegative().nullish(),
 });
 
@@ -1869,13 +1881,12 @@ export const WithClauseSchema = z.object({
   // Need to specify either a sql or chartConfig instance. To avoid
   // the schema falling into an any type, the fields are separate
   // and listed as optional.
-  sql: ChSqlSchema.optional(),
+  sql: ParameterizedSqlSchema.optional(),
   chartConfig: CteChartConfigSchema.optional(),
 
   // If true, it'll render as WITH ident AS (subquery)
   // If false, it'll be a "variable" ex. WITH (sql) AS ident
   // where sql can be any expression, ex. a constant string
-  // see: https://clickhouse.com/docs/sql-reference/statements/select/with#syntax
   // default assume true
   isSubquery: z.boolean().optional(),
 });
@@ -1957,7 +1968,7 @@ export type DateRange = {
   dateRangeEndInclusive?: boolean; // default true
   // Runtime-only, set by query chunking when dateRange is narrowed to a
   // window: a fixed ranking range (the newest chunk window) used by the
-  // `__hdx_series_limit` CTE so every chunk ranks (and keeps) the same
+  // `__cbt_series_limit` CTE so every chunk ranks (and keeps) the same
   // top-N series. Never persisted.
   seriesLimitDateRange?: [Date, Date];
   // Runtime-only, populated from the queried Metric or PromQL source's
@@ -2439,13 +2450,6 @@ export const ConnectionBaseSchema = z.object({
   password: z.string().optional(),
 });
 
-export const UnsupportedLegacyConnectionSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  kind: z.literal('clickhouse'),
-  unsupported: z.literal(true),
-});
-
 export const CouchbaseConnectionSchema = ConnectionBaseSchema.extend({
   kind: z.literal('couchbase'),
   host: z
@@ -2464,7 +2468,7 @@ export const CouchbaseConnectionSchema = ConnectionBaseSchema.extend({
   /** Management REST port. Default 8091 for couchbase:// and 18091 for couchbases://. Null clears it. */
   managementPort: z.number().int().min(1).max(65535).nullish(),
   /** Kept from upstream's connection contract; SQL++ queries do not use it. */
-  hyperdxSettingPrefix: z
+  cbtSettingPrefix: z
     .string()
     .regex(/^[a-z0-9_]+$/i)
     .optional()
@@ -2477,21 +2481,15 @@ export const ConnectionSchemaNoId = CouchbaseConnectionSchema.omit({
   id: true,
 });
 
-export const ConnectionResponseSchema = z.discriminatedUnion('kind', [
-  UnsupportedLegacyConnectionSchema,
-  CouchbaseConnectionSchema,
-]);
+export const ConnectionResponseSchema = CouchbaseConnectionSchema;
 
-export type UnsupportedLegacyConnection = z.infer<
-  typeof UnsupportedLegacyConnectionSchema
->;
 export type CouchbaseConnection = z.infer<typeof CouchbaseConnectionSchema>;
-export type Connection = CouchbaseConnection | UnsupportedLegacyConnection;
+export type Connection = CouchbaseConnection;
 export type ConnectionKind = Connection['kind'];
 export type ConnectionNoId = Omit<CouchbaseConnection, 'id'>;
 
 export function isCouchbaseConnection(
-  c: Pick<Connection, 'kind'> | null | undefined,
+  c: { kind?: string } | null | undefined,
 ): c is CouchbaseConnection {
   return c?.kind === 'couchbase';
 }

@@ -275,4 +275,69 @@ describe('WebhookForm', () => {
       );
     });
   });
+
+  describe('signing secrets', () => {
+    it('submits secret and previousSecret for Generic webhooks and hides them for Slack', async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      expect(
+        screen.queryByTestId('webhook-secret-input'),
+      ).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('radio', { name: 'Generic' }));
+      await user.type(screen.getByTestId('webhook-name-input'), 'signed-hook');
+      await user.type(
+        screen.getByTestId('webhook-url-input'),
+        'https://example.com/hook',
+      );
+      await user.type(
+        screen.getByTestId('webhook-secret-input'),
+        'whsec_primary',
+      );
+      await user.type(
+        screen.getByTestId('webhook-previous-secret-input'),
+        'whsec_rotated',
+      );
+      await user.click(screen.getByTestId('add-webhook-button'));
+
+      expect(mockSaveWebhook).toHaveBeenCalledWith(
+        expect.objectContaining({
+          secret: 'whsec_primary',
+          previousSecret: 'whsec_rotated',
+        }),
+      );
+    });
+
+    it('preserves masked **** secrets when editing and sends empty string when cleared', async () => {
+      const user = userEvent.setup();
+      renderForm({
+        _id: 'wh-1',
+        name: 'signed-hook',
+        service: WebhookService.Generic,
+        url: 'https://example.com/****',
+        body: DEFAULT_GENERIC_WEBHOOK_BODY,
+        secret: '****',
+        previousSecret: '****',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      });
+
+      expect(screen.getByTestId('webhook-secret-input')).toHaveValue('****');
+      expect(screen.getByTestId('webhook-previous-secret-input')).toHaveValue(
+        '****',
+      );
+
+      await user.clear(screen.getByTestId('webhook-previous-secret-input'));
+      await user.click(screen.getByTestId('add-webhook-button'));
+
+      expect(mockUpdateWebhook).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'wh-1',
+          secret: '****',
+          previousSecret: '',
+        }),
+      );
+    });
+  });
 });

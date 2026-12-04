@@ -103,7 +103,7 @@ export async function translateMetricChartConfigCouchbase(
     // Mirror upstream: Source (+AttributesHash) → Bucketed last_value per
     // (series, time bucket) → outer agg over LastValue. Always bucket
     // (granularity || 'auto'), same as core/renderChartConfig.ts.
-    const timeBucketCol = '__hdx_time_bucket2';
+    const timeBucketCol = '__cbt_time_bucket2';
     const bucketedConfig = withResolvedGranularity(chartConfig);
     const bucketExpr = timeBucketSql(bucketedConfig);
     if (!bucketExpr) {
@@ -141,7 +141,7 @@ export async function translateMetricChartConfigCouchbase(
     // Mirror upstream Sum Source + Bucketed: per-point Rate (delta / reset
     // clamp), Sum cumulative, then per-(series, bucket) sum(Rate) and
     // argMax(Sum). Outer agg uses Rate when aggFn is set, else last Sum.
-    const timeBucketCol = '__hdx_time_bucket2';
+    const timeBucketCol = '__cbt_time_bucket2';
     const bucketedConfig = withResolvedGranularity(chartConfig);
     const bucketExpr = timeBucketSql(bucketedConfig);
     if (!bucketExpr) {

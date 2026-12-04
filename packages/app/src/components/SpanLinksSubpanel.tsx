@@ -40,6 +40,33 @@ export function getValidSpanLinks(
   });
 }
 
+export function SpanLinkTooltip({
+  traceId,
+  spanId,
+  children,
+}: {
+  traceId: string;
+  spanId: string;
+  children: React.ReactElement;
+}) {
+  return (
+    <Tooltip
+      withArrow
+      position="top"
+      maw={420}
+      multiline
+      label={
+        <div className="font-monospace" style={{ fontSize: 11 }}>
+          <div style={{ wordBreak: 'break-all' }}>Trace: {traceId}</div>
+          <div style={{ wordBreak: 'break-all' }}>Span: {spanId}</div>
+        </div>
+      }
+    >
+      {children}
+    </Tooltip>
+  );
+}
+
 function SpanLinkRow({
   link,
   details,
@@ -56,18 +83,7 @@ function SpanLinkRow({
 
   return (
     <Stack gap={4}>
-      <Tooltip
-        withArrow
-        position="top"
-        maw={420}
-        multiline
-        label={
-          <div className="font-monospace" style={{ fontSize: 11 }}>
-            <div style={{ wordBreak: 'break-all' }}>Trace: {link.TraceId}</div>
-            <div style={{ wordBreak: 'break-all' }}>Span: {link.SpanId}</div>
-          </div>
-        }
-      >
+      <SpanLinkTooltip traceId={link.TraceId} spanId={link.SpanId}>
         <Anchor
           component="button"
           type="button"
@@ -80,7 +96,7 @@ function SpanLinkRow({
           <IconArrowUpRight size={14} className="me-1" />
           {details?.spanName || 'Open trace'}
         </Anchor>
-      </Tooltip>
+      </SpanLinkTooltip>
 
       {details ? <LinkedSpanMetaLine details={details} /> : null}
 

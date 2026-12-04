@@ -92,20 +92,6 @@ describe('POST /couchbase/query', () => {
     expect(res.body.error.code).toBe('CONNECTION_NOT_FOUND');
   });
 
-  it('returns 409 for a ClickHouse connection', async () => {
-    mockGetConnectionById.mockResolvedValue({
-      id: CONNECTION_ID,
-      kind: 'clickhouse',
-      host: 'http://ch:8123',
-    });
-    const res = await request(makeApp())
-      .post('/couchbase/query')
-      .send(queryBody);
-    expect(res.status).toBe(409);
-    expect(res.body.error.code).toBe('WRONG_CONNECTION_KIND');
-    expect(mockExecuteQuery).not.toHaveBeenCalled();
-  });
-
   it.each([
     ['DELETE FROM `test`.`app`.`events`', 'STATEMENT_NOT_ALLOWED'],
     ['SELECT 1; SELECT 2', 'MULTIPLE_STATEMENTS'],
@@ -276,15 +262,6 @@ describe('POST /couchbase/test-source', () => {
       .post('/couchbase/test-source')
       .send(body);
     expect(res.status).toBe(404);
-  });
-
-  it('returns 409 for a ClickHouse connection', async () => {
-    mockGetConnectionById.mockResolvedValue({ kind: 'clickhouse' });
-    const res = await request(makeApp())
-      .post('/couchbase/test-source')
-      .send(body);
-    expect(res.status).toBe(409);
-    expect(res.body.error.code).toBe('WRONG_CONNECTION_KIND');
   });
 
   it('returns the keyspace test result', async () => {

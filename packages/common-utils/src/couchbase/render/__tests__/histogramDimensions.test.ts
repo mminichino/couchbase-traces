@@ -31,7 +31,7 @@ const histogramQuantile = (extra: Record<string, unknown> = {}) =>
     { granularity: '1 minute', ...extra },
   );
 
-// D1: "Ambiguous reference to field '__hdx_time_bucket'" (external charts
+// D1: "Ambiguous reference to field '__cbt_time_bucket'" (external charts
 // histogram series) and "... field 'group'" (cbt_query_tile grouped histogram
 // bar). The `flat` CTE reads `source AS s UNNEST ... AS i`; with two FROM
 // terms SQL++ cannot resolve a bare column, so each one must be qualified.
@@ -40,8 +40,8 @@ describe('D1 histogram quantile dimension columns under UNNEST', () => {
     const q = await render(histogramQuantile());
     const flat = cte(q.sql, 'flat');
     expect(flat).toContain('UNNEST');
-    expect(flat).toContain('s.`__hdx_time_bucket` AS `__hdx_time_bucket`');
-    expect(flat).not.toMatch(/SELECT `__hdx_time_bucket`/);
+    expect(flat).toContain('s.`__cbt_time_bucket` AS `__cbt_time_bucket`');
+    expect(flat).not.toMatch(/SELECT `__cbt_time_bucket`/);
   });
 
   it('qualifies the group column in the flat CTE', async () => {
@@ -63,7 +63,7 @@ describe('D1 histogram quantile dimension columns under UNNEST', () => {
       }),
     );
     expect(q.sql).toMatch(
-      /SELECT `__hdx_time_bucket`, `group`, `series_0` FROM `metrics`/,
+      /SELECT `__cbt_time_bucket`, `group`, `series_0` FROM `metrics`/,
     );
   });
 });

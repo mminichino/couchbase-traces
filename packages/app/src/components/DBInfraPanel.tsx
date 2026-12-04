@@ -314,13 +314,13 @@ export default ({
     kinds: [SourceKind.Metric],
   });
 
-  const resourceAttributes = rowData?.__hdx_resource_attributes;
+  const resourceAttributes = rowData?.__cbt_resource_attributes;
   const activeCorrelations = useMemo(
     () => getActiveInfraCorrelations(resourceAttributes),
     [resourceAttributes],
   );
 
-  const timestamp = new Date(rowData?.__hdx_timestamp).getTime();
+  const timestamp = new Date(rowData?.__cbt_timestamp).getTime();
 
   return (
     <Stack my="md" gap={40}>

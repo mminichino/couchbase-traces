@@ -1,30 +1,21 @@
-import { useCallback, useMemo } from 'react';
-import { pick } from 'lodash';
-import { parseAsString, useQueryState } from 'nuqs';
+import { useMemo } from 'react';
 import {
   DisplayType,
   type Filter,
-  pickSampleWeightExpressionProps,
-  SourceKind,
 } from '@couchbase-traces/common-utils/dist/types';
-import { Drawer, Grid, Text } from '@mantine/core';
-import { IconServer } from '@tabler/icons-react';
+import { Grid } from '@mantine/core';
 
-import { IsolatedChartSyncProvider } from '@/chartSync';
-import { INTEGER_NUMBER_FORMAT, MS_NUMBER_FORMAT } from '@/ChartUtils';
+import { MS_NUMBER_FORMAT } from '@/ChartUtils';
 import { ChartCard } from '@/components/charts/ChartCard';
 import { DBTimeChart } from '@/components/DBTimeChart';
-import { DrawerBody, DrawerHeader } from '@/components/DrawerUtils';
-import SlowestEventsTile from '@/components/ServiceDashboardSlowestEventsTile';
 import {
-  inList,
-  makeDbStatementCondition,
-  useServiceDashboardExpressions,
-} from '@/serviceDashboard';
-import { useSource } from '@/source';
-import { useZIndex, ZIndexContext } from '@/zIndex';
-
-import styles from '@/../styles/LogSidePanel.module.scss';
+  buildSidePanelSourceBaseConfig,
+  ServiceDashboardSidePanelDrawer,
+  ServiceThroughputChartCard,
+  useServiceDashboardSidePanelState,
+} from '@/components/ServiceDashboardSidePanelLayout';
+import SlowestEventsTile from '@/components/ServiceDashboardSlowestEventsTile';
+import { inList, makeDbStatementCondition } from '@/serviceDashboard';
 
 export default function ServiceDashboardDbQuerySidePanel({
   sourceId,
@@ -35,19 +26,15 @@ export default function ServiceDashboardDbQuerySidePanel({
   service?: string;
   searchedTimeRange: [Date, Date];
 }) {
-  const { data: source } = useSource({
-    id: sourceId,
-    kinds: [SourceKind.Trace],
+  const {
+    source,
+    expressions,
+    value: dbQuery,
+    onClose,
+  } = useServiceDashboardSidePanelState({
+    sourceId,
+    queryParam: 'dbquery',
   });
-  const { expressions } = useServiceDashboardExpressions({ source });
-
-  const [dbQuery, setDbQuery] = useQueryState('dbquery', parseAsString);
-  const onClose = useCallback(() => {
-    setDbQuery(null);
-  }, [setDbQuery]);
-
-  const contextZIndex = useZIndex();
-  const drawerZIndex = contextZIndex + 10;
 
   const dbQueryFilters = useMemo(() => {
     if (!expressions || !dbQuery) {
@@ -77,129 +64,60 @@ export default function ServiceDashboardDbQuerySidePanel({
   }
 
   return (
-    <Drawer
-      opened
+    <ServiceDashboardSidePanelDrawer
+      targetLabel={dbQuery}
+      service={service}
       onClose={onClose}
-      position="right"
-      size="80vw"
-      withCloseButton={false}
-      zIndex={drawerZIndex}
-      styles={{
-        body: {
-          padding: 0,
-        },
-      }}
     >
-      <ZIndexContext value={drawerZIndex}>
-        <IsolatedChartSyncProvider>
-          <div className={styles.panel}>
-            <DrawerHeader
-              header={
-                <>
-                  Details for {dbQuery}
-                  {service && (
-                    <Text component="span" c="gray" fz="xs">
-                      <IconServer size={14} className="ms-3 me-1" />
-                      {service}
-                    </Text>
-                  )}
-                </>
-              }
-              onClose={onClose}
+      <Grid.Col span={6}>
+        <ChartCard style={{ height: 350 }}>
+          {source && expressions && (
+            <DBTimeChart
+              title="Total Query Time"
+              sourceId={sourceId}
+              hiddenSeries={['total_duration_ns']}
+              config={{
+                ...buildSidePanelSourceBaseConfig(source),
+                select: [
+                  {
+                    aggFn: 'sum',
+                    valueExpression: expressions.duration,
+                    alias: 'total_duration_ns',
+                    aggCondition: '',
+                  },
+                  {
+                    valueExpression: `total_duration_ns / ${expressions.durationDivisorForMillis}`,
+                    alias: 'Total Query Time',
+                  },
+                ],
+                displayType: DisplayType.Line,
+                numberFormat: MS_NUMBER_FORMAT,
+                filters: dbQueryFilters,
+                dateRange: searchedTimeRange,
+              }}
             />
-            <DrawerBody>
-              <Grid grow={false} w="100%" maw="100%">
-                <Grid.Col span={6}>
-                  <ChartCard style={{ height: 350 }}>
-                    {source && expressions && (
-                      <DBTimeChart
-                        title="Total Query Time"
-                        sourceId={sourceId}
-                        hiddenSeries={['total_duration_ns']}
-                        config={{
-                          source: source.id,
-                          ...pick(source, [
-                            'timestampValueExpression',
-                            'connection',
-                            'from',
-                          ]),
-                          ...pickSampleWeightExpressionProps(source),
-                          where: '',
-                          whereLanguage: 'sql',
-                          select: [
-                            // Separate the aggregations from the conversion to ms so that AggregatingMergeTree MVs can be used
-                            {
-                              aggFn: 'sum',
-                              valueExpression: expressions.duration,
-                              alias: 'total_duration_ns',
-                              aggCondition: '',
-                            },
-                            {
-                              valueExpression: `total_duration_ns / ${expressions.durationDivisorForMillis}`,
-                              alias: 'Total Query Time',
-                            },
-                          ],
-                          displayType: DisplayType.Line,
-                          numberFormat: MS_NUMBER_FORMAT,
-                          filters: dbQueryFilters,
-                          dateRange: searchedTimeRange,
-                        }}
-                      />
-                    )}
-                  </ChartCard>
-                </Grid.Col>
-                <Grid.Col span={6}>
-                  <ChartCard style={{ height: 350 }}>
-                    {source && expressions && (
-                      <DBTimeChart
-                        title="Query Throughput"
-                        sourceId={sourceId}
-                        config={{
-                          source: source.id,
-                          ...pick(source, [
-                            'timestampValueExpression',
-                            'connection',
-                            'from',
-                          ]),
-                          ...pickSampleWeightExpressionProps(source),
-                          where: '',
-                          whereLanguage: 'sql',
-                          select: [
-                            {
-                              aggFn: 'count' as const,
-                              valueExpression: 'value',
-                              alias: 'Requests',
-                              aggCondition: '',
-                              aggConditionLanguage: 'sql',
-                            },
-                          ],
-                          numberFormat: {
-                            ...INTEGER_NUMBER_FORMAT,
-                            unit: 'requests',
-                          },
-                          displayType: DisplayType.Line,
-                          filters: dbQueryFilters,
-                          dateRange: searchedTimeRange,
-                        }}
-                      />
-                    )}
-                  </ChartCard>
-                </Grid.Col>
-                <Grid.Col span={12}>
-                  {source && (
-                    <SlowestEventsTile
-                      title="Slowest 5% of Queries"
-                      source={source}
-                      dateRange={searchedTimeRange}
-                      extraFilters={dbQueryFilters}
-                    />
-                  )}
-                </Grid.Col>
-              </Grid>
-            </DrawerBody>
-          </div>
-        </IsolatedChartSyncProvider>
-      </ZIndexContext>
-    </Drawer>
+          )}
+        </ChartCard>
+      </Grid.Col>
+      <Grid.Col span={6}>
+        <ServiceThroughputChartCard
+          title="Query Throughput"
+          source={expressions ? source : undefined}
+          sourceId={sourceId}
+          filters={dbQueryFilters}
+          searchedTimeRange={searchedTimeRange}
+        />
+      </Grid.Col>
+      <Grid.Col span={12}>
+        {source && (
+          <SlowestEventsTile
+            title="Slowest 5% of Queries"
+            source={source}
+            dateRange={searchedTimeRange}
+            extraFilters={dbQueryFilters}
+          />
+        )}
+      </Grid.Col>
+    </ServiceDashboardSidePanelDrawer>
   );
 }

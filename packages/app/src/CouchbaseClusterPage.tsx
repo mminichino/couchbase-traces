@@ -173,6 +173,67 @@ function SeriesChart({
   );
 }
 
+function ClusterSection<T>({
+  title,
+  section,
+  render,
+}: {
+  title: string;
+  section: Section<T>;
+  render: (rows: T) => React.ReactNode;
+}) {
+  return (
+    <div>
+      <Text fw={500} mb="xs">
+        {title}
+      </Text>
+      <SectionNotice section={section} />
+      {section.available && render(section.data)}
+    </div>
+  );
+}
+
+function ClusterSectionTable<TRow>({
+  headers,
+  rows,
+  emptyText,
+  getKey,
+  getCells,
+}: {
+  headers: string[];
+  rows: TRow[];
+  emptyText: string;
+  getKey: (row: TRow) => string;
+  getCells: (row: TRow) => React.ReactNode[];
+}) {
+  return (
+    <Table>
+      <Table.Thead>
+        <Table.Tr>
+          {headers.map(h => (
+            <Table.Th key={h}>{h}</Table.Th>
+          ))}
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {rows.length === 0 ? (
+          <Table.Tr>
+            <Table.Td colSpan={headers.length}>{emptyText}</Table.Td>
+          </Table.Tr>
+        ) : (
+          rows.map(row => (
+            <Table.Tr key={getKey(row)}>
+              {getCells(row).map((cell, idx) => (
+                <Table.Td key={headers[idx] ?? idx}>{cell}</Table.Td>
+              ))}
+            </Table.Tr>
+          ))
+        )}
+      </Table.Tbody>
+    </Table>
+  );
+}
+
 function QueriesTab({
   query,
 }: {
@@ -188,150 +249,96 @@ function QueriesTab({
       <Text size="sm" c="dimmed">
         {data.note}
       </Text>
-      <div>
-        <Text fw={500} mb="xs">
-          Active requests
-        </Text>
-        <SectionNotice section={data.active} />
-        {data.active.available && (
-          <Table>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Request</Table.Th>
-                <Table.Th>Statement</Table.Th>
-                <Table.Th>State</Table.Th>
-                <Table.Th>Elapsed</Table.Th>
-                <Table.Th>User</Table.Th>
-                <Table.Th>Node</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {data.active.data.length === 0 ? (
-                <Table.Tr>
-                  <Table.Td colSpan={6}>No active requests.</Table.Td>
-                </Table.Tr>
-              ) : (
-                data.active.data.map(row => (
-                  <Table.Tr key={row.requestId || row.statement}>
-                    <Table.Td>{row.requestId}</Table.Td>
-                    <Table.Td>
-                      <StatementText text={row.statement} />
-                    </Table.Td>
-                    <Table.Td>{row.state}</Table.Td>
-                    <Table.Td>{row.elapsedTime}</Table.Td>
-                    <Table.Td>{row.users}</Table.Td>
-                    <Table.Td>{row.node}</Table.Td>
-                  </Table.Tr>
-                ))
-              )}
-            </Table.Tbody>
-          </Table>
+      <ClusterSection
+        title="Active requests"
+        section={data.active}
+        render={rows => (
+          <ClusterSectionTable
+            headers={[
+              'Request',
+              'Statement',
+              'State',
+              'Elapsed',
+              'User',
+              'Node',
+            ]}
+            rows={rows}
+            emptyText="No active requests."
+            getKey={row => row.requestId || row.statement}
+            getCells={row => [
+              row.requestId,
+              <StatementText key="stmt" text={row.statement} />,
+              row.state,
+              row.elapsedTime,
+              row.users,
+              row.node,
+            ]}
+          />
         )}
-      </div>
-      <div>
-        <Text fw={500} mb="xs">
-          Completed requests
-        </Text>
-        <SectionNotice section={data.completedOverTime} />
-        {data.completedOverTime.available && (
+      />
+      <ClusterSection
+        title="Completed requests"
+        section={data.completedOverTime}
+        render={buckets => (
           <SeriesChart
             series={[
               {
                 node: 'count',
-                points: data.completedOverTime.data.map(bucket => [
-                  bucket.t,
-                  bucket.count,
-                ]),
+                points: buckets.map(bucket => [bucket.t, bucket.count]),
               },
               {
                 node: 'errors',
-                points: data.completedOverTime.data.map(bucket => [
-                  bucket.t,
-                  bucket.errors,
-                ]),
+                points: buckets.map(bucket => [bucket.t, bucket.errors]),
               },
             ]}
           />
         )}
-      </div>
-      <div>
-        <Text fw={500} mb="xs">
-          Top statements
-        </Text>
-        <SectionNotice section={data.topStatements} />
-        {data.topStatements.available && (
-          <Table>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Statement</Table.Th>
-                <Table.Th>Count</Table.Th>
-                <Table.Th>Avg ms</Table.Th>
-                <Table.Th>Max ms</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {data.topStatements.data.length === 0 ? (
-                <Table.Tr>
-                  <Table.Td colSpan={4}>No data in this range.</Table.Td>
-                </Table.Tr>
-              ) : (
-                data.topStatements.data.map(row => (
-                  <Table.Tr key={row.statement}>
-                    <Table.Td>
-                      <StatementText text={row.statement} />
-                    </Table.Td>
-                    <Table.Td>{row.count}</Table.Td>
-                    <Table.Td>{Math.round(row.avgMs)}</Table.Td>
-                    <Table.Td>{Math.round(row.maxMs)}</Table.Td>
-                  </Table.Tr>
-                ))
-              )}
-            </Table.Tbody>
-          </Table>
+      />
+      <ClusterSection
+        title="Top statements"
+        section={data.topStatements}
+        render={rows => (
+          <ClusterSectionTable
+            headers={['Statement', 'Count', 'Avg ms', 'Max ms']}
+            rows={rows}
+            emptyText="No data in this range."
+            getKey={row => row.statement}
+            getCells={row => [
+              <StatementText key="stmt" text={row.statement} />,
+              row.count,
+              Math.round(row.avgMs),
+              Math.round(row.maxMs),
+            ]}
+          />
         )}
-      </div>
-      <div>
-        <Text fw={500} mb="xs">
-          Slowest recent
-        </Text>
-        <SectionNotice section={data.recent} />
-        {data.recent.available && (
-          <Table>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Statement</Table.Th>
-                <Table.Th>Elapsed</Table.Th>
-                <Table.Th>Results</Table.Th>
-                <Table.Th>Errors</Table.Th>
-                <Table.Th>User</Table.Th>
-                <Table.Th>Node</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {data.recent.data.length === 0 ? (
-                <Table.Tr>
-                  <Table.Td colSpan={6}>No data in this range.</Table.Td>
-                </Table.Tr>
-              ) : (
-                data.recent.data.map(row => (
-                  <Table.Tr
-                    key={`${row.node}-${row.elapsedTime}-${row.statement}`}
-                  >
-                    <Table.Td>
-                      <StatementText text={row.statement} />
-                    </Table.Td>
-                    <Table.Td>{row.elapsedTime}</Table.Td>
-                    <Table.Td>{row.resultCount ?? '—'}</Table.Td>
-                    <Table.Td>{row.errorCount ?? '—'}</Table.Td>
-                    <Table.Td>{row.users}</Table.Td>
-                    <Table.Td>{row.node}</Table.Td>
-                  </Table.Tr>
-                ))
-              )}
-            </Table.Tbody>
-          </Table>
+      />
+      <ClusterSection
+        title="Slowest recent"
+        section={data.recent}
+        render={rows => (
+          <ClusterSectionTable
+            headers={[
+              'Statement',
+              'Elapsed',
+              'Results',
+              'Errors',
+              'User',
+              'Node',
+            ]}
+            rows={rows}
+            emptyText="No data in this range."
+            getKey={row => `${row.node}-${row.elapsedTime}-${row.statement}`}
+            getCells={row => [
+              <StatementText key="stmt" text={row.statement} />,
+              row.elapsedTime,
+              row.resultCount ?? '—',
+              row.errorCount ?? '—',
+              row.users,
+              row.node,
+            ]}
+          />
         )}
-      </div>
+      />
       <div>
         <Text fw={500} mb="xs">
           Indexes

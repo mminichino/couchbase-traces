@@ -117,7 +117,7 @@ Standard attribute keys:
 | `cbt.team.id`          | Owning team (multi-tenancy boundary). Set this everywhere. |
 | `user.id`                  | Acting user (OTel `user.*` semconv).                       |
 | `user.email`              | Acting user's email (OTel `user.*` semconv).               |
-| `hyperdx.<domain>.<field>` | Domain IDs, e.g. `cbt.alert.id`, `cbt.source.id`.  |
+| `cbt.<domain>.<field>` | Domain IDs, e.g. `cbt.alert.id`, `cbt.source.id`.  |
 | `feature_flag.<name>`      | Evaluated feature/config flag state.                       |
 
 ### Wide events over gauges
@@ -197,7 +197,7 @@ queryErrors.add(1, { error_type: chType });
 
 Metric conventions:
 
-- **Naming**: `hyperdx.<domain>.<event>` (snake_case event), e.g.
+- **Naming**: `cbt.<domain>.<event>` (snake_case event), e.g.
   `cbt.alerts.evaluations`, `cbt.api.errors`.
 - **Attributes are low-cardinality** (MET-001): use fixed enums
   (`{ outcome: 'fired' | 'resolved' | 'skipped_silenced' }`), status codes, or
@@ -251,7 +251,7 @@ Two channels carry it, set by `resolveQueryOptions` in
 | Where | Shape | What it answers |
 | --- | --- | --- |
 | Trailing block comment on the statement (`withAttributionComment`) | JSON payload, e.g. `/* {"v":1,"surface":"dashboard","dashboard":"…","tile":"…"} */` | After the fact: `completed_requests.statement` keeps the text |
-| `clientContextId` (`buildClientContextId`) | `hdx-<surface>-<uuid>` | Right now: reading `system:active_requests` while a query is still running |
+| `clientContextId` (`buildClientContextId`) | `cbt-<surface>-<uuid>` | Right now: reading `system:active_requests` while a query is still running |
 
 Upstream used ClickHouse `log_comment` and `query_id` for the same two jobs.
 `system:completed_requests` only logs requests over the cluster's threshold
@@ -304,7 +304,7 @@ request or job, then anything passed with an individual query.
 **Browser to API route** — the browser's Couchbase data client sends its
 attribution in the `attribution` field of the `/couchbase/query` request body,
 and the route passes it to the server-side query so the scope is applied there.
-`QUERY_ATTRIBUTION_HEADER` (`x-hyperdx-query-attribution`) and
+`QUERY_ATTRIBUTION_HEADER` (`x-cbt-query-attribution`) and
 `parseLogComment` remain for routes that cannot carry a body field; upstream
 used them for the PromQL route, which was removed with PromQL sources (see
 `docs/parity.md`).

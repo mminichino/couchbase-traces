@@ -18,20 +18,20 @@ import {
 } from '@/shared/source';
 
 export enum ROW_DATA_ALIASES {
-  TIMESTAMP = '__hdx_timestamp',
-  BODY = '__hdx_body',
-  TRACE_ID = '__hdx_trace_id',
-  SPAN_ID = '__hdx_span_id',
-  SEVERITY_TEXT = '__hdx_severity_text',
-  SERVICE_NAME = '__hdx_service_name',
-  RESOURCE_ATTRIBUTES = '__hdx_resource_attributes',
-  EVENT_ATTRIBUTES = '__hdx_event_attributes',
-  EVENTS_EXCEPTION_ATTRIBUTES = '__hdx_events_exception_attributes',
-  SPAN_EVENTS = '__hdx_span_events',
+  TIMESTAMP = '__cbt_timestamp',
+  BODY = '__cbt_body',
+  TRACE_ID = '__cbt_trace_id',
+  SPAN_ID = '__cbt_span_id',
+  SEVERITY_TEXT = '__cbt_severity_text',
+  SERVICE_NAME = '__cbt_service_name',
+  RESOURCE_ATTRIBUTES = '__cbt_resource_attributes',
+  EVENT_ATTRIBUTES = '__cbt_event_attributes',
+  EVENTS_EXCEPTION_ATTRIBUTES = '__cbt_events_exception_attributes',
+  SPAN_EVENTS = '__cbt_span_events',
 }
 
 /**
- * Build the SELECT list with __hdx_* aliases for a full row fetch,
+ * Build the SELECT list with __cbt_* aliases for a full row fetch,
  * matching the web frontend's useRowData in DBRowDataPanel.tsx.
  */
 export function buildRowDataSelectList(source: SourceResponse): SelectList {

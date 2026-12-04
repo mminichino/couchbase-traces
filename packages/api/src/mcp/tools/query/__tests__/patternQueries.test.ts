@@ -58,7 +58,7 @@ describe('D2 pattern sample and count queries', () => {
   it('samples with RANDOM() and no ClickHouse-only function', async () => {
     const sql = await render(sampleConfig);
     expect(sql).toContain('RANDOM()');
-    expect(sql).toContain('__hdx_pattern_body');
+    expect(sql).toContain('__cbt_pattern_body');
     expect(findClickhouseOnlyConstructs(sql)).toEqual([]);
   });
 

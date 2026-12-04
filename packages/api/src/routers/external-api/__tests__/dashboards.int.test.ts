@@ -433,7 +433,7 @@ describe('External API v2 Dashboards - old format', () => {
         savedFilterValues: [
           {
             type: 'sql',
-            condition: "ServiceName IN ('hdx-oss-dev-api')",
+            condition: "ServiceName IN ('cbt-oss-dev-api')",
           },
         ],
       });
@@ -447,7 +447,7 @@ describe('External API v2 Dashboards - old format', () => {
       expect(response.body.data.savedFilterValues).toEqual([
         {
           type: 'sql',
-          condition: "ServiceName IN ('hdx-oss-dev-api')",
+          condition: "ServiceName IN ('cbt-oss-dev-api')",
         },
       ]);
 
@@ -457,7 +457,7 @@ describe('External API v2 Dashboards - old format', () => {
       expect(dashboardInDb?.savedFilterValues).toEqual([
         {
           type: 'sql',
-          condition: "ServiceName IN ('hdx-oss-dev-api')",
+          condition: "ServiceName IN ('cbt-oss-dev-api')",
         },
       ]);
     });

@@ -3,7 +3,7 @@ import { dataStoreLinks, testConnectionByKind } from '@/connection';
 const mockServer = jest.fn();
 
 jest.mock('@/api', () => ({
-  hdxServer: (...args: unknown[]) => mockServer(...args),
+  cbtServer: (...args: unknown[]) => mockServer(...args),
 }));
 
 function respond(body: unknown) {
@@ -70,7 +70,7 @@ describe('testConnectionByKind', () => {
 describe('dataStoreLinks', () => {
   it('reports Couchbase only when a couchbase connection exists', () => {
     expect(dataStoreLinks(undefined)).toEqual({ hasCouchbase: false });
-    expect(dataStoreLinks([{ kind: 'clickhouse' }])).toEqual({
+    expect(dataStoreLinks([])).toEqual({
       hasCouchbase: false,
     });
     expect(dataStoreLinks([{ kind: 'couchbase' }])).toEqual({

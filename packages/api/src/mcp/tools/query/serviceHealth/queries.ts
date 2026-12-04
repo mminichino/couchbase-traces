@@ -20,7 +20,7 @@ import type { DataClient } from '@/query';
 import type { WindowStats } from './rank';
 import type { ServiceHealthInput, Window } from './schema';
 
-export const SERVICE_ALIAS = '__hdx_service';
+export const SERVICE_ALIAS = '__cbt_service';
 
 /**
  * Plain copies of the trace source fields the queries read, so nothing

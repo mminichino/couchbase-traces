@@ -37,7 +37,7 @@ import { CLI_VERSION } from '@/version';
 import { mcpClients } from '@/mcp/install';
 import McpInstallPrompt, { type InstallResult } from '@/mcp/McpInstallPrompt';
 
-// ---- Standalone interactive login for `hdx auth login` -------------
+// ---- Standalone interactive login for `cbt auth login` -------------
 
 // Add new login methods here to extend the login flow.
 const LOGIN_METHODS = [
@@ -659,7 +659,7 @@ Examples:
     const activeId =
       session?.activeTeamId ??
       // No saved override — show the first team as active (matches what
-      // the API will scope to without an x-hdx-team header).
+      // the API will scope to without an x-cbt-team header).
       teams[0]?.id;
 
     if (opts.json) {
@@ -749,7 +749,7 @@ About:
   persisted in ${chalk.bold('~/.config/couchbase-traces/cli/session.json')} so it
   survives across CLI invocations.
 
-  The CLI sends the chosen team ID as an ${chalk.bold('x-hdx-team')} HTTP
+  The CLI sends the chosen team ID as an ${chalk.bold('x-cbt-team')} HTTP
   header on every API request, including queries. The server validates
   membership — switching to a team the authenticated user does not
   belong to fails with an auth error on the next request.

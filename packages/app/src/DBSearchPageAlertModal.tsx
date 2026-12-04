@@ -1,12 +1,6 @@
 import React from 'react';
 import router from 'next/router';
-import {
-  Control,
-  Controller,
-  useForm,
-  useFormState,
-  useWatch,
-} from 'react-hook-form';
+import { Control, useForm, useFormState, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { tcFromSource } from '@couchbase-traces/common-utils/dist/core/metadata';
 import {
@@ -17,7 +11,6 @@ import {
   alertTagsSchema,
   AlertThresholdType,
   Filter,
-  isRangeThresholdType,
   scheduleStartAtSchema,
   SearchCondition,
   SearchConditionLanguage,
@@ -28,26 +21,18 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Accordion,
-  Alert as MantineAlert,
   Box,
   Button,
   Group,
   LoadingOverlay,
   Modal,
-  NativeSelect,
-  NumberInput,
   Paper,
   Stack,
   Tabs,
   Text,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import {
-  IconChartLine,
-  IconInfoCircleFilled,
-  IconPlus,
-  IconTags,
-} from '@tabler/icons-react';
+import { IconChartLine, IconPlus, IconTags } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useBrandDisplayName } from '@/brand';
@@ -58,7 +43,6 @@ import { useCreateSavedSearch } from '@/savedSearch';
 import { useSavedSearch } from '@/savedSearch';
 import { useSource } from '@/source';
 import {
-  ALERT_CHANNEL_OPTIONS,
   ALERT_INTERVAL_OPTIONS,
   ALERT_THRESHOLD_TYPE_OPTIONS,
   intervalToMinutes,
@@ -74,11 +58,14 @@ import { AckAlert } from './components/alerts/AckAlert';
 import { AlertHistoryCardList } from './components/alerts/AlertHistoryCards';
 import { AlertScheduleFields } from './components/AlertScheduleFields';
 import { AlertStatusIcon } from './components/AlertStatusIcon';
+import {
+  AlertThresholdConditionFields,
+  AlertThresholdWarnings,
+} from './components/AlertThresholdFields';
 import { getStoredLanguage } from './components/SearchInput/SearchWhereInput';
 import { getWebhookChannelIcon } from './utils/webhookIcons';
 import api from './api';
 import { AlertWithCreatedBy, SearchConfig } from './types';
-import { optionsToSelectData } from './utils';
 
 const SavedSearchAlertFormSchema = z
   .object({
@@ -299,79 +286,15 @@ const AlertForm = ({
             <Text size="sm" opacity={0.7}>
               Alert when
             </Text>
-            <Controller
+            <AlertThresholdConditionFields
               control={control}
-              name="thresholdType"
-              render={({ field }) => (
-                <NativeSelect
-                  data={optionsToSelectData(ALERT_THRESHOLD_TYPE_OPTIONS)}
-                  size="xs"
-                  {...field}
-                  onChange={e => {
-                    field.onChange(e);
-                    if (
-                      isRangeThresholdType(e.currentTarget.value) &&
-                      thresholdMax == null
-                    ) {
-                      setValue('thresholdMax', (threshold ?? 0) + 1);
-                    }
-                  }}
-                />
-              )}
-            />
-            <Controller
-              control={control}
-              name="threshold"
-              render={({ field }) => (
-                <NumberInput size="xs" w={80} {...field} />
-              )}
-            />
-            {isRangeThresholdType(thresholdType as AlertThresholdType) && (
-              <>
-                <Text size="sm" opacity={0.7}>
-                  and
-                </Text>
-                <Controller
-                  control={control}
-                  name="thresholdMax"
-                  render={({ field, fieldState }) => (
-                    <NumberInput
-                      size="xs"
-                      w={80}
-                      {...field}
-                      error={fieldState.error?.message}
-                    />
-                  )}
-                />
-              </>
-            )}
-            <Text size="sm" opacity={0.7}>
-              lines appear within
-            </Text>
-            <Controller
-              control={control}
-              name="interval"
-              render={({ field }) => (
-                <NativeSelect
-                  data={optionsToSelectData(ALERT_INTERVAL_OPTIONS)}
-                  size="xs"
-                  {...field}
-                />
-              )}
-            />
-            <Text size="sm" opacity={0.7}>
-              via
-            </Text>
-            <Controller
-              control={control}
-              name="channels.0.type"
-              render={({ field }) => (
-                <NativeSelect
-                  data={optionsToSelectData(ALERT_CHANNEL_OPTIONS)}
-                  size="xs"
-                  {...field}
-                />
-              )}
+              setValue={setValue}
+              thresholdType={thresholdType}
+              threshold={threshold}
+              thresholdMax={thresholdMax}
+              thresholdTypeOptions={ALERT_THRESHOLD_TYPE_OPTIONS}
+              intervalOptions={ALERT_INTERVAL_OPTIONS}
+              windowPhrase="lines appear within"
             />
           </Group>
           <AlertScheduleFields
@@ -402,36 +325,10 @@ const AlertForm = ({
           </Text>
           <AlertChannelForm control={control} channelsName="channels" />
           <AlertNoteField control={control} name="note" />
-          {groupBy &&
-            (thresholdType === AlertThresholdType.BELOW ||
-              thresholdType === AlertThresholdType.BELOW_OR_EQUAL ||
-              thresholdType === AlertThresholdType.EQUAL ||
-              thresholdType === AlertThresholdType.NOT_EQUAL) && (
-              <MantineAlert
-                icon={<IconInfoCircleFilled size={16} />}
-                color="gray"
-                py="xs"
-              >
-                <Text size="sm" opacity={0.7}>
-                  Warning: Alerts with this threshold type and a &quot;grouped
-                  by&quot; value will not alert for periods with no data for a
-                  group.
-                </Text>
-              </MantineAlert>
-            )}
-          {(thresholdType === AlertThresholdType.EQUAL ||
-            thresholdType === AlertThresholdType.NOT_EQUAL) && (
-            <MantineAlert
-              icon={<IconInfoCircleFilled size={16} />}
-              color="gray"
-              py="xs"
-            >
-              <Text size="sm" opacity={0.7}>
-                Note: Floating-point query results are not rounded during
-                equality comparison.
-              </Text>
-            </MantineAlert>
-          )}
+          <AlertThresholdWarnings
+            thresholdType={thresholdType}
+            showGroupedByWarning={Boolean(groupBy)}
+          />
         </Stack>
       </Paper>
 

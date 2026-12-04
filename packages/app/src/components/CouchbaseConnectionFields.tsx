@@ -27,7 +27,7 @@ export type ConnectionFormValues = {
   host: string;
   username: string;
   password?: string;
-  hyperdxSettingPrefix?: string | null;
+  cbtSettingPrefix?: string | null;
   isPrometheusEndpoint?: boolean;
   wanProfile?: boolean;
   tlsCaCertificate?: string;

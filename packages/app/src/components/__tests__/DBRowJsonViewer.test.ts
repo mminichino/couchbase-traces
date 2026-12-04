@@ -61,10 +61,10 @@ describe('migrateViewerOptions', () => {
       tabulate: true,
       filterBlanks: false,
     });
-    localStorage.setItem('hdx_json_viewer_options', old);
+    localStorage.setItem('cbt_json_viewer_options', old);
     migrateViewerOptions(old);
 
-    const stored = JSON.parse(localStorage.getItem('hdx_json_viewer_options')!);
+    const stored = JSON.parse(localStorage.getItem('cbt_json_viewer_options')!);
     expect(stored.whiteSpace).toBe('pre-wrap');
     expect(stored).not.toHaveProperty('lineWrap');
   });

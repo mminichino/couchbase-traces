@@ -80,62 +80,47 @@ export function translateExternalChartToTileConfig(
   let markdown: BuilderSavedChartConfig['markdown'] = '';
   let numberFormat: BuilderSavedChartConfig['numberFormat'] = undefined;
 
+  const toSelectItem = (
+    s: Extract<
+      SeriesTile['series'][number],
+      { type: 'time' | 'table' | 'number' }
+    >,
+  ) => ({
+    // Avoid including undefined values in the object, so that they are not saved as "null"
+    ...pickIfTruthy(s, ['alias', 'aggFn', 'level', 'metricName']),
+    ...(s.metricDataType ? { metricType: s.metricDataType } : {}),
+    valueExpression: s.field ?? '',
+    aggCondition: s.where ?? '',
+    aggConditionLanguage: s.whereLanguage ?? 'lucene',
+  });
+
+  const mapSeriesList = <T extends 'time' | 'table'>(expectedType: T) =>
+    series.map(s => {
+      if (s.type !== expectedType) {
+        throw new Error(
+          `All series in a ${expectedType} chart must be ${expectedType} series`,
+        );
+      }
+      if (s.numberFormat && !numberFormat) {
+        numberFormat = s.numberFormat;
+      }
+      return toSelectItem(s);
+    });
+
   switch (firstSeries.type) {
     case 'time': {
       displayType =
         (firstSeries.displayType &&
           TIME_SERIES_DISPLAY_TYPE_BY_NAME[firstSeries.displayType]) ??
         DisplayType.Line;
-
-      // Convert time series to select array
-      select = series.map(s => {
-        if (s.type !== 'time') {
-          throw new Error('All series in a time chart must be time series');
-        }
-
-        // Take the first numberFormat found among series
-        if (s.numberFormat && !numberFormat) {
-          numberFormat = s.numberFormat;
-        }
-
-        return {
-          // Avoid including undefined values in the object, so that they are not saved as "null"
-          ...pickIfTruthy(s, ['alias', 'aggFn', 'level', 'metricName']),
-          ...(s.metricDataType ? { metricType: s.metricDataType } : {}),
-          valueExpression: s.field ?? '',
-          aggCondition: s.where ?? '',
-          aggConditionLanguage: s.whereLanguage ?? 'lucene',
-        };
-      });
-
+      select = mapSeriesList('time');
       groupBy = firstSeries.groupBy.join(',');
       break;
     }
 
     case 'table': {
       displayType = DisplayType.Table;
-
-      // Convert table series to select array
-      select = series.map(s => {
-        if (s.type !== 'table') {
-          throw new Error('All series in a table chart must be table series');
-        }
-
-        // Take the first numberFormat found among series
-        if (s.numberFormat && !numberFormat) {
-          numberFormat = s.numberFormat;
-        }
-
-        return {
-          // Avoid including undefined values in the object, so that they are not saved as "null"
-          ...pickIfTruthy(s, ['alias', 'aggFn', 'level', 'metricName']),
-          ...(s.metricDataType ? { metricType: s.metricDataType } : {}),
-          valueExpression: s.field ?? '',
-          aggCondition: s.where ?? '',
-          aggConditionLanguage: s.whereLanguage ?? 'lucene',
-        };
-      });
-
+      select = mapSeriesList('table');
       groupBy = firstSeries.groupBy.join(',');
 
       if (firstSeries.sortOrder && firstSeries.field) {
@@ -153,26 +138,7 @@ export function translateExternalChartToTileConfig(
     case 'number': {
       displayType = DisplayType.Number;
       numberFormat = firstSeries.numberFormat;
-
-      // Number chart uses only the first series
-      select = [
-        {
-          // Avoid including undefined values in the object, so that they are not saved as "null"
-          ...pickIfTruthy(firstSeries, [
-            'alias',
-            'aggFn',
-            'level',
-            'metricName',
-          ]),
-          ...(firstSeries.metricDataType
-            ? { metricType: firstSeries.metricDataType }
-            : {}),
-          valueExpression: firstSeries.field ?? '',
-          aggCondition: firstSeries.where ?? '',
-          aggConditionLanguage: firstSeries.whereLanguage ?? 'lucene',
-        },
-      ];
-
+      select = [toSelectItem(firstSeries)];
       break;
     }
 

@@ -32,15 +32,12 @@ import CodeMirror, {
 
 import { EDITOR_INPUT_HEIGHTS } from '@/components/editorInputHeights';
 import { useConnectionKind } from '@/couchbase/connection';
-import {
-  formatLanguageForConnection,
-  sqlKeywordsForCouchbase,
-} from '@/couchbase/dialect';
+import { sqlKeywordsForCouchbase } from '@/couchbase/dialect';
 import { useMultipleAllFields } from '@/hooks/useMetadata';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { useSource } from '@/source';
 import { useQueryHistory } from '@/utils';
-import { clickhouseSql, sqlppSql } from '@/utils/codeMirror';
+import { sqlppSql } from '@/utils/codeMirror';
 
 import { KEYWORDS_FOR_WHERE_OR_ORDER_BY } from './constants';
 import {
@@ -115,7 +112,6 @@ export default function SQLInlineEditor({
     : tableConnections;
   const { data: source } = useSource({ id: sourceId });
   const connectionKind = useConnectionKind(source?.connection);
-  const formatLang = formatLanguageForConnection(connectionKind);
   const { data: fields } = useMultipleAllFields(_tableConnections ?? [], {
     dateRange,
     timestampValueExpression: source?.timestampValueExpression,
@@ -306,11 +302,7 @@ export default function SQLInlineEditor({
       ...(allowMultiline ? [EditorView.lineWrapping] : []),
 
       // eslint-disable-next-line react-hooks/refs
-      compartmentRef.current.of(
-        formatLang === 'n1ql'
-          ? sqlppSql({ upperCaseKeywords: true })
-          : clickhouseSql({ upperCaseKeywords: true }),
-      ),
+      compartmentRef.current.of(sqlppSql({ upperCaseKeywords: true })),
 
       // Configure Enter key to submit search, and Shift + Enter to insert new line when multiline is allowed
       Prec.highest(
@@ -339,7 +331,7 @@ export default function SQLInlineEditor({
         },
       ]),
     ],
-    [allowMultiline, formatLang, submitFromEditor, tooltipExt],
+    [allowMultiline, submitFromEditor, tooltipExt],
   );
 
   const onClickCodeMirror = useCallback(() => {

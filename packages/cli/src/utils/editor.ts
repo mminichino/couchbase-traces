@@ -51,7 +51,7 @@ function buildFileContent(range: TimeRange): string {
  *  - Relative: "now-1h", "now-30m", "now-24h", "now-7d", "now"
  *  - Date only: "2026-03-18"
  *
- * Shared by the $EDITOR time-range editor and the `hdx chart`
+ * Shared by the $EDITOR time-range editor and the `cbt chart`
  * command's --from/--to flags.
  */
 export function parseTimeValue(value: string): Date | null {
@@ -153,7 +153,7 @@ function parseSelectFileContent(content: string): string | null {
  */
 export function openEditorForSelect(currentSelect: string): string | null {
   const editor = process.env.EDITOR || process.env.VISUAL || 'vi';
-  const tmpFile = path.join(os.tmpdir(), `hdx-select-${Date.now()}.sql`);
+  const tmpFile = path.join(os.tmpdir(), `cbt-select-${Date.now()}.sql`);
 
   try {
     fs.writeFileSync(tmpFile, buildSelectFileContent(currentSelect), 'utf-8');
@@ -181,7 +181,7 @@ export function openEditorForTimeRange(
   currentRange: TimeRange,
 ): TimeRange | null {
   const editor = process.env.EDITOR || process.env.VISUAL || 'vi';
-  const tmpFile = path.join(os.tmpdir(), `hdx-timerange-${Date.now()}.txt`);
+  const tmpFile = path.join(os.tmpdir(), `cbt-timerange-${Date.now()}.txt`);
 
   try {
     fs.writeFileSync(tmpFile, buildFileContent(currentRange), 'utf-8');

@@ -140,7 +140,7 @@ const chart = async (
     })) as Row[]
   )
     .map(r => ({
-      at: (new Date(String(r.__hdx_time_bucket)).getTime() - NOW) / 1000,
+      at: (new Date(String(r.__cbt_time_bucket)).getTime() - NOW) / 1000,
       Value: Number(r.Value),
     }))
     .sort((a, b) => a.at - b.at);

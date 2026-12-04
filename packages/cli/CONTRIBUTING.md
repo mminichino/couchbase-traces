@@ -31,7 +31,7 @@ yarn dev auth login -a http://localhost:8080 -e user@example.com -p password
 # Verify auth status
 yarn dev auth status
 
-# Session is saved to ~/.config/hyperdx/cli/session.json
+# Session is saved to ~/.config/cbt/cli/session.json
 ```
 
 Once authenticated, the `-a` flag is optional — the CLI reads the app URL from
@@ -79,7 +79,7 @@ yarn compile:macos-x64    # macOS x64
 yarn compile:linux         # Linux x64
 ```
 
-The compiled binary is a single file at `dist/cbt` (or `dist/hdx-<platform>`).
+The compiled binary is a single file at `dist/cbt` (or `dist/cbt-<platform>`).
 
 ## Project Structure
 
@@ -113,7 +113,7 @@ src/
 │   ├── source.ts          # getDisplayedTimestampValueExpression, getEventBody, etc.
 │   └── rowDataPanel.ts    # ROW_DATA_ALIASES, buildRowDataSelectList
 └── utils/
-    ├── config.ts          # Session persistence (~/.config/hyperdx/cli/session.json)
+    ├── config.ts          # Session persistence (~/.config/cbt/cli/session.json)
     ├── editor.ts          # $EDITOR integration for time range and SELECT editing
     └── silenceLogs.ts     # Suppresses console.debug/warn/error, verbose file logging
 ```
@@ -139,7 +139,7 @@ User expands row → buildFullRowQuery()
   → sqlExprToAliasMap(lastTableChSql) for alias resolution
   → buildColumnMap(lastTableMeta, aliasMap) for type-aware WHERE
   → processRowToWhereClause() with proper type handling
-  → renderChartConfig() with SELECT *, __hdx_* aliases
+  → renderChartConfig() with SELECT *, __cbt_* aliases
   → Results include LogAttributes, ResourceAttributes, etc.
 ```
 
@@ -161,14 +161,14 @@ User switches to Trace tab
 - Uses the API URL as its base (e.g. `/api` behind the Next.js proxy, or the
   API root when pointed at Express directly) and posts to `couchbase/query`
 - Sends the connection ID in the request body, not a header
-- Injects session cookies + `x-hdx-team` when a team is selected
+- Injects session cookies + `x-cbt-team` when a team is selected
 
 ### App URL Resolution
 
 The `-a, --app-url` flag is optional on most commands. Resolution order:
 
 1. Explicit `-a <url>` flag
-2. Saved session's `appUrl` from `~/.config/hyperdx/cli/session.json`
+2. Saved session's `appUrl` from `~/.config/cbt/cli/session.json`
 3. Prompt for login (interactive) or error
 
 ## Key Patterns

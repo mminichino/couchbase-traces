@@ -2,22 +2,22 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { hdxServer } from '@/api';
+import { cbtServer } from '@/api';
 import { useIacImportManifest } from '@/components/Iac/useIacImportManifest';
 
 jest.mock('@/api', () => ({
   __esModule: true,
   default: {},
-  hdxServer: jest.fn(),
+  cbtServer: jest.fn(),
 }));
 
-const mockHdxServer = jest.mocked(hdxServer);
+const mockCbtServer = jest.mocked(cbtServer);
 
 function mockResponse(body: unknown) {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-  mockHdxServer.mockReturnValue({
+  mockCbtServer.mockReturnValue({
     json: () => Promise.resolve(body),
-  } as unknown as ReturnType<typeof hdxServer>);
+  } as unknown as ReturnType<typeof cbtServer>);
 }
 
 function renderManifestHook() {
@@ -84,6 +84,6 @@ describe('useIacImportManifest', () => {
     const { result } = renderManifestHook();
 
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(mockHdxServer).toHaveBeenCalledTimes(1);
+    expect(mockCbtServer).toHaveBeenCalledTimes(1);
   });
 });

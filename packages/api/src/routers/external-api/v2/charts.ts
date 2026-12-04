@@ -330,10 +330,10 @@ const buildChartConfigFromRequest = async (
  * 
  * Example input:
  * [
-  { series_0: '42', ServiceName: 'api-service', __hdx_time_bucket: '2023-06-15T14:00:00Z' },
-  { series_0: '17', ServiceName: 'web-service', __hdx_time_bucket: '2023-06-15T14:00:00Z' },
-  { series_1: '35', ServiceName: 'api-service', __hdx_time_bucket: '2023-06-15T14:00:00Z' },
-  { series_0: '22', ServiceName: 'api-service', __hdx_time_bucket: '2023-06-15T14:10:00Z' },
+  { series_0: '42', ServiceName: 'api-service', __cbt_time_bucket: '2023-06-15T14:00:00Z' },
+  { series_0: '17', ServiceName: 'web-service', __cbt_time_bucket: '2023-06-15T14:00:00Z' },
+  { series_1: '35', ServiceName: 'api-service', __cbt_time_bucket: '2023-06-15T14:00:00Z' },
+  { series_0: '22', ServiceName: 'api-service', __cbt_time_bucket: '2023-06-15T14:10:00Z' },
 ] 
  * 
  * Example output:
@@ -352,7 +352,7 @@ const formatCHResult = (
   const map = new Map();
 
   for (const item of dataRows) {
-    const ts = new Date(String(item.__hdx_time_bucket)).getTime();
+    const ts = new Date(String(item.__cbt_time_bucket)).getTime();
     const group = groupByColNames.map(f => item[f]);
     const key = `${ts}|${group.join('|')}`;
 

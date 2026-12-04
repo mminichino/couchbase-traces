@@ -165,7 +165,7 @@ export function buildHeatmapBoundsConfig({
             },
           },
         ],
-        timestampValueExpression: '__hdx_time_bucket',
+        timestampValueExpression: '__cbt_time_bucket',
         dateRange: getAlignedDateRange(config.dateRange, granularity),
         from: { databaseName: '', tableName: 'min_max_calc' },
       }
@@ -255,7 +255,7 @@ export function buildHeatmapBucketConfig({
             },
           },
         ],
-        timestampValueExpression: '__hdx_time_bucket',
+        timestampValueExpression: '__cbt_time_bucket',
         dateRange: getAlignedDateRange(config.dateRange, granularity),
         from: { databaseName: '', tableName: 'bucket_calc' },
         orderBy: [{ valueExpression: 'x_bucket', ordering: 'ASC' }],

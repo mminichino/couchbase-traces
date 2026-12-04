@@ -5,7 +5,6 @@ import {
   CouchbaseConnectionSchema,
   isCouchbaseConnection,
   LogSourceSchema,
-  UnsupportedLegacyConnectionSchema,
 } from '@/types';
 
 describe('ConnectionSchema', () => {
@@ -39,32 +38,38 @@ describe('ConnectionSchema', () => {
     expect(parsed).not.toHaveProperty('id');
   });
 
-  it('keeps hyperdxSettingPrefix, part of the upstream connection contract', () => {
+  it('keeps cbtSettingPrefix, part of the upstream connection contract', () => {
     const parsed = ConnectionSchemaNoId.parse({
       name: 'n',
       username: 'u',
       kind: 'couchbase',
       host: 'couchbase://localhost',
-      hyperdxSettingPrefix: 'hyperdx_',
+      cbtSettingPrefix: 'cbt_',
     });
-    expect(parsed.hyperdxSettingPrefix).toBe('hyperdx_');
+    expect(parsed.cbtSettingPrefix).toBe('cbt_');
     expect(() =>
-      ConnectionSchemaNoId.parse({ ...parsed, hyperdxSettingPrefix: 'a-b' }),
+      ConnectionSchemaNoId.parse({ ...parsed, cbtSettingPrefix: 'a-b' }),
     ).toThrow();
   });
 });
 
 describe('ConnectionResponseSchema', () => {
-  it('parses unsupported legacy ClickHouse connections', () => {
+  it('parses Couchbase connections and rejects non-Couchbase kinds', () => {
     const parsed = ConnectionResponseSchema.parse({
       id: 'c1',
-      name: 'old',
-      kind: 'clickhouse',
-      unsupported: true,
+      name: 'cb',
+      username: 'u',
+      kind: 'couchbase',
+      host: 'couchbase://localhost',
     });
-    expect(UnsupportedLegacyConnectionSchema.parse(parsed).unsupported).toBe(
-      true,
-    );
+    expect(parsed.kind).toBe('couchbase');
+    expect(
+      ConnectionResponseSchema.safeParse({
+        id: 'c1',
+        name: 'old',
+        kind: 'other',
+      }).success,
+    ).toBe(false);
   });
 
   it('an external schema omits secrets from Couchbase connections', () => {

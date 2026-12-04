@@ -101,6 +101,31 @@ export function normalizeToolCalls(value: unknown): ChatToolCall[] {
   });
 }
 
+/**
+ * Extract tool calls from an array of span-attribute records (optionally
+ * unwrapping e.g. `item.tool_call ?? item`).
+ */
+export function extractRecordToolCalls(
+  raw: unknown,
+  unwrap?: (item: Record<string, unknown>) => unknown,
+): ChatToolCall[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap(item => {
+    if (!isRecord(item)) return [];
+    const target = unwrap ? unwrap(item) : item;
+    if (!isRecord(target)) return [];
+    const fn = isRecord(target.function) ? target.function : target;
+    const name = asString(fn.name);
+    if (name === undefined) return [];
+    const toolCall: ChatToolCall = { name };
+    const id = asString(target.id);
+    if (id !== undefined) toolCall.id = id;
+    const args = stringifyArguments(fn.arguments);
+    if (args !== undefined) toolCall.arguments = args;
+    return [toolCall];
+  });
+}
+
 /** Build a ChatMessage, dropping empty messages entirely. */
 export function buildMessage({
   role,

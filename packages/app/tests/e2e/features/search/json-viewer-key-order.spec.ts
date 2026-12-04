@@ -1,7 +1,7 @@
 import { SearchPage } from '../../page-objects/SearchPage';
 import { expect, test } from '../../utils/base-test';
 
-const VIEWER_OPTIONS_KEY = 'hdx_json_viewer_options';
+const VIEWER_OPTIONS_KEY = 'cbt_json_viewer_options';
 
 // HDX-5115: the viewer sorts keys alphabetically, which is the right default
 // for wide ClickHouse Map columns but hides the stored column order. The view

@@ -1,4 +1,4 @@
-name: hdx-oss
+name: cbt-oss
 
 x-cbt-couchbase-env: &cbt-couchbase-env
   CBT_COUCHBASE_CONNSTR: couchbase://couchbase
@@ -128,7 +128,7 @@ services:
       SERVER_URL: http://127.0.0.1:${CBT_API_PORT}
       OPAMP_PORT: ${CBT_OPAMP_PORT}
       OTEL_EXPORTER_OTLP_ENDPOINT: 'http://otel-collector:4318'
-      OTEL_SERVICE_NAME: 'hdx-oss-app'
+      OTEL_SERVICE_NAME: 'cbt-oss-app'
       WEBHOOK_HOSTNAME_ALLOWLIST: ${WEBHOOK_HOSTNAME_ALLOWLIST:-}
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
       EXPRESS_SESSION_SECRET: ${EXPRESS_SESSION_SECRET:-}

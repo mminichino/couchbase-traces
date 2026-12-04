@@ -33,7 +33,7 @@ export type BrowserTraceRow = {
   Duration?: unknown;
   ServiceName?: unknown;
   SpanAttributes?: unknown;
-  __hdx_hidden?: unknown;
+  __cbt_hidden?: unknown;
 };
 
 export type BrowserEventLogSource = SessionLogEventSource &
@@ -133,7 +133,7 @@ export function getBrowserTraceContext(
     serviceNames: [...serviceNames].sort(),
     anchorMs: anchor.startMs,
     endMs: Math.min(endMs, anchor.startMs + MAX_TRACE_MS),
-    anchorHidden: !!anchor.row.__hdx_hidden,
+    anchorHidden: !!anchor.row.__cbt_hidden,
     sessionId: optionalString(get(anchor.row.SpanAttributes, 'session.id')),
     serviceName: optionalString(anchor.row.ServiceName),
   };

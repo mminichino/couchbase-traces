@@ -2,27 +2,22 @@ import { z } from 'zod';
 
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import type { ToolRegistrar } from '@/mcp/tools/types';
-import { mcpUserError } from '@/mcp/utils/errors';
 
 import { PREFER_BUILDER_OVER_SQL_NUDGE } from './builderCatalog';
 import {
-  annotateIncreaseTopNHint,
   buildTile,
-  mergeWhereIntoSelectItems,
-  parseTimeRange,
+  finalizeMcpBuilderQueryResult,
+  prepareMcpBuilderQuery,
   runConfigTile,
 } from './helpers';
 import { defaultOrderBy, resolveOrderBy } from './orderBy';
 import {
-  applyMetricSelectDefaults,
   endTimeSchema,
   groupBySchema,
-  McpSelectItem,
   mcpSelectItemSchema,
   orderBySchema,
   sourceIdSchema,
   startTimeSchema,
-  validateMetricSelectItems,
   whereLanguageSchema,
   whereSchema,
 } from './schemas';
@@ -122,29 +117,10 @@ export function registerTable({ context, registerTool }: ToolRegistrar) {
       inputSchema: tableSchema,
     },
     async input => {
-      const timeRange = parseTimeRange(input.startTime, input.endTime);
-      if ('error' in timeRange) {
-        return mcpUserError(timeRange.error);
-      }
-      const { startDate, endDate } = timeRange;
-
-      // Cast to the concrete `McpSelectItem[]` because Zod 3.x widens
-      // optional-field inference at the MCP-SDK tool boundary; the
-      // runtime parser still produces the correct shape.
-      const rawSelect = input.select as McpSelectItem[];
-
-      // Validate cross-field constraints (metric rules, level/quantile,
-      // valueExpression presence) and surface friendly errors before we
-      // touch legacy store.
-      const validation = validateMetricSelectItems(rawSelect);
-      if (validation) return validation;
-
-      // Default valueExpression="Value" for metric items BEFORE we call
-      // buildTile, because the external dashboard tile schema's
-      // superRefine rejects non-count aggregations with empty
-      // valueExpression and agents normally omit the field on metric
-      // queries.
-      const select = applyMetricSelectDefaults(rawSelect);
+      const prepared = prepareMcpBuilderQuery(input);
+      if ('isError' in prepared) return prepared;
+      const { startDate, endDate, select, selectItems, mergeWarnings } =
+        prepared;
 
       // Auto-upgrade shape when select has multiple items but shape is
       // single-value (number/pie/bar). This is the #1 Zod error class from agents.
@@ -157,12 +133,6 @@ export function registerTable({ context, registerTool }: ToolRegistrar) {
       ) {
         displayType = 'table';
       }
-
-      // Inject top-level where into each select item so it becomes part
-      // of the aggCondition for every metric. Table/line/number/pie/bar display
-      // types don't have a chart-level where — filtering is per-select-item.
-      const { items: selectItems, warnings: mergeWarnings } =
-        mergeWhereIntoSelectItems(select, input.where, input.whereLanguage);
 
       const groupBy = displayType === 'number' ? undefined : input.groupBy;
       const tile = buildTile('MCP Table', 12, 4, {
@@ -183,21 +153,12 @@ export function registerTable({ context, registerTool }: ToolRegistrar) {
         { having: input.having, limit: input.limit },
       );
 
-      // Surface language-mismatch warnings so the agent knows the top-level
-      // where was not applied to every select item.
-      if (mergeWarnings.length > 0 && result.content?.[0]?.type === 'text') {
-        try {
-          const parsed = JSON.parse(result.content[0].text);
-          parsed.warnings = mergeWarnings;
-          result.content[0].text = JSON.stringify(parsed, null, 2);
-        } catch {
-          // leave result unmodified
-        }
-      }
-
-      // Surface the increase+groupBy top-N cap so the agent knows results
-      // may be truncated to 20 groups.
-      annotateIncreaseTopNHint(result, select, input.groupBy);
+      finalizeMcpBuilderQueryResult(
+        result,
+        mergeWarnings,
+        select,
+        input.groupBy,
+      );
 
       return result;
     },

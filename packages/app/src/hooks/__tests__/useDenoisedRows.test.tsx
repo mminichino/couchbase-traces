@@ -9,7 +9,7 @@ import { findBodyResultColumn, useDenoisedRows } from '@/hooks/useDenoisedRows';
 import { useGroupedPatterns } from '@/hooks/usePatterns';
 
 jest.mock('@/hooks/usePatterns', () => ({
-  LEVEL_COLUMN_ALIAS: '__hdx_level',
+  LEVEL_COLUMN_ALIAS: '__cbt_level',
   DRAIN_EXTRA_DELIMITERS: '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~'.split(''),
   useGroupedPatterns: jest.fn(),
 }));
@@ -75,13 +75,13 @@ describe('useDenoisedRows', () => {
           id: '1',
           pattern: 'info cache refreshed for <*>',
           count: 80,
-          samples: [{ __hdx_level: 'info' }],
+          samples: [{ __cbt_level: 'info' }],
         },
         '2': {
           id: '2',
           pattern: 'user <*> logged in',
           count: 5,
-          samples: [{ __hdx_level: 'info' }],
+          samples: [{ __cbt_level: 'info' }],
         },
       },
       sampledRowCount: 100,
@@ -125,13 +125,13 @@ describe('useDenoisedRows', () => {
           id: '1',
           pattern: 'connection refused to <*>',
           count: 80,
-          samples: [{ __hdx_level: 'INFO' }, { __hdx_level: 'ERROR' }],
+          samples: [{ __cbt_level: 'INFO' }, { __cbt_level: 'ERROR' }],
         },
         '2': {
           id: '2',
           pattern: 'user <*> logged in',
           count: 20,
-          samples: [{ __hdx_level: 'info' }],
+          samples: [{ __cbt_level: 'info' }],
         },
       },
       clusterTemplates: {

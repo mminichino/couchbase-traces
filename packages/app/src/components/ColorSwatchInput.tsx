@@ -61,7 +61,7 @@ type ColorSwatchInputProps = {
  * a raw hex value, so user choices reflow correctly across themes and
  * light / dark color modes.
  *
- * See `notes/repo-conventions/hyperdx/tile-styling.md` for the full
+ * See `notes/repo-conventions/cbt/tile-styling.md` for the full
  * design decision (palette-only, no free-form hex).
  */
 export const ColorSwatchInput = ({

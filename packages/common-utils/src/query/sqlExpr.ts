@@ -13,7 +13,7 @@ import {
 
 const hash = (input: string | number) => Math.abs(hashCode(`${input}`));
 const paramHash = (str: string | number) => {
-  return `HYPERDX_PARAM_${hash(str)}`;
+  return `CBT_PARAM_${hash(str)}`;
 };
 
 export type SqlFrag = {
@@ -238,7 +238,7 @@ export function parameterizedQueryToSql({
 
 // Table name used when re-parsing only the outer projection (see
 // extractOuterSelectProjection). It is never executed, only fed to the parser.
-const ALIAS_FALLBACK_TABLE = '__hdx_alias_src';
+const ALIAS_FALLBACK_TABLE = '__cbt_alias_src';
 
 /**
  * Builds an alias map from a SELECT statement that node-sql-parser can parse.
@@ -614,30 +614,92 @@ export type SelectColumn = {
  * expression's column. Undefined when the query doesn't parse, has no GROUP BY
  * (or `GROUP BY ALL`, which doesn't parse), or selects `*`.
  */
+type ParsedAstSelect = {
+  sql: string;
+  restore: (s: string) => string;
+  options: SQLParser.Option;
+  parser: SQLParser.Parser;
+  ast: SQLParser.Select;
+  columns: SQLParser.Column[];
+  bareName: (name: string) => string;
+  resolveColumnProjection: (column: SQLParser.Column) =>
+    | {
+        expr: SQLParser.ExpressionValue;
+        expression: string;
+        alias: string | undefined;
+        resultName: string;
+      }
+    | undefined;
+};
+
+function parseAstSelect(
+  sqlExpr: SqlFrag | undefined,
+): ParsedAstSelect | undefined {
+  if (sqlExpr == null || !sqlExpr.sql) return undefined;
+  const { sql, restore, identifierReplacements } =
+    prepareSqlFragForParser(sqlExpr);
+  const parser = new SQLParser.Parser();
+  const options: SQLParser.Option = {
+    database: 'Postgresql',
+    parseOptions: { includeLocations: true },
+  };
+  const ast = parser.astify(sql, options);
+  if (Array.isArray(ast) || ast.type !== 'select') return undefined;
+  const columns = ast.columns;
+  if (!Array.isArray(columns)) return undefined;
+
+  const bareName = (name: string) =>
+    identifierReplacements.names.get(name) ?? name;
+
+  const resolveColumnProjection = (column: SQLParser.Column) => {
+    const { expr } = column;
+    if (expr.type === 'column_ref' && parser.exprToSQL(expr, options) === '*') {
+      return undefined;
+    }
+    const loc = 'loc' in expr ? expr.loc : undefined;
+    const text =
+      loc != null
+        ? sql.slice(loc.start.offset, loc.end.offset).trim()
+        : parser.exprToSQL(expr, options);
+    const rawAlias =
+      typeof column.as === 'string' ? column.as : column.as?.value;
+    const alias = rawAlias != null ? String(rawAlias) : undefined;
+    const expression = restore(text);
+    const resultName =
+      alias != null && alias.trim() !== '' ? bareName(alias) : expression;
+    return { expr, expression, alias, resultName };
+  };
+
+  return {
+    sql,
+    restore,
+    options,
+    parser,
+    ast,
+    columns,
+    bareName,
+    resolveColumnProjection,
+  };
+}
+
 export function sqlExprToSelectColumns(
   sqlExpr: SqlFrag | undefined,
 ): SelectColumn[] | undefined {
-  if (sqlExpr == null || !sqlExpr.sql) return undefined;
-
   try {
-    const { sql, restore, identifierReplacements } =
-      prepareSqlFragForParser(sqlExpr);
-    const parser = new SQLParser.Parser();
-    const options = {
-      database: 'Postgresql',
-      parseOptions: { includeLocations: true },
-    };
-    const ast = parser.astify(sql, options);
-    if (Array.isArray(ast) || ast.type !== 'select') return undefined;
-
-    const columns = ast.columns;
+    const parsed = parseAstSelect(sqlExpr);
+    if (!parsed) return undefined;
+    const {
+      restore,
+      options,
+      parser,
+      ast,
+      columns,
+      bareName,
+      resolveColumnProjection,
+    } = parsed;
     const groupBy = ast.groupby?.columns;
-    if (!Array.isArray(columns) || !groupBy?.length) return undefined;
+    if (!groupBy?.length) return undefined;
 
-    // Each backtick-quoted occurrence gets its own token, so identifiers
-    // compare by the name the token stands for.
-    const bareName = (name: string) =>
-      identifierReplacements.names.get(name) ?? name;
     // Unquoted, so `"svc"` matches `svc`; printing would keep the quotes.
     const columnRefName = (
       expr: SQLParser.ExpressionValue,
@@ -672,27 +734,10 @@ export function sqlExprToSelectColumns(
 
     const selectColumns: SelectColumn[] = [];
     for (const [index, column] of columns.entries()) {
-      const { expr } = column;
-      if (
-        expr.type === 'column_ref' &&
-        parser.exprToSQL(expr, options) === '*'
-      ) {
-        return undefined;
-      }
-      // Column references carry no location, so they are printed instead.
-      // The location of a binary expression can take in trailing whitespace.
-      const text =
-        expr.loc != null
-          ? sql.slice(expr.loc.start.offset, expr.loc.end.offset).trim()
-          : parser.exprToSQL(expr, options);
-      const alias =
-        typeof column.as === 'string' ? column.as : column.as?.value;
+      const proj = resolveColumnProjection(column);
+      if (!proj) return undefined;
+      const { expr, expression, alias, resultName } = proj;
       const name = columnRefName(expr);
-      const expression = restore(text);
-      const resultName =
-        alias != null && String(alias).trim() !== ''
-          ? bareName(String(alias))
-          : expression;
       selectColumns.push({
         expression,
         name: resultName,
@@ -719,42 +764,14 @@ export function sqlExprToSelectColumns(
 export function sqlExprToResultColumnNames(
   sqlExpr: SqlFrag | undefined,
 ): string[] | undefined {
-  if (sqlExpr == null || !sqlExpr.sql) return undefined;
   try {
-    const { sql, restore, identifierReplacements } =
-      prepareSqlFragForParser(sqlExpr);
-    const parser = new SQLParser.Parser();
-    const options = {
-      database: 'Postgresql',
-      parseOptions: { includeLocations: true },
-    };
-    const ast = parser.astify(sql, options);
-    if (Array.isArray(ast) || ast.type !== 'select') return undefined;
-    const columns = ast.columns;
-    if (!Array.isArray(columns)) return undefined;
-
-    const bareName = (name: string) =>
-      identifierReplacements.names.get(name) ?? name;
+    const parsed = parseAstSelect(sqlExpr);
+    if (!parsed) return undefined;
     const names: string[] = [];
-    for (const column of columns) {
-      const { expr } = column;
-      if (
-        expr.type === 'column_ref' &&
-        parser.exprToSQL(expr, options) === '*'
-      ) {
-        return undefined;
-      }
-      const text =
-        expr.loc != null
-          ? sql.slice(expr.loc.start.offset, expr.loc.end.offset).trim()
-          : parser.exprToSQL(expr, options);
-      const alias =
-        typeof column.as === 'string' ? column.as : column.as?.value;
-      if (alias != null && String(alias).trim() !== '') {
-        names.push(bareName(String(alias)));
-      } else {
-        names.push(restore(text));
-      }
+    for (const column of parsed.columns) {
+      const proj = parsed.resolveColumnProjection(column);
+      if (!proj) return undefined;
+      names.push(proj.resultName);
     }
     return names.length ? names : undefined;
   } catch {

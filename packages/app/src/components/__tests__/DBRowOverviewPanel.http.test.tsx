@@ -37,8 +37,8 @@ const TRACE_SOURCE = asSource({
 function renderSpan(attributes: Record<string, unknown>) {
   mockRow = {
     SpanAttributes: attributes,
-    __hdx_event_attributes: attributes,
-    __hdx_span_kind: 'Server',
+    __cbt_event_attributes: attributes,
+    __cbt_span_kind: 'Server',
   };
   renderWithMantine(<RowOverviewPanel source={TRACE_SOURCE} rowId="span-1" />);
 }

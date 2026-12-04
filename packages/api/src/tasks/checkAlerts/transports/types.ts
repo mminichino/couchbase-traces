@@ -5,7 +5,7 @@ import type { PopulatedAlertChannel } from '@/tasks/checkAlerts/providers';
 export type { PopulatedAlertChannel };
 
 export interface Message {
-  hdxLink: string;
+  cbtLink: string;
   title: string;
   body: string;
   state: AlertState;

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs';
 
 import { RevealSnippet } from './RevealSnippet';
 
-const SAMPLE_API_KEY = 'hdx_ing_9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c';
+const SAMPLE_API_KEY = 'cbt_ing_9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c';
 const SAMPLE_ACCESS_KEY = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const SAMPLE_ORG_ID = 'org_abc123def456';
 const SAMPLE_ENDPOINT = 'https://abc123.otel.store.cloud:4318';
@@ -26,9 +26,9 @@ const AI_PROMPT = [
 const MCP_JSON = [
   '{',
   '  "mcpServers": {',
-  '    "hyperdx": {',
+  '    "cbt": {',
   '      "command": "npx",',
-  '      "args": ["-y", "@hyperdx/mcp-server"],',
+  '      "args": ["-y", "@couchbase-traces/mcp-server"],',
   '      "env": {',
   `        "CBT_API_KEY": "${SAMPLE_ACCESS_KEY}"`,
   '      }',
@@ -37,7 +37,7 @@ const MCP_JSON = [
   '}',
 ].join('\n');
 
-const CLAUDE_CLI_ONELINER = `claude mcp add hyperdx -- npx -y @hyperdx/mcp-server --api-key ${SAMPLE_ACCESS_KEY}`;
+const CLAUDE_CLI_ONELINER = `claude mcp add cbt -- npx -y @couchbase-traces/mcp-server --api-key ${SAMPLE_ACCESS_KEY}`;
 
 /**
  * `RevealSnippet` is a generic, reveal-aware code snippet. You give it the
@@ -127,7 +127,7 @@ export const SingleSecretInConfig: Story = {
     <Paper withBorder radius="md" p="sm">
       <RevealSnippet
         value={COLLECTOR_YAML}
-        secrets={[[SAMPLE_API_KEY, 'hdx_api_xxx']]}
+        secrets={[[SAMPLE_API_KEY, 'cbt_api_xxx']]}
       >
         <Group justify="space-between" align="center" mb="xs">
           <Text size="sm" fw={600}>
@@ -156,7 +156,7 @@ export const MultipleSecrets: Story = {
       <RevealSnippet
         value={AI_PROMPT}
         secrets={[
-          [SAMPLE_API_KEY, 'hdx_api_xxx'],
+          [SAMPLE_API_KEY, 'cbt_api_xxx'],
           [SAMPLE_ORG_ID, 'org_xxx'],
         ]}
       >
@@ -268,7 +268,7 @@ export const CustomRevealControl: Story = {
     <Paper withBorder radius="md" p="sm">
       <RevealSnippet
         value={COLLECTOR_YAML}
-        secrets={[[SAMPLE_API_KEY, 'hdx_api_xxx']]}
+        secrets={[[SAMPLE_API_KEY, 'cbt_api_xxx']]}
       >
         <RevealSnippet.Reveal>
           {({ revealed, toggle, label }) => (
@@ -307,7 +307,7 @@ export const RevealDisabled: Story = {
     <Paper withBorder radius="md" p="sm">
       <RevealSnippet
         value={COLLECTOR_YAML}
-        secrets={[[SAMPLE_API_KEY, 'hdx_api_xxx']]}
+        secrets={[[SAMPLE_API_KEY, 'cbt_api_xxx']]}
         canReveal={false}
       >
         <Group justify="space-between" align="center" mb="xs">

@@ -72,7 +72,7 @@ import {
 } from '@/tasks/checkAlerts/providers';
 import {
   AlertMessageTemplateDefaultView,
-  buildAlertMessageTemplateHdxLink,
+  buildAlertMessageTemplateCbtLink,
   buildAlertMessageTemplateTitle,
   formatValueToMatchThreshold,
   isAlertResolved,
@@ -1261,7 +1261,7 @@ describe('checkAlerts', () => {
 
     // Create a mock clickhouse client
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-    const mockClickhouseClient = {
+    const mockDataClient = {
       query: jest.fn().mockResolvedValue({
         json: jest.fn().mockResolvedValue({ data: [] }),
         text: jest.fn().mockResolvedValue(''),
@@ -1391,14 +1391,14 @@ describe('checkAlerts', () => {
       await server.stop();
     });
 
-    it('buildAlertMessageTemplateHdxLink', () => {
+    it('buildAlertMessageTemplateCbtLink', () => {
       expect(
-        buildAlertMessageTemplateHdxLink(alertProvider, defaultSearchView),
+        buildAlertMessageTemplateCbtLink(alertProvider, defaultSearchView),
       ).toMatchInlineSnapshot(
         `"http://app:8080/search/fake-saved-search-id?from=1679091183103&to=1679091239103&isLive=false"`,
       );
       expect(
-        buildAlertMessageTemplateHdxLink(alertProvider, defaultChartView),
+        buildAlertMessageTemplateCbtLink(alertProvider, defaultChartView),
       ).toMatchInlineSnapshot(
         `"http://app:8080/dashboards/id-123?from=1679089083103&granularity=5+minute&to=1679093339103&highlightedTileId=test-tile-id"`,
       );
@@ -1413,7 +1413,7 @@ describe('checkAlerts', () => {
         to: '1679093339103',
       }).toString();
       expect(
-        buildAlertMessageTemplateHdxLink(alertProvider, defaultInlineAlertView),
+        buildAlertMessageTemplateCbtLink(alertProvider, defaultInlineAlertView),
       ).toBe(expectedChartAlertUrl.toString());
     });
 
@@ -1602,7 +1602,7 @@ describe('checkAlerts', () => {
       expect(
         translateExternalActionsToInternal('@webhook-123'),
       ).toMatchInlineSnapshot(
-        `"{{__hdx_notify_channel__ channel="webhook" id="123"}}"`,
+        `"{{__cbt_notify_channel__ channel="webhook" id="123"}}"`,
       );
 
       // with multiple breaks
@@ -1613,7 +1613,7 @@ describe('checkAlerts', () => {
 `),
       ).toMatchInlineSnapshot(`
         "
-        {{__hdx_notify_channel__ channel="webhook" id="123"}}
+        {{__cbt_notify_channel__ channel="webhook" id="123"}}
         "
       `);
 
@@ -1621,35 +1621,35 @@ describe('checkAlerts', () => {
       expect(
         translateExternalActionsToInternal('blabla @action-id'),
       ).toMatchInlineSnapshot(
-        `"blabla {{__hdx_notify_channel__ channel="action" id="id"}}"`,
+        `"blabla {{__cbt_notify_channel__ channel="action" id="id"}}"`,
       );
 
       // multiple actions
       expect(
         translateExternalActionsToInternal('blabla @action-id @action2-id2'),
       ).toMatchInlineSnapshot(
-        `"blabla {{__hdx_notify_channel__ channel="action" id="id"}} {{__hdx_notify_channel__ channel="action2" id="id2"}}"`,
+        `"blabla {{__cbt_notify_channel__ channel="action" id="id"}} {{__cbt_notify_channel__ channel="action2" id="id2"}}"`,
       );
 
       // id with special characters
       expect(
         translateExternalActionsToInternal('send @email-mike@example.com'),
       ).toMatchInlineSnapshot(
-        `"send {{__hdx_notify_channel__ channel="email" id="mike@example.com"}}"`,
+        `"send {{__cbt_notify_channel__ channel="email" id="mike@example.com"}}"`,
       );
 
       // id with multiple dashes
       expect(
         translateExternalActionsToInternal('@action-id-with-multiple-dashes'),
       ).toMatchInlineSnapshot(
-        `"{{__hdx_notify_channel__ channel="action" id="id-with-multiple-dashes"}}"`,
+        `"{{__cbt_notify_channel__ channel="action" id="id-with-multiple-dashes"}}"`,
       );
 
       // custom template id
       expect(
         translateExternalActionsToInternal('@action-{{action_id}}'),
       ).toMatchInlineSnapshot(
-        `"{{__hdx_notify_channel__ channel="action" id="{{action_id}}"}}"`,
+        `"{{__cbt_notify_channel__ channel="action" id="{{action_id}}"}}"`,
       );
     });
 
@@ -1664,7 +1664,7 @@ describe('checkAlerts', () => {
 
       await renderAlertTemplate({
         alertProvider,
-        dataClient: mockClickhouseClient,
+        dataClient: mockDataClient,
         metadata: mockMetadata,
         state: AlertState.ALERT,
         template: 'Custom body @webhook-My_Web', // partial name should work
@@ -1702,7 +1702,7 @@ describe('checkAlerts', () => {
 
       await renderAlertTemplate({
         alertProvider,
-        dataClient: mockClickhouseClient,
+        dataClient: mockDataClient,
         metadata: mockMetadata,
         state: AlertState.ALERT,
         template: 'Custom body @webhook-My_Web', // partial name should work
@@ -1760,7 +1760,7 @@ describe('checkAlerts', () => {
 
       await renderAlertTemplate({
         alertProvider,
-        dataClient: mockClickhouseClient,
+        dataClient: mockDataClient,
         metadata: mockMetadata,
         state: AlertState.ALERT,
         template: 'Custom body @webhook-{{attributes.webhookName}}', // partial name should work
@@ -1831,7 +1831,7 @@ describe('checkAlerts', () => {
 
       await renderAlertTemplate({
         alertProvider,
-        dataClient: mockClickhouseClient,
+        dataClient: mockDataClient,
         metadata: mockMetadata,
         state: AlertState.ALERT,
         template: `
@@ -1870,7 +1870,7 @@ describe('checkAlerts', () => {
       // @webhook should not be called
       await renderAlertTemplate({
         alertProvider,
-        dataClient: mockClickhouseClient,
+        dataClient: mockDataClient,
         metadata: mockMetadata,
         state: AlertState.ALERT,
         template:
@@ -1962,7 +1962,7 @@ describe('checkAlerts', () => {
 
       await renderAlertTemplate({
         alertProvider,
-        dataClient: mockClickhouseClient,
+        dataClient: mockDataClient,
         metadata: mockMetadata,
         state: AlertState.OK, // Resolved state
         template: '@webhook-My_Webhook',

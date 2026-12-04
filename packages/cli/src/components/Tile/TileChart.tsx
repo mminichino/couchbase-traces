@@ -99,7 +99,7 @@ export default function TileChart({
   // Shaping/rendering can throw on non-conforming results (e.g. a raw-SQL
   // line tile whose rows lack a Date or numeric column). Degrade to a
   // per-tile error instead of crashing the whole Ink TUI — mirrors the
-  // try/catch around the same call in the `hdx chart` command.
+  // try/catch around the same call in the `cbt chart` command.
   let content: string;
   try {
     content = renderTileContent({ result, source, width, height });

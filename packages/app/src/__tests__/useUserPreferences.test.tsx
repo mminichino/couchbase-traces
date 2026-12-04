@@ -10,7 +10,7 @@
 import type { UserPreferences } from '@/useUserPreferences';
 import { migrateUserPreferences } from '@/useUserPreferences';
 
-const STORAGE_KEY = 'hdx-user-preferences';
+const STORAGE_KEY = 'cbt-user-preferences';
 
 describe('migrateUserPreferences', () => {
   // Store original localStorage

@@ -55,6 +55,7 @@ import {
   IconTable,
 } from '@tabler/icons-react';
 
+import CBTMarkdownChart from '@/CBTMarkdownChart';
 import { getPreviousDateRange } from '@/ChartUtils';
 import { AlertPanelLayout } from '@/components/AlertPanel';
 import ChartDisplaySettingsDrawer, {
@@ -84,7 +85,6 @@ import {
   firstSourceItemValue,
   useFilteredSortedSourceItems,
 } from '@/components/sourceSelectUtils';
-import HDXMarkdownChart from '@/HDXMarkdownChart';
 import {
   getDurationMsExpression,
   getFirstSeriesNumberFormat,
@@ -1238,7 +1238,7 @@ export default function EditTimeChartForm({
                 }}
               />
               <Box p="md" mb="md">
-                <HDXMarkdownChart
+                <CBTMarkdownChart
                   config={{
                     markdown: markdown || 'Preview',
                   }}

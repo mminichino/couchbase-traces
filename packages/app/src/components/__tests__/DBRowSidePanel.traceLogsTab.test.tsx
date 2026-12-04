@@ -47,11 +47,11 @@ jest.mock('../DBRowDataPanel', () => ({
   __esModule: true,
   useRowData: (args: unknown) => mockUseRowData(args),
   ROW_DATA_ALIASES: {
-    TIMESTAMP: '__hdx_timestamp',
-    DURATION_MS: '__hdx_duration',
-    SPAN_KIND: '__hdx_span_kind',
-    SERVICE_NAME: '__hdx_service_name',
-    SEVERITY_TEXT: '__hdx_severity_text',
+    TIMESTAMP: '__cbt_timestamp',
+    DURATION_MS: '__cbt_duration',
+    SPAN_KIND: '__cbt_span_kind',
+    SERVICE_NAME: '__cbt_service_name',
+    SEVERITY_TEXT: '__cbt_severity_text',
   },
   rowHasK8sContext: () => false,
   RowDataPanel: () => null,
@@ -93,7 +93,7 @@ const LOG_SOURCE: TLogSource = {
 
 jest.mock('@/source', () => ({
   __esModule: true,
-  getEventBody: () => '__hdx_body',
+  getEventBody: () => '__cbt_body',
   useSource: ({ id }: { id: string | null }) =>
     id === 'trace-src'
       ? { data: TRACE_SOURCE_WITH_LOGS }
@@ -211,7 +211,7 @@ function rowResult(row: Record<string, unknown>) {
   return {
     data: {
       data: [row],
-      meta: [{ name: '__hdx_timestamp_value_0', type: 'DateTime64(9)' }],
+      meta: [{ name: '__cbt_timestamp_value_0', type: 'DateTime64(9)' }],
     },
     isLoading: false,
     isSuccess: true,
@@ -221,11 +221,11 @@ function rowResult(row: Record<string, unknown>) {
 }
 
 const ROW_WITH_TRACE = {
-  __hdx_trace_id: TRACE_ID,
-  __hdx_span_id: SPAN_ID,
-  __hdx_timestamp: TIMESTAMP_VALUE,
-  __hdx_timestamp_value_0: TIMESTAMP_VALUE,
-  __hdx_body: 'a log line',
+  __cbt_trace_id: TRACE_ID,
+  __cbt_span_id: SPAN_ID,
+  __cbt_timestamp: TIMESTAMP_VALUE,
+  __cbt_timestamp_value_0: TIMESTAMP_VALUE,
+  __cbt_body: 'a log line',
 };
 
 function renderPanel(source: TSource, { rowId = 'row-1' } = {}) {
@@ -291,7 +291,7 @@ describe('DBRowSidePanelInner — trace logs tab', () => {
 
   it('hides the tab when the row carries no trace id', () => {
     mockUseRowData.mockReturnValue(
-      rowResult({ ...ROW_WITH_TRACE, __hdx_trace_id: '' }),
+      rowResult({ ...ROW_WITH_TRACE, __cbt_trace_id: '' }),
     );
     renderPanel(LOG_SOURCE);
 

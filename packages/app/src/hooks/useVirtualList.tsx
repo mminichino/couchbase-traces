@@ -117,3 +117,17 @@ export const useVirtualList = (
     paddingBottom,
   };
 };
+
+export function getVirtualScrollPadding(
+  items: ReadonlyArray<{ start: number; end: number }>,
+  scrollMargin: number,
+  totalSize: number,
+): [number, number] {
+  if (items.length === 0) {
+    return [0, 0];
+  }
+  return [
+    Math.max(0, items[0].start - scrollMargin),
+    Math.max(0, totalSize - items[items.length - 1].end),
+  ];
+}

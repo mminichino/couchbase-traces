@@ -93,7 +93,7 @@ describe('renderChartConfigCouchbase (search)', () => {
     });
     const q = await renderChartConfigCouchbase(config, metadata, undefined);
     expect(q.sql).toMatch(/GROUP BY[\s\S]*MILLIS_TO_UTC/i);
-    expect(q.sql).not.toMatch(/GROUP BY[^S]*`__hdx_time_bucket`/i);
+    expect(q.sql).not.toMatch(/GROUP BY[^S]*`__cbt_time_bucket`/i);
     expect(q.sql).toContain('SeverityText');
   });
 });

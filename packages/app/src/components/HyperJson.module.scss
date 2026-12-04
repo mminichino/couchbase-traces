@@ -4,7 +4,7 @@
   width: 100%;
   flex-direction: column;
   padding: var(--mantine-spacing-xs);
-  font-size: var(--hdx-content-font-size);
+  font-size: var(--cbt-content-font-size);
   font-family: var(--font-ibm-plex-mono);
 }
 
@@ -231,12 +231,12 @@
 
 .object {
   color: var(--color-json-object);
-  font-size: var(--hdx-content-font-size-compact);
+  font-size: var(--cbt-content-font-size-compact);
 }
 
 .array {
   color: var(--color-json-array);
-  font-size: var(--hdx-content-font-size-compact);
+  font-size: var(--cbt-content-font-size-compact);
 }
 
 .expandMoreProps {

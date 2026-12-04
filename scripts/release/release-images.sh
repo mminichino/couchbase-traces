@@ -69,7 +69,7 @@ fail() {
 image_spec() {
   case $1 in
     app)
-      echo "couchbase-traces|docker/hyperdx/Dockerfile|prod|--build-context hyperdx=./docker/hyperdx --build-context api=./packages/api --build-context app=./packages/app"
+      echo "couchbase-traces|docker/cbt/Dockerfile|prod|--build-context cbt=./docker/cbt --build-context api=./packages/api --build-context app=./packages/app"
       ;;
     ingest) echo "couchbase-traces-ingest|packages/ingest/Dockerfile||" ;;
     otel-collector) echo "couchbase-traces-otel-collector|docker/otel-collector/Dockerfile|prod|" ;;

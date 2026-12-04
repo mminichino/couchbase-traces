@@ -1,6 +1,6 @@
 # Couchbase for full-stack E2E. Host ports come from the E2E slot
 # (see scripts/test-e2e.sh).
-name: hdx-e2e
+name: cbt-e2e
 
 services:
   couchbase:

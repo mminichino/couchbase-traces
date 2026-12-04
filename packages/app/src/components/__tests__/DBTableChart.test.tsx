@@ -1,9 +1,9 @@
 // @ts-nocheck
 import React from 'react';
 
+import { Table } from '@/CBTMultiSeriesTableChart';
 import DBTableChart from '@/components/DBTableChart';
 import MVOptimizationIndicator from '@/components/MaterializedViews/MVOptimizationIndicator';
-import { Table } from '@/HDXMultiSeriesTableChart';
 import { useMVOptimizationExplanation } from '@/hooks/useMVOptimizationExplanation';
 import useOffsetPaginatedQuery from '@/hooks/useOffsetPaginatedQuery';
 import { useOnClickLinkBuilder } from '@/hooks/useOnClickLinkBuilder';
@@ -44,7 +44,7 @@ jest.mock('@/source', () => ({
     jest.requireActual('@/source').getBuilderValueColumnCount,
 }));
 
-jest.mock('@/HDXMultiSeriesTableChart', () => ({
+jest.mock('@/CBTMultiSeriesTableChart', () => ({
   __esModule: true,
   Table: jest.fn(() => null),
 }));

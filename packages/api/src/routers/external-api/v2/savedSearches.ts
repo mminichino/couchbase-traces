@@ -12,12 +12,13 @@ import {
 import { getSource } from '@/controllers/sources';
 import { getMetadataStore } from '@/metadata';
 import { toExternalSavedSearch } from '@/metadata/schemas/savedSearch';
-import { processRequestWithEnhancedErrors as validateRequest } from '@/utils/enhancedErrors';
 import {
-  getPagination,
-  paginationMeta,
-  paginationQuerySchema,
-} from '@/utils/pagination';
+  requireExternalTeamJson,
+  sendPaginatedExternalList,
+  validateIdParam,
+} from '@/routers/external-api/v2/utils/routes';
+import { processRequestWithEnhancedErrors as validateRequest } from '@/utils/enhancedErrors';
+import { paginationQuerySchema } from '@/utils/pagination';
 import { idSchema, tagsSchema } from '@/utils/zod';
 
 // Cap the number of pinned filters a single saved search can carry. Filters are
@@ -374,26 +375,13 @@ router.get(
   validateRequest({ query: paginationQuerySchema }),
   async (req, res, next) => {
     try {
-      const teamId = req.user?.team;
-      if (teamId == null) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
-
-      const { limit, offset } = getPagination(req.query);
-      const team = teamId.toString();
-      // Creation order (id order) keeps offset paging stable across requests.
-      const [savedSearches, total] = await Promise.all([
-        getMetadataStore().savedSearches.list(team, {}, { limit, offset }),
-        getMetadataStore().savedSearches.count(team),
-      ]);
-
-      // Surface the full count at the HTTP layer too, so a client that reads
-      // headers but not the `meta` body can still detect truncation.
-      res.set('X-Total-Count', String(total));
-      return res.json({
-        data: savedSearches.map(toExternalSavedSearch),
-        meta: paginationMeta({ limit, offset }, total, 'saved-searches'),
-      });
+      await sendPaginatedExternalList(
+        req,
+        res,
+        getMetadataStore().savedSearches,
+        savedSearches => savedSearches.map(toExternalSavedSearch),
+        'saved-searches',
+      );
     } catch (e) {
       next(e);
     }
@@ -696,27 +684,21 @@ router.put(
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.delete(
-  '/:id',
-  validateRequest({ params: z.object({ id: idSchema }) }),
-  async (req, res, next) => {
-    try {
-      const teamId = req.user?.team;
-      if (teamId == null) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
+router.delete('/:id', validateIdParam, async (req, res, next) => {
+  try {
+    const teamId = requireExternalTeamJson(req, res);
+    if (teamId == null) return;
 
-      const deleted = await deleteSavedSearch(teamId.toString(), req.params.id);
+    const deleted = await deleteSavedSearch(teamId, req.params.id);
 
-      if (deleted == null) {
-        return res.status(404).json({ message: 'Saved search not found' });
-      }
-
-      res.json({});
-    } catch (e) {
-      next(e);
+    if (deleted == null) {
+      return res.status(404).json({ message: 'Saved search not found' });
     }
-  },
-);
+
+    res.json({});
+  } catch (e) {
+    next(e);
+  }
+});
 
 export default router;

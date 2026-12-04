@@ -113,7 +113,7 @@ describe('translateExponentialHistogramCouchbase', () => {
     expect(result.hasGroup).toBe(true);
     expect(result.hasBucket).toBe(true);
     expect(cteSql(result, 0).sql).toContain('group');
-    expect(cteSql(result, 0).sql).toContain('__hdx_time_bucket');
+    expect(cteSql(result, 0).sql).toContain('__cbt_time_bucket');
   });
 
   it('throws the upstream message for unsupported aggFn', () => {

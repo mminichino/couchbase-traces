@@ -1,18 +1,12 @@
-import { memo, useCallback } from 'react';
+import { memo } from 'react';
 import { useController, UseControllerProps } from 'react-hook-form';
 import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
-import {
-  ComboboxItem,
-  Group,
-  MultiSelect,
-  MultiSelectProps,
-} from '@mantine/core';
-import { IconCheck } from '@tabler/icons-react';
+import { MultiSelect, MultiSelectProps } from '@mantine/core';
 
 import {
-  SOURCE_KIND_ICONS,
   useFilteredSortedSourceItems,
   useSourceKindMap,
+  useSourceOptionRenderer,
 } from '@/components/sourceSelectUtils';
 import { useSources } from '@/source';
 
@@ -43,24 +37,7 @@ function SourceMultiSelectControlledComponent({
     connectionId,
   });
 
-  // Mantine passes `checked` to renderOption for MultiSelect items; show a
-  // check on selected entries so the dropdown reflects current selection
-  // without forcing the user to scan pills above.
-  const renderOption = useCallback(
-    ({ option, checked }: { option: ComboboxItem; checked?: boolean }) => {
-      const icon = SOURCE_KIND_ICONS[sourceKindMap.get(option.value) ?? ''];
-      return (
-        <Group gap="xs" wrap="nowrap" w="100%">
-          {icon}
-          <span style={{ flex: 1 }}>{option.label}</span>
-          {checked && (
-            <IconCheck size={14} color="var(--color-text-brand)" stroke={2.5} />
-          )}
-        </Group>
-      );
-    },
-    [sourceKindMap],
-  );
+  const renderOption = useSourceOptionRenderer(sourceKindMap);
 
   return (
     <MultiSelect

@@ -1,32 +1,32 @@
 import type { FilterState } from '@couchbase-traces/common-utils/dist/filters';
 
 import {
-  cleanClickHouseExpression,
+  cleanKeyExpression,
   getFilterStateEntry,
   groupFacetsByBaseName,
   listRequestedFacets,
   sortNestedFacetKeys,
-  toClickHouseKeyExpression,
-  toQuotedClickHouseKeyExpression,
+  toKeyExpression,
+  toQuotedKeyExpression,
 } from './utils';
 
-describe('cleanClickHouseExpression', () => {
+describe('cleanKeyExpression', () => {
   it('strips backticks from a bare quoted identifier', () => {
-    expect(cleanClickHouseExpression('`service-name`')).toBe('service-name');
+    expect(cleanKeyExpression('`service-name`')).toBe('service-name');
   });
 
   it('unwraps toString() and strips inner backticks', () => {
-    expect(
-      cleanClickHouseExpression('toString(ResourceAttributes.`cbt`.`sdk`)'),
-    ).toBe('ResourceAttributes.cbt.sdk');
+    expect(cleanKeyExpression('toString(ResourceAttributes.`cbt`.`sdk`)')).toBe(
+      'ResourceAttributes.cbt.sdk',
+    );
   });
 
   it('leaves a plain identifier unchanged', () => {
-    expect(cleanClickHouseExpression('ServiceName')).toBe('ServiceName');
+    expect(cleanKeyExpression('ServiceName')).toBe('ServiceName');
   });
 
   it('strips the quoted root of a bracket-form Map key', () => {
-    expect(cleanClickHouseExpression("`my-map`['k']")).toBe("my-map['k']");
+    expect(cleanKeyExpression("`my-map`['k']")).toBe("my-map['k']");
   });
 });
 
@@ -237,45 +237,41 @@ describe('getFilterStateEntry', () => {
   });
 });
 
-describe('toClickHouseKeyExpression', () => {
+describe('toKeyExpression', () => {
   it('rewrites dot-form map sub-keys to bracket form', () => {
-    expect(toClickHouseKeyExpression('LogAttributes.time')).toBe(
-      "LogAttributes['time']",
-    );
+    expect(toKeyExpression('LogAttributes.time')).toBe("LogAttributes['time']");
   });
 
   it('preserves the full property path when it contains dots', () => {
-    expect(toClickHouseKeyExpression('ResourceAttributes.host.name')).toBe(
+    expect(toKeyExpression('ResourceAttributes.host.name')).toBe(
       "ResourceAttributes['host.name']",
     );
   });
 
   it('leaves bracket-form keys unchanged', () => {
-    expect(toClickHouseKeyExpression("LogAttributes['time']")).toBe(
+    expect(toKeyExpression("LogAttributes['time']")).toBe(
       "LogAttributes['time']",
     );
   });
 
   it('leaves double-quoted bracket-form keys unchanged', () => {
-    expect(toClickHouseKeyExpression('LogAttributes["time"]')).toBe(
+    expect(toKeyExpression('LogAttributes["time"]')).toBe(
       'LogAttributes["time"]',
     );
   });
 
   it('leaves backtick-form JSON paths unchanged', () => {
-    expect(toClickHouseKeyExpression('Body.`json`.`field`')).toBe(
-      'Body.`json`.`field`',
-    );
+    expect(toKeyExpression('Body.`json`.`field`')).toBe('Body.`json`.`field`');
   });
 
   it('leaves toString() wrappers unchanged', () => {
-    expect(
-      toClickHouseKeyExpression("toString(LogAttributes['service.name'])"),
-    ).toBe("toString(LogAttributes['service.name'])");
+    expect(toKeyExpression("toString(LogAttributes['service.name'])")).toBe(
+      "toString(LogAttributes['service.name'])",
+    );
   });
 
   it('leaves plain column names unchanged', () => {
-    expect(toClickHouseKeyExpression('Timestamp')).toBe('Timestamp');
+    expect(toKeyExpression('Timestamp')).toBe('Timestamp');
   });
 
   // HDX-4369: parseMapFieldName proves the base is a Map, so a numeric-
@@ -284,13 +280,11 @@ describe('toClickHouseKeyExpression', () => {
   // ClickHouse rejects with "Illegal types of arguments: Map(String,
   // String), UInt8 for function arrayElement" on the "Load more" path.
   it('rewrites a numeric-looking map sub-key to bracket form', () => {
-    expect(toClickHouseKeyExpression('LogAttributes.1')).toBe(
-      "LogAttributes['1']",
-    );
+    expect(toKeyExpression('LogAttributes.1')).toBe("LogAttributes['1']");
   });
 
   it('preserves a multi-segment property path that starts with a numeric segment', () => {
-    expect(toClickHouseKeyExpression('LogAttributes.42.foo')).toBe(
+    expect(toKeyExpression('LogAttributes.42.foo')).toBe(
       "LogAttributes['42.foo']",
     );
   });
@@ -311,20 +305,18 @@ describe('toClickHouseKeyExpression', () => {
       "JSONExtractBool(Body, 'flags.enabled')",
       "JSONExtractString(LogAttributes['weird.key.payload'], 'abc.def.jqk/abcd')",
     ])('leaves the JSON-extract expression %s unchanged', key => {
-      expect(toClickHouseKeyExpression(key)).toBe(key);
+      expect(toKeyExpression(key)).toBe(key);
     });
 
     // The guard generalizes the previous `startsWith('toString(')` special case,
     // so a toString() wrapper with no bracket access still passes through.
     it('leaves a toString() wrapper without bracket access unchanged', () => {
-      expect(toClickHouseKeyExpression('toString(Body)')).toBe(
-        'toString(Body)',
-      );
+      expect(toKeyExpression('toString(Body)')).toBe('toString(Body)');
     });
   });
 });
 
-describe('toQuotedClickHouseKeyExpression', () => {
+describe('toQuotedKeyExpression', () => {
   const knownColumns = new Set([
     'ServiceName',
     'my column',
@@ -334,61 +326,61 @@ describe('toQuotedClickHouseKeyExpression', () => {
   ]);
 
   it('leaves a valid bare column unchanged', () => {
-    expect(toQuotedClickHouseKeyExpression('ServiceName', knownColumns)).toBe(
+    expect(toQuotedKeyExpression('ServiceName', knownColumns)).toBe(
       'ServiceName',
     );
   });
 
   it('quotes a column only when it needs it', () => {
-    expect(toQuotedClickHouseKeyExpression('service-name', knownColumns)).toBe(
+    expect(toQuotedKeyExpression('service-name', knownColumns)).toBe(
       '`service-name`',
     );
-    expect(toQuotedClickHouseKeyExpression('my column', knownColumns)).toBe(
+    expect(toQuotedKeyExpression('my column', knownColumns)).toBe(
       '`my column`',
     );
   });
 
   it('converts a dot-form map sub-key to bracket form (valid root unquoted)', () => {
-    expect(
-      toQuotedClickHouseKeyExpression('LogAttributes.host', knownColumns),
-    ).toBe("LogAttributes['host']");
+    expect(toQuotedKeyExpression('LogAttributes.host', knownColumns)).toBe(
+      "LogAttributes['host']",
+    );
   });
 
   it('quotes only the root of a bracket map access that needs it', () => {
-    expect(toQuotedClickHouseKeyExpression("my-map['k']", knownColumns)).toBe(
+    expect(toQuotedKeyExpression("my-map['k']", knownColumns)).toBe(
       "`my-map`['k']",
     );
-    expect(
-      toQuotedClickHouseKeyExpression("LogAttributes['k']", knownColumns),
-    ).toBe("LogAttributes['k']");
+    expect(toQuotedKeyExpression("LogAttributes['k']", knownColumns)).toBe(
+      "LogAttributes['k']",
+    );
   });
 
   it('leaves already-backticked JSON path segments untouched, quoting only a bare root that needs it', () => {
-    // Backtick-form JSON paths short-circuit toClickHouseKeyExpression, so they
+    // Backtick-form JSON paths short-circuit toKeyExpression, so they
     // reach the dotted-segment branch: already-quoted segments are preserved.
-    expect(
-      toQuotedClickHouseKeyExpression('Body.`json`.`field`', knownColumns),
-    ).toBe('Body.`json`.`field`');
+    expect(toQuotedKeyExpression('Body.`json`.`field`', knownColumns)).toBe(
+      'Body.`json`.`field`',
+    );
   });
 
   it('is idempotent on an already-quoted key', () => {
+    expect(toQuotedKeyExpression('`service-name`', knownColumns)).toBe(
+      '`service-name`',
+    );
     expect(
-      toQuotedClickHouseKeyExpression('`service-name`', knownColumns),
-    ).toBe('`service-name`');
-    expect(
-      toQuotedClickHouseKeyExpression(
-        toQuotedClickHouseKeyExpression('service-name', knownColumns),
+      toQuotedKeyExpression(
+        toQuotedKeyExpression('service-name', knownColumns),
         new Set(['service-name']),
       ),
     ).toBe('`service-name`');
   });
 
   // HDX-4427: the JSONExtract* key from a parsed-JSON "Add to Filters" reaches
-  // toQuotedClickHouseKeyExpression via escapeFilterStateKeys. It is not a known
+  // toQuotedKeyExpression via escapeFilterStateKeys. It is not a known
   // column and is already valid SQL, so it must pass through unquoted/unmangled.
   it('leaves a JSON-extract function-call key unchanged', () => {
     expect(
-      toQuotedClickHouseKeyExpression(
+      toQuotedKeyExpression(
         "JSONExtractString(Body, 'app.user.currency')",
         new Set(['Body']),
       ),
@@ -397,41 +389,36 @@ describe('toQuotedClickHouseKeyExpression', () => {
 
   describe('with knownColumns (schema-aware)', () => {
     it('quotes a flat column whose name contains dots as a single identifier', () => {
-      const cols = new Set(['__hdx_materialized_k8s.cluster.name']);
+      const cols = new Set(['__cbt_materialized_k8s.cluster.name']);
       expect(
-        toQuotedClickHouseKeyExpression(
-          '__hdx_materialized_k8s.cluster.name',
-          cols,
-        ),
-      ).toBe('`__hdx_materialized_k8s.cluster.name`');
+        toQuotedKeyExpression('__cbt_materialized_k8s.cluster.name', cols),
+      ).toBe('`__cbt_materialized_k8s.cluster.name`');
     });
 
     it('leaves a valid flat column name unquoted', () => {
       const cols = new Set(['ServiceName']);
-      expect(toQuotedClickHouseKeyExpression('ServiceName', cols)).toBe(
-        'ServiceName',
-      );
+      expect(toQuotedKeyExpression('ServiceName', cols)).toBe('ServiceName');
     });
 
     it('still treats a dotted key as Map access when it is NOT a known column', () => {
       const cols = new Set(['LogAttributes']);
-      expect(toQuotedClickHouseKeyExpression('LogAttributes.host', cols)).toBe(
+      expect(toQuotedKeyExpression('LogAttributes.host', cols)).toBe(
         "LogAttributes['host']",
       );
     });
 
     it('does not affect bracket-form map access for a known map column', () => {
       const cols = new Set(['LogAttributes']);
-      expect(
-        toQuotedClickHouseKeyExpression("LogAttributes['host']", cols),
-      ).toBe("LogAttributes['host']");
+      expect(toQuotedKeyExpression("LogAttributes['host']", cols)).toBe(
+        "LogAttributes['host']",
+      );
     });
 
     it('does not affect bracket-form map access with a dot in the key', () => {
       const cols = new Set(['LogAttributes']);
-      expect(
-        toQuotedClickHouseKeyExpression("LogAttributes['host.name']", cols),
-      ).toBe("LogAttributes['host.name']");
+      expect(toQuotedKeyExpression("LogAttributes['host.name']", cols)).toBe(
+        "LogAttributes['host.name']",
+      );
     });
   });
 });

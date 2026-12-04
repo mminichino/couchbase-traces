@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import { CONTENT_FONT_SIZES } from '@/config/fonts';
 import { useContentFontSize, useUserPreferences } from '@/useUserPreferences';
 
-const STORAGE_KEY = 'hdx-user-preferences';
+const STORAGE_KEY = 'cbt-user-preferences';
 
 const renderContentFontSize = () =>
   renderHook(

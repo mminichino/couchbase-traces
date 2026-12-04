@@ -15,7 +15,7 @@ const SELECT_ALL_COLUMNS_QUERY_SETTINGS: QuerySettings = [
 ];
 
 export function useMaterializedAliasColumnsOption() {
-  return useLocalStorage('hdx-row-show-materialized-alias-columns', false);
+  return useLocalStorage('cbt-row-show-materialized-alias-columns', false);
 }
 
 // A Known Columns List replaces `SELECT *` in the row query.

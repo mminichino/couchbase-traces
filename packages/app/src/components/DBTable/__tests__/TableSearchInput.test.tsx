@@ -11,17 +11,17 @@ import {
 describe('highlightText', () => {
   describe('basic highlighting', () => {
     it('should return plain text when query is empty', () => {
-      const result = highlightText('hdx-oss-dev-api', '');
-      expect(result).toBe('hdx-oss-dev-api');
+      const result = highlightText('cbt-oss-dev-api', '');
+      expect(result).toBe('cbt-oss-dev-api');
     });
 
     it('should return plain text when query is whitespace', () => {
-      const result = highlightText('hdx-oss-dev-api', '   ');
-      expect(result).toBe('hdx-oss-dev-api');
+      const result = highlightText('cbt-oss-dev-api', '   ');
+      expect(result).toBe('cbt-oss-dev-api');
     });
 
     it('should highlight matching text in service name', () => {
-      const result = highlightText('hdx-oss-dev-api', 'api');
+      const result = highlightText('cbt-oss-dev-api', 'api');
       expect(result).toBeDefined();
     });
 
@@ -31,7 +31,7 @@ describe('highlightText', () => {
     });
 
     it('should be case-insensitive', () => {
-      const result = highlightText('hdx-oss-dev-api', 'API');
+      const result = highlightText('cbt-oss-dev-api', 'API');
       expect(result).toBeDefined();
     });
 
@@ -53,7 +53,7 @@ describe('highlightText', () => {
     });
 
     it('should highlight partial match in middle', () => {
-      const result = highlightText('hdx-oss-dev-api', 'oss');
+      const result = highlightText('cbt-oss-dev-api', 'oss');
       expect(result).toBeDefined();
     });
   });
@@ -107,7 +107,7 @@ describe('highlightText', () => {
     });
 
     it('should handle text with hyphens', () => {
-      const result = highlightText('hdx-oss-dev-api', '-oss-');
+      const result = highlightText('cbt-oss-dev-api', '-oss-');
       expect(result).toBeDefined();
     });
 
@@ -119,7 +119,7 @@ describe('highlightText', () => {
 
   describe('realistic Couchbase Traces values', () => {
     it('should highlight service names', () => {
-      const result = highlightText('hdx-oss-dev-api', 'dev');
+      const result = highlightText('cbt-oss-dev-api', 'dev');
       expect(result).toBeDefined();
     });
 
@@ -244,7 +244,7 @@ describe('TableSearchInput', () => {
       );
 
       const input = screen.getByPlaceholderText('Find in table...');
-      await user.type(input, 'hdx-oss-dev-api');
+      await user.type(input, 'cbt-oss-dev-api');
 
       expect(onSearchChange).toHaveBeenCalled();
     });
@@ -366,7 +366,7 @@ describe('TableSearchInput', () => {
       renderWithMantine(
         <TableSearchInput
           {...defaultProps}
-          searchQuery="hdx-oss-dev-api"
+          searchQuery="cbt-oss-dev-api"
           matchIndices={[2, 3, 4, 5, 6, 7, 8]}
           isVisible={true}
         />,
@@ -632,11 +632,11 @@ describe('TableSearchInput', () => {
   });
 
   describe('realistic search scenarios', () => {
-    it('should handle searching for service name "hdx-oss-dev-api"', () => {
+    it('should handle searching for service name "cbt-oss-dev-api"', () => {
       renderWithMantine(
         <TableSearchInput
           {...defaultProps}
-          searchQuery="hdx-oss-dev-api"
+          searchQuery="cbt-oss-dev-api"
           matchIndices={[2, 3, 4, 5, 6, 7, 8]}
           currentMatchIndex={0}
           isVisible={true}
@@ -751,7 +751,7 @@ describe('TableSearchMatchIndicator', () => {
     {
       id: '1',
       timestamp: 'Jan 15 4:43:28.966 PM',
-      ServiceName: 'hdx-oss-dev-app',
+      ServiceName: 'cbt-oss-dev-app',
       StatusCode: 'Unset',
       SpanName: 'longtask',
       Duration: 69,
@@ -759,7 +759,7 @@ describe('TableSearchMatchIndicator', () => {
     {
       id: '2',
       timestamp: 'Jan 15 4:43:28.912 PM',
-      ServiceName: 'hdx-oss-dev-app',
+      ServiceName: 'cbt-oss-dev-app',
       StatusCode: 'Unset',
       SpanName: 'longtask',
       Duration: 54,
@@ -767,7 +767,7 @@ describe('TableSearchMatchIndicator', () => {
     {
       id: '3',
       timestamp: 'Jan 15 4:43:25.034 PM',
-      ServiceName: 'hdx-oss-dev-api',
+      ServiceName: 'cbt-oss-dev-api',
       StatusCode: 'Unset',
       SpanName: 'mongodb.update',
       Duration: 1,
@@ -775,7 +775,7 @@ describe('TableSearchMatchIndicator', () => {
     {
       id: '4',
       timestamp: 'Jan 15 4:43:25.021 PM',
-      ServiceName: 'hdx-oss-dev-api',
+      ServiceName: 'cbt-oss-dev-api',
       StatusCode: 'Unset',
       SpanName: 'dns.lookup',
       Duration: 0,
@@ -783,7 +783,7 @@ describe('TableSearchMatchIndicator', () => {
     {
       id: '5',
       timestamp: 'Jan 15 4:43:25.021 PM',
-      ServiceName: 'hdx-oss-dev-api',
+      ServiceName: 'cbt-oss-dev-api',
       StatusCode: 'Unset',
       SpanName: 'POST',
       Duration: 13,
@@ -867,7 +867,7 @@ describe('TableSearchMatchIndicator', () => {
       const { container } = renderWithMantine(
         <TableSearchMatchIndicator
           {...defaultProps}
-          searchQuery="hdx-oss-dev-api"
+          searchQuery="cbt-oss-dev-api"
           matchIndices={[2, 3, 4]}
         />,
       );
@@ -963,7 +963,7 @@ describe('TableSearchMatchIndicator', () => {
       const { container } = renderWithMantine(
         <TableSearchMatchIndicator
           {...defaultProps}
-          searchQuery="hdx-oss-dev-api"
+          searchQuery="cbt-oss-dev-api"
           matchIndices={[2, 3, 4]}
           currentMatchIndex={0}
         />,
@@ -983,7 +983,7 @@ describe('TableSearchMatchIndicator', () => {
       const { container } = renderWithMantine(
         <TableSearchMatchIndicator
           {...defaultProps}
-          searchQuery="hdx-oss-dev-api"
+          searchQuery="cbt-oss-dev-api"
           matchIndices={[2, 3, 4]}
           currentMatchIndex={1}
         />,
@@ -1021,7 +1021,7 @@ describe('TableSearchMatchIndicator', () => {
       const { container } = renderWithMantine(
         <TableSearchMatchIndicator
           {...defaultProps}
-          searchQuery="hdx-oss-dev-api"
+          searchQuery="cbt-oss-dev-api"
           matchIndices={[2, 3, 4]}
         />,
       );
@@ -1034,7 +1034,7 @@ describe('TableSearchMatchIndicator', () => {
       const { container } = renderWithMantine(
         <TableSearchMatchIndicator
           {...defaultProps}
-          searchQuery="hdx-oss-dev-api"
+          searchQuery="cbt-oss-dev-api"
           matchIndices={[2, 3, 4]}
         />,
       );
@@ -1086,7 +1086,7 @@ describe('TableSearchMatchIndicator', () => {
       const { container } = renderWithMantine(
         <TableSearchMatchIndicator
           {...defaultProps}
-          searchQuery="hdx-oss-dev-api"
+          searchQuery="cbt-oss-dev-api"
           matchIndices={[2, 3, 4]}
           onMatchClick={onMatchClick}
         />,
@@ -1259,13 +1259,13 @@ describe('TableSearchMatchIndicator', () => {
         ...mockDedupedRows,
         {
           id: '6',
-          ServiceName: 'hdx-oss-dev-api',
+          ServiceName: 'cbt-oss-dev-api',
           SpanName: 'middleware - auth',
           StatusCode: 'Unset',
         },
         {
           id: '7',
-          ServiceName: 'hdx-oss-dev-api',
+          ServiceName: 'cbt-oss-dev-api',
           SpanName: 'middleware - cors',
           StatusCode: 'Unset',
         },

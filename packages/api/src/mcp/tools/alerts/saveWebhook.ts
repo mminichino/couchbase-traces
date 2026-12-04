@@ -89,6 +89,23 @@ const mcpSaveWebhookSchema = z.object({
         '{{#if (eq state "ALERT")}}, never \\"ALERT\\". On update this is ' +
         'a full replace: omitting it clears the stored body.',
     ),
+  secret: z
+    .string()
+    .optional()
+    .describe(
+      'Optional HMAC-SHA256 signing secret used to compute X-CBT-Signature ' +
+        '(t=<unix_sec>,v1=<hex> over <t>.<rawBody>). Write-only: omitting on ' +
+        'update preserves the stored value; send "" to clear. Not supported ' +
+        'for the slack service.',
+    ),
+  previousSecret: z
+    .string()
+    .optional()
+    .describe(
+      'Optional secondary HMAC-SHA256 signing secret appended as a second ' +
+        'v1=<hex> tag in X-CBT-Signature during key rotation. Requires secret ' +
+        'to be set. Write-only: omitting on update preserves; send "" to clear.',
+    ),
 });
 
 export function registerSaveWebhook({

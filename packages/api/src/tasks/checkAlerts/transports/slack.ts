@@ -29,7 +29,7 @@ export const handleSendSlackWebhook = async (
           type: 'section',
           text: {
             type: 'mrkdwn',
-            text: `*<${message.hdxLink} | ${message.title}>*\n${message.body}`,
+            text: `*<${message.cbtLink} | ${message.title}>*\n${message.body}`,
           },
         },
       ],

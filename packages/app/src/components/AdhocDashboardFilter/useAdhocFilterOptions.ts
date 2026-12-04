@@ -20,7 +20,7 @@ import {
   TSource,
 } from '@couchbase-traces/common-utils/dist/types';
 
-import { toQuotedClickHouseKeyExpression } from '@/components/DBSearchPageFilters/utils';
+import { toQuotedKeyExpression } from '@/components/DBSearchPageFilters/utils';
 import {
   Facet,
   SINGLE_KEY_VALUES_LIMIT,
@@ -54,7 +54,7 @@ export const unionPreferScalars = (lists: (string[] | undefined)[]) => {
  */
 const toQuotedKeys = (keys: string[], columns: ColumnMeta[]) => {
   const columnNames = new Set(columns.map(column => column.name));
-  return keys.map(key => toQuotedClickHouseKeyExpression(key, columnNames));
+  return keys.map(key => toQuotedKeyExpression(key, columnNames));
 };
 
 /**
@@ -241,7 +241,7 @@ function useSqlSourceValues(
   // Quoted like the search sidebar does, so a column named e.g.
   // `log-attributes` isn't read as a subtraction.
   const keys = useMemo(
-    () => (key ? [toQuotedClickHouseKeyExpression(key, columnNames)] : []),
+    () => (key ? [toQuotedKeyExpression(key, columnNames)] : []),
     [key, columnNames],
   );
   const { data, isFetching, isError, error } = useMultipleGetKeyValues(

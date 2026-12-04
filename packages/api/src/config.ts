@@ -17,13 +17,13 @@ export const CODE_VERSION = env.CODE_VERSION ?? '';
 // Only for single container local deployments, disable authentication
 export const IS_LOCAL_APP_MODE =
   env.IS_LOCAL_APP_MODE === 'DANGEROUSLY_is_local_app_mode💀';
-const LEGACY_PUBLIC_SESSION_SECRET = 'hyperdx is cool 👋';
+const INSECURE_DEMO_SESSION_SECRET = 'cbt-demo-only';
 // Authenticated deployments never use the public demo secret. Without a safe
 // configured value, generate one per process (sessions end on restart).
 export const IS_EXPRESS_SESSION_SECRET_GENERATED =
   !env.EXPRESS_SESSION_SECRET ||
   (!IS_LOCAL_APP_MODE &&
-    env.EXPRESS_SESSION_SECRET === LEGACY_PUBLIC_SESSION_SECRET);
+    env.EXPRESS_SESSION_SECRET === INSECURE_DEMO_SESSION_SECRET);
 export const EXPRESS_SESSION_SECRET =
   !IS_EXPRESS_SESSION_SECRET_GENERATED && env.EXPRESS_SESSION_SECRET
     ? env.EXPRESS_SESSION_SECRET
@@ -31,7 +31,7 @@ export const EXPRESS_SESSION_SECRET =
 export const FRONTEND_URL = (env.FRONTEND_URL ||
   DEFAULT_FRONTEND_URL) as string;
 const CBT_IMAGE = env.CBT_IMAGE;
-export const IS_APP_IMAGE = CBT_IMAGE === 'hyperdx';
+export const IS_APP_IMAGE = CBT_IMAGE === 'cbt';
 export const IS_ALL_IN_ONE_IMAGE = CBT_IMAGE === 'all-in-one-auth';
 // On Vercel preview deployments the API is inlined into the Next.js app and
 // shares its origin, so we emit relative redirects (FRONTEND_URL there points

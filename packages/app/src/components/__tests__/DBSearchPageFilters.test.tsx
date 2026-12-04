@@ -10,43 +10,39 @@ import {
 } from '@/components/DBSearchPageFilters';
 import { NestedFilterGroup } from '@/components/DBSearchPageFilters/NestedFilterGroup';
 import {
-  cleanClickHouseExpression,
+  cleanKeyExpression,
   groupFacetsByBaseName,
   parseMapFieldName,
 } from '@/components/DBSearchPageFilters/utils';
 import { useGetValuesDistribution } from '@/hooks/useMetadata';
 
-describe('cleanClickHouseExpression', () => {
+describe('cleanKeyExpression', () => {
   it('should remove toString wrapper', () => {
-    expect(cleanClickHouseExpression('toString(ResourceAttributes)')).toBe(
+    expect(cleanKeyExpression('toString(ResourceAttributes)')).toBe(
       'ResourceAttributes',
     );
-    expect(cleanClickHouseExpression('toString(user_data.name)')).toBe(
+    expect(cleanKeyExpression('toString(user_data.name)')).toBe(
       'user_data.name',
     );
   });
 
   it('should convert backtick notation to clean dot notation', () => {
-    expect(cleanClickHouseExpression('`host`.`arch`')).toBe('host.arch');
-    expect(cleanClickHouseExpression('`host`.`os`.`type`')).toBe(
-      'host.os.type',
-    );
+    expect(cleanKeyExpression('`host`.`arch`')).toBe('host.arch');
+    expect(cleanKeyExpression('`host`.`os`.`type`')).toBe('host.os.type');
   });
 
   it('should handle mixed expressions', () => {
-    expect(cleanClickHouseExpression('toString(`host`.`arch`)')).toBe(
-      'host.arch',
+    expect(cleanKeyExpression('toString(`host`.`arch`)')).toBe('host.arch');
+    expect(cleanKeyExpression('toString(`process`.`executable`.`name`)')).toBe(
+      'process.executable.name',
     );
-    expect(
-      cleanClickHouseExpression('toString(`process`.`executable`.`name`)'),
-    ).toBe('process.executable.name');
   });
 
   it('should return unchanged for already clean expressions', () => {
-    expect(cleanClickHouseExpression("ResourceAttributes['host.arch']")).toBe(
+    expect(cleanKeyExpression("ResourceAttributes['host.arch']")).toBe(
       "ResourceAttributes['host.arch']",
     );
-    expect(cleanClickHouseExpression('user_data.name')).toBe('user_data.name');
+    expect(cleanKeyExpression('user_data.name')).toBe('user_data.name');
   });
 });
 

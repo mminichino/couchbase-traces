@@ -30,7 +30,7 @@ const MAX_MESSAGE_LENGTH = 500;
  *
  * We extract everything up to the first "(version" or the error code suffix.
  */
-function parseClickHouseException(raw: string): string {
+function parseDatabaseException(raw: string): string {
   // Strip the leading "Code: NNN. " prefix for readability
   let msg = raw.replace(/^Code:\s*\d+\.\s*/, '');
 
@@ -81,7 +81,7 @@ function cleanMessage(raw: string): string {
 
   // Handle legacy store DB::Exception
   if (message.includes('DB::Exception')) {
-    message = parseClickHouseException(message);
+    message = parseDatabaseException(message);
   }
 
   // Truncate if still too long

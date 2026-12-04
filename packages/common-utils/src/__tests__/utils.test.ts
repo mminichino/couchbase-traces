@@ -1158,7 +1158,7 @@ describe('utils', () => {
         const savedFilterValues = [
           {
             type: 'lucene' as const,
-            condition: 'ServiceName:"hdx-oss-dev-api"',
+            condition: 'ServiceName:"cbt-oss-dev-api"',
           },
         ];
         const dashboard = makeDashboard(savedFilterValues);
@@ -1175,7 +1175,7 @@ describe('utils', () => {
           {
             type: 'lucene' as const,
             condition:
-              '(ServiceName:"hdx-oss-dev-api" OR ServiceName:"hdx-oss-dev-app")',
+              '(ServiceName:"cbt-oss-dev-api" OR ServiceName:"cbt-oss-dev-app")',
           },
         ];
         const dashboard = makeDashboard(savedFilterValues);
@@ -1192,7 +1192,7 @@ describe('utils', () => {
           {
             type: 'lucene' as const,
             condition:
-              '(ServiceName:"hdx-oss-dev-api" OR ServiceName:"hdx-oss-dev-app")',
+              '(ServiceName:"cbt-oss-dev-api" OR ServiceName:"cbt-oss-dev-app")',
           },
           { type: 'lucene' as const, condition: 'SeverityText:"error"' },
         ];
@@ -1209,7 +1209,7 @@ describe('utils', () => {
         const savedFilterValues = [
           {
             type: 'lucene' as const,
-            condition: 'ServiceName:"hdx-oss-dev-api"',
+            condition: 'ServiceName:"cbt-oss-dev-api"',
           },
         ];
         const dashboard = makeDashboard(savedFilterValues);
@@ -1225,7 +1225,7 @@ describe('utils', () => {
         const exported = template.savedFilterValues?.[0];
         expect(exported).toEqual({
           type: 'lucene',
-          condition: 'ServiceName:"hdx-oss-dev-api"',
+          condition: 'ServiceName:"cbt-oss-dev-api"',
         });
       });
 
@@ -1233,7 +1233,7 @@ describe('utils', () => {
         const dashboard = makeDashboard([
           {
             type: 'lucene' as const,
-            condition: 'ServiceName:"hdx-oss-dev-api"',
+            condition: 'ServiceName:"cbt-oss-dev-api"',
           },
         ]);
 
@@ -2401,31 +2401,31 @@ describe('utils', () => {
     });
 
     it('should find a JSON expression with an identifier containing a single-quote', () => {
-      const sql = `SELECT Timestamp,ServiceName,SeverityText,Body,ResourceAttributes.hyperdx.distro."version'" FROM default.otel_logs WHERE (Timestamp >= fromUnixTimestamp64Milli(1759756098000) AND Timestamp <= fromUnixTimestamp64Milli(1759756998000)) ORDER BY Timestamp DESC`;
+      const sql = `SELECT Timestamp,ServiceName,SeverityText,Body,ResourceAttributes.cbt.distro."version'" FROM default.otel_logs WHERE (Timestamp >= fromUnixTimestamp64Milli(1759756098000) AND Timestamp <= fromUnixTimestamp64Milli(1759756998000)) ORDER BY Timestamp DESC`;
       const actual = findJsonExpressions(sql);
       const expected = [
-        { index: 47, expr: `ResourceAttributes.hyperdx.distro."version'"` },
-        { index: 97, expr: `default.otel_logs` },
+        { index: 47, expr: `ResourceAttributes.cbt.distro."version'"` },
+        { index: 93, expr: `default.otel_logs` },
       ];
       expect(actual).toEqual(expected);
     });
 
     it('should find a JSON expression with an identifier containing a double-quote', () => {
       const sql =
-        'SELECT Timestamp,ServiceName,SeverityText,Body,ResourceAttributes.hyperdx.distro.`"version"`';
+        'SELECT Timestamp,ServiceName,SeverityText,Body,ResourceAttributes.cbt.distro.`"version"`';
       const actual = findJsonExpressions(sql);
       const expected = [
-        { index: 47, expr: 'ResourceAttributes.hyperdx.distro.`"version"`' },
+        { index: 47, expr: 'ResourceAttributes.cbt.distro.`"version"`' },
       ];
       expect(actual).toEqual(expected);
     });
 
     it('should find a JSON expression with an identifier containing a backtick', () => {
       const sql =
-        'SELECT Timestamp,ServiceName,SeverityText,Body,ResourceAttributes.hyperdx.distro."`version`"';
+        'SELECT Timestamp,ServiceName,SeverityText,Body,ResourceAttributes.cbt.distro."`version`"';
       const actual = findJsonExpressions(sql);
       const expected = [
-        { index: 47, expr: 'ResourceAttributes.hyperdx.distro."`version`"' },
+        { index: 47, expr: 'ResourceAttributes.cbt.distro."`version`"' },
       ];
       expect(actual).toEqual(expected);
     });
@@ -2443,9 +2443,9 @@ describe('utils', () => {
       const sql = 'SELECT a.b.c as alias1, col2 as alias2 FROM table';
       const actual = replaceJsonExpressions(sql);
       const expected = {
-        replacements: new Map([['__hdx_json_replacement_0', 'a.b.c']]),
+        replacements: new Map([['__cbt_json_replacement_0', 'a.b.c']]),
         sqlWithReplacements:
-          'SELECT __hdx_json_replacement_0 as alias1, col2 as alias2 FROM table',
+          'SELECT __cbt_json_replacement_0 as alias1, col2 as alias2 FROM table',
       };
       expect(actual).toEqual(expected);
     });
@@ -2455,11 +2455,11 @@ describe('utils', () => {
       const actual = replaceJsonExpressions(sql);
       const expected = {
         replacements: new Map([
-          ['__hdx_json_replacement_0', 'a.b.c'],
-          ['__hdx_json_replacement_1', 'd.e'],
+          ['__cbt_json_replacement_0', 'a.b.c'],
+          ['__cbt_json_replacement_1', 'd.e'],
         ]),
         sqlWithReplacements:
-          'SELECT __hdx_json_replacement_0, __hdx_json_replacement_1, col2 FROM table',
+          'SELECT __cbt_json_replacement_0, __cbt_json_replacement_1, col2 FROM table',
       };
       expect(actual).toEqual(expected);
     });
@@ -2468,8 +2468,8 @@ describe('utils', () => {
       const sql = 'SELECT a.b.:UInt64, col2 FROM table';
       const actual = replaceJsonExpressions(sql);
       const expected = {
-        replacements: new Map([['__hdx_json_replacement_0', 'a.b.:UInt64']]),
-        sqlWithReplacements: 'SELECT __hdx_json_replacement_0, col2 FROM table',
+        replacements: new Map([['__cbt_json_replacement_0', 'a.b.:UInt64']]),
+        sqlWithReplacements: 'SELECT __cbt_json_replacement_0, col2 FROM table',
       };
       expect(actual).toEqual(expected);
     });
@@ -2479,9 +2479,9 @@ describe('utils', () => {
       const actual = replaceJsonExpressions(sql);
       const expected = {
         replacements: new Map([
-          ['__hdx_json_replacement_0', 'a.b.:Array(String)'],
+          ['__cbt_json_replacement_0', 'a.b.:Array(String)'],
         ]),
-        sqlWithReplacements: 'SELECT __hdx_json_replacement_0, col2 FROM table',
+        sqlWithReplacements: 'SELECT __cbt_json_replacement_0, col2 FROM table',
       };
       expect(actual).toEqual(expected);
     });
@@ -2492,11 +2492,11 @@ describe('utils', () => {
       const actual = replaceJsonExpressions(sql);
       const expected = {
         replacements: new Map([
-          ['__hdx_json_replacement_0', 'a.b.:UInt64'],
-          ['__hdx_json_replacement_1', 'a.date'],
+          ['__cbt_json_replacement_0', 'a.b.:UInt64'],
+          ['__cbt_json_replacement_1', 'a.date'],
         ]),
         sqlWithReplacements:
-          'SELECT col2 FROM table WHERE __hdx_json_replacement_0 = 1 AND toStartOfDay(__hdx_json_replacement_1) = today()',
+          'SELECT col2 FROM table WHERE __cbt_json_replacement_0 = 1 AND toStartOfDay(__cbt_json_replacement_1) = today()',
       };
       expect(actual).toEqual(expected);
     });
@@ -2505,9 +2505,9 @@ describe('utils', () => {
       const sql = "SELECT JSONExtractString(a.b.c, 'key') FROM table";
       const actual = replaceJsonExpressions(sql);
       const expected = {
-        replacements: new Map([['__hdx_json_replacement_0', 'a.b.c']]),
+        replacements: new Map([['__cbt_json_replacement_0', 'a.b.c']]),
         sqlWithReplacements:
-          "SELECT JSONExtractString(__hdx_json_replacement_0, 'key') FROM table",
+          "SELECT JSONExtractString(__cbt_json_replacement_0, 'key') FROM table",
       };
       expect(actual).toEqual(expected);
     });
@@ -2517,9 +2517,9 @@ describe('utils', () => {
         "SELECT a.b.c, ResourceAttributes['key.key2'], 'a.b.c' FROM table";
       const actual = replaceJsonExpressions(sql);
       const expected = {
-        replacements: new Map([['__hdx_json_replacement_0', 'a.b.c']]),
+        replacements: new Map([['__cbt_json_replacement_0', 'a.b.c']]),
         sqlWithReplacements:
-          "SELECT __hdx_json_replacement_0, ResourceAttributes['key.key2'], 'a.b.c' FROM table",
+          "SELECT __cbt_json_replacement_0, ResourceAttributes['key.key2'], 'a.b.c' FROM table",
       };
       expect(actual).toEqual(expected);
     });

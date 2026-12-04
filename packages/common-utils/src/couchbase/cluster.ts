@@ -40,6 +40,43 @@ export type IndexRow = {
   primary: boolean;
 };
 
+export type ClusterSummary = {
+  name: string;
+  version: string;
+  balanced: boolean;
+  nodeCount: number;
+};
+
+export type NodeStatus = {
+  hostname: string;
+  status: string;
+  membership: string;
+  services: string[];
+  version: string;
+  cpuUtilization: number | null;
+  memTotalBytes: number | null;
+  memFreeBytes: number | null;
+  uptimeSeconds: number | null;
+};
+
+export type BucketStatus = {
+  name: string;
+  type: string;
+  storageBackend: string;
+  ramQuotaBytes: number;
+  memUsedBytes: number;
+  itemCount: number;
+  opsPerSec: number;
+  diskUsedBytes: number;
+};
+
+export type TaskStatus = {
+  type: string;
+  status: string;
+  progress: number | null;
+  detail: string;
+};
+
 /** Width that keeps a range to at most 300 buckets. */
 export function bucketWidthMs(fromMs: number, toMs: number): number {
   const span = Math.max(1, toMs - fromMs);
@@ -76,7 +113,7 @@ export function indexesQuery(): SqlPP {
   return sqlpp`SELECT name, keyspace_id, state, ${{ Raw: '`using`' }} AS indexUsing, is_primary FROM system:indexes`;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === 'object' && !Array.isArray(value);
 }
 
@@ -92,7 +129,7 @@ function text(value: unknown): string {
   }
 }
 
-function num(value: unknown): number | null {
+export function finiteNumber(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string' && value.trim() !== '') {
     const parsed = Number(value);
@@ -100,6 +137,8 @@ function num(value: unknown): number | null {
   }
   return null;
 }
+
+const num = finiteNumber;
 
 function flag(value: unknown): boolean {
   return value === true || value === 'true';

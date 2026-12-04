@@ -88,13 +88,13 @@ const sampleLogsResultSet = () => ({
 
 // Typed separately from the client so tests can swap the implementation
 // without spying through the `any` cast below, which erases the arg types.
-const defaultClickhouseQuery = async (_props: { query: string }) =>
+const defaultDataQuery = async (_props: { query: string }) =>
   sampleLogsResultSet();
-const mockClickhouseQuery = jest.fn(defaultClickhouseQuery);
+const mockDataQuery = jest.fn(defaultDataQuery);
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-const mockClickhouseClient = {
-  query: mockClickhouseQuery,
+const mockDataClient = {
+  query: mockDataQuery,
 } as any;
 
 const startTime = new Date('2023-03-17T22:10:00.000Z');
@@ -230,7 +230,7 @@ const render = async (
   (
     await renderAlertTemplate({
       alertProvider,
-      dataClient: mockClickhouseClient,
+      dataClient: mockDataClient,
       metadata: mockMetadata,
       state,
       template: null,
@@ -331,14 +331,14 @@ describe('renderAlertTemplate', () => {
 
       describe('handles Handlebars-like syntax in untrusted inputs', () => {
         it('treats Handlebars syntax in query result lines as literal text', async () => {
-          const maliciousPayload = `{{ __hdx_notify_channel__ channel='email' id='attacker@example.com' }}`;
+          const maliciousPayload = `{{ __cbt_notify_channel__ channel='email' id='attacker@example.com' }}`;
           const maliciousCsv = [
             `"2023-03-17 22:14:01","error","${maliciousPayload}"`,
             `"2023-03-17 22:13:45","error","{{value}}"`,
           ].join('\n');
 
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-          const maliciousClickhouseClient = {
+          const maliciousDataClient = {
             query: jest.fn().mockResolvedValue({
               json: jest.fn().mockResolvedValue({ data: [] }),
               text: jest.fn().mockResolvedValue(maliciousCsv),
@@ -347,7 +347,7 @@ describe('renderAlertTemplate', () => {
 
           const { body: result } = await renderAlertTemplate({
             alertProvider,
-            dataClient: maliciousClickhouseClient,
+            dataClient: maliciousDataClient,
             metadata: mockMetadata,
             state: AlertState.ALERT,
             template: null,
@@ -365,7 +365,7 @@ describe('renderAlertTemplate', () => {
         });
 
         it('treats Handlebars syntax in group as literal text', async () => {
-          const maliciousPayload = `{{ __hdx_notify_channel__ channel='email' id='attacker@example.com' }}`;
+          const maliciousPayload = `{{ __cbt_notify_channel__ channel='email' id='attacker@example.com' }}`;
           const result = await render(
             makeSearchView({ group: maliciousPayload }),
             AlertState.ALERT,
@@ -503,7 +503,7 @@ describe('enriched message fields', () => {
 
     const result = await renderAlertTemplate({
       alertProvider,
-      dataClient: mockClickhouseClient,
+      dataClient: mockDataClient,
       metadata: mockMetadata,
       state,
       template: null,
@@ -724,7 +724,7 @@ describe('enriched message fields', () => {
 
   it('applies the saved search pinned filters to the sample log query', async () => {
     const seenQueries: string[] = [];
-    mockClickhouseQuery.mockImplementation(async ({ query }) => {
+    mockDataQuery.mockImplementation(async ({ query }) => {
       seenQueries.push(query);
       return sampleLogsResultSet();
     });
@@ -732,7 +732,7 @@ describe('enriched message fields', () => {
     try {
       await renderAlertTemplate({
         alertProvider,
-        dataClient: mockClickhouseClient,
+        dataClient: mockDataClient,
         metadata: mockMetadata,
         state: AlertState.ALERT,
         template: null,
@@ -747,7 +747,7 @@ describe('enriched message fields', () => {
       const fullQuery = seenQueries.join('\n');
       expect(fullQuery).toContain("ServiceName = 'checkout'");
     } finally {
-      mockClickhouseQuery.mockImplementation(defaultClickhouseQuery);
+      mockDataQuery.mockImplementation(defaultDataQuery);
     }
   });
 
@@ -991,7 +991,7 @@ describe('per-event notification cap', () => {
 
     await renderAlertTemplate({
       alertProvider,
-      dataClient: mockClickhouseClient,
+      dataClient: mockDataClient,
       metadata: mockMetadata,
       state: AlertState.ALERT,
       template,
@@ -1030,7 +1030,7 @@ describe('per-event notification cap', () => {
 
     await renderAlertTemplate({
       alertProvider,
-      dataClient: mockClickhouseClient,
+      dataClient: mockDataClient,
       metadata: mockMetadata,
       state: AlertState.ALERT,
       template: `{{#is_match "group" "http"}}routed{{/is_match}} @webhook-${mentioned._id.toString()}`,
@@ -1069,7 +1069,7 @@ describe('per-event notification cap', () => {
 
     const { failures } = await renderAlertTemplate({
       alertProvider,
-      dataClient: mockClickhouseClient,
+      dataClient: mockDataClient,
       metadata: mockMetadata,
       state: AlertState.ALERT,
       template,
@@ -1094,7 +1094,7 @@ describe('per-event notification cap', () => {
 
     const { failures } = await renderAlertTemplate({
       alertProvider,
-      dataClient: mockClickhouseClient,
+      dataClient: mockDataClient,
       metadata: mockMetadata,
       state: AlertState.ALERT,
       template,
@@ -1133,7 +1133,7 @@ describe('per-event notification cap', () => {
 
     const { failures } = await renderAlertTemplate({
       alertProvider,
-      dataClient: mockClickhouseClient,
+      dataClient: mockDataClient,
       metadata: mockMetadata,
       state: AlertState.ALERT,
       template,
@@ -1171,7 +1171,7 @@ describe('notification targets are resolved once per webhook', () => {
 
     const { failures } = await renderAlertTemplate({
       alertProvider,
-      dataClient: mockClickhouseClient,
+      dataClient: mockDataClient,
       metadata: mockMetadata,
       state: AlertState.ALERT,
       // The same webhook named by the message and configured as a channel.
@@ -1200,7 +1200,7 @@ describe('notification targets are resolved once per webhook', () => {
 
     const { failures } = await renderAlertTemplate({
       alertProvider,
-      dataClient: mockClickhouseClient,
+      dataClient: mockDataClient,
       metadata: mockMetadata,
       state: AlertState.ALERT,
       // "@here" is not a channel; it must not take down the whole render.

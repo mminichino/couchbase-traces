@@ -169,14 +169,14 @@ describe('ResourceTerraformPopover', () => {
   // through providerEndpoint, and this pins the call site so they cannot drift
   // apart again.
   it('includes the deployment path prefix in the provider endpoint', async () => {
-    basePath = '/hyperdx';
+    basePath = '/cbt';
     openPopover();
 
     const toggle = await screen.findByText(/Show provider setup/);
     fireEvent.click(toggle);
 
     expect(screen.getByText(/clickstack_endpoint/)).toHaveTextContent(
-      '/hyperdx/api',
+      '/cbt/api',
     );
   });
 

@@ -5,7 +5,7 @@ import {
 } from '@codemirror/autocomplete';
 import { EditorView, Extension } from '@uiw/react-codemirror';
 
-import { clickhouseSql } from '@/utils/codeMirror';
+import { sqlppSql } from '@/utils/codeMirror';
 
 import {
   AGGREGATE_FUNCTIONS,
@@ -98,7 +98,7 @@ export const createCodeMirrorSqlDialect = ({
 
   return [
     // SQL language for syntax highlighting (completions are overridden below)
-    clickhouseSql({ upperCaseKeywords: true }),
+    sqlppSql({ upperCaseKeywords: true }),
     // Override built-in SQL completions with our custom source
     autocompletion({
       override: [createIdentifierCompletionSource(completions)],

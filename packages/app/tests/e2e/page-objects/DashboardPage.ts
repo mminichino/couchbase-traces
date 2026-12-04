@@ -1071,7 +1071,7 @@ export class DashboardPage {
    * is there.
    *
    * The language is always set explicitly: the form seeds it from the
-   * `hdx-search-where-language` localStorage key, which other specs write, so
+   * `cbt-search-where-language` localStorage key, which other specs write, so
    * "it defaults to SQL" is not safe to assume.
    */
   async fillFilterDropdownValuesWhere({

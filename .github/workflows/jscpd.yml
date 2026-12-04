@@ -1,5 +1,7 @@
 name: jscpd - Duplicate Code Analysis
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
 concurrency:
@@ -13,7 +15,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - name: Checkout PR branch
+      - name: Checkout branch
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           # --baseline-from-ref scans the base branch's tree, so the whole
@@ -32,10 +34,15 @@ jobs:
       - name: Install dependencies
         run: yarn install --immutable
 
-      # Advisory check. dupes.mjs always exits 0; continue-on-error covers the
-      # case where it cannot run at all, so a tool failure can never block a PR.
+      - name: Dupes gate tests
+        run: node --test scripts/ci/__tests__/dupes.test.mjs
+
+      - name: Run full duplicate check on push
+        if: github.event_name != 'pull_request'
+        run: node scripts/ci/dupes.mjs --all
+
       - name: Build duplication report
-        continue-on-error: true
+        if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
         run:
@@ -44,6 +51,7 @@ jobs:
 
       - name: Read report
         id: report
+        if: always() && github.event_name == 'pull_request'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           result-encoding: string
@@ -54,7 +62,7 @@ jobs:
               ? fs.readFileSync(path, 'utf8').trim()
               : '';
             if (body === '') {
-              core.error('No duplication report was produced; skipping the PR comment.');
+              core.warning('No duplication report was produced; skipping the PR comment.');
               return '';
             }
             // Logged as well as commented so fork PRs, which cannot be
@@ -65,6 +73,8 @@ jobs:
       - name: Comment PR with duplication report
         # Skip for fork PRs: GITHUB_TOKEN cannot write to the base repo
         if:
+          always() &&
+          github.event_name == 'pull_request' &&
           steps.report.outputs.result != '' &&
           github.event.pull_request.head.repo.fork != true
         uses: mshick/add-pr-comment@ec328af66588ab8f77cdeb2c264f14aba45bbf59 # v3.12.0

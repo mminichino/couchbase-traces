@@ -20,7 +20,7 @@ import {
   matchSeriesTable,
 } from '@/utils/metricTableAutofill';
 
-import { DEFAULT_DATABASE, OTEL_CLICKHOUSE_EXPRESSIONS } from './constants';
+import { DEFAULT_DATABASE, OTEL_DEFAULT_EXPRESSIONS } from './constants';
 import { FormRow } from './FormRow';
 import { MinAutoGranularityFormRow } from './MinAutoGranularityFormRow';
 import { TableModelProps } from './types';
@@ -56,7 +56,7 @@ export function MetricTableModelForm({
   });
 
   useEffect(() => {
-    for (const [_key, _value] of Object.entries(OTEL_CLICKHOUSE_EXPRESSIONS)) {
+    for (const [_key, _value] of Object.entries(OTEL_DEFAULT_EXPRESSIONS)) {
       setValue(_key as any, _value);
     }
   }, [setValue]);

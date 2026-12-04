@@ -7,7 +7,7 @@ const USE_FULLSTACK = process.env.E2E_FULLSTACK === 'true';
 const USE_DEV = process.env.E2E_USE_DEV === 'true';
 const AUTH_FILE = path.join(__dirname, 'tests/e2e/.auth/user.json');
 
-// Port configuration (set by scripts/test-e2e.sh via HDX_E2E_* env vars)
+// Port configuration (set by scripts/test-e2e.sh via CBT_E2E_* env vars)
 const API_PORT = process.env.CBT_E2E_API_PORT || '21000';
 const APP_PORT = process.env.CBT_E2E_APP_PORT || '21300';
 const APP_LOCAL_PORT = process.env.CBT_E2E_APP_LOCAL_PORT || '21200';

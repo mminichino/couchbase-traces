@@ -1,5 +1,5 @@
 /**
- * Ad-hoc chart config building for the `hdx chart` command.
+ * Ad-hoc chart config building for the `cbt chart` command.
  *
  * Turns CLI flags into the same SavedChartConfig shape a saved
  * dashboard tile carries, so ad-hoc charts flow through the identical

@@ -302,7 +302,7 @@ session and checks if the stored `apiUrl` matches the requested one.
 from common-utils. It:
 
 - Posts SQL++ to `<api>/couchbase/query` with the connection ID in the body
-- Injects session cookies for auth, and `x-hdx-team` when a team is selected
+- Injects session cookies for auth, and `x-cbt-team` when a team is selected
 - Tags every query with `surface: 'cli'` attribution
 
 ### Source Expressions

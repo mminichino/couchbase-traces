@@ -39,6 +39,7 @@ import HyperJson, {
 } from '@/components/HyperJson';
 import { useMaterializedAliasColumnsOption } from '@/hooks/useMaterializedAliasColumnsOption';
 import { useFormatTime } from '@/useFormatTime';
+import { createMigratingLocalStorage } from '@/useUserPreferences';
 import { isColumnInSelect, mergePath } from '@/utils';
 import {
   CLIPBOARD_ERROR_MESSAGE,
@@ -143,7 +144,7 @@ type ViewerOptions = {
   keyOrder?: KeyOrder;
 };
 
-const VIEWER_OPTIONS_KEY = 'hdx_json_viewer_options';
+const VIEWER_OPTIONS_KEY = 'cbt_json_viewer_options';
 
 const DEFAULT_VIEWER_OPTIONS: ViewerOptions = {
   normallyExpanded: true,
@@ -223,35 +224,7 @@ export function migrateViewerOptions(
 
 // Custom storage adapter to migrate old `lineWrap` boolean to `whiteSpace` enum
 // on first read, before React renders (avoids flash of wrong state).
-const viewerOptionsStorage = {
-  getItem: (key: string, initialValue: ViewerOptions): ViewerOptions => {
-    if (typeof window === 'undefined') return initialValue;
-    try {
-      const stored = localStorage.getItem(key);
-      return migrateViewerOptions(stored) ?? initialValue;
-    } catch {
-      return initialValue;
-    }
-  },
-  setItem: (key: string, value: ViewerOptions): void => {
-    try {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(key, JSON.stringify(value));
-      }
-    } catch {
-      // Ignore localStorage errors
-    }
-  },
-  removeItem: (key: string): void => {
-    try {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem(key);
-      }
-    } catch {
-      // Ignore localStorage errors
-    }
-  },
-};
+const viewerOptionsStorage = createMigratingLocalStorage(migrateViewerOptions);
 
 const viewerOptionsAtom = atomWithStorage<ViewerOptions>(
   VIEWER_OPTIONS_KEY,
@@ -456,9 +429,9 @@ export function DBRowJsonViewer({
       return null;
     }
 
-    // remove internal aliases (keys that start with __hdx_)
+    // remove internal aliases (keys that start with __cbt_)
     let cleanedData = Object.fromEntries(
-      Object.entries(data).filter(entry => !entry[0].startsWith('__hdx_')),
+      Object.entries(data).filter(entry => !entry[0].startsWith('__cbt_')),
     );
 
     // Apply blank value filter if enabled

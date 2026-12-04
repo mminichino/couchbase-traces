@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useWatch } from 'react-hook-form';
 import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
 import { Anchor, Box, Button, Group, Stack } from '@mantine/core';
 import { IconSettings } from '@tabler/icons-react';
@@ -8,10 +7,8 @@ import { useBrandDisplayName } from '@/brand';
 import { Separator } from '@/components/Separator/Separator';
 import { SourceSelectControlled } from '@/components/SourceSelect';
 import { SQLInlineEditorControlled } from '@/components/SQLEditor/SQLInlineEditor';
-import { useColumns } from '@/hooks/useMetadata';
 
 import {
-  DEFAULT_DATABASE,
   EVENT_NAME_EXPRESSION_HELP_TEXT,
   KNOWN_COLUMNS_EXPRESSION_HELP_TEXT,
   SERVICE_VERSION_EXPRESSION_HELP_TEXT,
@@ -21,28 +18,20 @@ import { ExpressionFormRow } from './ExpressionFormRow';
 import { FormRow } from './FormRow';
 import { HighlightedAttributeExpressionsFormRow } from './HighlightedAttributes';
 import { OrderByFormRow } from './OrderByFormRow';
-import { TableModelProps } from './types';
+import { TableModelProps, useWatchedTableConnection } from './types';
 import { UseTextIndexFormRow } from './UseTextIndexFormRow';
 
 export function LogTableModelForm(props: TableModelProps) {
   const { control, setValue } = props;
   const brandName = useBrandDisplayName();
-  const databaseName = useWatch({
-    control,
-    name: 'from.databaseName',
-    defaultValue: DEFAULT_DATABASE,
-  });
-  const scopeName = useWatch({ control, name: 'from.scopeName' });
-  const tableName = useWatch({ control, name: 'from.tableName' });
-  const connectionId = useWatch({ control, name: 'connection' });
-
-  const tableConnection = {
+  const {
+    tableConnection,
+    columns,
     databaseName,
-    ...(scopeName != null ? { scopeName } : {}),
+    scopeName,
     tableName,
     connectionId,
-  };
-  const { data: columns } = useColumns(tableConnection);
+  } = useWatchedTableConnection(control);
 
   const [showOptionalFields, setShowOptionalFields] = useState(false);
 

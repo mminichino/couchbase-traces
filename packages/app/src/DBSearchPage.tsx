@@ -98,7 +98,7 @@ import { ResponsiveSidePanel } from '@/components/CompactViewport/ResponsiveSide
 import { useCompactViewport } from '@/components/CompactViewport/useCompactViewport';
 import { ContactSupportText } from '@/components/ContactSupportText';
 import { DBSearchPageFilters } from '@/components/DBSearchPageFilters';
-import { cleanClickHouseExpression } from '@/components/DBSearchPageFilters/utils';
+import { cleanKeyExpression } from '@/components/DBSearchPageFilters/utils';
 import { DBTimeChart, type SeriesGroupFilter } from '@/components/DBTimeChart';
 import EmptyState from '@/components/EmptyState';
 import { ErrorBoundary } from '@/components/Error/ErrorBoundary';
@@ -1101,7 +1101,7 @@ function DBSearchPageContent() {
   const { data: sources } = useSourcesForSlice('search');
   const isSourceAllowedForSearch = useIsSourceAllowedForSlice('search');
   const [lastSelectedSourceId, setLastSelectedSourceId] = useLocalStorage(
-    'hdx-last-selected-source-id',
+    'cbt-last-selected-source-id',
     '',
   );
   const directTraceSource =
@@ -2136,7 +2136,7 @@ function DBSearchPageContent() {
       // (unquoted) column expression; the chart hands us the raw groupBy one.
       searchFilters.setOnlyFilters(
         groupFilters.map(({ column, value }) => ({
-          property: cleanClickHouseExpression(column),
+          property: cleanKeyExpression(column),
           value,
         })),
       );

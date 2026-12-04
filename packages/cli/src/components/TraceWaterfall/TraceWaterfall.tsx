@@ -48,7 +48,7 @@ export default function TraceWaterfall({
   detailMaxRows,
   width: propWidth,
   maxRows: propMaxRows,
-  onChSqlChange,
+  onSqlChange,
   onSelectedNodeChange,
 }: TraceWaterfallProps) {
   const { stdout } = useStdout();
@@ -65,7 +65,7 @@ export default function TraceWaterfall({
     selectedRowData,
     selectedRowLoading,
     selectedRowError,
-    lastTraceChSql,
+    lastTraceSql,
     fetchSelectedRow,
   } = useTraceData({
     dataClient,
@@ -78,8 +78,8 @@ export default function TraceWaterfall({
 
   // Notify parent when the trace SQL changes
   useEffect(() => {
-    onChSqlChange?.(lastTraceChSql);
-  }, [lastTraceChSql, onChSqlChange]);
+    onSqlChange?.(lastTraceSql);
+  }, [lastTraceSql, onSqlChange]);
 
   // ---- Derived computations ----------------------------------------
 

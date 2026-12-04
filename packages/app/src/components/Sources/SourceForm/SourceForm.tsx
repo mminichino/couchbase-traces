@@ -145,16 +145,12 @@ export function TableSourceForm({
   const isPrometheusOnlyConnection = Boolean(
     selectedConnection &&
       selectedConnection.kind !== 'couchbase' &&
-      (selectedConnection.kind !== 'clickhouse' ||
-        !(
-          'unsupported' in selectedConnection && selectedConnection.unsupported
-        )) &&
       'isPrometheusEndpoint' in selectedConnection &&
       selectedConnection.isPrometheusEndpoint,
   );
 
   // Couchbase-only fields do not carry over when the connection kind changes.
-  const connectionKind = selectedConnection?.kind ?? 'clickhouse';
+  const connectionKind = selectedConnection?.kind ?? 'couchbase';
   const prevConnectionKindRef = useRef<string | null>(null);
   useEffect(() => {
     if (selectedConnection == null) return;

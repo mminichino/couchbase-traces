@@ -19,7 +19,7 @@
 
 # shellcheck source=./slots.sh
 . "${BASH_SOURCE[0]%/*}/slots.sh"
-hdx_dev_ports
+cbt_dev_ports
 
 # Git metadata for portal labels
 CBT_DEV_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'unknown')"
@@ -28,7 +28,7 @@ CBT_DEV_WORKTREE="$(basename "$PWD")"
 # --- Shared NX build cache across all worktrees ---
 # NX cache is content-hash based so changed files get cache misses (correct
 # behavior). Unchanged packages reuse cached output regardless of worktree.
-NX_CACHE_DIRECTORY="${HOME}/.config/hyperdx/nx-cache"
+NX_CACHE_DIRECTORY="${HOME}/.config/couchbase-traces/nx-cache"
 mkdir -p "$NX_CACHE_DIRECTORY"
 
 export CBT_DEV_BRANCH
@@ -41,7 +41,7 @@ export NX_CACHE_DIRECTORY
 rm -rf "${PWD}/packages/app/.next" 2>/dev/null || true
 
 # --- Set up directories for portal discovery + logs ---
-CBT_DEV_SLOTS_DIR="${HOME}/.config/hyperdx/dev-slots"
+CBT_DEV_SLOTS_DIR="${HOME}/.config/couchbase-traces/dev-slots"
 CBT_DEV_LOGS_DIR="${CBT_DEV_SLOTS_DIR}/${CBT_DEV_SLOT}/logs"
 mkdir -p "$CBT_DEV_LOGS_DIR"
 
@@ -73,7 +73,7 @@ EOF
 source "${BASH_SOURCE[0]%/*}/ensure-dev-portal.sh"
 
 # Clean up slot file and archive logs on exit
-_hdx_cleanup_slot() {
+_cbt_cleanup_slot() {
   if [ -n "$CBT_PORTAL_PID" ] && kill -0 "$CBT_PORTAL_PID" 2>/dev/null; then
     kill "$CBT_PORTAL_PID" 2>/dev/null || true
   fi
@@ -90,7 +90,7 @@ METAEOF
   fi
   rm -rf "$CBT_DEV_LOGS_DIR" 2>/dev/null || true
 }
-trap _hdx_cleanup_slot EXIT
+trap _cbt_cleanup_slot EXIT
 
 # Print summary
 echo "╔══════════════════════════════════════════════════════════════╗"

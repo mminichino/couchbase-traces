@@ -19,6 +19,7 @@ import {
   Checkbox,
   Code,
   Group,
+  PasswordInput,
   Radio,
   SimpleGrid,
   Stack,
@@ -94,6 +95,8 @@ type WebhookForm = {
   titleEmoji: boolean;
   body?: string;
   headers?: string;
+  secret?: string;
+  previousSecret?: string;
 };
 
 export function WebhookForm({
@@ -120,6 +123,8 @@ export function WebhookForm({
       titleEmoji: webhook?.titleEmoji !== false,
       body: webhook?.body || '',
       headers: webhook?.headers ? JSON.stringify(webhook.headers, null, 2) : '',
+      secret: webhook?.secret || '',
+      previousSecret: webhook?.previousSecret || '',
     },
   });
 
@@ -136,6 +141,8 @@ export function WebhookForm({
           headers: webhook.headers
             ? JSON.stringify(webhook.headers, null, 2)
             : '',
+          secret: webhook.secret || '',
+          previousSecret: webhook.previousSecret || '',
         },
         {},
       );
@@ -155,32 +162,45 @@ export function WebhookForm({
     [service, debouncedBody],
   );
 
-  const handleTestWebhook = async (values: WebhookForm) => {
-    const { service, url, body, headers } = values;
-
-    // Parse headers if provided
-    let parsedHeaders: Record<string, string> | undefined;
-    if (headers && headers.trim()) {
-      try {
-        parsedHeaders = JSON.parse(headers);
-      } catch (parseError) {
-        const errorMessage =
-          parseError instanceof Error
-            ? parseError.message
-            : 'Invalid JSON format';
-        notifications.show({
-          message: `Invalid JSON in headers: ${errorMessage}`,
-          color: 'red',
-          autoClose: 5000,
-        });
-        return;
-      }
+  const parseHeadersOrNotify = (
+    headers: string | undefined,
+  ):
+    | { ok: true; parsed: Record<string, string> | undefined }
+    | { ok: false } => {
+    if (!headers || !headers.trim()) {
+      return { ok: true, parsed: undefined };
     }
+    try {
+      return { ok: true, parsed: JSON.parse(headers) };
+    } catch (parseError) {
+      const errorMessage =
+        parseError instanceof Error
+          ? parseError.message
+          : 'Invalid JSON format';
+      notifications.show({
+        message: `Invalid JSON in headers: ${errorMessage}`,
+        color: 'red',
+        autoClose: 5000,
+      });
+      return { ok: false };
+    }
+  };
 
-    const defaultBody =
-      service === WebhookService.Slack
-        ? body
-        : body || getDefaultWebhookBody(service);
+  const resolveWebhookBody = (
+    service: WebhookService,
+    body: string | undefined,
+  ) =>
+    service === WebhookService.Slack
+      ? body
+      : body || getDefaultWebhookBody(service);
+
+  const handleTestWebhook = async (values: WebhookForm) => {
+    const { service, url, body, headers, secret, previousSecret } = values;
+
+    const headerResult = parseHeadersOrNotify(headers);
+    if (!headerResult.ok) return;
+    const parsedHeaders = headerResult.parsed;
+    const defaultBody = resolveWebhookBody(service, body);
 
     try {
       await testWebhook.mutateAsync({
@@ -188,6 +208,10 @@ export function WebhookForm({
         url,
         body: defaultBody,
         headers: parsedHeaders,
+        ...(service !== WebhookService.Slack && {
+          secret: secret || undefined,
+          previousSecret: previousSecret || undefined,
+        }),
         ...(isEditing && { webhookId: webhook._id }),
       });
       notifications.show({
@@ -219,33 +243,31 @@ export function WebhookForm({
   };
 
   const onSubmit: SubmitHandler<WebhookForm> = async values => {
-    const { service, name, url, description, titleEmoji, body, headers } =
-      values;
+    const {
+      service,
+      name,
+      url,
+      description,
+      titleEmoji,
+      body,
+      headers,
+      secret,
+      previousSecret,
+    } = values;
 
     try {
-      // Parse headers JSON if provided (API will validate the content)
-      let parsedHeaders: Record<string, string> | undefined;
-      if (headers && headers.trim()) {
-        try {
-          parsedHeaders = JSON.parse(headers);
-        } catch (parseError) {
-          const errorMessage =
-            parseError instanceof Error
-              ? parseError.message
-              : 'Invalid JSON format';
-          notifications.show({
-            message: `Invalid JSON in headers: ${errorMessage}`,
-            color: 'red',
-            autoClose: 5000,
-          });
-          return;
-        }
-      }
+      const headerResult = parseHeadersOrNotify(headers);
+      if (!headerResult.ok) return;
+      const parsedHeaders = headerResult.parsed;
+      const defaultBody = resolveWebhookBody(service, body);
 
-      const defaultBody =
-        service === WebhookService.Slack
-          ? body
-          : body || getDefaultWebhookBody(service);
+      const signingFields =
+        service !== WebhookService.Slack
+          ? {
+              secret: secret ?? '',
+              previousSecret: previousSecret ?? '',
+            }
+          : {};
 
       const webhookData = {
         service,
@@ -255,6 +277,7 @@ export function WebhookForm({
         titleEmoji,
         body: defaultBody,
         headers: parsedHeaders,
+        ...signingFields,
       };
 
       const response = isEditing
@@ -427,6 +450,32 @@ export function WebhookForm({
           </div>,
         ]}
         {service !== WebhookService.Slack && [
+          <PasswordInput
+            key="signing-secret"
+            label="Signing secret (optional)"
+            data-testid="webhook-secret-input"
+            description={
+              isEditing && webhook?.secret
+                ? 'Secret is masked. Keep as **** to preserve, enter a new value to rotate, or clear to remove.'
+                : 'Signs outbound deliveries with X-CBT-Signature (HMAC-SHA256).'
+            }
+            placeholder="whsec_..."
+            error={form.formState.errors.secret?.message}
+            {...form.register('secret')}
+          />,
+          <PasswordInput
+            key="previous-signing-secret"
+            label="Previous signing secret (optional, for rotation)"
+            data-testid="webhook-previous-secret-input"
+            description={
+              isEditing && webhook?.previousSecret
+                ? 'Masked. Appends a second v1 signature during key rotation; clear once receivers switch over.'
+                : 'Optional secondary key appended as a second v1 signature during rotation.'
+            }
+            placeholder="Previous secret during key rotation"
+            error={form.formState.errors.previousSecret?.message}
+            {...form.register('previousSecret')}
+          />,
           <label className=".mantine-TextInput-label" key="3">
             Webhook Body (optional)
           </label>,

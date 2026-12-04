@@ -44,7 +44,7 @@ describe('couchbaseResultColumnNames with formulas', () => {
   it('omits hidden operands and lists the formula column', () => {
     expect(
       couchbaseResultColumnNames({ ...base, showOperandSeries: false }),
-    ).toEqual(['Error rate %', '__hdx_time_bucket']);
+    ).toEqual(['Error rate %', '__cbt_time_bucket']);
   });
 
   it('lists operands, then formulas, when operands are shown', () => {
@@ -52,7 +52,7 @@ describe('couchbaseResultColumnNames with formulas', () => {
       'Errors',
       'Requests',
       'Error rate %',
-      '__hdx_time_bucket',
+      '__cbt_time_bucket',
     ]);
   });
 
@@ -63,7 +63,7 @@ describe('couchbaseResultColumnNames with formulas', () => {
         formulas: [{ expression: 'A + B' }],
         showOperandSeries: false,
       } as unknown as BuilderChartConfigWithOptDateRange),
-    ).toEqual(['A + B', '__hdx_time_bucket']);
+    ).toEqual(['A + B', '__cbt_time_bucket']);
   });
 
   it('suffixes a formula alias that collides with an operand alias', () => {
@@ -72,18 +72,18 @@ describe('couchbaseResultColumnNames with formulas', () => {
         ...base,
         formulas: [{ expression: 'A * 2', alias: 'Errors' }],
       } as unknown as BuilderChartConfigWithOptDateRange),
-    ).toEqual(['Errors', 'Requests', 'Errors__2', '__hdx_time_bucket']);
+    ).toEqual(['Errors', 'Requests', 'Errors__2', '__cbt_time_bucket']);
   });
 
   it('result metadata from the hints has no operand columns', () => {
-    const row = { 'Error rate %': 5, __hdx_time_bucket: '2026-01-01T00:00Z' };
+    const row = { 'Error rate %': 5, __cbt_time_bucket: '2026-01-01T00:00Z' };
     const meta = inferMeta(
       [row],
       couchbasePostprocessHints({ ...base, showOperandSeries: false }),
     );
     expect(meta.map(m => m.name)).toEqual([
       'Error rate %',
-      '__hdx_time_bucket',
+      '__cbt_time_bucket',
     ]);
   });
 
@@ -92,7 +92,7 @@ describe('couchbaseResultColumnNames with formulas', () => {
   it('types an all-NULL formula column as nullable Float64', () => {
     const row = {
       'Error rate %': null,
-      __hdx_time_bucket: '2026-01-01T00:00Z',
+      __cbt_time_bucket: '2026-01-01T00:00Z',
     };
     const meta = inferMeta(
       [row],

@@ -130,6 +130,30 @@ export function renderOnClickSearch({
     sourceId = matchedSourceIds[0];
   }
 
+  const query = buildTargetQueryParams({
+    onClick,
+    row,
+    dateRange,
+    baseParams: { source: sourceId },
+  });
+  if (!query.ok) return query;
+  return { ok: true, url: `/search?${query.queryString}` };
+}
+
+function buildTargetQueryParams({
+  onClick,
+  row,
+  dateRange,
+  baseParams,
+}: {
+  onClick: Pick<
+    OnClickSearch | OnClickDashboard,
+    'whereTemplate' | 'whereLanguage' | 'filters'
+  >;
+  row: Record<string, unknown>;
+  dateRange: [Date, Date];
+  baseParams: Record<string, string>;
+}): { ok: true; queryString: string } | { ok: false; error: string } {
   let where = '';
   if (onClick.whereTemplate) {
     const whereResult = renderOrError(onClick.whereTemplate, row);
@@ -138,10 +162,10 @@ export function renderOnClickSearch({
   }
 
   const params = new URLSearchParams({
-    source: sourceId,
+    ...baseParams,
     where: encodeURIComponent(where),
     whereLanguage: onClick.whereLanguage ?? 'lucene',
-    isLive: 'false',
+    ...(baseParams.source ? { isLive: 'false' } : {}),
     from: String(dateRange[0].getTime()),
     to: String(dateRange[1].getTime()),
   });
@@ -156,7 +180,7 @@ export function renderOnClickSearch({
     );
   }
 
-  return { ok: true, url: `/search?${params.toString()}` };
+  return { ok: true, queryString: params.toString() };
 }
 
 /**
@@ -217,39 +241,21 @@ export function renderOnClickDashboard({
     dashboardId = matchedDashboardIds[0];
   }
 
-  // Render the dashboard's global WHERE condition, if any
-  let where = '';
-  if (onClick.whereTemplate) {
-    const whereResult = renderOrError(onClick.whereTemplate, row);
-    if (!whereResult.ok) return whereResult;
-    where = whereResult.value;
-  }
-
-  const params = new URLSearchParams({
-    where: encodeURIComponent(where),
-    whereLanguage: onClick.whereLanguage ?? 'lucene',
-    from: String(dateRange[0].getTime()),
-    to: String(dateRange[1].getTime()),
+  const query = buildTargetQueryParams({
+    onClick,
+    row,
+    dateRange,
+    baseParams: {},
   });
-
-  const filterRenderResult = renderFilterTemplates(onClick.filters, row);
-  if (!filterRenderResult.ok) return filterRenderResult;
-
-  if (filterRenderResult.filters.length > 0) {
-    params.set(
-      'filters',
-      encodeURIComponent(JSON.stringify(filterRenderResult.filters)),
-    );
-  }
-
-  return { ok: true, url: `/dashboards/${dashboardId}?${params.toString()}` };
+  if (!query.ok) return query;
+  return { ok: true, url: `/dashboards/${dashboardId}?${query.queryString}` };
 }
 
 /**
  * Only absolute http(s) URLs are allowed for external link-outs. This blocks
  * dangerous schemes (e.g. `javascript:`, `data:`, `vbscript:`) that could
  * execute when rendered into an anchor's `href`, and rejects relative URLs
- * that would resolve against the HyperDX origin (those should use the search /
+ * that would resolve against the application origin (those should use the search /
  * dashboard variants instead).
  */
 function isAllowedExternalUrl(url: string): boolean {

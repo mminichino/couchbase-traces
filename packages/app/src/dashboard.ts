@@ -18,7 +18,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { hashCode } from '@/utils';
 
 import api, {
-  hdxServer,
+  cbtServer,
   useCompleteOnboardingTask,
   useInvalidateTags,
   useMarkOnboardingTaskComplete,
@@ -123,7 +123,7 @@ export function normalizeRawDashboardTileColors(input: unknown): unknown {
  * stays uniform.
  */
 export async function fetchDashboards(): Promise<Dashboard[]> {
-  const dashboards = await hdxServer('dashboards').json<Dashboard[]>();
+  const dashboards = await cbtServer('dashboards').json<Dashboard[]>();
   return dashboards.map(normalizeDashboardTileColors);
 }
 
@@ -154,7 +154,7 @@ export function useUpdateDashboard() {
       const normalized = normalizeDashboardTileColors(dashboard);
       // Return the persisted dashboard so onboarding keys off saved tiles, not
       // the partial PATCH payload — a name/tag-only save omits `tiles`.
-      return hdxServer(`dashboards/${normalized.id}`, {
+      return cbtServer(`dashboards/${normalized.id}`, {
         method: 'PATCH',
         json: normalized,
       }).json<Dashboard>();
@@ -175,7 +175,7 @@ export function useCreateDashboard() {
   return useMutation({
     mutationFn: async (dashboard: Omit<Dashboard, 'id'>) => {
       const normalized = normalizeDashboardTileColors(dashboard);
-      return hdxServer('dashboards', {
+      return cbtServer('dashboards', {
         method: 'POST',
         json: normalized,
       }).json<Dashboard>();
@@ -322,7 +322,7 @@ export function useDeleteDashboard() {
 
   return useMutation({
     mutationFn: (id: string) => {
-      return hdxServer(`dashboards/${id}`, { method: 'DELETE' }).json<void>();
+      return cbtServer(`dashboards/${id}`, { method: 'DELETE' }).json<void>();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dashboards'] });

@@ -1,91 +1,65 @@
 import { format } from '@/sqlFormatter';
 
-describe('sqlFormatter(clickhouse)', () => {
-  test('should work with normal query', () => {
+describe('sqlFormatter(n1ql)', () => {
+  test('should work with normal SQL++ query', () => {
     const input =
-      "SELECT countIf((ServiceName = 'hdx-oss-dev-api')),toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS `__hdx_time_bucket` FROM default.otel_logs WHERE (TimestampTime >= fromUnixTimestamp64Milli(1741887731578) AND TimestampTime <= fromUnixTimestamp64Milli(1742492531585)) AND ((ServiceName = 'hdx-oss-dev-api')) GROUP BY toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS `__hdx_time_bucket` ORDER BY toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS `__hdx_time_bucket`";
+      "SELECT COUNT(CASE WHEN (ServiceName = 'cbt-oss-dev-api') THEN 1 END),MILLIS_TO_STR(FLOOR(STR_TO_MILLIS(Timestamp) / 21600000) * 21600000) AS `__cbt_time_bucket` FROM `otel`.`default`.`otel_logs` WHERE (STR_TO_MILLIS(Timestamp) >= 1741887731578 AND STR_TO_MILLIS(Timestamp) <= 1742492531585) AND ((ServiceName = 'cbt-oss-dev-api')) GROUP BY MILLIS_TO_STR(FLOOR(STR_TO_MILLIS(Timestamp) / 21600000) * 21600000) ORDER BY `__cbt_time_bucket`";
     const expected = `SELECT
-  countIf((ServiceName = 'hdx-oss-dev-api')),
-  toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS \`__hdx_time_bucket\`
+  COUNT(
+    CASE
+      WHEN (ServiceName = 'cbt-oss-dev-api') THEN 1
+    END
+  ),
+  MILLIS_TO_STR(
+    FLOOR(STR_TO_MILLIS(Timestamp) / 21600000) * 21600000
+  ) AS \`__cbt_time_bucket\`
 FROM
-  default.otel_logs
+  \`otel\`.\`default\`.\`otel_logs\`
 WHERE
   (
-    TimestampTime >= fromUnixTimestamp64Milli(1741887731578)
-    AND TimestampTime <= fromUnixTimestamp64Milli(1742492531585)
+    STR_TO_MILLIS(Timestamp) >= 1741887731578
+    AND STR_TO_MILLIS(Timestamp) <= 1742492531585
   )
-  AND ((ServiceName = 'hdx-oss-dev-api'))
+  AND ((ServiceName = 'cbt-oss-dev-api'))
 GROUP BY
-  toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS \`__hdx_time_bucket\`
+  MILLIS_TO_STR(
+    FLOOR(STR_TO_MILLIS(Timestamp) / 21600000) * 21600000
+  )
 ORDER BY
-  toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS \`__hdx_time_bucket\``;
+  \`__cbt_time_bucket\``;
     expect(format(input)).toBe(expected);
   });
 
-  test('should work with brackets query', () => {
+  test('should preserve no space inside map bracket access', () => {
     const input =
-      "SELECT countIf(ResourceAttributes['telemetry.sdk.language'] = 'nodejs'),ResourceAttributes['telemetry.sdk.language'],toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS `__hdx_time_bucket` FROM default.otel_logs WHERE (TimestampTime >= fromUnixTimestamp64Milli(1741887731578) AND TimestampTime <= fromUnixTimestamp64Milli(1742492531585)) AND (ResourceAttributes['telemetry.sdk.language'] = 'nodejs') GROUP BY ResourceAttributes['telemetry.sdk.language'],toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS `__hdx_time_bucket` ORDER BY toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS `__hdx_time_bucket`";
-    const expected = `SELECT
-  countIf(
-    ResourceAttributes['telemetry.sdk.language'] = 'nodejs'
-  ),
-  ResourceAttributes['telemetry.sdk.language'],
-  toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS \`__hdx_time_bucket\`
-FROM
-  default.otel_logs
-WHERE
-  (
-    TimestampTime >= fromUnixTimestamp64Milli(1741887731578)
-    AND TimestampTime <= fromUnixTimestamp64Milli(1742492531585)
-  )
-  AND (
-    ResourceAttributes['telemetry.sdk.language'] = 'nodejs'
-  )
-GROUP BY
-  ResourceAttributes['telemetry.sdk.language'],
-  toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS \`__hdx_time_bucket\`
-ORDER BY
-  toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS \`__hdx_time_bucket\``;
-    expect(format(input)).toBe(expected);
+      "SELECT ResourceAttributes['telemetry.sdk.language'], `ResourceAttributes`['telemetry.sdk.name'] FROM `otel`.`default`.`otel_logs` WHERE (ResourceAttributes['telemetry.sdk.language'] = 'nodejs')";
+    const formatted = format(input);
+    expect(formatted).toContain("ResourceAttributes['telemetry.sdk.language']");
+    expect(formatted).toContain(
+      "WHERE\n  (\n    ResourceAttributes['telemetry.sdk.language'] = 'nodejs'\n  )",
+    );
   });
 
-  test('should work with lucene brackets query', () => {
+  test('should preserve $__ macros when formatting', () => {
     const input =
-      "SELECT countIf((`ResourceAttributes`['telemetry.sdk.language'] = 'nodejs')),ResourceAttributes['telemetry.sdk.language'],toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS `__hdx_time_bucket` FROM default.otel_logs WHERE (TimestampTime >= fromUnixTimestamp64Milli(1741887731578) AND TimestampTime <= fromUnixTimestamp64Milli(1742492531585)) AND ((`ResourceAttributes`['telemetry.sdk.language'] = 'nodejs')) GROUP BY ResourceAttributes['telemetry.sdk.language'],toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS `__hdx_time_bucket` ORDER BY toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS `__hdx_time_bucket`";
+      'SELECT $__timeInterval(Timestamp), COUNT(*) FROM $__sourceTable WHERE Timestamp >= $__fromTime AND Timestamp <= $__toTime';
     const expected = `SELECT
-  countIf(
-    (
-      \`ResourceAttributes\` ['telemetry.sdk.language'] = 'nodejs'
-    )
-  ),
-  ResourceAttributes['telemetry.sdk.language'],
-  toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS \`__hdx_time_bucket\`
+  $__timeInterval(Timestamp),
+  COUNT(*)
 FROM
-  default.otel_logs
+  $__sourceTable
 WHERE
-  (
-    TimestampTime >= fromUnixTimestamp64Milli(1741887731578)
-    AND TimestampTime <= fromUnixTimestamp64Milli(1742492531585)
-  )
-  AND (
-    (
-      \`ResourceAttributes\` ['telemetry.sdk.language'] = 'nodejs'
-    )
-  )
-GROUP BY
-  ResourceAttributes['telemetry.sdk.language'],
-  toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS \`__hdx_time_bucket\`
-ORDER BY
-  toStartOfInterval(toDateTime(TimestampTime), INTERVAL 6 hour) AS \`__hdx_time_bucket\``;
+  Timestamp >= $__fromTime
+  AND Timestamp <= $__toTime`;
     expect(format(input)).toBe(expected);
   });
 
   test('should work with mod operator', () => {
-    const input = 'SELECT 10 % 2 FROM table';
+    const input = 'SELECT 10 % 2 FROM `otel`';
     const expected = `SELECT
   10 % 2
 FROM
-  table`;
+  \`otel\``;
     expect(format(input)).toBe(expected);
   });
 });

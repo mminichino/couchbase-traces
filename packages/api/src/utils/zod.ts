@@ -498,8 +498,7 @@ const externalDashboardNumberChartConfigSchema = z.object({
   backgroundChart: BackgroundChartSchema.optional(),
 });
 
-const externalDashboardPieChartConfigSchema = z.object({
-  displayType: z.literal('pie'),
+const categoricalDashboardChartBaseFields = {
   sourceId: idSchema,
   select: z.array(externalDashboardSelectItemSchema).length(1),
   groupBy: z.string().max(10000).optional(),
@@ -507,17 +506,16 @@ const externalDashboardPieChartConfigSchema = z.object({
   numberFormat: NumberFormatSchema.optional(),
   // Three-state: omitted = default cap, 0 = unlimited, positive N = top-N.
   limit: z.number().int().nonnegative().optional(),
+};
+
+const externalDashboardPieChartConfigSchema = z.object({
+  displayType: z.literal('pie'),
+  ...categoricalDashboardChartBaseFields,
 });
 
 const externalDashboardCategoricalBarChartConfigSchema = z.object({
   displayType: z.literal('bar'),
-  sourceId: idSchema,
-  select: z.array(externalDashboardSelectItemSchema).length(1),
-  groupBy: z.string().max(10000).optional(),
-  orderBy: z.string().max(10000).optional(),
-  numberFormat: NumberFormatSchema.optional(),
-  // Three-state: omitted = default cap, 0 = unlimited, positive N = top-N.
-  limit: z.number().int().nonnegative().optional(),
+  ...categoricalDashboardChartBaseFields,
 });
 
 // Heatmap charts use a dedicated select item schema because they carry the
@@ -1324,6 +1322,7 @@ const MAX_WEBHOOK_HEADER_NAME_LENGTH = 256;
 const MAX_WEBHOOK_HEADER_VALUE_LENGTH = 4096;
 const MAX_WEBHOOK_QUERY_PARAM_KEY_LENGTH = 1024;
 const MAX_WEBHOOK_QUERY_PARAM_VALUE_LENGTH = 4096;
+const MAX_WEBHOOK_SECRET_LENGTH = 4096;
 // Cap the number of header / query-param entries so an unbounded map can't blow
 // up the document size even with each individual value capped.
 const MAX_WEBHOOK_HEADERS = 100;
@@ -1367,16 +1366,30 @@ export const webhookQueryParamValueSchema = z
     message: 'Query parameter values cannot contain control characters',
   });
 
+export const webhookSecretValueSchema = z
+  .string()
+  .max(MAX_WEBHOOK_SECRET_LENGTH)
+  .refine(val => !hasControlChars(val), {
+    message: 'Webhook secret cannot contain control characters',
+  });
+
 // Fields that only take effect for services that issue a templated HTTP request
 // (generic, incident.io). Slack posts a fixed Block Kit payload to its incoming
-// webhook URL and ignores headers/queryParams/body entirely (see
-// handleSendSlackWebhook in tasks/checkAlerts/template.ts), so supplying them on
-// a slack webhook is rejected rather than silently dropped.
-const SLACK_UNSUPPORTED_FIELDS = ['headers', 'queryParams', 'body'] as const;
+// webhook URL and ignores headers/queryParams/body/secret/previousSecret entirely
+// (see handleSendSlackWebhook in tasks/checkAlerts/template.ts), so supplying
+// them on a slack webhook is rejected rather than silently dropped.
+const SLACK_UNSUPPORTED_FIELDS = [
+  'headers',
+  'queryParams',
+  'body',
+  'secret',
+  'previousSecret',
+] as const;
 
-// Request body for external webhook create/update. `headers` and `queryParams`
-// are write-only: accepted here but never echoed back by externalWebhookSchema,
-// so provider integrations can configure secrets without them leaking on read.
+// Request body for external webhook create/update. `headers`, `queryParams`,
+// `secret`, and `previousSecret` are write-only: accepted here but never echoed
+// back by externalWebhookSchema, so provider integrations can configure secrets
+// without them leaking on read.
 export const externalWebhookCreateSchema = z
   .object({
     name: z.string().trim().min(1).max(MAX_WEBHOOK_NAME_LENGTH),
@@ -1397,6 +1410,8 @@ export const externalWebhookCreateSchema = z
       })
       .optional(),
     body: z.string().max(MAX_WEBHOOK_BODY_LENGTH).optional(),
+    secret: webhookSecretValueSchema.optional(),
+    previousSecret: webhookSecretValueSchema.optional(),
   })
   .superRefine((val, ctx) => {
     if (val.service !== WebhookService.Slack) {

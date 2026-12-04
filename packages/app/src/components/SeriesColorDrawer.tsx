@@ -35,7 +35,7 @@ interface SeriesColorDrawerProps {
  * row. A static palette-token color plus ordered conditional rules, the
  * table-cell counterpart of the number-tile color in
  * `ChartDisplaySettingsDrawer`. Reuses `ColorSwatchInput` and
- * `ColorRulesEditor`; resolution happens per cell in `HDXMultiSeriesTableChart`
+ * `ColorRulesEditor`; resolution happens per cell in `CBTMultiSeriesTableChart`
  * via the shared `resolveConditionalColor`.
  */
 export default function SeriesColorDrawer({

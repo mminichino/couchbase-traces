@@ -8,15 +8,17 @@ import {
 } from '@/controllers/webhook';
 import { getMetadataStore } from '@/metadata';
 import type { IWebhook } from '@/metadata/schemas/webhook';
+import {
+  requireExternalTeamJson,
+  sendPaginatedExternalList,
+  sendZodValidationFailure,
+  validateIdParam,
+} from '@/routers/external-api/v2/utils/routes';
 import { processRequestWithEnhancedErrors as validateRequest } from '@/utils/enhancedErrors';
 import { isDuplicateKeyError } from '@/utils/errors';
 import { getCounter } from '@/utils/instrumentation';
 import logger from '@/utils/logger';
-import {
-  getPagination,
-  paginationMeta,
-  paginationQuerySchema,
-} from '@/utils/pagination';
+import { paginationQuerySchema } from '@/utils/pagination';
 import {
   getWebhookConfigErrors,
   isWebhookValidationError,
@@ -345,26 +347,14 @@ router.get(
   validateRequest({ query: paginationQuerySchema }),
   async (req, res, next) => {
     try {
-      const teamId = req.user?.team;
-      if (teamId == null) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
-
-      const { limit, offset } = getPagination(req.query);
-      const team = teamId.toString();
-      // Creation order (id order) keeps offset paging stable across requests.
-      const [webhooks, total] = await Promise.all([
-        getMetadataStore().webhooks.list(team, {}, { limit, offset }),
-        getMetadataStore().webhooks.count(team),
-      ]);
-
-      // Surface the full count at the HTTP layer too, so a client that reads
-      // headers but not the `meta` body can still detect truncation.
-      res.set('X-Total-Count', String(total));
-      return res.json({
-        data: webhooks.map(formatExternalWebhook).filter(s => s !== undefined),
-        meta: paginationMeta({ limit, offset }, total, 'webhooks'),
-      });
+      await sendPaginatedExternalList(
+        req,
+        res,
+        getMetadataStore().webhooks,
+        webhooks =>
+          webhooks.map(formatExternalWebhook).filter(s => s !== undefined),
+        'webhooks',
+      );
     } catch (e) {
       next(e);
     }
@@ -382,20 +372,21 @@ router.get(
  *         - service
  *         - url
  *       description: |
- *         Webhook create/update body. `body`, `headers`, and `queryParams`
- *         only take effect for services that issue a templated HTTP request
- *         (`generic`, `incidentio`). The `slack` service posts a fixed payload
- *         to its incoming-webhook URL and ignores them, so supplying any of
- *         these fields on a `slack` webhook is rejected. `headers` and
- *         `queryParams` are write-only — they are accepted here but never
- *         returned by any read endpoint, so secrets such as auth tokens do
- *         not leak. On
- *         update (PUT), omitted readable fields (`description`, `titleEmoji`, `body`) are
- *         cleared, while omitted `headers`/`queryParams` are preserved —
- *         send an explicit `{}` to clear them. Exception: if the destination
- *         (`url` or `service`) changes, omitted `headers`/`queryParams` are
- *         cleared rather than preserved, so stored secrets are never forwarded
- *         to a new destination; re-supply them for the new destination.
+ *         Webhook create/update body. `body`, `headers`, `queryParams`,
+ *         `secret`, and `previousSecret` only take effect for services that
+ *         issue a templated HTTP request (`generic`, `incidentio`). The `slack`
+ *         service posts a fixed payload to its incoming-webhook URL and ignores
+ *         them, so supplying any of these fields on a `slack` webhook is
+ *         rejected. `headers`, `queryParams`, `secret`, and `previousSecret`
+ *         are write-only — they are accepted here but never returned by any
+ *         read endpoint, so secrets such as auth tokens and signing keys do
+ *         not leak. On update (PUT), omitted readable fields (`description`,
+ *         `titleEmoji`, `body`) are cleared, while omitted `headers`/
+ *         `queryParams`/`secret`/`previousSecret` are preserved — send `{}` to
+ *         clear map fields or `""` to clear signing secrets. Exception: if the
+ *         destination (`url` or `service`) changes, omitted secrets are cleared
+ *         rather than preserved, so stored secrets are never forwarded to a new
+ *         destination; re-supply them for the new destination.
  *       properties:
  *         name:
  *           type: string
@@ -443,6 +434,16 @@ router.get(
  *           additionalProperties:
  *             type: string
  *             maxLength: 4096
+ *         secret:
+ *           type: string
+ *           maxLength: 4096
+ *           description: Write-only. Optional HMAC-SHA256 signing secret used to compute the `X-CBT-Signature` header (`t=<unix_sec>,v1=<hex>` over `<t>.<rawBody>`). Never returned on read. Only for generic/incidentio; rejected for slack. Send `""` on PUT to clear.
+ *           example: "whsec_primary_signing_secret"
+ *         previousSecret:
+ *           type: string
+ *           maxLength: 4096
+ *           description: Write-only. Optional secondary HMAC-SHA256 signing secret appended as a second `v1=<hex>` tag in `X-CBT-Signature` during key rotation. Requires `secret` to be set. Never returned on read. Send `""` on PUT to clear.
+ *           example: "whsec_previous_signing_secret"
  *     WebhookResponseEnvelope:
  *       type: object
  *       properties:
@@ -548,14 +549,7 @@ router.post('/validate', async (req, res, next) => {
 
     const parsed = externalWebhookCreateSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.json({
-        valid: false,
-        errors: parsed.error.issues.map(i => ({
-          path: i.path.join('.'),
-          message: i.message,
-        })),
-        normalized: null,
-      });
+      return sendZodValidationFailure(res, parsed.error);
     }
 
     const errors = getWebhookConfigErrors(parsed.data);
@@ -563,6 +557,8 @@ router.post('/validate', async (req, res, next) => {
     const {
       headers: _headers,
       queryParams: _queryParams,
+      secret: _secret,
+      previousSecret: _previousSecret,
       ...readable
     } = parsed.data;
 
@@ -616,6 +612,36 @@ router.post('/validate', async (req, res, next) => {
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
+function extractWebhookInput(
+  body: z.infer<typeof externalWebhookCreateSchema>,
+) {
+  return {
+    name: body.name,
+    service: body.service,
+    url: body.url,
+    description: body.description,
+    titleEmoji: body.titleEmoji,
+    queryParams: body.queryParams,
+    headers: body.headers,
+    body: body.body,
+    secret: body.secret,
+    previousSecret: body.previousSecret,
+  };
+}
+
+function handleWebhookWriteError(
+  e: unknown,
+  res: express.Response,
+  next: express.NextFunction,
+) {
+  if (handleWebhookValidationError(e, res)) return;
+  if (isDuplicateKeyError(e)) {
+    res.status(400).json({ message: DUPLICATE_WEBHOOK_MESSAGE });
+    return;
+  }
+  next(e);
+}
+
 router.post(
   '/',
   validateRequest({ body: externalWebhookCreateSchema }),
@@ -626,27 +652,10 @@ router.post(
         return res.status(403).json({ message: 'Forbidden' });
       }
 
-      const {
-        name,
-        service,
-        url,
-        description,
-        titleEmoji,
-        queryParams,
-        headers,
-        body,
-      } = req.body;
-
-      const webhook = await createWebhook(teamId, {
-        name,
-        service,
-        url,
-        description,
-        titleEmoji,
-        queryParams,
-        headers,
-        body,
-      });
+      const webhook = await createWebhook(
+        teamId,
+        extractWebhookInput(req.body),
+      );
 
       const data = formatExternalWebhook(webhook);
       if (data === undefined) {
@@ -655,11 +664,7 @@ router.post(
 
       res.json({ data });
     } catch (e) {
-      if (handleWebhookValidationError(e, res)) return;
-      if (isDuplicateKeyError(e)) {
-        return res.status(400).json({ message: DUPLICATE_WEBHOOK_MESSAGE });
-      }
-      next(e);
+      handleWebhookWriteError(e, res, next);
     }
   },
 );
@@ -745,27 +750,11 @@ router.put(
         return res.status(403).json({ message: 'Forbidden' });
       }
 
-      const {
-        name,
-        service,
-        url,
-        description,
-        titleEmoji,
-        queryParams,
-        headers,
-        body,
-      } = req.body;
-
-      const result = await updateWebhook(teamId, req.params.id, {
-        name,
-        service,
-        url,
-        description,
-        titleEmoji,
-        queryParams,
-        headers,
-        body,
-      });
+      const result = await updateWebhook(
+        teamId,
+        req.params.id,
+        extractWebhookInput(req.body),
+      );
 
       if (result.status === 'not_found') {
         return res.status(404).json({ message: 'Webhook not found' });
@@ -784,11 +773,7 @@ router.put(
 
       res.json({ data });
     } catch (e) {
-      if (handleWebhookValidationError(e, res)) return;
-      if (isDuplicateKeyError(e)) {
-        return res.status(400).json({ message: DUPLICATE_WEBHOOK_MESSAGE });
-      }
-      next(e);
+      handleWebhookWriteError(e, res, next);
     }
   },
 );
@@ -846,32 +831,26 @@ router.put(
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.delete(
-  '/:id',
-  validateRequest({ params: z.object({ id: idSchema }) }),
-  async (req, res, next) => {
-    try {
-      const teamId = req.user?.team;
-      if (teamId == null) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
+router.delete('/:id', validateIdParam, async (req, res, next) => {
+  try {
+    const teamId = requireExternalTeamJson(req, res);
+    if (teamId == null) return;
 
-      const result = await deleteWebhook(teamId, req.params.id);
+    const result = await deleteWebhook(teamId, req.params.id);
 
-      if (result.status === 'referenced') {
-        return res.status(409).json({
-          message: `Cannot delete webhook: ${result.alertCount} alert(s) still reference it. Reassign or remove those alerts first.`,
-        });
-      }
-      if (result.status === 'not_found') {
-        return res.status(404).json({ message: 'Webhook not found' });
-      }
-
-      res.json({});
-    } catch (e) {
-      next(e);
+    if (result.status === 'referenced') {
+      return res.status(409).json({
+        message: `Cannot delete webhook: ${result.alertCount} alert(s) still reference it. Reassign or remove those alerts first.`,
+      });
     }
-  },
-);
+    if (result.status === 'not_found') {
+      return res.status(404).json({ message: 'Webhook not found' });
+    }
+
+    res.json({});
+  } catch (e) {
+    next(e);
+  }
+});
 
 export default router;

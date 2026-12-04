@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { tcFromSource } from '@couchbase-traces/common-utils/dist/core/metadata';
 import {
@@ -9,7 +9,6 @@ import {
   AlertSource,
   alertTagsSchema,
   AlertThresholdType,
-  isRangeThresholdType,
   scheduleStartAtSchema,
   validateAlertChannelSelection,
   validateAlertScheduleOffsetMinutes,
@@ -18,19 +17,9 @@ import {
   zAlertChannels,
 } from '@couchbase-traces/common-utils/dist/types';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Accordion,
-  Alert as MantineAlert,
-  Button,
-  Group,
-  Modal,
-  NativeSelect,
-  NumberInput,
-  Stack,
-  Text,
-} from '@mantine/core';
+import { Accordion, Button, Group, Modal, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconChartLine, IconInfoCircleFilled } from '@tabler/icons-react';
+import { IconChartLine } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import api from '@/api';
@@ -40,23 +29,23 @@ import { AlertNoteField } from '@/components/AlertNoteField';
 import { AlertChannelForm } from '@/components/Alerts';
 import { AlertDetailChart } from '@/components/alerts/AlertDetailChart';
 import { AlertScheduleFields } from '@/components/AlertScheduleFields';
+import {
+  AlertThresholdConditionFields,
+  AlertThresholdWarnings,
+} from '@/components/AlertThresholdFields';
 import { SQLInlineEditorControlled } from '@/components/SQLEditor/SQLInlineEditor';
 import { useSavedSearch } from '@/savedSearch';
 import { useSource } from '@/source';
 import type { AlertsPageItem } from '@/types';
-import { optionsToSelectData } from '@/utils';
 import {
-  getDerivedAlertDisplayName,
-  toFormAlertChannels,
-} from '@/utils/alerts';
-import {
-  ALERT_CHANNEL_OPTIONS,
   ALERT_INTERVAL_OPTIONS,
   ALERT_THRESHOLD_TYPE_OPTIONS,
+  getDerivedAlertDisplayName,
   intervalToMinutes,
   normalizeNoOpAlertScheduleFields,
   TILE_ALERT_INTERVAL_OPTIONS,
   TILE_ALERT_THRESHOLD_TYPE_OPTIONS,
+  toAlertBaseFormValues,
 } from '@/utils/alerts';
 
 // Same validation as the saved-search alert modal: only the fields this form
@@ -94,28 +83,7 @@ const EditAlertFormSchema = z
  * alert as a saved-search alert with no saved search.
  */
 function alertToFormValues(alert: AlertsPageItem): Alert {
-  const base = {
-    id: alert._id,
-    interval: alert.interval,
-    threshold: alert.threshold,
-    thresholdMax: alert.thresholdMax,
-    thresholdType: alert.thresholdType,
-    scheduleOffsetMinutes: alert.scheduleOffsetMinutes ?? 0,
-    scheduleStartAt:
-      alert.scheduleStartAt == null
-        ? null
-        : typeof alert.scheduleStartAt === 'string'
-          ? alert.scheduleStartAt
-          : alert.scheduleStartAt.toISOString(),
-    channels: toFormAlertChannels(alert),
-    name: alert.name ?? null,
-    message: alert.message ?? null,
-    note: alert.note ?? null,
-    displayName: alert.displayName,
-    tags: alert.tags,
-    // Persisted null -> undefined for the NumberInput.
-    numConsecutiveWindows: alert.numConsecutiveWindows ?? undefined,
-  };
+  const base = toAlertBaseFormValues(alert);
 
   if (alert.source === AlertSource.TILE) {
     return {
@@ -328,79 +296,15 @@ export function EditAlertModal({
             <Text size="sm" opacity={0.7}>
               {isChartAlert ? 'Alert when the value' : 'Alert when'}
             </Text>
-            <Controller
+            <AlertThresholdConditionFields
               control={control}
-              name="thresholdType"
-              render={({ field }) => (
-                <NativeSelect
-                  data={optionsToSelectData(thresholdTypeOptions)}
-                  size="xs"
-                  {...field}
-                  onChange={e => {
-                    field.onChange(e);
-                    if (
-                      isRangeThresholdType(e.currentTarget.value) &&
-                      thresholdMax == null
-                    ) {
-                      setValue('thresholdMax', (threshold ?? 0) + 1);
-                    }
-                  }}
-                />
-              )}
-            />
-            <Controller
-              control={control}
-              name="threshold"
-              render={({ field }) => (
-                <NumberInput size="xs" w={80} {...field} />
-              )}
-            />
-            {isRangeThresholdType(thresholdType as AlertThresholdType) && (
-              <>
-                <Text size="sm" opacity={0.7}>
-                  and
-                </Text>
-                <Controller
-                  control={control}
-                  name="thresholdMax"
-                  render={({ field, fieldState }) => (
-                    <NumberInput
-                      size="xs"
-                      w={80}
-                      {...field}
-                      error={fieldState.error?.message}
-                    />
-                  )}
-                />
-              </>
-            )}
-            <Text size="sm" opacity={0.7}>
-              {isChartAlert ? 'over' : 'lines appear within'}
-            </Text>
-            <Controller
-              control={control}
-              name="interval"
-              render={({ field }) => (
-                <NativeSelect
-                  data={optionsToSelectData(intervalOptions)}
-                  size="xs"
-                  {...field}
-                />
-              )}
-            />
-            <Text size="sm" opacity={0.7}>
-              via
-            </Text>
-            <Controller
-              control={control}
-              name="channels.0.type"
-              render={({ field }) => (
-                <NativeSelect
-                  data={optionsToSelectData(ALERT_CHANNEL_OPTIONS)}
-                  size="xs"
-                  {...field}
-                />
-              )}
+              setValue={setValue}
+              thresholdType={thresholdType}
+              threshold={threshold}
+              thresholdMax={thresholdMax}
+              thresholdTypeOptions={thresholdTypeOptions}
+              intervalOptions={intervalOptions}
+              windowPhrase={isChartAlert ? 'over' : 'lines appear within'}
             />
           </Group>
           <AlertDisplayFields
@@ -441,37 +345,10 @@ export function EditAlertModal({
           </Text>
           <AlertChannelForm control={control} channelsName="channels" />
           <AlertNoteField control={control} name="note" />
-          {!isChartAlert &&
-            groupBy &&
-            (thresholdType === AlertThresholdType.BELOW ||
-              thresholdType === AlertThresholdType.BELOW_OR_EQUAL ||
-              thresholdType === AlertThresholdType.EQUAL ||
-              thresholdType === AlertThresholdType.NOT_EQUAL) && (
-              <MantineAlert
-                icon={<IconInfoCircleFilled size={16} />}
-                color="gray"
-                py="xs"
-              >
-                <Text size="sm" opacity={0.7}>
-                  Warning: Alerts with this threshold type and a &quot;grouped
-                  by&quot; value will not alert for periods with no data for a
-                  group.
-                </Text>
-              </MantineAlert>
-            )}
-          {(thresholdType === AlertThresholdType.EQUAL ||
-            thresholdType === AlertThresholdType.NOT_EQUAL) && (
-            <MantineAlert
-              icon={<IconInfoCircleFilled size={16} />}
-              color="gray"
-              py="xs"
-            >
-              <Text size="sm" opacity={0.7}>
-                Note: Floating-point query results are not rounded during
-                equality comparison.
-              </Text>
-            </MantineAlert>
-          )}
+          <AlertThresholdWarnings
+            thresholdType={thresholdType}
+            showGroupedByWarning={Boolean(!isChartAlert && groupBy)}
+          />
         </Stack>
         <Accordion defaultValue="chart" mt="sm" mx={-16}>
           <Accordion.Item value="chart">

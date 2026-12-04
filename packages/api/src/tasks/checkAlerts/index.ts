@@ -102,7 +102,7 @@ import {
 } from '@/tasks/checkAlerts/template';
 import { handleSendGenericWebhook } from '@/tasks/checkAlerts/transports';
 import { tasksTracer } from '@/tasks/tracer';
-import { CheckAlertsTaskArgs, HdxTask } from '@/tasks/types';
+import { CbtTask, CheckAlertsTaskArgs } from '@/tasks/types';
 import {
   calcAlertDateRange,
   roundDownToXMinutes,
@@ -2031,7 +2031,7 @@ export const getConsecutiveWindowHistories = async (
   return map;
 };
 
-export default class CheckAlertTask implements HdxTask {
+export default class CheckAlertTask implements CbtTask {
   private provider!: AlertProvider;
   private task_queue: PQueue;
 

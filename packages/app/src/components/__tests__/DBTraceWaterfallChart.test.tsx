@@ -200,7 +200,7 @@ describe('DBTraceWaterfallChartContainer', () => {
         SpanId: 'span-1',
         ParentSpanId: '',
         ServiceName: 'test-service',
-        HyperDXEventType: 'span' as const,
+        CBTEventType: 'span' as const,
         type: 'trace',
       } as SpanRow,
     ],
@@ -214,7 +214,7 @@ describe('DBTraceWaterfallChartContainer', () => {
         Timestamp: '2024-01-01T06:00:00.000000000Z',
         SpanId: 'span-1', // same span id to test correlation
         SeverityText: 'warn',
-        HyperDXEventType: 'log',
+        CBTEventType: 'log',
         type: 'log',
       },
     ],
@@ -262,7 +262,7 @@ describe('DBTraceWaterfallChartContainer', () => {
   };
 
   // Content-based query mock. The waterfall runs, per source, a filtered query
-  // (with a computed `__hdx_hidden` column) plus an unfiltered fallback query
+  // (with a computed `__cbt_hidden` column) plus an unfiltered fallback query
   // that only fires when the filtered query errors. Keying responses off the
   // query shape (table, before/after window, presence of the filter column,
   // enabled flag) rather than call order keeps the mock stable as the number of
@@ -300,7 +300,7 @@ describe('DBTraceWaterfallChartContainer', () => {
       const isBefore = query?.dateRangeStartInclusive === true;
       const isFiltered =
         Array.isArray(query?.select) &&
-        query.select.some((s: any) => s?.alias === '__hdx_hidden');
+        query.select.some((s: any) => s?.alias === '__cbt_hidden');
 
       const fatal = isLog ? logError : traceError;
       if (fatal) {
@@ -437,7 +437,7 @@ describe('DBTraceWaterfallChartContainer', () => {
           SpanId: 'span-1',
           ParentSpanId: '',
           ServiceName: 'test-service',
-          HyperDXEventType: 'span' as const,
+          CBTEventType: 'span' as const,
           type: 'trace',
         } as SpanRow,
         {
@@ -447,7 +447,7 @@ describe('DBTraceWaterfallChartContainer', () => {
           SpanId: 'span-2',
           ParentSpanId: '',
           ServiceName: 'test-service',
-          HyperDXEventType: 'span' as const,
+          CBTEventType: 'span' as const,
           type: 'trace',
         } as SpanRow,
       ],
@@ -473,7 +473,7 @@ describe('DBTraceWaterfallChartContainer', () => {
           SpanId: 'span-1',
           ParentSpanId: '',
           ServiceName: 'test-service',
-          HyperDXEventType: 'span' as const,
+          CBTEventType: 'span' as const,
           type: 'trace',
         } as SpanRow,
         {
@@ -483,7 +483,7 @@ describe('DBTraceWaterfallChartContainer', () => {
           SpanId: 'span-2',
           ParentSpanId: 'span-1',
           ServiceName: 'test-service',
-          HyperDXEventType: 'span' as const,
+          CBTEventType: 'span' as const,
           type: 'trace',
         } as SpanRow,
       ],
@@ -546,7 +546,7 @@ describe('DBTraceWaterfallChartContainer', () => {
       SpanId: 'span-1',
       ParentSpanId: '',
       ServiceName: 'test-service',
-      HyperDXEventType: 'span' as const,
+      CBTEventType: 'span' as const,
       type: 'trace',
     };
     setupQueryMocks({
@@ -698,9 +698,9 @@ describe('DBTraceWaterfallChartContainer', () => {
           SpanId: 'span-visible',
           ParentSpanId: '',
           ServiceName: 'test-service',
-          HyperDXEventType: 'span' as const,
+          CBTEventType: 'span' as const,
           type: 'trace',
-          __hdx_hidden: false,
+          __cbt_hidden: false,
         } as SpanRow,
         {
           Body: 'hidden span',
@@ -709,9 +709,9 @@ describe('DBTraceWaterfallChartContainer', () => {
           SpanId: 'span-hidden',
           ParentSpanId: '',
           ServiceName: 'test-service',
-          HyperDXEventType: 'span' as const,
+          CBTEventType: 'span' as const,
           type: 'trace',
-          __hdx_hidden: true,
+          __cbt_hidden: true,
         } as SpanRow,
       ],
       meta: [{ totalCount: 2 }],
@@ -762,7 +762,7 @@ describe('DBTraceWaterfallChartContainer', () => {
           SpanId: 'span-http',
           ParentSpanId: '',
           ServiceName: 'api-service',
-          HyperDXEventType: 'span' as const,
+          CBTEventType: 'span' as const,
           type: 'trace',
           SpanAttributes: {
             'http.url': 'https://example-api.clickhouse.com/users',
@@ -977,7 +977,7 @@ describe('DBTraceWaterfallChartContainer', () => {
           SpanId: 'span-1',
           ParentSpanId: '',
           ServiceName: 'svc-a',
-          HyperDXEventType: 'span' as const,
+          CBTEventType: 'span' as const,
           type: 'trace',
         } as SpanRow,
         {
@@ -987,7 +987,7 @@ describe('DBTraceWaterfallChartContainer', () => {
           SpanId: 'span-2',
           ParentSpanId: 'span-1',
           ServiceName: 'svc-b',
-          HyperDXEventType: 'span' as const,
+          CBTEventType: 'span' as const,
           type: 'trace',
         } as SpanRow,
       ],
@@ -1315,7 +1315,7 @@ describe('DBTraceWaterfallChartContainer', () => {
         type: SourceKind.Log,
         id: 'click-row',
         aliasWith: [],
-        __hdx_hidden: false,
+        __cbt_hidden: false,
         triggeredBy,
       };
       const mockTriggerRow = () =>

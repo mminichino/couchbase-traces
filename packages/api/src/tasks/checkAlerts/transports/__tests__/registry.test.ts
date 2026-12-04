@@ -4,7 +4,7 @@ import { deliverToChannel } from '@/tasks/checkAlerts/transports';
 import type { Message } from '@/tasks/checkAlerts/transports/types';
 
 const message: Message = {
-  hdxLink: 'https://example.test/alert',
+  cbtLink: 'https://example.test/alert',
   title: 'title',
   body: 'body',
   state: 'ALERT' as Message['state'],

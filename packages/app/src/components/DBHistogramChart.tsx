@@ -1,5 +1,4 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { omit } from 'lodash';
 import { useHotkeys } from 'react-hotkeys-hook';
 import {
   Bar,
@@ -12,9 +11,7 @@ import {
 import { BuilderChartConfigWithDateRange } from '@couchbase-traces/common-utils/dist/types';
 import { Text } from '@mantine/core';
 
-import { buildMVDateRangeIndicator, INTEGER_NUMBER_FORMAT } from '@/ChartUtils';
-import { useQueriedChartConfig } from '@/hooks/useChartConfig';
-import { useMVOptimizationExplanation } from '@/hooks/useMVOptimizationExplanation';
+import { INTEGER_NUMBER_FORMAT } from '@/ChartUtils';
 import { useSource } from '@/source';
 import { useContentFontSize } from '@/useUserPreferences';
 import { getColorFromCSSToken } from '@/utils';
@@ -25,7 +22,10 @@ import ChartErrorState, {
   ChartErrorStateVariant,
 } from './charts/ChartErrorState';
 import { ChartTooltipContainer, ChartTooltipItem } from './charts/ChartTooltip';
-import MVOptimizationIndicator from './MaterializedViews/MVOptimizationIndicator';
+import {
+  useChartToolbarItems,
+  useOmittedGranularityChartQuery,
+} from './charts/useChartToolbarItems';
 
 /** First categorical series hue (`chart-blue`). Exported for unit tests. */
 export const HISTOGRAM_BAR_COLOR = getColorFromCSSToken('chart-blue');
@@ -237,62 +237,31 @@ export default function DBHistogramChart({
   showMVOptimizationIndicator?: boolean;
   errorVariant?: ChartErrorStateVariant;
 }) {
-  const queriedConfig = omit(config, ['granularity']);
-  const { data, isLoading, isPlaceholderData, isError, error } =
-    useQueriedChartConfig(queriedConfig, {
-      placeholderData: (prev: any) => prev,
-      queryKey: [queryKeyPrefix, queriedConfig],
-      enabled,
-    });
-
-  const { data: mvOptimizationData } =
-    useMVOptimizationExplanation(queriedConfig);
+  const {
+    queriedConfig,
+    mvOptimizationData,
+    data,
+    isLoading,
+    isPlaceholderData,
+    isError,
+    error,
+  } = useOmittedGranularityChartQuery(config, queryKeyPrefix, enabled);
 
   // Don't ask me why...
   const buckets = data?.data?.[0]?.data;
 
   const { data: source } = useSource({ id: config.source });
 
-  const toolbarItemsMemo = useMemo(() => {
-    const allToolbarItems = [];
-
-    if (toolbarPrefix && toolbarPrefix.length > 0) {
-      allToolbarItems.push(...toolbarPrefix);
-    }
-
-    if (source && showMVOptimizationIndicator) {
-      allToolbarItems.push(
-        <MVOptimizationIndicator
-          key="db-histogram-chart-mv-indicator"
-          config={queriedConfig}
-          source={source}
-          variant="icon"
-        />,
-      );
-    }
-
-    const dateRangeIndicator = buildMVDateRangeIndicator({
-      mvOptimizationData,
-      originalDateRange: queriedConfig.dateRange,
-    });
-
-    if (dateRangeIndicator) {
-      allToolbarItems.push(dateRangeIndicator);
-    }
-
-    if (toolbarSuffix && toolbarSuffix.length > 0) {
-      allToolbarItems.push(...toolbarSuffix);
-    }
-
-    return allToolbarItems;
-  }, [
-    queriedConfig,
+  const toolbarItemsMemo = useChartToolbarItems({
     toolbarPrefix,
     toolbarSuffix,
     source,
     showMVOptimizationIndicator,
+    mvIndicatorKey: 'db-histogram-chart-mv-indicator',
+    builderConfig: queriedConfig,
     mvOptimizationData,
-  ]);
+    originalDateRange: queriedConfig.dateRange,
+  });
 
   return (
     <ChartContainer title={title} toolbarItems={toolbarItemsMemo}>

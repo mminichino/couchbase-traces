@@ -85,8 +85,8 @@ const SESSION_COLUMNS = [
   { name: 'Body', type: 'String' },
   { name: 'LogAttributes', type: 'Map(String, String)' },
   { name: 'ResourceAttributes', type: 'Map(String, String)' },
-  { name: '__hdx_materialized_session.id', type: 'String' },
-  { name: '__hdx_materialized_rum.sessionId', type: 'String' },
+  { name: '__cbt_materialized_session.id', type: 'String' },
+  { name: '__cbt_materialized_rum.sessionId', type: 'String' },
 ];
 
 const SOURCE_BY_KIND = {
@@ -221,7 +221,7 @@ function columnNamesForCase(caseFile, cbConfig) {
   const metricType = caseFile.config?.select?.[0]?.metricType;
   if (metricType === 'histogram' || metricType === 'exponential histogram') {
     const cols = [];
-    if (caseFile.config.granularity != null) cols.push('__hdx_time_bucket');
+    if (caseFile.config.granularity != null) cols.push('__cbt_time_bucket');
     if (caseFile.config.groupBy) cols.push('group');
     const alias =
       caseFile.config.select[0].alias?.trim() ||

@@ -25,10 +25,10 @@ describe('getNextServerServiceName', () => {
   it('suffixes OTEL_SERVICE_NAME', () => {
     expect(
       getNextServerServiceName({
-        OTEL_SERVICE_NAME: 'hdx-oss-dev-app',
+        OTEL_SERVICE_NAME: 'cbt-oss-dev-app',
         OTEL_RESOURCE_ATTRIBUTES: 'service.name=other',
       }),
-    ).toBe('hdx-oss-dev-app-next');
+    ).toBe('cbt-oss-dev-app-next');
   });
 
   it('falls back to service.name in OTEL_RESOURCE_ATTRIBUTES', () => {
@@ -40,12 +40,12 @@ describe('getNextServerServiceName', () => {
     ).toBe('my app-next');
   });
 
-  it('falls back to hdx-oss-app', () => {
+  it('falls back to cbt-oss-app', () => {
     expect(
       getNextServerServiceName({
         OTEL_RESOURCE_ATTRIBUTES: 'service.version=1',
       }),
-    ).toBe('hdx-oss-app-next');
+    ).toBe('cbt-oss-app-next');
   });
 
   // The SDK drops the whole variable for any of these, so the API would not
@@ -59,7 +59,7 @@ describe('getNextServerServiceName', () => {
   ])('ignores OTEL_RESOURCE_ATTRIBUTES with %s', (_case, attributes) => {
     expect(
       getNextServerServiceName({ OTEL_RESOURCE_ATTRIBUTES: attributes }),
-    ).toBe('hdx-oss-app-next');
+    ).toBe('cbt-oss-app-next');
   });
 
   it('suffixes a name that already ends in -next', () => {
@@ -136,10 +136,10 @@ describe('startNextServerTelemetry', () => {
   });
 
   it('does not start without a key or OTLP headers', async () => {
-    await start({ OTEL_SERVICE_NAME: 'hdx-app' });
+    await start({ OTEL_SERVICE_NAME: 'cbt-app' });
 
     expect(mockInit).not.toHaveBeenCalled();
-    expect(process.env.OTEL_SERVICE_NAME).toBe('hdx-app');
+    expect(process.env.OTEL_SERVICE_NAME).toBe('cbt-app');
   });
 
   it('does not start when CBT_EXPORTER_ENABLED is false', async () => {
@@ -153,7 +153,7 @@ describe('startNextServerTelemetry', () => {
   it('starts with its own service name and a quieter diag level', async () => {
     await start({
       CBT_API_KEY: 'ingest-key',
-      OTEL_SERVICE_NAME: 'hdx-app',
+      OTEL_SERVICE_NAME: 'cbt-app',
     });
 
     expect(mockInit).toHaveBeenCalledWith({
@@ -164,7 +164,7 @@ describe('startNextServerTelemetry', () => {
         },
       },
     });
-    expect(process.env.OTEL_SERVICE_NAME).toBe('hdx-app-next');
+    expect(process.env.OTEL_SERVICE_NAME).toBe('cbt-app-next');
     expect(process.env.OTEL_LOG_LEVEL).toBe('error');
   });
 

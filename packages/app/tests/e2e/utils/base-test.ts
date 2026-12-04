@@ -37,7 +37,7 @@ export const test = base.extend({
           JSON.stringify(connections),
         );
         window.localStorage.setItem(
-          'hdx-local-source',
+          'cbt-local-source',
           JSON.stringify(sources),
         );
         // Suppress the one-time "View trace" callout so its auto-opening

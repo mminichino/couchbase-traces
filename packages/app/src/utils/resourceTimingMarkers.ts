@@ -208,7 +208,7 @@ export function getResourceTimingMarkers(
   traceRows: readonly {
     SpanId?: unknown;
     Timestamp?: unknown;
-    __hdx_hidden?: unknown;
+    __cbt_hidden?: unknown;
   }[],
 ): {
   markersBySpanId: ReadonlyMap<string, ResourceTimingMarker[]>;
@@ -221,7 +221,7 @@ export function getResourceTimingMarkers(
     if (isSet(row.SpanId) && startMs != null) {
       const spanId = String(row.SpanId);
       spanStarts.set(spanId, startMs);
-      if (!row.__hdx_hidden) {
+      if (!row.__cbt_hidden) {
         shownSpanIds.add(spanId);
       }
     }

@@ -16,9 +16,10 @@ import {
   translateAlertDocumentToExternalAlertWithChartConfig,
 } from '@/routers/external-api/v2/utils/alertChartConfig';
 import {
-  processRequestWithEnhancedErrors as processRequest,
-  validateRequestWithEnhancedErrors as validateRequest,
-} from '@/utils/enhancedErrors';
+  requireExternalTeamJson,
+  validateIdParam,
+} from '@/routers/external-api/v2/utils/routes';
+import { processRequestWithEnhancedErrors as processRequest } from '@/utils/enhancedErrors';
 import { translateAlertDocumentToExternalAlert } from '@/utils/externalApi';
 import { paginationMeta, paginationQuerySchema } from '@/utils/pagination';
 import {
@@ -506,34 +507,23 @@ const router = express.Router();
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.get(
-  '/:id',
-  validateRequest({
-    params: z.object({
-      id: idSchema,
-    }),
-  }),
-  async (req, res, next) => {
-    try {
-      const teamId = req.user?.team;
-      if (teamId == null) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
+router.get('/:id', validateIdParam, async (req, res, next) => {
+  try {
+    const teamId = requireExternalTeamJson(req, res);
+    if (teamId == null) return;
 
-      const alert = await getAlertWithDisplayRefs(req.params.id, teamId);
-
-      if (alert == null) {
-        return res.status(404).json({ message: 'Alert not found' });
-      }
-
-      return res.json({
-        data: translateAlertDocumentToExternalAlertWithChartConfig(alert),
-      });
-    } catch (e) {
-      next(e);
+    const alert = await getAlertWithDisplayRefs(req.params.id, teamId);
+    if (alert == null) {
+      return res.status(404).json({ message: 'Alert not found' });
     }
-  },
-);
+
+    return res.json({
+      data: translateAlertDocumentToExternalAlertWithChartConfig(alert),
+    });
+  } catch (e) {
+    next(e);
+  }
+});
 
 /**
  * @openapi
@@ -971,30 +961,19 @@ router.put(
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.delete(
-  '/:id',
-  validateRequest({
-    params: z.object({
-      id: idSchema,
-    }),
-  }),
-  async (req, res, next) => {
-    try {
-      const teamId = req.user?.team;
-      const { id: alertId } = req.params;
-      if (teamId == null) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
+router.delete('/:id', validateIdParam, async (req, res, next) => {
+  try {
+    const teamId = requireExternalTeamJson(req, res);
+    if (teamId == null) return;
 
-      const deleted = await deleteAlert(alertId, teamId);
-      if (deleted == null) {
-        return res.status(404).json({ message: 'Alert not found' });
-      }
-      res.json({});
-    } catch (e) {
-      next(e);
+    const deleted = await deleteAlert(req.params.id, teamId);
+    if (deleted == null) {
+      return res.status(404).json({ message: 'Alert not found' });
     }
-  },
-);
+    res.json({});
+  } catch (e) {
+    next(e);
+  }
+});
 
 export default router;

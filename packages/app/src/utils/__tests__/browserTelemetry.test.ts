@@ -30,7 +30,7 @@ describe('getBrowserInitOptions', () => {
       getBrowserInitOptions({
         config: {
           apiKey: 'key',
-          serviceName: 'hdx-app',
+          serviceName: 'cbt-app',
           collectorUrl: 'https://otel.example.com',
           collectorTracesUrl: 'https://traces.example.com/v1/traces',
           collectorLogsUrl: 'https://logs.example.com/v1/logs',
@@ -44,7 +44,7 @@ describe('getBrowserInitOptions', () => {
       tracesEndpoint: 'https://traces.example.com/v1/traces',
       logsEndpoint: 'https://logs.example.com/v1/logs',
       apiKey: 'key',
-      serviceName: 'hdx-app',
+      serviceName: 'cbt-app',
       serviceVersion: '2.0.0',
       resourceAttributes: {
         'deployment.environment.name': 'prod',
@@ -59,7 +59,7 @@ describe('getBrowserInitOptions', () => {
 
   it('leaves unset per-signal URLs and resource attributes empty', () => {
     const options = getBrowserInitOptions({
-      config: { serviceName: 'hdx-app', collectorUrl: 'http://localhost:4318' },
+      config: { serviceName: 'cbt-app', collectorUrl: 'http://localhost:4318' },
       resourceAttributes: '',
       serviceVersion: undefined,
     });

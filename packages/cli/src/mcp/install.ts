@@ -109,7 +109,7 @@ function tomlString(value: string): string {
   return JSON.stringify(value);
 }
 
-/** Replaces the `[mcp_servers.clickstack]` table (and its subtables) in Codex's config.toml. */
+/** Replaces the `[mcp_servers.couchbase-traces]` table (and its subtables) in Codex's config.toml. */
 export function upsertCodexServer(file: string, server: McpServer): void {
   const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
   const header = new RegExp(`^\\[mcp_servers\\.${MCP_SERVER_NAME}(\\.|\\])`);

@@ -1,17 +1,15 @@
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { UseControllerProps, useWatch } from 'react-hook-form';
 import { SourceKind, TSource } from '@couchbase-traces/common-utils/dist/types';
 import {
   ActionIcon,
   ComboboxChevron,
-  ComboboxItem,
   Group,
   Menu,
   SelectProps,
   Tooltip,
 } from '@mantine/core';
 import {
-  IconCheck,
   IconCode,
   IconDotsVertical,
   IconPencil,
@@ -26,6 +24,7 @@ import {
   sourceSelectFilter,
   useFilteredSortedSourceItems,
   useSourceKindMap,
+  useSourceOptionRenderer,
 } from '@/components/sourceSelectUtils';
 import { useSources } from '@/source';
 
@@ -192,25 +191,7 @@ function SourceSelectControlledComponent({
   );
 
   const sourceKindMap = useSourceKindMap(data);
-
-  // Mantine passes `checked` to renderOption for the currently selected
-  // option; render a trailing check so the active source is obvious in the
-  // dropdown (the closed input only shows the kind icon + label).
-  const renderOption = useCallback(
-    ({ option, checked }: { option: ComboboxItem; checked?: boolean }) => {
-      const icon = SOURCE_KIND_ICONS[sourceKindMap.get(option.value) ?? ''];
-      return (
-        <Group gap="xs" wrap="nowrap" w="100%">
-          {icon}
-          <span style={{ flex: 1 }}>{option.label}</span>
-          {checked && (
-            <IconCheck size={14} color="var(--color-text-brand)" stroke={2.5} />
-          )}
-        </Group>
-      );
-    },
-    [sourceKindMap],
-  );
+  const renderOption = useSourceOptionRenderer(sourceKindMap);
 
   const sourceItems = useFilteredSortedSourceItems({
     sources: data,

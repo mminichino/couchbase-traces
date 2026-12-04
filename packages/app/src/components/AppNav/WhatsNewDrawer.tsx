@@ -124,7 +124,7 @@ export const WhatsNewDrawer = ({
                       </Text>
                     )}
                     {release.summary && (
-                      <div className="hdx-markdown">
+                      <div className="cbt-markdown">
                         {/* Images are dropped outright and link targets
                             allowlisted at the AST level, so no markdown syntax —
                             inline, reference-style or autolink — can smuggle an

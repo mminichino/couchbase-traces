@@ -23,7 +23,7 @@ jest.mock('../Sparkline', () => ({
 }));
 
 describe('sparklinePointsFromGraphResults', () => {
-  const ts = '__hdx_time_bucket';
+  const ts = '__cbt_time_bucket';
   const value = 'Count';
 
   it('maps graph results to ordered {x, y} points', () => {

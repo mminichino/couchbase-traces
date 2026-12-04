@@ -30,10 +30,10 @@ services:
   app:
     build:
       context: .
-      dockerfile: docker/hyperdx/Dockerfile
+      dockerfile: docker/cbt/Dockerfile
       target: prod
       additional_contexts:
-        hyperdx: ./docker/hyperdx
+        cbt: ./docker/cbt
         api: ./packages/api
         app: ./packages/app
       args:

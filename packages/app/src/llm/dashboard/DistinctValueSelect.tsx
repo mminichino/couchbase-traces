@@ -6,6 +6,7 @@ import {
 import { Select, SelectProps } from '@mantine/core';
 
 import { useQueriedChartConfig } from '@/hooks/useChartConfig';
+import { buildDistinctTraceSourceQueryConfig } from '@/traceSourceQuery';
 
 /**
  * Dropdown over the distinct values of one LLM span expression in the
@@ -43,25 +44,13 @@ export function DistinctValueSelect({
   const enabled =
     source?.kind === SourceKind.Trace && !!valueExpression && !!gateExpression;
 
-  const queriedConfig = {
-    source: source?.id,
-    timestampValueExpression: source?.timestampValueExpression || '',
-    from: {
-      databaseName: source?.from.databaseName || '',
-      ...(source?.from.scopeName != null
-        ? { scopeName: source.from.scopeName }
-        : {}),
-      tableName: source?.from.tableName || '',
-    },
-    connection: source?.connection || '',
-    select: [
-      { alias: 'value', valueExpression: `distinct(${valueExpression})` },
-    ],
+  const queriedConfig = buildDistinctTraceSourceQueryConfig({
+    source,
+    alias: 'value',
+    valueExpression,
     where: gateExpression || '',
-    whereLanguage: 'sql' as const,
-    limit: { limit: 10000 },
     dateRange,
-  };
+  });
 
   const { data, isLoading, isError } = useQueriedChartConfig(queriedConfig, {
     placeholderData: (prev: any) => prev,

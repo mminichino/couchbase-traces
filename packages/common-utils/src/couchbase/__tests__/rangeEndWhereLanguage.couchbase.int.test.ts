@@ -158,7 +158,7 @@ describe('D26 range end on a live cluster', () => {
           metadata,
         )) as Row[]
       )
-        .map(r => [String(r.__hdx_time_bucket), Number(r.Value)])
+        .map(r => [String(r.__cbt_time_bucket), Number(r.Value)])
         .sort();
     expect(await buckets({})).toEqual([
       ['2025-04-15T10:00:00Z', 1],

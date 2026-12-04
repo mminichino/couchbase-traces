@@ -2,7 +2,7 @@
 
 Read this before running evals, comparing MCP branches, or investigating eval
 results. For the full CLI reference, config schema, scenario details, and
-scoring formula, see [`packages/hdx-eval/README.md`](../packages/hdx-eval/README.md).
+scoring formula, see [`packages/cbt-eval/README.md`](../packages/cbt-eval/README.md).
 
 ## What It Does
 
@@ -115,12 +115,12 @@ already exist and pass the check:
 # NOTE: These cp commands temporarily overwrite eval.config.json with a
 # single-instance config. If you already have a combined two-MCP config,
 # you must re-run step 3 (jq merge) afterward.
-cp packages/hdx-eval/eval.config.branch.json packages/hdx-eval/eval.config.json 2>/dev/null && \
-  yarn workspace @couchbase-traces/hdx-eval dev setup-eval --check && \
+cp packages/cbt-eval/eval.config.branch.json packages/cbt-eval/eval.config.json 2>/dev/null && \
+  yarn workspace @couchbase-traces/cbt-eval dev setup-eval --check && \
   echo "Branch config OK" || echo "Branch config needs setup"
 
-cp packages/hdx-eval/eval.config.main.json packages/hdx-eval/eval.config.json 2>/dev/null && \
-  yarn workspace @couchbase-traces/hdx-eval dev setup-eval --check && \
+cp packages/cbt-eval/eval.config.main.json packages/cbt-eval/eval.config.json 2>/dev/null && \
+  yarn workspace @couchbase-traces/cbt-eval dev setup-eval --check && \
   echo "Main config OK" || echo "Main config needs setup"
 ```
 
@@ -128,12 +128,12 @@ If either needs setup (or this is the first time):
 
 ```bash
 # Setup main instance (slot 98)
-yarn workspace @couchbase-traces/hdx-eval dev setup-eval --api-url http://localhost:30198
-cp packages/hdx-eval/eval.config.json packages/hdx-eval/eval.config.main.json
+yarn workspace @couchbase-traces/cbt-eval dev setup-eval --api-url http://localhost:30198
+cp packages/cbt-eval/eval.config.json packages/cbt-eval/eval.config.main.json
 
 # Setup branch instance (slot 99)
-yarn workspace @couchbase-traces/hdx-eval dev setup-eval --api-url http://localhost:30199
-cp packages/hdx-eval/eval.config.json packages/hdx-eval/eval.config.branch.json
+yarn workspace @couchbase-traces/cbt-eval dev setup-eval --api-url http://localhost:30199
+cp packages/cbt-eval/eval.config.json packages/cbt-eval/eval.config.branch.json
 ```
 
 ### 3. Build the combined eval config
@@ -142,42 +142,42 @@ The eval runner needs a single `eval.config.json` with both MCPs so it can
 compare them in one batch. Use `jq` to merge:
 
 ```bash
-cat packages/hdx-eval/eval.config.branch.json | jq \
-  --slurpfile main packages/hdx-eval/eval.config.main.json '
-  # Helper: rewrite mcp__hyperdx__ prefixes in toolPattern and deniedTools
+cat packages/cbt-eval/eval.config.branch.json | jq \
+  --slurpfile main packages/cbt-eval/eval.config.main.json '
+  # Helper: rewrite mcp__cbt__ prefixes in toolPattern and deniedTools
   def reprefix($new):
     .toolPattern = ("mcp__" + $new + "__*")
     | if .deniedTools then
-        .deniedTools = [.deniedTools[] | gsub("^mcp__hyperdx__"; "mcp__" + $new + "__")]
+        .deniedTools = [.deniedTools[] | gsub("^mcp__cbt__"; "mcp__" + $new + "__")]
       else . end;
 
   . as $branch |
   .mcps = {
-    "hyperdx-branch": ($branch.mcps.hyperdx + {"label": "Couchbase Traces Branch", "enabled": true} | reprefix("hyperdx-branch")),
-    "hyperdx-main": ($main[0].mcps.hyperdx + {"label": "Couchbase Traces Main", "enabled": true} | reprefix("hyperdx-main"))
+    "cbt-branch": ($branch.mcps.cbt + {"label": "Couchbase Traces Branch", "enabled": true} | reprefix("cbt-branch")),
+    "cbt-main": ($main[0].mcps.cbt + {"label": "Couchbase Traces Main", "enabled": true} | reprefix("cbt-main"))
   } |
-  .hyperdxApi = $branch.hyperdxApi
-' > packages/hdx-eval/eval.config.json
+  .cbtApi = $branch.cbtApi
+' > packages/cbt-eval/eval.config.json
 ```
 
 > **Why the `reprefix` step?** The harness uses the config key (e.g.
-> `hyperdx-branch`) as the MCP server name, so Claude Code registers tools as
-> `mcp__hyperdx-branch__*`. The `toolPattern` and `deniedTools` from the
-> original single-MCP config still say `mcp__hyperdx__*`, which won't match.
+> `cbt-branch`) as the MCP server name, so Claude Code registers tools as
+> `mcp__cbt-branch__*`. The `toolPattern` and `deniedTools` from the
+> original single-MCP config still say `mcp__cbt__*`, which won't match.
 > The `reprefix` helper rewrites both to use the new key.
 
 Verify the config has both MCPs:
 
 ```bash
-jq '.mcps | keys' packages/hdx-eval/eval.config.json
-# Expected: ["hyperdx-branch", "hyperdx-main"]
+jq '.mcps | keys' packages/cbt-eval/eval.config.json
+# Expected: ["cbt-branch", "cbt-main"]
 ```
 
 ### 4. Verify MCP connectivity
 
 ```bash
-BRANCH_KEY=$(jq -r '.hyperdxApi.accessKey' packages/hdx-eval/eval.config.branch.json)
-MAIN_KEY=$(jq -r '.mcps["hyperdx-main"].headers.Authorization' packages/hdx-eval/eval.config.json | sed 's/Bearer //')
+BRANCH_KEY=$(jq -r '.cbtApi.accessKey' packages/cbt-eval/eval.config.branch.json)
+MAIN_KEY=$(jq -r '.mcps["cbt-main"].headers.Authorization' packages/cbt-eval/eval.config.json | sed 's/Bearer //')
 curl -s -o /dev/null -w "Branch MCP: %{http_code}\n" \
   -H "Authorization: Bearer $BRANCH_KEY" http://localhost:30199/mcp
 curl -s -o /dev/null -w "Main MCP: %{http_code}\n" \
@@ -194,10 +194,10 @@ instance explicitly:
 
 ```bash
 # Seed the main instance (slot 98, CH on port 30598)
-CBT_DEV_SLOT=98 yarn workspace @couchbase-traces/hdx-eval dev seed <scenario>
+CBT_DEV_SLOT=98 yarn workspace @couchbase-traces/cbt-eval dev seed <scenario>
 
 # Seed the branch instance (slot 99, CH on port 30599)
-CBT_DEV_SLOT=99 yarn workspace @couchbase-traces/hdx-eval dev seed <scenario>
+CBT_DEV_SLOT=99 yarn workspace @couchbase-traces/cbt-eval dev seed <scenario>
 ```
 
 The seed command is idempotent — it skips if data already exists. Replace
@@ -207,9 +207,9 @@ multiple scenarios by running the command once per scenario.
 ### 6. Run the comparison
 
 ```bash
-yarn workspace @couchbase-traces/hdx-eval dev run <scenario> \
-  --mcp hyperdx-branch,hyperdx-main \
-  --baseline hyperdx-main \
+yarn workspace @couchbase-traces/cbt-eval dev run <scenario> \
+  --mcp cbt-branch,cbt-main \
+  --baseline cbt-main \
   --runs 3 \
   --max-turns 15 \
   --timeout 600000 \
@@ -232,7 +232,7 @@ tables are empty. For dual-slot A/B runs, seed both instances explicitly
 | `--timeout` | `600000` (10 min) | The default 5 min causes false timeouts on complex scenarios like `dashboard-build`. |
 | `--concurrency` | omit (default 1) | Concurrent runs cause resource contention and false timeouts. Run sequentially. |
 | `--runs` | `3` minimum | Eval results have high variance. 3 runs is the minimum for meaningful comparison. |
-| `--baseline` | `hyperdx-main` | Sets main as the reference for delta computation in reports. |
+| `--baseline` | `cbt-main` | Sets main as the reference for delta computation in reports. |
 | `--judge-model` | `claude-opus-4-7` | Default. Use a strong model for judging. |
 | `--no-judge` | use for fast iteration | Skips the LLM judge (saves cost/time). Programmatic scores only. |
 
@@ -249,8 +249,8 @@ Useful for validating that a scenario works or checking score after a change.
 ```bash
 # Single slot — just one `yarn dev` needed
 export CBT_DEV_SLOT=98
-yarn workspace @couchbase-traces/hdx-eval dev setup-eval
-yarn workspace @couchbase-traces/hdx-eval dev run error-root-cause --mcp hyperdx --runs 1 --no-judge
+yarn workspace @couchbase-traces/cbt-eval dev setup-eval
+yarn workspace @couchbase-traces/cbt-eval dev run error-root-cause --mcp cbt --runs 1 --no-judge
 ```
 
 ### Model comparison (same MCP, different models)
@@ -259,10 +259,10 @@ Compare how different models perform on the same MCP and data. Useful for
 evaluating model upgrades or cost/quality tradeoffs.
 
 ```bash
-yarn workspace @couchbase-traces/hdx-eval dev run error-root-cause \
-  --mcp hyperdx --model claude-sonnet-4-20250514 --runs 3
-yarn workspace @couchbase-traces/hdx-eval dev run error-root-cause \
-  --mcp hyperdx --model claude-opus-4-6 --runs 3
+yarn workspace @couchbase-traces/cbt-eval dev run error-root-cause \
+  --mcp cbt --model claude-sonnet-4-20250514 --runs 3
+yarn workspace @couchbase-traces/cbt-eval dev run error-root-cause \
+  --mcp cbt --model claude-opus-4-6 --runs 3
 ```
 
 ### Non-Couchbase Traces MCP (e.g. raw ClickHouse)
@@ -272,13 +272,13 @@ default in `eval.config.json` after setup. Use it to compare Couchbase Traces's 
 against querying the ClickHouse eval store directly.
 
 ```bash
-yarn workspace @couchbase-traces/hdx-eval dev run error-root-cause \
+yarn workspace @couchbase-traces/cbt-eval dev run error-root-cause \
   --mcp primary,baseline --baseline baseline --runs 3
 ```
 
 ## Reading Results
 
-Results are written to `packages/hdx-eval/runs/<batch-timestamp>/`. Each batch
+Results are written to `packages/cbt-eval/runs/<batch-timestamp>/`. Each batch
 contains:
 
 ```
@@ -295,22 +295,22 @@ Useful inspection commands:
 
 ```bash
 # List all batches
-yarn workspace @couchbase-traces/hdx-eval dev runs-list
+yarn workspace @couchbase-traces/cbt-eval dev runs-list
 
 # Show a specific run's tool calls and queries
-yarn workspace @couchbase-traces/hdx-eval dev runs-show <path> --queries
+yarn workspace @couchbase-traces/cbt-eval dev runs-show <path> --queries
 
 # Show the agent's final answer
-yarn workspace @couchbase-traces/hdx-eval dev runs-show <path> --final-answer
+yarn workspace @couchbase-traces/cbt-eval dev runs-show <path> --final-answer
 
 # Re-grade with only programmatic checks (fast, no API key needed)
-yarn workspace @couchbase-traces/hdx-eval dev grade <batch> --no-judge
+yarn workspace @couchbase-traces/cbt-eval dev grade <batch> --no-judge
 
 # Re-generate the comparison report with a different baseline
-yarn workspace @couchbase-traces/hdx-eval dev report <batch> --baseline hyperdx-main
+yarn workspace @couchbase-traces/cbt-eval dev report <batch> --baseline cbt-main
 
 # Browse results in the web viewer
-yarn workspace @couchbase-traces/hdx-eval viewer
+yarn workspace @couchbase-traces/cbt-eval viewer
 ```
 
 ## Common Pitfalls
@@ -361,10 +361,10 @@ If `yarn dev` fails:
 # If you started with `yarn dev`, Ctrl-C in each terminal stops everything.
 # If you started Docker separately:
 bash -c 'export CBT_DEV_SLOT=98 && source scripts/dev-env.sh 2>/dev/null && \
-  docker compose -p hdx-dev-98 -f docker-compose.dev.yml down'
+  docker compose -p cbt-dev-98 -f docker-compose.dev.yml down'
 bash -c 'export CBT_DEV_SLOT=99 && source scripts/dev-env.sh 2>/dev/null && \
-  docker compose -p hdx-dev-99 -f docker-compose.dev.yml down'
+  docker compose -p cbt-dev-99 -f docker-compose.dev.yml down'
 
 # Drop eval data from the ClickHouse eval store (optional)
-yarn workspace @couchbase-traces/hdx-eval dev drop <scenario>
+yarn workspace @couchbase-traces/cbt-eval dev drop <scenario>
 ```

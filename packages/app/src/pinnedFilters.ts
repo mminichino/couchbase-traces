@@ -1,7 +1,7 @@
 import type { PinnedFiltersValue } from '@couchbase-traces/common-utils/dist/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { hdxServer } from './api';
+import { cbtServer } from './api';
 
 type PinnedFiltersApiResponse = {
   team: { id: string; fields: string[]; filters: PinnedFiltersValue } | null;
@@ -14,7 +14,7 @@ function pinnedFiltersQueryKey(sourceId: string | null) {
 async function fetchPinnedFilters(
   sourceId: string,
 ): Promise<PinnedFiltersApiResponse> {
-  return hdxServer(`pinned-filters?source=${sourceId}`).json();
+  return cbtServer(`pinned-filters?source=${sourceId}`).json();
 }
 
 export function usePinnedFiltersApi(sourceId: string | null) {
@@ -36,7 +36,7 @@ export function useUpdatePinnedFilters() {
 
   return useMutation({
     mutationFn: (data: UpdatePinnedFiltersInput) =>
-      hdxServer('pinned-filters', {
+      cbtServer('pinned-filters', {
         method: 'PUT',
         json: data,
       }).json(),

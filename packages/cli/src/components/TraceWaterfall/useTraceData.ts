@@ -36,7 +36,7 @@ export interface UseTraceDataReturn {
   selectedRowLoading: boolean;
   selectedRowError: Error | null;
   /** The SQL used to fetch trace spans (first query in the trace tab) */
-  lastTraceChSql: { sql: string; params: Record<string, unknown> } | null;
+  lastTraceSql: { sql: string; params: Record<string, unknown> } | null;
   fetchSelectedRow: (node: SpanNode | null) => void;
 }
 
@@ -60,7 +60,7 @@ export function useTraceData({
   > | null>(null);
   const [selectedRowLoading, setSelectedRowLoading] = useState(false);
   const [selectedRowError, setSelectedRowError] = useState<Error | null>(null);
-  const [lastTraceChSql, setLastTraceChSql] = useState<{
+  const [lastTraceSql, setLastTraceSql] = useState<{
     sql: string;
     params: Record<string, unknown>;
   } | null>(null);
@@ -79,18 +79,18 @@ export function useTraceData({
     (async () => {
       try {
         // Build and execute trace spans query via renderChartConfig
-        const traceChSql = await buildTraceSpansQuery(
+        const traceSql = await buildTraceSpansQuery(
           { source, traceId, dateRange },
           metadata,
         );
 
         if (!cancelled) {
-          setLastTraceChSql(traceChSql);
+          setLastTraceSql(traceSql);
         }
 
         const traceResultSet = await dataClient.query({
-          query: traceChSql.sql,
-          query_params: traceChSql.params,
+          query: traceSql.sql,
+          query_params: traceSql.params,
           format: 'JSON',
           connectionId: source.connection,
         });
@@ -103,13 +103,13 @@ export function useTraceData({
         // Fetch correlated log events (if log source exists)
         let logs: TaggedSpanRow[] = [];
         if (logSource) {
-          const logChSql = await buildTraceLogsQuery(
+          const logSql = await buildTraceLogsQuery(
             { source: logSource, traceId, dateRange },
             metadata,
           );
           const logResultSet = await dataClient.query({
-            query: logChSql.sql,
-            query_params: logChSql.params,
+            query: logSql.sql,
+            query_params: logSql.params,
             format: 'JSON',
             connectionId: logSource.connection,
           });
@@ -222,7 +222,7 @@ export function useTraceData({
     selectedRowData,
     selectedRowLoading,
     selectedRowError,
-    lastTraceChSql,
+    lastTraceSql,
     fetchSelectedRow,
   };
 }

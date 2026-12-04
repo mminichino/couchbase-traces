@@ -4,6 +4,7 @@ import {
   WebhookService,
   WebhookTemplateVariable,
 } from '@couchbase-traces/common-utils/dist/types';
+import crypto from 'crypto';
 import Handlebars from 'handlebars';
 import _ from 'lodash';
 import { performance } from 'perf_hooks';
@@ -92,7 +93,7 @@ export const buildWebhookTemplateVariables = (message: Message) =>
     endTime: message.endTime,
     endTimeISO: escapeJsonString(toIsoTimestamp(message.endTime)),
     eventId: message.eventId,
-    link: escapeJsonString(message.hdxLink),
+    link: escapeJsonString(message.cbtLink),
     startTime: message.startTime,
     startTimeISO: escapeJsonString(toIsoTimestamp(message.startTime)),
     state: message.state,
@@ -163,6 +164,85 @@ export const handleSendGenericWebhook = async (
   }
 };
 
+export const WEBHOOK_SIGNATURE_HEADER = 'X-CBT-Signature';
+
+/**
+ * Builds the `X-CBT-Signature` header (`t=<unix_sec>,v1=<hex>[,v1=<prevHex>]`)
+ * by computing HMAC-SHA256 over `<unix_sec>.<rawBody>`.
+ */
+export function computeWebhookSignatureHeader(
+  rawBody: string,
+  secret: string,
+  previousSecret?: string,
+  timestampSec: number = Math.floor(Date.now() / 1000),
+): string {
+  const signedPayload = `${timestampSec}.${rawBody}`;
+  const primary = crypto
+    .createHmac('sha256', secret)
+    .update(signedPayload, 'utf8')
+    .digest('hex');
+  const parts = [`t=${timestampSec}`, `v1=${primary}`];
+  if (previousSecret != null && previousSecret.length > 0) {
+    const rotated = crypto
+      .createHmac('sha256', previousSecret)
+      .update(signedPayload, 'utf8')
+      .digest('hex');
+    parts.push(`v1=${rotated}`);
+  }
+  return parts.join(',');
+}
+
+/**
+ * Verifies an `X-CBT-Signature` header against one or more candidate secrets
+ * using constant-time comparison and a bounded replay window.
+ */
+export function verifyWebhookSignatureHeader({
+  header,
+  rawBody,
+  secret,
+  toleranceSec = 300,
+  nowSec = Math.floor(Date.now() / 1000),
+}: {
+  header: string;
+  rawBody: string;
+  secret: string;
+  toleranceSec?: number;
+  nowSec?: number;
+}): boolean {
+  if (!header || !secret) return false;
+  let timestampSec: number | undefined;
+  const signatures: string[] = [];
+  for (const part of header.split(',')) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const key = part.slice(0, eqIdx).trim();
+    const val = part.slice(eqIdx + 1).trim();
+    if (key === 't') {
+      const parsed = Number(val);
+      if (Number.isInteger(parsed) && parsed > 0) {
+        timestampSec = parsed;
+      }
+    } else if (key === 'v1' && /^[0-9a-f]{64}$/i.test(val)) {
+      signatures.push(val.toLowerCase());
+    }
+  }
+  if (timestampSec == null || signatures.length === 0) return false;
+  if (toleranceSec >= 0 && Math.abs(nowSec - timestampSec) > toleranceSec) {
+    return false;
+  }
+  const expectedBuf = crypto
+    .createHmac('sha256', secret)
+    .update(`${timestampSec}.${rawBody}`, 'utf8')
+    .digest();
+  return signatures.some(sigHex => {
+    const candidateBuf = Buffer.from(sigHex, 'hex');
+    return (
+      candidateBuf.length === expectedBuf.length &&
+      crypto.timingSafeEqual(candidateBuf, expectedBuf)
+    );
+  });
+}
+
 // Stored headers are validated as strings on read. The narrowing stays so a
 // stray non-string value is dropped rather than sent as `[object Object]`.
 const toStringHeaderRecord = (value: unknown): Record<string, string> => {
@@ -199,13 +279,17 @@ const sendGenericWebhook = async (
     url = webhook.url;
   }
 
-  // HEADERS
-  // TODO: handle real webhook security and signage after v0
-  // X-HyperDX-Signature FROM PRIVATE SHA-256 HMAC, time based nonces, caching functionality etc
+  // Strip any case-insensitive X-CBT-Signature entry from custom headers so a
+  // user header cannot spoof or collide with the server-computed HMAC header.
+  const customHeaders = Object.fromEntries(
+    Object.entries(toStringHeaderRecord(webhook.headers)).filter(
+      ([k]) => k.toLowerCase() !== WEBHOOK_SIGNATURE_HEADER.toLowerCase(),
+    ),
+  );
 
-  const headers: Record<string, string> = {
+  const baseHeaders: Record<string, string> = {
     'Content-Type': 'application/json', // default, will be overwritten if user has set otherwise
-    ...toStringHeaderRecord(webhook.headers),
+    ...customHeaders,
     // Stable per-alert key for receivers that honour Idempotency-Key; delivery is at-least-once.
     'Idempotency-Key': objectHash({
       eventId: message.eventId,
@@ -253,6 +337,18 @@ const sendGenericWebhook = async (
             AbortSignal.timeout(getWebhookFetchTimeoutMs()),
           ])
         : AbortSignal.timeout(getWebhookFetchTimeoutMs());
+
+      const headers: Record<string, string> =
+        webhook.secret != null && webhook.secret.length > 0
+          ? {
+              ...baseHeaders,
+              [WEBHOOK_SIGNATURE_HEADER]: computeWebhookSignatureHeader(
+                body,
+                webhook.secret,
+                webhook.previousSecret,
+              ),
+            }
+          : baseHeaders;
 
       const res = await fetch(url, {
         method: 'POST',

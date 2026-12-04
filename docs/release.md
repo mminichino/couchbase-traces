@@ -20,13 +20,13 @@ local command.
 | GitHub release          | `vX.Y.Z`, notes from `CHANGELOG.md`                  | CLI binaries attached                              |
 
 Not published: the all-in-one image (it bundles Couchbase Server Enterprise;
-Q1), the `@couchbase-traces/cli` npm package (Q6), and `hdx-eval`. A prerelease
+Q1), the `@couchbase-traces/cli` npm package (Q6), and `cbt-eval`. A prerelease
 version such as `1.1.0-rc.1` gets only its exact image tag.
 
 ## Version locations
 
 `scripts/release/set-version.mjs` owns every place the product version is
-written: the root and package `package.json` files (except `hdx-eval`),
+written: the root and package `package.json` files (except `cbt-eval`),
 `CODE_VERSION` and `IMAGE_VERSION` in `.env` and `.env.example`, and the image
 tags in `DEPLOY.md`, `LOCAL.md`, and `docs/development.md`. The list is in
 `scripts/release/version-locations.mjs`; add a location there, not by hand.

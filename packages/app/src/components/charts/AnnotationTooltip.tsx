@@ -8,7 +8,7 @@ import {
   useChartTooltipZIndex,
 } from './ChartTooltip';
 
-import styles from '@styles/HDXLineChart.module.scss';
+import styles from '@styles/CBTLineChart.module.scss';
 
 /** Gap below the marker so the tooltip does not sit on top of its own label. */
 const TOOLTIP_OFFSET_PX = 6;

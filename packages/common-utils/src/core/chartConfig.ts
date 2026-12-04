@@ -7,7 +7,7 @@ import type {
   SqlAstFilter,
 } from '@/types';
 import { MetricsDataType } from '@/types';
-export const FIXED_TIME_BUCKET_EXPR_ALIAS = '__hdx_time_bucket';
+export const FIXED_TIME_BUCKET_EXPR_ALIAS = '__cbt_time_bucket';
 
 // Maximum number of distinct groups shown in a time chart when using 'increase' with a groupBy.
 const _INCREASE_MAX_NUM_GROUPS = 20;
@@ -82,17 +82,17 @@ export const setChartSelectsAlias = (
 // time-bucket columns deliberately keep their natural single-series names —
 // consumers look rows up by legacy store's derived column names, which can't
 // be reproduced node-side (see renderMultiSeriesMetricChartConfig).
-const _MULTI_SERIES_VALUE_ALIAS = '__hdx_value';
-const _MULTI_SERIES_IDX_ALIAS = '__hdx_series_idx';
+const _MULTI_SERIES_VALUE_ALIAS = '__cbt_value';
+const _MULTI_SERIES_IDX_ALIAS = '__cbt_series_idx';
 // Prefix for internal sort-key companion columns. When the user's ORDER BY
 // references a group-by *expression* (e.g. ResourceAttributes['service.name']),
 // the outer composed query can't evaluate it — the source columns don't exist
 // there and the passthrough column's legacy store-derived name is unknowable
 // node-side. Each such expression is instead projected once more in every
-// scalar branch under `__hdx_sort_<n>`, excluded from the output via
+// scalar branch under `__cbt_sort_<n>`, excluded from the output via
 // * EXCEPT, and referenced from the outer ORDER BY through
-// any(`__hdx_sort_<n>`) (see renderMultiSeriesOrderBy).
-const _MULTI_SERIES_SORT_ALIAS_PREFIX = '__hdx_sort_';
+// any(`__cbt_sort_<n>`) (see renderMultiSeriesOrderBy).
+const _MULTI_SERIES_SORT_ALIAS_PREFIX = '__cbt_sort_';
 
 /**
  * Render a user-facing output column name as a legacy store double-quoted

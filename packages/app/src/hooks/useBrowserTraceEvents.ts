@@ -49,7 +49,7 @@ export type TraceTriggerRow = {
   type: SourceKind.Log;
   id: string;
   aliasWith: WithClause[];
-  __hdx_hidden: boolean;
+  __cbt_hidden: boolean;
   triggeredBy: string;
 };
 
@@ -225,7 +225,7 @@ export function useBrowserTraceEvents<T extends LogRow>({
       id,
       // The row id is made of raw expressions, so it needs no WITH clauses.
       aliasWith: [],
-      __hdx_hidden: anchorHidden,
+      __cbt_hidden: anchorHidden,
       triggeredBy: `Triggered by: ${timelineText} · ${formatDurationMs(picked.gapMs)} before`,
     };
   }, [triggerResult, anchorMs, anchorHidden, getRowWhere]);

@@ -191,7 +191,7 @@ describe('DBTracePanel', () => {
     expect(
       toggle.querySelector('.tabler-icon-layout-sidebar-right'),
     ).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem('hdx_trace_detail_layout')!)).toBe(
+    expect(JSON.parse(localStorage.getItem('cbt_trace_detail_layout')!)).toBe(
       'bottom',
     );
 
@@ -200,7 +200,7 @@ describe('DBTracePanel', () => {
     expect(
       toggle.querySelector('.tabler-icon-layout-bottombar'),
     ).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem('hdx_trace_detail_layout')!)).toBe(
+    expect(JSON.parse(localStorage.getItem('cbt_trace_detail_layout')!)).toBe(
       'side',
     );
   });

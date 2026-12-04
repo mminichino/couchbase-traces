@@ -336,7 +336,7 @@ describe('RawLogTable', () => {
       window.localStorage.clear();
       if (rowClickAction) {
         window.localStorage.setItem(
-          'hdx-user-preferences',
+          'cbt-user-preferences',
           JSON.stringify({
             colorMode: 'dark',
             rowClickAction,
@@ -737,32 +737,35 @@ describe('appendSelectWithAdditionalKeys', () => {
 
   it('should append extraKeys to string select', () => {
     const result = appendSelectWithAdditionalKeys('col1, col2', 'id', '', [
-      '__hdx_id',
+      '__cbt_pk_id',
     ]);
     expect(result).toEqual({
       additionalKeysLength: 2,
-      select: 'col1,col2,id,__hdx_id',
+      select: 'col1,col2,id,__cbt_pk_id',
     });
   });
 
   it('should not duplicate extraKeys already in select', () => {
-    const result = appendSelectWithAdditionalKeys('col1, __hdx_id', 'id', '', [
-      '__hdx_id',
-    ]);
+    const result = appendSelectWithAdditionalKeys(
+      'col1, __cbt_pk_id',
+      'id',
+      '',
+      ['__cbt_pk_id'],
+    );
     expect(result).toEqual({
       additionalKeysLength: 1,
-      select: 'col1,__hdx_id,id',
+      select: 'col1,__cbt_pk_id,id',
     });
   });
 
   it('should deduplicate extraKeys that overlap with primary/partition keys', () => {
     const result = appendSelectWithAdditionalKeys('col1, col2', 'id', '', [
       'id',
-      '__hdx_id',
+      '__cbt_pk_id',
     ]);
     expect(result).toEqual({
       additionalKeysLength: 2,
-      select: 'col1,col2,id,__hdx_id',
+      select: 'col1,col2,id,__cbt_pk_id',
     });
   });
 
@@ -771,7 +774,7 @@ describe('appendSelectWithAdditionalKeys', () => {
       [{ valueExpression: 'col1' }, { valueExpression: 'col2' }],
       'id',
       '',
-      ['__hdx_id'],
+      ['__cbt_pk_id'],
     );
     expect(result).toEqual({
       additionalKeysLength: 2,
@@ -779,7 +782,7 @@ describe('appendSelectWithAdditionalKeys', () => {
         { valueExpression: 'col1' },
         { valueExpression: 'col2' },
         { valueExpression: 'id' },
-        { valueExpression: '__hdx_id' },
+        { valueExpression: '__cbt_pk_id' },
       ],
     });
   });
@@ -818,18 +821,18 @@ describe('appendSelectWithAdditionalKeys', () => {
     });
   });
 
-  it('otel_logs schema with __hdx_id after ServiceName in PK', () => {
+  it('otel_logs schema with __cbt_pk_id after ServiceName in PK', () => {
     // represents some potential hash
     const result = appendSelectWithAdditionalKeys(
       'Timestamp, ServiceName, Body',
-      'toStartOfFiveMinutes(Timestamp), ServiceName, __hdx_id, Timestamp',
+      'toStartOfFiveMinutes(Timestamp), ServiceName, __cbt_pk_id, Timestamp',
       'toDate(Timestamp)',
       ['_block_number', '_block_offset'],
     );
     expect(result).toEqual({
       additionalKeysLength: 5,
       select:
-        'Timestamp,ServiceName,Body,__hdx_id,toDate(Timestamp),toStartOfFiveMinutes(Timestamp),_block_number,_block_offset',
+        'Timestamp,ServiceName,Body,__cbt_pk_id,toDate(Timestamp),toStartOfFiveMinutes(Timestamp),_block_number,_block_offset',
     });
   });
 });
@@ -1043,11 +1046,11 @@ describe('useConfigWithAdditionalSelect', () => {
     expect(result.current?.rowKeyColumns).toBeUndefined();
   });
 
-  it('keeps __hdx_id alongside a lone block column in the full-row lookup', () => {
+  it('keeps __cbt_pk_id alongside a lone block column in the full-row lookup', () => {
     mockMetadata({
       engineFull:
         'MergeTree ORDER BY Timestamp SETTINGS enable_block_offset_column = 1',
-      columns: [{ name: '__hdx_id', type: 'String' }],
+      columns: [{ name: '__cbt_pk_id', type: 'String' }],
     });
 
     const { result } = renderHook(() =>
@@ -1055,16 +1058,16 @@ describe('useConfigWithAdditionalSelect', () => {
     );
 
     expect(result.current?.select).toBe(
-      'Timestamp,ServiceName,Body,toDate(Timestamp),toStartOfFiveMinutes(Timestamp),_block_offset,__hdx_id',
+      'Timestamp,ServiceName,Body,toDate(Timestamp),toStartOfFiveMinutes(Timestamp),_block_offset,__cbt_pk_id',
     );
     expect(result.current?.rowKeyColumns).toBeUndefined();
   });
 
-  it('does not add __hdx_id when both block columns are persisted', () => {
+  it('does not add __cbt_pk_id when both block columns are persisted', () => {
     mockMetadata({
       engineFull:
         'MergeTree ORDER BY Timestamp SETTINGS enable_block_number_column = 1, enable_block_offset_column = 1',
-      columns: [{ name: '__hdx_id', type: 'String' }],
+      columns: [{ name: '__cbt_pk_id', type: 'String' }],
     });
 
     const { result } = renderHook(() =>
@@ -1074,14 +1077,14 @@ describe('useConfigWithAdditionalSelect', () => {
     expect(result.current?.select).toBe(
       'Timestamp,ServiceName,Body,toDate(Timestamp),toStartOfFiveMinutes(Timestamp),_block_number,_block_offset',
     );
-    expect(result.current?.rowKeyColumns?.has('__hdx_id')).toBe(false);
+    expect(result.current?.rowKeyColumns?.has('__cbt_pk_id')).toBe(false);
   });
 
-  it('falls back to __hdx_id and the full row when no block column is persisted', () => {
+  it('falls back to __cbt_pk_id and the full row when no block column is persisted', () => {
     mockMetadata({
       engineFull:
         'MergeTree ORDER BY Timestamp SETTINGS index_granularity = 8192',
-      columns: [{ name: '__hdx_id', type: 'String' }],
+      columns: [{ name: '__cbt_pk_id', type: 'String' }],
     });
 
     const { result } = renderHook(() =>
@@ -1089,7 +1092,7 @@ describe('useConfigWithAdditionalSelect', () => {
     );
 
     expect(result.current?.select).toBe(
-      'Timestamp,ServiceName,Body,toDate(Timestamp),toStartOfFiveMinutes(Timestamp),__hdx_id',
+      'Timestamp,ServiceName,Body,toDate(Timestamp),toStartOfFiveMinutes(Timestamp),__cbt_pk_id',
     );
     expect(result.current?.rowKeyColumns).toBeUndefined();
   });

@@ -61,10 +61,10 @@ export function couchbaseConsumerMcpError(err: unknown): McpErrorResult | null {
   return null;
 }
 
-/** Append the SQL++ dialect hint when a Couchbase source failed on a CH-only query. */
+/** Append the SQL++ dialect hint when a Couchbase source failed on a non-SQL++ query. */
 export function mcpSqlppDialectHint(
   err: unknown,
-  queryLanguage: 'clickhouse' | 'sqlpp',
+  queryLanguage: 'sqlpp' = 'sqlpp',
 ): string | null {
   if (queryLanguage !== 'sqlpp') return null;
   if (!(err instanceof CouchbaseQueryError) && !(err instanceof Error))

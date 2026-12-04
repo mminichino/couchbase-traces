@@ -18,14 +18,14 @@ import {
 // pads the histogram's packed `group` with []; a histogram branch pads each
 // scalar group column with NULL. The two classes never share a grouping key.
 // SQL++ UNION ALL merges objects by field name, not position, so a pad takes
-// the scalar column's own name instead of upstream's `__hdx_group_pad_<n>`.
+// the scalar column's own name instead of upstream's `__cbt_group_pad_<n>`.
 
 const mixed = [gaugeSelect('metric.alpha'), histSelect('metric.latency', 0.5)];
 const MAP_COLUMN = "`ResourceAttributes['service.name']`";
 
 /** The wrapper of branch `idx` (between its FROM subquery and `AS b<idx>`). */
 const wrapper = (sql: string, idx: number) => {
-  const start = sql.indexOf(`(SELECT TONUMBER(\`__hdx_value\`)`);
+  const start = sql.indexOf(`(SELECT TONUMBER(\`__cbt_value\`)`);
   const branches = sql.slice(start).split(' UNION ALL ');
   const branch = branches.at(idx) ?? '';
   return branch.slice(0, branch.indexOf(' FROM ('));
@@ -35,16 +35,16 @@ describe('D20 mixed gauge and histogram group columns', () => {
   it('pads group columns across gauge and histogram branch classes', async () => {
     const sql = await sqlOf({ select: mixed, groupBy: SERVICE });
     expect(wrapper(sql, 0)).toBe(
-      '(SELECT TONUMBER(`__hdx_value`) AS `__hdx_value`, `__hdx_time_bucket`, ServiceName, [] AS `group`, 0 AS `__hdx_series_idx`',
+      '(SELECT TONUMBER(`__cbt_value`) AS `__cbt_value`, `__cbt_time_bucket`, ServiceName, [] AS `group`, 0 AS `__cbt_series_idx`',
     );
     expect(wrapper(sql, 1)).toBe(
-      '(SELECT TONUMBER(`__hdx_value`) AS `__hdx_value`, `__hdx_time_bucket`, NULL AS `ServiceName`, `group`, 1 AS `__hdx_series_idx`',
+      '(SELECT TONUMBER(`__cbt_value`) AS `__cbt_value`, `__cbt_time_bucket`, NULL AS `ServiceName`, `group`, 1 AS `__cbt_series_idx`',
     );
     expect(outer(sql)).toBe(
-      ') AS multi GROUP BY `__hdx_time_bucket`, ServiceName, `group` ORDER BY `__hdx_time_bucket`',
+      ') AS multi GROUP BY `__cbt_time_bucket`, ServiceName, `group` ORDER BY `__cbt_time_bucket`',
     );
     expect(sql).toMatch(
-      /^SELECT .* AS `quantile\(metric\.latency\)`, `__hdx_time_bucket`, ServiceName, `group` FROM/,
+      /^SELECT .* AS `quantile\(metric\.latency\)`, `__cbt_time_bucket`, ServiceName, `group` FROM/,
     );
   });
 
@@ -56,7 +56,7 @@ describe('D20 mixed gauge and histogram group columns', () => {
     expect(wrapper(sql, 0)).toContain(`${MAP_COLUMN}, [] AS \`group\``);
     expect(wrapper(sql, 1)).toContain(`NULL AS ${MAP_COLUMN}, \`group\``);
     expect(outer(sql)).toContain(
-      `GROUP BY \`__hdx_time_bucket\`, ${MAP_COLUMN}, \`group\``,
+      `GROUP BY \`__cbt_time_bucket\`, ${MAP_COLUMN}, \`group\``,
     );
   });
 
@@ -103,7 +103,7 @@ describe('D20 mixed gauge and histogram group columns', () => {
     expect(sql).not.toContain('NULL AS');
     expect(sql).not.toContain('[] AS');
     expect(outer(sql)).toBe(
-      ') AS multi GROUP BY `__hdx_time_bucket`, `group` ORDER BY `__hdx_time_bucket`',
+      ') AS multi GROUP BY `__cbt_time_bucket`, `group` ORDER BY `__cbt_time_bucket`',
     );
   });
 
@@ -116,7 +116,7 @@ describe('D20 mixed gauge and histogram group columns', () => {
       orderBy: [{ valueExpression: MAP_KEY, ordering: 'ASC' }],
     });
     expect(outer(sql)).toContain(
-      `ORDER BY \`__hdx_time_bucket\`, ${MAP_COLUMN} ASC NULLS LAST`,
+      `ORDER BY \`__cbt_time_bucket\`, ${MAP_COLUMN} ASC NULLS LAST`,
     );
     expect(outer(sql)).not.toContain('`group`[');
   });

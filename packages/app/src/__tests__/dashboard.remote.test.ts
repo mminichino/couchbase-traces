@@ -1,5 +1,5 @@
 // Mirrors the local-mode tests in `dashboard.test.ts` but exercises the
-// non-local branch of `fetchDashboards`: `hdxServer('dashboards').json<>()`
+// non-local branch of `fetchDashboards`: `cbtServer('dashboards').json<>()`
 // followed by the same `normalizeDashboardTileColors` pass. The two files
 // are split because `IS_LOCAL_MODE` is bound at module load and the two
 // branches need different top-level mocks; `jest.doMock` inside
@@ -9,7 +9,7 @@ jest.mock('../config', () => ({ IS_LOCAL_MODE: false }));
 jest.mock('../api', () => ({
   __esModule: true,
   default: { useMe: () => ({ data: null }) },
-  hdxServer: jest.fn(),
+  cbtServer: jest.fn(),
   useMarkOnboardingTaskComplete: () => jest.fn(),
   useInvalidateTags: () => jest.fn(),
   useCompleteOnboardingTask: () => ({ mutate: jest.fn() }),
@@ -39,7 +39,7 @@ jest.mock('@/utils', () => ({ hashCode: jest.fn(() => 0) }));
 
 import { LEGACY_CHART_PALETTE_TOKEN_MAP } from '@couchbase-traces/common-utils/dist/types';
 
-import { hdxServer } from '@/api';
+import { cbtServer } from '@/api';
 import {
   fetchDashboards,
   normalizeRawDashboardTileColors,
@@ -47,7 +47,7 @@ import {
   useUpdateDashboard,
 } from '@/dashboard';
 
-const hdxServerMock = hdxServer as jest.Mock;
+const cbtServerMock = cbtServer as jest.Mock;
 
 const LEGACY_TO_HUE_CASES = Object.entries(LEGACY_CHART_PALETTE_TOKEN_MAP);
 
@@ -61,13 +61,13 @@ const remoteDashboardWithTileColor = (color: unknown) => [
 ];
 
 const setRemotePayload = (payload: unknown) => {
-  hdxServerMock.mockReturnValue({
+  cbtServerMock.mockReturnValue({
     json: jest.fn().mockResolvedValue(payload),
   });
 };
 
 beforeEach(() => {
-  hdxServerMock.mockReset();
+  cbtServerMock.mockReset();
   mutationFnCalls.length = 0;
 });
 
@@ -85,7 +85,7 @@ describe('fetchDashboards (remote path)', () => {
 
       const result = await fetchDashboards();
 
-      expect(hdxServerMock).toHaveBeenCalledWith('dashboards');
+      expect(cbtServerMock).toHaveBeenCalledWith('dashboards');
       expect(result[0].tiles[0].config).toMatchObject({ color: hue });
     },
   );
@@ -143,9 +143,9 @@ describe('useCreateDashboard / useUpdateDashboard write-time normalization', () 
   };
 
   beforeEach(() => {
-    // hdxServer is invoked as `hdxServer(url, opts).json<T>()` for POST
-    // but as `hdxServer(url, opts)` for PATCH; mock to handle both.
-    hdxServerMock.mockReturnValue({
+    // cbtServer is invoked as `cbtServer(url, opts).json<T>()` for POST
+    // but as `cbtServer(url, opts)` for PATCH; mock to handle both.
+    cbtServerMock.mockReturnValue({
       json: jest.fn().mockResolvedValue({ id: 'a' }),
     });
   });
@@ -161,7 +161,7 @@ describe('useCreateDashboard / useUpdateDashboard write-time normalization', () 
       tags: [],
     });
 
-    expect(hdxServerMock).toHaveBeenCalledWith(
+    expect(cbtServerMock).toHaveBeenCalledWith(
       'dashboards',
       expect.objectContaining({
         method: 'POST',
@@ -192,7 +192,7 @@ describe('useCreateDashboard / useUpdateDashboard write-time normalization', () 
       tags: [],
     });
 
-    const call = hdxServerMock.mock.calls[0];
+    const call = cbtServerMock.mock.calls[0];
     expect(call[1].json.tiles[0].config).toMatchObject({
       color: 'chart-future-magenta',
     });
@@ -208,7 +208,7 @@ describe('useCreateDashboard / useUpdateDashboard write-time normalization', () 
       ],
     });
 
-    expect(hdxServerMock).toHaveBeenCalledWith(
+    expect(cbtServerMock).toHaveBeenCalledWith(
       'dashboards/a',
       expect.objectContaining({
         method: 'PATCH',
@@ -236,7 +236,7 @@ describe('useCreateDashboard / useUpdateDashboard write-time normalization', () 
       ],
     });
 
-    const call = hdxServerMock.mock.calls[0];
+    const call = cbtServerMock.mock.calls[0];
     expect(call[1].json.tiles[0].config).toEqual({ color: 'chart-orange' });
   });
 });

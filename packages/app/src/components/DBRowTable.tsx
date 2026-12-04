@@ -92,6 +92,7 @@ import useRowWhere, {
   WithClause,
 } from '@/hooks/useRowWhere';
 import { useTableSearch } from '@/hooks/useTableSearch';
+import { getVirtualScrollPadding } from '@/hooks/useVirtualList';
 import { useSource } from '@/source';
 import {
   MIN_COLUMN_WIDTH,
@@ -683,7 +684,7 @@ export const RawLogTable = memo(
             cell: info => {
               const value = info.getValue<any>(); // This can be any type realistically (numbers, strings, etc.)
 
-              if (column === '__hdx_pattern_trend') {
+              if (column === '__cbt_pattern_trend') {
                 return (
                   <div style={{ height: 50, width: '100%' }}>
                     <PatternTrendChart
@@ -883,17 +884,10 @@ export const RawLogTable = memo(
     });
 
     const items = rowVirtualizer.getVirtualItems();
-    const totalSize = rowVirtualizer.getTotalSize();
-
-    const [paddingTop, paddingBottom] = useMemo(
-      () =>
-        items.length > 0
-          ? [
-              Math.max(0, items[0].start - rowVirtualizer.options.scrollMargin),
-              Math.max(0, totalSize - items[items.length - 1].end),
-            ]
-          : [0, 0],
-      [items, rowVirtualizer.options.scrollMargin, totalSize],
+    const [paddingTop, paddingBottom] = getVirtualScrollPadding(
+      items,
+      rowVirtualizer.options.scrollMargin,
+      rowVirtualizer.getTotalSize(),
     );
 
     // Scroll to log id if it's not in window yet
@@ -1331,7 +1325,7 @@ export const RawLogTable = memo(
                                       )}
                                       isChart={
                                         (cell.column.columnDef.meta as any)
-                                          ?.column === '__hdx_pattern_trend'
+                                          ?.column === '__cbt_pattern_trend'
                                       }
                                     >
                                       {flexRender(
@@ -1645,8 +1639,11 @@ export function useConfigWithAdditionalSelect(
       extraKeys = [...blockColumns];
       // Without a unique block pair, the full-row lookup takes every
       // tiebreaker it can get.
-      if (!hasBothBlockColumns && columns?.some(c => c.name === '__hdx_id')) {
-        extraKeys.push('__hdx_id');
+      if (
+        !hasBothBlockColumns &&
+        columns?.some(c => c.name === '__cbt_pk_id')
+      ) {
+        extraKeys.push('__cbt_pk_id');
       }
     }
 

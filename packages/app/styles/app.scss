@@ -34,8 +34,8 @@
   // Content density, overridden on <html> from the `contentFontSize` user
   // preference. These defaults must match CONTENT_FONT_SIZES.sm so the
   // pre-hydration render matches the default preference.
-  --hdx-content-font-size: 12px;
-  --hdx-content-font-size-compact: 11px;
+  --cbt-content-font-size: 12px;
+  --cbt-content-font-size-compact: 11px;
 }
 
 [data-mantine-color-scheme='dark'] {
@@ -276,7 +276,7 @@ button:focus-visible {
 }
 
 .recharts-legend-item {
-  font-size: var(--hdx-content-font-size);
+  font-size: var(--cbt-content-font-size);
 }
 
 .recharts-tooltip-cursor {
@@ -358,7 +358,7 @@ a,
   background: rgba(255, 99, 71, 0.05) !important;
 }
 
-.hdx-markdown {
+.cbt-markdown {
   h1,
   h2,
   h3,

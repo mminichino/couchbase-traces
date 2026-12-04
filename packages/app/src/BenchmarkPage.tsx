@@ -259,52 +259,31 @@ function BenchmarkPage() {
               <Text size="sm">Index utilization of your query</Text>
             </Stack>
           </Grid.Col>
-          <Grid.Col span={6}>
-            <Stack>
-              <Table>
-                <Table.Tbody>
-                  {Object.entries(estimates?.[0].data?.[0] ?? {}).map(
-                    ([key, value]) => (
-                      <Table.Tr key={key}>
-                        <Table.Td>{key}</Table.Td>
-                        <Table.Td>{`${value}`}</Table.Td>
-                      </Table.Tr>
-                    ),
-                  )}
-                </Table.Tbody>
-              </Table>
-              <Code block style={{ maxHeight: 350, overflow: 'auto' }}>
-                {JSON.stringify(indexes?.[0] ?? {}, null, 2)
-                  .replace(/\},/g, '')
-                  .replace(/[[\]{}]/g, '')
-                  .replace(/\n\s*\n/g, '\n\n')
-                  .trim()}
-              </Code>
-            </Stack>
-          </Grid.Col>
-          <Grid.Col span={6}>
-            <Stack>
-              <Table>
-                <Table.Tbody>
-                  {Object.entries(estimates?.[1].data?.[0] ?? {}).map(
-                    ([key, value]) => (
-                      <Table.Tr key={key}>
-                        <Table.Td>{key}</Table.Td>
-                        <Table.Td>{`${value}`}</Table.Td>
-                      </Table.Tr>
-                    ),
-                  )}
-                </Table.Tbody>
-              </Table>
-              <Code block style={{ maxHeight: 350, overflow: 'auto' }}>
-                {JSON.stringify(indexes?.[1] ?? {}, null, 2)
-                  .replace(/\},/g, '')
-                  .replace(/[[\]{}]/g, '')
-                  .replace(/\n\s*\n/g, '\n\n')
-                  .trim()}
-              </Code>
-            </Stack>
-          </Grid.Col>
+          {([0, 1] as const).map(idx => (
+            <Grid.Col key={idx} span={6}>
+              <Stack>
+                <Table>
+                  <Table.Tbody>
+                    {Object.entries(estimates?.[idx].data?.[0] ?? {}).map(
+                      ([key, value]) => (
+                        <Table.Tr key={key}>
+                          <Table.Td>{key}</Table.Td>
+                          <Table.Td>{`${value}`}</Table.Td>
+                        </Table.Tr>
+                      ),
+                    )}
+                  </Table.Tbody>
+                </Table>
+                <Code block style={{ maxHeight: 350, overflow: 'auto' }}>
+                  {JSON.stringify(indexes?.[idx] ?? {}, null, 2)
+                    .replace(/\},/g, '')
+                    .replace(/[[\]{}]/g, '')
+                    .replace(/\n\s*\n/g, '\n\n')
+                    .trim()}
+                </Code>
+              </Stack>
+            </Grid.Col>
+          ))}
           <Grid.Col span={12}>
             <Stack>
               {queryIds != null &&

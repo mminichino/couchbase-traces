@@ -91,9 +91,9 @@ describe('trimToolResponse', () => {
         JSON.stringify(largeObj).length,
       );
       expect(
-        Object.keys(result).filter(k => k !== '__hdx_trimmed'),
+        Object.keys(result).filter(k => k !== '__cbt_trimmed'),
       ).toHaveLength(100);
-      expect(result.__hdx_trimmed).toBe(true);
+      expect(result.__cbt_trimmed).toBe(true);
     });
 
     it('should not trim objects that fit within maxSize', () => {
@@ -307,7 +307,7 @@ describe('trimToolResponse', () => {
         f: 6,
       }));
       const { data } = trimToolResponse(rows, 100);
-      expect(JSON.stringify(data)).not.toContain('__hdx_trimmed');
+      expect(JSON.stringify(data)).not.toContain('__cbt_trimmed');
       expect(JSON.stringify(data).length).toBeLessThanOrEqual(381); // main
     });
 
@@ -469,7 +469,7 @@ describe('trimToolResponse', () => {
       expect(data.patterns[0].pattern).toMatch(
         /^java\.lang\.NullPointerException/,
       );
-      expect(JSON.stringify(data)).not.toContain('__hdx_trimmed');
+      expect(JSON.stringify(data)).not.toContain('__cbt_trimmed');
       expect(JSON.stringify(data).length).toBeLessThanOrEqual(50000);
     });
 

@@ -318,7 +318,7 @@ export interface FullRowQueryOptions {
  * Uses sqlExprToAliasMap from the table query's rendered SQL + column
  * metadata to build a proper WHERE clause with type-aware matching,
  * then queries:
- *   SELECT *, <__hdx_* aliases>
+ *   SELECT *, <__cbt_* aliases>
  *   FROM source.from
  *   WHERE <processRowToWhereClause>
  *   WITH <aliasWith>

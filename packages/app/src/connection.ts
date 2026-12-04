@@ -3,7 +3,7 @@ import { clearConnectionKindCache } from '@couchbase-traces/common-utils/dist/da
 import { Connection } from '@couchbase-traces/common-utils/dist/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { hdxServer } from '@/api';
+import { cbtServer } from '@/api';
 
 /** Legacy local-mode storage key; local app mode was removed in Phase 10. */
 export const LOCAL_STORE_CONNECTIONS_KEY = 'cbt-local-connections';
@@ -20,7 +20,7 @@ export function dataStoreLinks(connections: { kind?: string }[] | undefined): {
 export function useConnections() {
   return useQuery<Connection[]>({
     queryKey: ['connections'],
-    queryFn: () => hdxServer('connections').json(),
+    queryFn: () => cbtServer('connections').json(),
   });
 }
 
@@ -33,7 +33,7 @@ export function useCreateConnection() {
     { connection: Omit<Connection, 'id'> }
   >({
     mutationFn: async ({ connection }) => {
-      const res = await hdxServer('connections', {
+      const res = await cbtServer('connections', {
         method: 'POST',
         json: connection,
       }).json<{ id: string }>();
@@ -59,7 +59,7 @@ export function useUpdateConnection() {
       connection: Connection;
       id: string;
     }) => {
-      await hdxServer(`connections/${id}`, {
+      await cbtServer(`connections/${id}`, {
         method: 'PUT',
         json: connection,
       });
@@ -88,7 +88,7 @@ export async function testConnectionByKind(
   request: ConnectionTestRequest,
 ): Promise<ConnectionTestResult> {
   const { kind: _kind, ...body } = request;
-  const res = await hdxServer('couchbase/test', {
+  const res = await cbtServer('couchbase/test', {
     method: 'POST',
     json: body,
     throwHttpErrors: false,
@@ -116,7 +116,7 @@ export function useTestCouchbaseCollection() {
     { connectionId: string; bucket: string; scope: string; collection: string }
   >({
     mutationFn: async body => {
-      const res = await hdxServer('couchbase/test-source', {
+      const res = await cbtServer('couchbase/test-source', {
         method: 'POST',
         json: body,
         throwHttpErrors: false,
@@ -139,7 +139,7 @@ export function useDeleteConnection() {
 
   return useMutation({
     mutationFn: async ({ id }: { id: string }) => {
-      await hdxServer(`connections/${id}`, {
+      await cbtServer(`connections/${id}`, {
         method: 'DELETE',
       });
     },

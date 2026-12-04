@@ -21,32 +21,36 @@ describe('config', () => {
 
     it('falls back to FRONTEND_URL when CBT_PREVIEW_INLINE_API is not set', () => {
       delete process.env.CBT_PREVIEW_INLINE_API;
-      process.env.FRONTEND_URL = 'https://hyperdx.io';
+      process.env.FRONTEND_URL = 'https://traces.example.com';
 
       jest.isolateModules(() => {
         // eslint-disable-next-line @typescript-eslint/no-require-imports, n/no-missing-require
         const config = require('@/config');
         expect(config.IS_INLINE_API).toBe(false);
-        expect(config.FRONTEND_REDIRECT_BASE).toBe('https://hyperdx.io');
+        expect(config.FRONTEND_REDIRECT_BASE).toBe(
+          'https://traces.example.com',
+        );
         expect(config.FRONTEND_REDIRECT_BASE).toBe(config.FRONTEND_URL);
       });
     });
 
     it('falls back to FRONTEND_URL when CBT_PREVIEW_INLINE_API is "false"', () => {
       process.env.CBT_PREVIEW_INLINE_API = 'false';
-      process.env.FRONTEND_URL = 'https://hyperdx.io';
+      process.env.FRONTEND_URL = 'https://traces.example.com';
 
       jest.isolateModules(() => {
         // eslint-disable-next-line @typescript-eslint/no-require-imports, n/no-missing-require
         const config = require('@/config');
         expect(config.IS_INLINE_API).toBe(false);
-        expect(config.FRONTEND_REDIRECT_BASE).toBe('https://hyperdx.io');
+        expect(config.FRONTEND_REDIRECT_BASE).toBe(
+          'https://traces.example.com',
+        );
       });
     });
 
     it('emits an empty string (relative redirects) when CBT_PREVIEW_INLINE_API is "true"', () => {
       process.env.CBT_PREVIEW_INLINE_API = 'true';
-      process.env.FRONTEND_URL = 'https://private.hyperdx.io';
+      process.env.FRONTEND_URL = 'https://private.traces.example.com';
 
       jest.isolateModules(() => {
         // eslint-disable-next-line @typescript-eslint/no-require-imports, n/no-missing-require
@@ -55,7 +59,7 @@ describe('config', () => {
         expect(config.FRONTEND_REDIRECT_BASE).toBe('');
         // Sanity check: FRONTEND_URL itself is unchanged so emails/SAML
         // callbacks still have the absolute origin available when needed.
-        expect(config.FRONTEND_URL).toBe('https://private.hyperdx.io');
+        expect(config.FRONTEND_URL).toBe('https://private.traces.example.com');
       });
     });
   });
@@ -213,7 +217,7 @@ describe('config', () => {
     });
 
     it('generates a secret when unset, empty, or publicly known', () => {
-      for (const value of [undefined, '', 'hyperdx is cool 👋']) {
+      for (const value of [undefined, '', 'cbt-demo-only']) {
         if (value === undefined) {
           delete process.env.EXPRESS_SESSION_SECRET;
         } else {
@@ -228,10 +232,10 @@ describe('config', () => {
 
     it('keeps the public demo secret only without authentication', () => {
       process.env.IS_LOCAL_APP_MODE = 'DANGEROUSLY_is_local_app_mode💀';
-      process.env.EXPRESS_SESSION_SECRET = 'hyperdx is cool 👋';
+      process.env.EXPRESS_SESSION_SECRET = 'cbt-demo-only';
 
       const config = loadConfig();
-      expect(config.EXPRESS_SESSION_SECRET).toBe('hyperdx is cool 👋');
+      expect(config.EXPRESS_SESSION_SECRET).toBe('cbt-demo-only');
       expect(config.IS_EXPRESS_SESSION_SECRET_GENERATED).toBe(false);
     });
 

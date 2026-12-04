@@ -60,9 +60,9 @@ jest.mock('nuqs', () => {
 });
 
 const mockRow = {
-  __hdx_timestamp: 1700000000,
-  __hdx_body: 'a log line',
-  __hdx_severity_text: 'info',
+  __cbt_timestamp: 1700000000,
+  __cbt_body: 'a log line',
+  __cbt_severity_text: 'info',
 };
 
 jest.mock('../DBRowDataPanel', () => ({
@@ -76,10 +76,10 @@ jest.mock('../DBRowDataPanel', () => ({
     error: null,
   }),
   ROW_DATA_ALIASES: {
-    DURATION_MS: '__hdx_duration',
-    SPAN_KIND: '__hdx_span_kind',
-    SERVICE_NAME: '__hdx_service_name',
-    SEVERITY_TEXT: '__hdx_severity_text',
+    DURATION_MS: '__cbt_duration',
+    SPAN_KIND: '__cbt_span_kind',
+    SERVICE_NAME: '__cbt_service_name',
+    SEVERITY_TEXT: '__cbt_severity_text',
   },
   rowHasK8sContext: () => false,
   RowDataPanel: () => null,
@@ -87,7 +87,7 @@ jest.mock('../DBRowDataPanel', () => ({
 
 jest.mock('@/source', () => ({
   __esModule: true,
-  getEventBody: () => '__hdx_body',
+  getEventBody: () => '__cbt_body',
 
   useSource: () => ({ data: undefined }),
 }));

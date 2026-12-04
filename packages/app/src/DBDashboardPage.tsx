@@ -204,6 +204,7 @@ import { useDashboardRefresh } from './hooks/useDashboardRefresh';
 import useTileSelection from './hooks/useTileSelection';
 import { parseAsJsonEncoded, parseAsStringEncoded } from './utils/queryParsers';
 import { usePageTitle } from './brand';
+import CBTMarkdownChart from './CBTMarkdownChart';
 import {
   buildDashboardReplaySearchUrl,
   buildEventsSearchUrl,
@@ -217,9 +218,9 @@ import {
   GranularityPicker,
   GranularityPickerControlled,
 } from './GranularityPicker';
-import HDXMarkdownChart from './HDXMarkdownChart';
 import { withAppNavForSurface } from './layout';
 import {
+  buildSourceChartExecutionFields,
   getEventBody,
   getFirstTimestampValueExpression,
   isSingleExpression,
@@ -743,32 +744,15 @@ const Tile = ({
       if (source.connection) {
         setQueriedConfig({
           ...chart.config,
-          connection: source.connection,
+          ...buildSourceChartExecutionFields(
+            source,
+            tableName,
+            Boolean(isMetricSource),
+          ),
           dateRange,
           granularity,
-          timestampValueExpression: source.timestampValueExpression,
-          from: {
-            databaseName: source.from?.databaseName || 'default',
-            ...(source.from?.scopeName != null
-              ? { scopeName: source.from.scopeName }
-              : {}),
-            tableName: tableName || '',
-          },
-          implicitColumnExpression:
-            isLogSource(source) || isTraceSource(source)
-              ? source.implicitColumnExpression
-              : undefined,
-          useTextIndexForImplicitColumn:
-            isLogSource(source) || isTraceSource(source)
-              ? source.useTextIndexForImplicitColumn
-              : undefined,
-          bodyExpression: isLogSource(source)
-            ? source.bodyExpression
-            : undefined,
-          sampleWeightExpression: getSampleWeightExpression(source),
           filters: sqlFilters,
           variables: tileVariables,
-          metricTables: isMetricSource ? source.metricTables : undefined,
         });
       }
     }
@@ -1352,7 +1336,7 @@ const Tile = ({
                 )}
               {effectiveMarkdownConfig?.displayType === DisplayType.Markdown &&
                 'markdown' in effectiveMarkdownConfig && (
-                  <HDXMarkdownChart
+                  <CBTMarkdownChart
                     key={`${keyPrefix}-${chart.id}`}
                     title={title}
                     toolbarItems={toolbar}

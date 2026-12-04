@@ -376,6 +376,31 @@ export type InlineAlert = z.infer<typeof ChartAlertBaseSchema> & {
  * Returns undefined when the config carries no alert — the caller has nothing
  * to save, and the chart editor lets an alert be removed before saving.
  */
+export function toAlertBaseFormValues(alert: AlertsPageItem) {
+  return {
+    id: alert._id,
+    interval: alert.interval,
+    threshold: alert.threshold,
+    thresholdMax: alert.thresholdMax,
+    thresholdType: alert.thresholdType,
+    scheduleOffsetMinutes: alert.scheduleOffsetMinutes ?? 0,
+    scheduleStartAt:
+      alert.scheduleStartAt == null
+        ? null
+        : typeof alert.scheduleStartAt === 'string'
+          ? alert.scheduleStartAt
+          : alert.scheduleStartAt.toISOString(),
+    channels: toFormAlertChannels(alert),
+    name: alert.name ?? null,
+    message: alert.message ?? null,
+    note: alert.note ?? null,
+    displayName: alert.displayName,
+    tags: alert.tags,
+    // Persisted null -> undefined for the NumberInput.
+    numConsecutiveWindows: alert.numConsecutiveWindows ?? undefined,
+  };
+}
+
 export function buildInlineAlertPayload(
   config: SavedChartConfig,
 ): InlineAlert | undefined {

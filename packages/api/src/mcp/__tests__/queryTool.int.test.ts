@@ -758,7 +758,7 @@ describe('MCP Query Tools', () => {
         const text = getFirstText(result);
         const output = JSON.parse(text);
         expect(output.patterns).toHaveLength(30);
-        expect(text).not.toContain('__hdx_trimmed');
+        expect(text).not.toContain('__cbt_trimmed');
         expect(output.trimNotes).toEqual(
           expect.arrayContaining([
             expect.stringMatching(/^Response trimmed from /),
@@ -2202,14 +2202,14 @@ describe('MCP Query Tools', () => {
       expect(getFirstText(result)).not.toMatch(/UUID are empty/);
 
       // Granularity must survive into the renderer: the result is bucketed
-      // over time (the __hdx_time_bucket column is present) rather than
+      // over time (the __cbt_time_bucket column is present) rather than
       // collapsed into a single per-group aggregate. Regression guard for
       // the granularity-stripping bug.
       const output = JSON.parse(getFirstText(result));
       const metaNames = (output.result?.meta ?? []).map(
         (m: { name: string }) => m.name,
       );
-      expect(metaNames).toContain('__hdx_time_bucket');
+      expect(metaNames).toContain('__cbt_time_bucket');
       // Since the result IS bucketed, the "not bucketed over time" hint
       // must never fire (it would be wrong advice).
       const hints: string[] = output.hints ?? [];

@@ -46,7 +46,7 @@ async function formatErrorBody(res: Response): Promise<string> {
 interface ApiClientOptions {
   appUrl: string;
   /**
-   * Active team ID. When set, the client sends an `x-hdx-team` header on
+   * Active team ID. When set, the client sends an `x-cbt-team` header on
    * every REST and legacy store-proxy request so the server scopes data
    * to that team. If not provided, the client picks up `activeTeamId`
    * from the saved session (if any).
@@ -300,7 +300,7 @@ export class ApiClient {
       // Multi-team scoping: validated by the EE auth middleware. OSS
       // ignores the header (single-team only), so it's safe to send
       // unconditionally when the user has picked a team.
-      h['x-hdx-team'] = this.activeTeamId;
+      h['x-cbt-team'] = this.activeTeamId;
     }
     return h;
   }
@@ -333,7 +333,7 @@ export class CliDataClient extends DataClient {
         };
         const activeTeamId = apiClient.getActiveTeamId();
         if (activeTeamId) {
-          h['x-hdx-team'] = activeTeamId;
+          h['x-cbt-team'] = activeTeamId;
         }
         return h;
       },
@@ -421,8 +421,7 @@ export interface ConnectionResponse {
   id: string;
   _id: string;
   name: string;
-  kind?: 'clickhouse' | 'couchbase';
-  unsupported?: boolean;
+  kind?: 'couchbase';
   host?: string;
   username?: string;
 }

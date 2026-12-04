@@ -3,14 +3,12 @@ import { z } from 'zod';
 import type { Id } from '@/metadata/ids';
 import { IsoDate } from '@/metadata/schemas/common';
 
-export const CONNECTION_KINDS = ['clickhouse', 'couchbase'] as const;
+export const CONNECTION_KINDS = ['couchbase'] as const;
 export type ConnectionKind = (typeof CONNECTION_KINDS)[number];
 
 /**
  * `connections/<id>`. Secrets live in the document (plan §3.1) and leave the
  * repository only through `getWithSecrets` or `get(…, { secrets: true })`.
- * `kind` keeps the Mongoose default so a legacy `clickhouse` connection still
- * surfaces as unsupported instead of failing to read.
  */
 export const ConnectionDocSchema = z.object({
   team: z.string(),
@@ -18,12 +16,11 @@ export const ConnectionDocSchema = z.object({
   host: z.string().default(''),
   username: z.string().default(''),
   password: z.string().optional(),
-  hyperdxSettingPrefix: z.string().optional(),
+  cbtSettingPrefix: z.string().optional(),
   isPrometheusEndpoint: z.boolean().optional(),
   // Tri-state on purpose: absent means unknown provenance (IConnection docs).
   platformProvisioned: z.boolean().optional(),
-  kind: z.enum(CONNECTION_KINDS).default('clickhouse'),
-  unsupported: z.boolean().optional(),
+  kind: z.enum(CONNECTION_KINDS).default('couchbase'),
   wanProfile: z.boolean().optional(),
   tlsCaCertificate: z.string().optional(),
   monitorUsername: z.string().optional(),
@@ -44,10 +41,8 @@ export interface IConnection {
   /** Present only when the caller asked for secrets. */
   password?: string;
   username: string;
-  hyperdxSettingPrefix?: string;
+  cbtSettingPrefix?: string;
   isPrometheusEndpoint?: boolean;
-  /** Legacy store connections the product no longer queries. */
-  unsupported?: boolean;
   /**
    * How this connection came to exist, for IaC tooling. Deliberately
    * tri-state: `undefined` is unknown provenance (assume platform-managed),

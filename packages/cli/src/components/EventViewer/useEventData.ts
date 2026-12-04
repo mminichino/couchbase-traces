@@ -284,7 +284,7 @@ export function useEventData({
           setExpandedRowData(data);
 
           // Extract trace ID and span ID from the full row.
-          // Try the source expression name first, then __hdx_* alias.
+          // Try the source expression name first, then __cbt_* alias.
           if (source.kind === 'trace' || source.kind === 'log') {
             const traceIdExpr = source.traceIdExpression ?? 'TraceId';
             const traceVal = String(

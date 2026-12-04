@@ -101,7 +101,7 @@ export type SpanRow = {
   ServiceName?: string;
   SeverityText?: string;
   SeverityNumber?: number;
-  HyperDXEventType: 'span';
+  CBTEventType: 'span';
   type?: string;
   SpanAttributes?: Record<string, any>;
   SpanEvents?: Array<{
@@ -109,7 +109,7 @@ export type SpanRow = {
     Name: string;
     Attributes: Record<string, any>;
   }>;
-  __hdx_hidden?: boolean | 1 | 0;
+  __cbt_hidden?: boolean | 1 | 0;
   triggeredBy?: string;
 };
 
@@ -283,7 +283,7 @@ function getConfig(
           {
             valueExpression: hiddenRowExpression,
             valueExpressionLanguage: hiddenRowExpressionLanguage,
-            alias: '__hdx_hidden',
+            alias: '__cbt_hidden',
           },
         ]
       : []),
@@ -298,7 +298,7 @@ function getConfig(
   }
 
   if (hiddenRowExpression) {
-    alias['__hdx_hidden'] = hiddenRowExpression;
+    alias['__cbt_hidden'] = hiddenRowExpression;
   }
 
   if (source.kind === SourceKind.Trace) {
@@ -411,7 +411,7 @@ export function useEventsAroundFocus({
   dateRange: [Date, Date];
   traceId: string;
   enabled: boolean;
-  /** An expression (in `hiddenRowExpressionLanguage`) that identifies rows to be hidden. Hidden rows will be returned with a `__hdx_hidden: true` column. */
+  /** An expression (in `hiddenRowExpressionLanguage`) that identifies rows to be hidden. Hidden rows will be returned with a `__cbt_hidden: true` column. */
   hiddenRowExpression?: string;
   hiddenRowExpressionLanguage?: 'lucene' | 'sql';
   selectSeverityNumber?: boolean;
@@ -487,14 +487,14 @@ export function useEventsAroundFocus({
     // DO NOT REMOVE, useRowWhere will error if no meta
     if (!meta || meta.length === 0) return [];
     return [...trimmedBefore, ...trimmedAfter].map(cd => {
-      // Omit SpanAttributes, SpanEvents, __hdx_hidden and SeverityNumber from rowWhere id generation.
-      // SpanAttributes and SpanEvents can be large objects, and __hdx_hidden may be a lucene expression.
+      // Omit SpanAttributes, SpanEvents, __cbt_hidden and SeverityNumber from rowWhere id generation.
+      // SpanAttributes and SpanEvents can be large objects, and __cbt_hidden may be a lucene expression.
       // SeverityNumber is only selected when the column exists; leaving it out keeps row ids stable.
       const rowWhereResult = getRowWhere(
         omit(cd, [
           'SpanAttributes',
           'SpanEvents',
-          '__hdx_hidden',
+          '__cbt_hidden',
           'SeverityNumber',
         ]),
       );
@@ -509,7 +509,7 @@ export function useEventsAroundFocus({
         SpanId: cd?.SpanId,
         ParentSpanId: cd?.ParentSpanId,
         Duration: cd?.Duration,
-        __hdx_hidden: cd?.__hdx_hidden,
+        __cbt_hidden: cd?.__cbt_hidden,
         type,
         id: rowWhereResult.where,
         // Don't pass aliasWith for trace waterfall chart - the WHERE clause already uses
@@ -958,7 +958,7 @@ export function DBTraceWaterfallChartContainer({
 
   const highlightedAttributeValues = useMemo(() => {
     const visibleTraceRowsData = traceRowsData?.filter(
-      row => !row.__hdx_hidden,
+      row => !row.__cbt_hidden,
     );
 
     const attributes = getHighlightedAttributesFromData(
@@ -969,7 +969,7 @@ export function DBTraceWaterfallChartContainer({
     );
 
     if (logTableSource && logRowsData && logRowsMeta) {
-      const visibleLogRowsData = logRowsData?.filter(row => !row.__hdx_hidden);
+      const visibleLogRowsData = logRowsData?.filter(row => !row.__cbt_hidden);
 
       attributes.push(
         ...getHighlightedAttributesFromData(
@@ -1105,7 +1105,7 @@ export function DBTraceWaterfallChartContainer({
     // flatten the rootnode dag into an array via in-order traversal
     const traverse = (node: Node, arr: NodeWithLevel[], level = 0) => {
       // Filter out hidden nodes, but still traverse their (non-hidden) descendants
-      if (!node.__hdx_hidden) {
+      if (!node.__cbt_hidden) {
         arr.push({
           level,
           ...node,

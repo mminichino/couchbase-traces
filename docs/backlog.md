@@ -7,101 +7,36 @@ original post-1.0 list, section 9.1 for defects) and
 merges; record the outcome in `port-notes.md` under the release that ships it.
 
 Targets were accepted by the user on 2026-11-27; 1.1.1 shipped P3 only, 1.1.2
-shipped the non-default `scopeName` fix (#62), and 1.1.3 shipped P9, P5, P7, and
-P17 (#64). Patch releases (`1.1.x`) take fixes and CI or tooling work with no
-user-visible change; minor releases (`1.x.0`) take anything users or API clients
-can see.
+shipped the non-default `scopeName` fix (#62), 1.1.3 shipped P9, P5, P7, and
+P17 (#64), and 1.1.4 ships P6a, P6, P12 (webhook signing), P1, and P4 (with no
+backwards-compatibility shims for legacy ClickHouse connections or `hdx`
+identifiers/headers, as decided on 2026-12-03).
 
 ## Summary
 
-| ID  | Title                                                 | Proposed target                  | Size | Blocked on                       |
-| --- | ----------------------------------------------------- | -------------------------------- | ---- | -------------------------------- |
-| P6  | Make the jscpd clone check blocking                   | 1.2.0                            | M    | P6a                              |
-| P6a | Fold the existing duplicate-code clones               | 1.2.0                            | M    | —                                |
-| P12 | Upstream TODOs (webhook signing first)                | 1.2.0 (signing), later (rest)    | M    | design decision for signing      |
-| P1  | ClickHouse-named identifiers and legacy connection UI | 1.2.0                            | M    | —                                |
-| P4  | Internal `hdx` / `HyperDX` naming                     | 1.2.0 (internal), 2.0.0 (header) | L    | `x-hdx-team` transition decision |
-| P16 | Browser telemetry on experimental OTel packages       | watch                            | S    | upstream releases                |
-| F1  | Couchbase Node SDK 4.8                                | when listed                      | S    | Couchbase compatibility list     |
-| P8  | Rollup collections for value lists                    | only on regression               | L    | latency evidence                 |
-| W1  | Q61 watch: E2E waits under CI load                    | watch                            | —    | —                                |
-| W2  | Flaky-test watch list                                 | watch                            | —    | —                                |
-| W3  | Integration shard 2 balance                           | watch                            | —    | a shard timeout                  |
+| ID  | Title                                           | Proposed target    | Size | Blocked on                   |
+| --- | ----------------------------------------------- | ------------------ | ---- | ---------------------------- |
+| P12 | Remaining upstream AI controller TODOs          | later              | S    | —                            |
+| P16 | Browser telemetry on experimental OTel packages | watch              | S    | upstream releases            |
+| F1  | Couchbase Node SDK 4.8                          | when listed        | S    | Couchbase compatibility list |
+| P8  | Rollup collections for value lists              | only on regression | L    | latency evidence             |
+| W1  | Q61 watch: E2E waits under CI load              | watch              | —    | —                            |
+| W2  | Flaky-test watch list                           | watch              | —    | —                            |
+| W3  | Integration shard 2 balance                     | watch              | —    | a shard timeout              |
 
 ## Items
 
-### P6a: Fold the existing duplicate-code clones
+### P12: Remaining upstream AI controller TODOs
 
-- **Description:** `yarn dupes:all` reports 100 clones (1.07%). The only clone
-  not on `main` that P3 leaves is the 27-line import header shared by
-  `NamespaceDetailsSidePanel.tsx` and `NodeDetailsSidePanel.tsx` (pre-existing;
-  P3 changed one import line in each). Review each clone; fold the real
-  duplicates into shared helpers and add the intentional ones to `.jscpd.json`
-  ignores with a reason.
-- **Rationale:** P6 cannot become blocking while the baseline has real
-  duplicates.
-- **Target:** 1.2.0.
+- **Description:** webhook signing (`X-CBT-Signature` HMAC-SHA256 with key
+  rotation) shipped in 1.1.4. Six upstream code-quality `TODO`s remain in
+  `packages/api/src/controllers/ai.ts` (dedup with `DBSearchPageFilters`, JSON
+  support, sort order, recovery logic).
+- **Rationale:** code-quality cleanup in the AI assistant controller.
+- **Target:** normal backlog.
 - **Dependencies:** none.
-- **Acceptance:** `yarn dupes:all` lists only clones that are ignored with a
-  reason; tests green.
-
-### P6: Make the jscpd clone check blocking
-
-- **Description:** `.github/workflows/jscpd.yml` runs with `continue-on-error`,
-  and the Makefile runs `-yarn dupes`, so new clones never fail a build.
-- **Rationale:** duplication grows unnoticed.
-- **Target:** 1.2.0.
-- **Dependencies:** P6a.
-- **Acceptance:** a PR that adds a clone over the configured size fails `jscpd`
-  and `make ci-lint`; `main` is green.
-
-### P12: Upstream TODOs
-
-- **Description:** upstream `TODO`s that the port did not touch, for example
-  `packages/api/src/tasks/checkAlerts/transports/generic.ts:203` ("handle real
-  webhook security and signage") and six in `packages/api/src/controllers/ai.ts`
-  (dedup with `DBSearchPageFilters`, JSON support, sort order, recovery logic).
-- **Rationale:** webhook signing has security value: receivers cannot verify
-  that an alert came from this server. The others are code-quality items.
-- **Target:** webhook signing in 1.2.0 (user-visible: new webhook setting and
-  header); the rest as normal backlog.
-- **Dependencies:** a decision on the signing scheme (HMAC-SHA256 over the body
-  with a per-webhook secret, header name, rotation).
-- **Acceptance (signing):** each webhook can have a secret; deliveries carry a
-  timestamped HMAC header; docs show verification; unit tests cover signing,
-  missing secret (no header), and rotation; existing webhooks keep working.
-
-### P1: ClickHouse-named identifiers and legacy connection UI
-
-- **Description:** `toQuotedClickHouseKeyExpression` (31 refs),
-  `toClickHouseKeyExpression`, `cleanClickHouseExpression`,
-  `ClickhouseSettingForm` / `useUpdateClickhouseSettings`
-  (`TeamQueryConfigSection.tsx`), `hasClickHouse` in `connection.ts`,
-  `ConnectionForm.tsx` "ClickHouse (no longer supported)". The two "ClickHouse
-  Terraform provider" strings stay: that provider is ClickHouse's (D2b).
-- **Rationale:** the names describe a data store this product does not use and
-  slow down anyone reading the code.
-- **Target:** 1.2.0.
-- **Dependencies:** none; stored `kind` values and IaC names that clients send
-  keep their wire names.
-- **Acceptance:** no `ClickHouse`/`Clickhouse` identifiers in `packages/*/src`
-  outside the allowlisted wire names; remove-ch verify and the rebrand verify
-  pass; tests green.
-
-### P4: Internal `hdx` / `HyperDX` naming
-
-- **Description:** 28 `hdx`/`HDX_` references in `packages` (`HDX_*` constants
-  in `packages/app/src/config.ts`, `hdxMTViews.ts`, `hdxDebug.ts`), the
-  `x-hdx-team` header the CLI sends, the `packages/hdx-eval` package name, and
-  dev tooling paths `~/.config/hyperdx/{dev-slots,nx-cache}`.
-- **Rationale:** consistency with the product name.
-- **Target:** internal names in 1.2.0. The `x-hdx-team` header is part of the
-  API contract: accept both `x-hdx-team` and `x-cbt-team` from 1.2.0, and drop
-  the old name no earlier than 2.0.0.
-- **Dependencies:** a decision on the header transition period.
-- **Acceptance:** no `hdx` identifiers outside the header compatibility shim and
-  `docs/upstream/`; the API accepts both headers with a test for each; the CLI
-  sends the new one.
+- **Acceptance:** `ai.ts` `TODO`s resolved or explicitly closed with rationale;
+  unit tests green.
 
 ### P16: Browser telemetry on experimental OTel packages (new in P3)
 

@@ -181,13 +181,13 @@ describe('buildClientContextId', () => {
     expect(buildClientContextId('x'.repeat(100), undefined)).toHaveLength(64);
   });
 
-  it('builds hdx-<surface>-<uuid>, as upstream query_id', () => {
+  it('builds cbt-<surface>-<uuid>, as upstream query_id', () => {
     expect(buildClientContextId(undefined, undefined)).toMatch(
-      /^hdx-unknown-[0-9a-f-]{36}$/,
+      /^cbt-unknown-[0-9a-f-]{36}$/,
     );
     expect(
       buildClientContextId(undefined, { surface: 'service-dashboard' }),
-    ).toMatch(/^hdx-service-dashboard-[0-9a-f-]{36}$/);
+    ).toMatch(/^cbt-service-dashboard-[0-9a-f-]{36}$/);
     // The longest surface still fits Couchbase's 64-character cap.
     expect(
       buildClientContextId(undefined, { surface: 'service-dashboard' }).length,
@@ -198,7 +198,7 @@ describe('buildClientContextId', () => {
   // a caller-supplied id comes from the browser.
   it('strips characters Couchbase rejects from a caller id', () => {
     expect(buildClientContextId('a/b"c\\d e', undefined)).toBe('abcde');
-    expect(buildClientContextId('/"', { surface: 'api' })).toMatch(/^hdx-api-/);
+    expect(buildClientContextId('/"', { surface: 'api' })).toMatch(/^cbt-api-/);
   });
 });
 

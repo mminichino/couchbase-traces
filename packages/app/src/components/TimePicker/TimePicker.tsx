@@ -50,7 +50,7 @@ import {
 } from './utils';
 
 const modeAtom = atomWithStorage<TimePickerMode>(
-  'hdx-time-picker-mode',
+  'cbt-time-picker-mode',
   TimePickerMode.Range,
 );
 

@@ -28,29 +28,29 @@ Each document expires at its event time plus the collection TTL.
 | `ScopeAttributes` | `Map(LowCardinality(String), String)` | object |
 | `LogAttributes` | `Map(LowCardinality(String), String)` | object |
 | `EventName` | `String` | string |
-| `__hdx_materialized_k8s.cluster.name` | `LowCardinality(String)` | string |
-| `__hdx_materialized_k8s.container.name` | `LowCardinality(String)` | string |
-| `__hdx_materialized_k8s.deployment.name` | `LowCardinality(String)` | string |
-| `__hdx_materialized_k8s.namespace.name` | `LowCardinality(String)` | string |
-| `__hdx_materialized_k8s.node.name` | `LowCardinality(String)` | string |
-| `__hdx_materialized_k8s.pod.name` | `LowCardinality(String)` | string |
-| `__hdx_materialized_k8s.pod.uid` | `LowCardinality(String)` | string |
-| `__hdx_materialized_deployment.environment.name` | `LowCardinality(String)` | string |
-| `__hdx_materialized_session.id` | `String` | string |
+| `__cbt_materialized_k8s.cluster.name` | `LowCardinality(String)` | string |
+| `__cbt_materialized_k8s.container.name` | `LowCardinality(String)` | string |
+| `__cbt_materialized_k8s.deployment.name` | `LowCardinality(String)` | string |
+| `__cbt_materialized_k8s.namespace.name` | `LowCardinality(String)` | string |
+| `__cbt_materialized_k8s.node.name` | `LowCardinality(String)` | string |
+| `__cbt_materialized_k8s.pod.name` | `LowCardinality(String)` | string |
+| `__cbt_materialized_k8s.pod.uid` | `LowCardinality(String)` | string |
+| `__cbt_materialized_deployment.environment.name` | `LowCardinality(String)` | string |
+| `__cbt_materialized_session.id` | `String` | string |
 
 Key field: `Timestamp`. TTL env: `CBT_LOGS_TTL`.
 
 Materialized values:
 
-- `__hdx_materialized_k8s.cluster.name` = ResourceAttributes['k8s.cluster.name']
-- `__hdx_materialized_k8s.container.name` = ResourceAttributes['k8s.container.name']
-- `__hdx_materialized_k8s.deployment.name` = ResourceAttributes['k8s.deployment.name']
-- `__hdx_materialized_k8s.namespace.name` = ResourceAttributes['k8s.namespace.name']
-- `__hdx_materialized_k8s.node.name` = ResourceAttributes['k8s.node.name']
-- `__hdx_materialized_k8s.pod.name` = ResourceAttributes['k8s.pod.name']
-- `__hdx_materialized_k8s.pod.uid` = ResourceAttributes['k8s.pod.uid']
-- `__hdx_materialized_deployment.environment.name` = ResourceAttributes['deployment.environment.name']
-- `__hdx_materialized_session.id` = LogAttributes['session.id']
+- `__cbt_materialized_k8s.cluster.name` = ResourceAttributes['k8s.cluster.name']
+- `__cbt_materialized_k8s.container.name` = ResourceAttributes['k8s.container.name']
+- `__cbt_materialized_k8s.deployment.name` = ResourceAttributes['k8s.deployment.name']
+- `__cbt_materialized_k8s.namespace.name` = ResourceAttributes['k8s.namespace.name']
+- `__cbt_materialized_k8s.node.name` = ResourceAttributes['k8s.node.name']
+- `__cbt_materialized_k8s.pod.name` = ResourceAttributes['k8s.pod.name']
+- `__cbt_materialized_k8s.pod.uid` = ResourceAttributes['k8s.pod.uid']
+- `__cbt_materialized_deployment.environment.name` = ResourceAttributes['deployment.environment.name']
+- `__cbt_materialized_session.id` = LogAttributes['session.id']
 
 ## `otel_traces`
 
@@ -80,14 +80,14 @@ Materialized values:
 | `Links.SpanId` | `String` | string |
 | `Links.TraceState` | `String` | string |
 | `Links.Attributes` | `Array(Map(LowCardinality(String), String))` | object |
-| `__hdx_materialized_rum.sessionId` | `String` | string |
+| `__cbt_materialized_rum.sessionId` | `String` | string |
 | `SampleRate` | `UInt64` | number |
 
 Key field: `Timestamp`. TTL env: `CBT_TRACES_TTL`.
 
 Materialized values:
 
-- `__hdx_materialized_rum.sessionId` = ResourceAttributes['rum.sessionId']
+- `__cbt_materialized_rum.sessionId` = ResourceAttributes['rum.sessionId']
 - `SampleRate` = max(parseUInt64OrZero(SpanAttributes['SampleRate']), 1)
 
 ## `otel_metrics_gauge`
@@ -290,16 +290,16 @@ Materialized values:
 | `ScopeVersion` | `LowCardinality(String)` | string |
 | `ScopeAttributes` | `Map(LowCardinality(String), String)` | object |
 | `LogAttributes` | `Map(LowCardinality(String), String)` | object |
-| `__hdx_materialized_session.id` | `String` | string |
-| `__hdx_materialized_rum.sessionId` | `String` | string |
+| `__cbt_materialized_session.id` | `String` | string |
+| `__cbt_materialized_rum.sessionId` | `String` | string |
 | `TimestampTime` | `DateTime` | string (seconds) |
 
 Key field: `Timestamp`. TTL env: `CBT_SESSIONS_TTL`.
 
 Materialized values:
 
-- `__hdx_materialized_session.id` = LogAttributes['session.id']
-- `__hdx_materialized_rum.sessionId` = ResourceAttributes['rum.sessionId']
+- `__cbt_materialized_session.id` = LogAttributes['session.id']
+- `__cbt_materialized_rum.sessionId` = ResourceAttributes['rum.sessionId']
 - `TimestampTime` = Timestamp truncated to seconds
 
 ## Roles

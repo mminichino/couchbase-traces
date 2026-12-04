@@ -225,11 +225,8 @@ export function useSessions(
       }
 
       const traceSessionIdCols = traceSessionIdColumns(traceSource);
-      const connectionKind = await resolveConnectionKind(
-        traceSource.connection,
-      );
-      const dialect =
-        connectionKind === 'couchbase' ? 'couchbase' : 'clickhouse';
+      await resolveConnectionKind(traceSource.connection);
+      const dialect = 'couchbase' as const;
 
       const serviceScopeFilters = await fetchServiceScopeFilters({
         traceSource,
@@ -768,9 +765,8 @@ export function useRRWebEventStream(
         source,
         metadata,
       );
-      const connectionKind = await resolveConnectionKind(source.connection);
-      const dialect =
-        connectionKind === 'couchbase' ? 'couchbase' : 'clickhouse';
+      await resolveConnectionKind(source.connection);
+      const dialect = 'couchbase' as const;
       const query = await renderChartConfig(
         buildRRWebStreamChartConfig({
           source,

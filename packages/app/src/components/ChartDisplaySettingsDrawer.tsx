@@ -64,7 +64,7 @@ export type ChartConfigDisplaySettings = Pick<
   groupByColumnsOnLeft?: boolean;
   alternateRowBackground?: boolean;
   // Per-tile series cap. On builder group-by/pie/bar charts it's a fetch cap
-  // (the __hdx_series_limit CTE / a SQL LIMIT); on raw SQL time charts it's a
+  // (the __cbt_series_limit CTE / a SQL LIMIT); on raw SQL time charts it's a
   // client-side render cap only. Three-state: null/undefined = default cap,
   // 0 = unlimited, positive N = top N. See SharedChartSettingsSchema.seriesLimit
   // for the authoritative semantics. The editor clears to `null` (not
@@ -239,7 +239,7 @@ export default function ChartDisplaySettingsDrawer({
   const defaultLineInterpolation = getDefaultLineInterpolation(displayType);
 
   // Series Limit applies to every time chart. On builder group-by charts a
-  // positive value drives the __hdx_series_limit SQL CTE (trimming what's
+  // positive value drives the __cbt_series_limit SQL CTE (trimming what's
   // fetched); on raw SQL and PromQL it drives the client-side render cap in
   // `formatResponseForTimeChart` (neither can take the CTE, and a Prometheus
   // `limit` would keep an arbitrary label-sorted subset, not the top N).

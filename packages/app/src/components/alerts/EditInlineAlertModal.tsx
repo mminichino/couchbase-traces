@@ -16,7 +16,7 @@ import { useConfirm } from '@/useConfirm';
 import {
   buildInlineAlertPayload,
   normalizeNoOpAlertScheduleFields,
-  toFormAlertChannels,
+  toAlertBaseFormValues,
 } from '@/utils/alerts';
 import { getApiErrorMessage } from '@/utils/apiErrors';
 
@@ -31,31 +31,15 @@ export function inlineAlertToChartConfig(
   if (alert.chartConfig == null) {
     return undefined;
   }
+  const base = toAlertBaseFormValues(alert);
   return {
     ...alert.chartConfig,
     alert: {
-      id: alert._id,
-      interval: alert.interval,
-      threshold: alert.threshold,
-      thresholdMax: alert.thresholdMax,
-      thresholdType: alert.thresholdType,
-      scheduleOffsetMinutes: alert.scheduleOffsetMinutes ?? 0,
-      scheduleStartAt:
-        alert.scheduleStartAt == null
-          ? null
-          : typeof alert.scheduleStartAt === 'string'
-            ? alert.scheduleStartAt
-            : alert.scheduleStartAt.toISOString(),
-      channels: toFormAlertChannels(alert),
-      name: alert.name ?? null,
+      ...base,
       // The alerts page reads displayName, so an edit has to round-trip it
       // (and the tags) rather than dropping back to a derived name.
       displayName: alert.displayName ?? null,
       tags: alert.tags ?? null,
-      message: alert.message ?? null,
-      note: alert.note ?? null,
-      // Persisted null -> undefined for the NumberInput.
-      numConsecutiveWindows: alert.numConsecutiveWindows ?? undefined,
     },
   };
 }

@@ -251,7 +251,7 @@ export function registerEmergingSignals({
               curCount: 0,
               baseCount: 0,
               sample: p.samples?.[0]
-                ? String(p.samples[0].__hdx_pattern_body ?? '')
+                ? String(p.samples[0].__cbt_pattern_body ?? '')
                 : p.pattern,
             };
             byKey.set(key, a);

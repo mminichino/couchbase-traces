@@ -17,7 +17,7 @@ const T1 = '2026-07-06T01:00:00Z';
 // Linear scale with effectiveMin=0 and max=nBuckets centers row j on y=j,
 // so y-values can be asserted directly.
 const baseArgs = {
-  timestampColumn: { name: '__hdx_time_bucket', type: 'DateTime' },
+  timestampColumn: { name: '__cbt_time_bucket', type: 'DateTime' },
   generatedTsBuckets: [new Date(T0), new Date(T1)],
   scaleType: 'linear' as const,
   effectiveMin: 0,
@@ -27,7 +27,7 @@ const baseArgs = {
 
 // UInt64 counts are returned as strings by ClickHouse
 const row = (ts: string, xBucket: number, count: string) => ({
-  __hdx_time_bucket: ts,
+  __cbt_time_bucket: ts,
   x_bucket: xBucket,
   count,
 });

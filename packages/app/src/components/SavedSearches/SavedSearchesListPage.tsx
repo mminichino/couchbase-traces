@@ -120,6 +120,23 @@ export default function SavedSearchesListPage() {
     [confirm, deleteSavedSearch],
   );
 
+  const renderSavedSearchCard = (
+    s: (typeof favoritedSavedSearches)[number],
+  ) => (
+    <ListingCard
+      key={s.id}
+      name={s.name}
+      href={`/search/${s.id}`}
+      tags={s.tags}
+      onDelete={() => handleDelete(s.id)}
+      statusIcon={<AlertStatusIcon alerts={s.alerts} />}
+      resourceId={s.id}
+      resourceType="savedSearch"
+      updatedAt={s.updatedAt}
+      updatedBy={s.updatedBy?.name || s.updatedBy?.email}
+    />
+  );
+
   return (
     <div
       data-testid="saved-searches-list-page"
@@ -146,20 +163,7 @@ export default function SavedSearchesListPage() {
               mb="xl"
               data-testid="favorite-saved-searches-section"
             >
-              {favoritedSavedSearches.map(s => (
-                <ListingCard
-                  key={s.id}
-                  name={s.name}
-                  href={`/search/${s.id}`}
-                  tags={s.tags}
-                  onDelete={() => handleDelete(s.id)}
-                  statusIcon={<AlertStatusIcon alerts={s.alerts} />}
-                  resourceId={s.id}
-                  resourceType="savedSearch"
-                  updatedAt={s.updatedAt}
-                  updatedBy={s.updatedBy?.name || s.updatedBy?.email}
-                />
-              ))}
+              {favoritedSavedSearches.map(renderSavedSearchCard)}
             </SimpleGrid>
           </>
         )}
@@ -298,20 +302,7 @@ export default function SavedSearchesListPage() {
                   {group.tag}
                 </Text>
                 <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
-                  {group.items.map(s => (
-                    <ListingCard
-                      key={s.id}
-                      name={s.name}
-                      href={`/search/${s.id}`}
-                      tags={s.tags}
-                      onDelete={() => handleDelete(s.id)}
-                      statusIcon={<AlertStatusIcon alerts={s.alerts} />}
-                      resourceId={s.id}
-                      resourceType="savedSearch"
-                      updatedAt={s.updatedAt}
-                      updatedBy={s.updatedBy?.name || s.updatedBy?.email}
-                    />
-                  ))}
+                  {group.items.map(renderSavedSearchCard)}
                 </SimpleGrid>
               </div>
             ))}

@@ -1273,7 +1273,7 @@ describe('sources router', () => {
       app.use((req, _res, next) => {
         req.user = {
           _id: '_local_user_',
-          email: 'local-user@hyperdx.io',
+          email: 'local-user@example.com',
           team: LOCAL_APP_TEAM_ID,
         } as unknown as Express.User;
         next();

@@ -2,7 +2,7 @@
 // section. Each builder takes a `DeploymentShape` (URL + access
 // key) and returns the install primitive for one host: a deep link
 // or a JSON config block. Nothing here emits a shell command with the
-// key in it, since that lands in shell history; `hdx mcp install`
+// key in it, since that lands in shell history; `cbt mcp install`
 // covers the CLI-configured hosts instead.
 //
 // Pure functions only. Component-level state (host picker) lives

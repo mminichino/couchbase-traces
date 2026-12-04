@@ -13,7 +13,7 @@ and no second palette.
 
 | Concept        | Values                        | Who controls it           | Stored in                            | What it affects                                   |
 | -------------- | ----------------------------- | ------------------------- | ------------------------------------ | ------------------------------------------------- |
-| **Color mode** | `light` \| `dark` \| `system` | End user (preferences)    | `localStorage: hdx-user-preferences` | Backgrounds, text, borders                        |
+| **Color mode** | `light` \| `dark` \| `system` | End user (preferences)    | `localStorage: cbt-user-preferences` | Backgrounds, text, borders                        |
 
 The UI font is Inter. Mono faces (IBM Plex Mono, Roboto Mono) stay available
 for logs and code. The preferences modal does not offer a font picker.

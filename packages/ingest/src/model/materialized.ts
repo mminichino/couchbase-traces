@@ -21,7 +21,7 @@ export const LOG_MATERIALIZED: readonly MaterializedSpec[] = [
     'ResourceAttributes',
   ),
   {
-    name: '__hdx_materialized_session.id',
+    name: '__cbt_materialized_session.id',
     columnType: 'String',
     source: "LogAttributes['session.id']",
   },
@@ -29,7 +29,7 @@ export const LOG_MATERIALIZED: readonly MaterializedSpec[] = [
 
 export const TRACE_MATERIALIZED: readonly MaterializedSpec[] = [
   {
-    name: '__hdx_materialized_rum.sessionId',
+    name: '__cbt_materialized_rum.sessionId',
     columnType: 'String',
     source: "ResourceAttributes['rum.sessionId']",
   },
@@ -42,12 +42,12 @@ export const TRACE_MATERIALIZED: readonly MaterializedSpec[] = [
 
 export const SESSION_MATERIALIZED: readonly MaterializedSpec[] = [
   {
-    name: '__hdx_materialized_session.id',
+    name: '__cbt_materialized_session.id',
     columnType: 'String',
     source: "LogAttributes['session.id']",
   },
   {
-    name: '__hdx_materialized_rum.sessionId',
+    name: '__cbt_materialized_rum.sessionId',
     columnType: 'String',
     source: "ResourceAttributes['rum.sessionId']",
   },
@@ -64,7 +64,7 @@ function mat(
   mapName: string,
 ): MaterializedSpec {
   return {
-    name: `__hdx_materialized_${key}`,
+    name: `__cbt_materialized_${key}`,
     columnType,
     source: `${mapName}['${key}']`,
   };
@@ -80,17 +80,17 @@ export function applyLogMaterialized(doc: Record<string, unknown>): void {
   const resource = doc.ResourceAttributes;
   const log = doc.LogAttributes;
   for (const field of LOG_MATERIALIZED) {
-    if (field.name === '__hdx_materialized_session.id') {
+    if (field.name === '__cbt_materialized_session.id') {
       doc[field.name] = fromMap(log, 'session.id');
     } else {
-      const key = field.name.slice('__hdx_materialized_'.length);
+      const key = field.name.slice('__cbt_materialized_'.length);
       doc[field.name] = fromMap(resource, key);
     }
   }
 }
 
 export function applyTraceMaterialized(doc: Record<string, unknown>): void {
-  doc['__hdx_materialized_rum.sessionId'] = fromMap(
+  doc['__cbt_materialized_rum.sessionId'] = fromMap(
     doc.ResourceAttributes,
     'rum.sessionId',
   );
@@ -100,11 +100,11 @@ export function applyTraceMaterialized(doc: Record<string, unknown>): void {
 }
 
 export function applySessionMaterialized(doc: Record<string, unknown>): void {
-  doc['__hdx_materialized_session.id'] = fromMap(
+  doc['__cbt_materialized_session.id'] = fromMap(
     doc.LogAttributes,
     'session.id',
   );
-  doc['__hdx_materialized_rum.sessionId'] = fromMap(
+  doc['__cbt_materialized_rum.sessionId'] = fromMap(
     doc.ResourceAttributes,
     'rum.sessionId',
   );

@@ -4,7 +4,8 @@ import {
   BuilderChartConfigWithDateRange,
   CteChartConfig,
   DisplayType,
-  SourceKind,
+  NumberFormat,
+  TSource,
 } from '@couchbase-traces/common-utils/dist/types';
 import { Grid } from '@mantine/core';
 import { IconFilter, IconTable } from '@tabler/icons-react';
@@ -16,24 +17,135 @@ import DBListBarChart from '@/components/DBListBarChart';
 import DBTableChart from '@/components/DBTableChart';
 import { DBTimeChart } from '@/components/DBTimeChart';
 import { getStoredLanguage } from '@/components/SearchInput/SearchWhereInput';
-import { useConnectionKind } from '@/couchbase/connection';
 import {
   groupArrayExpr,
+  SqlDialect,
   tupleElementExpr,
-  zipSeriesSqlpp,
 } from '@/couchbase/dialectExpr';
-import { useServiceDashboardExpressions } from '@/serviceDashboard';
-import { useSource } from '@/source';
+import { getExpressions } from '@/serviceDashboard';
 
 import {
+  buildDurationPercentileSelects,
+  buildZippedSeriesCte,
   getScopedFilters,
   MAX_NUM_SERIES,
   perMinuteExpr,
   pickSourceConfigFields,
+  useServiceDashboardTabSources,
 } from './helpers';
 import { AppliedConfig } from './types';
 
-// Database Tab
+function buildDbTopQueriesSeriesConfig({
+  source,
+  expressions,
+  appliedConfig,
+  searchedTimeRange,
+  dialect,
+  baseCteName,
+  topCteName,
+  valuesSelect,
+  valuesAlias,
+  seriesDisplayAlias,
+  numberFormat,
+}: {
+  source: TSource;
+  expressions: ReturnType<typeof getExpressions>;
+  appliedConfig: AppliedConfig;
+  searchedTimeRange: [Date, Date];
+  dialect: SqlDialect;
+  baseCteName: string;
+  topCteName: string;
+  valuesSelect: CteChartConfig['select'];
+  valuesAlias: string;
+  seriesDisplayAlias: string;
+  numberFormat: NumberFormat;
+}): BuilderChartConfigWithDateRange {
+  return {
+    with: [
+      {
+        name: baseCteName,
+        isSubquery: true,
+        chartConfig: {
+          ...pickSourceConfigFields(source),
+          where: appliedConfig.where || '',
+          whereLanguage:
+            (appliedConfig.whereLanguage ?? getStoredLanguage()) || 'sql',
+          select: [
+            ...(Array.isArray(valuesSelect) ? valuesSelect : []),
+            {
+              alias: 'Statement',
+              valueExpression: expressions.dbStatement,
+            },
+          ],
+          groupBy: 'Statement',
+          filters: [
+            ...getScopedFilters({
+              expressions,
+              appliedConfig,
+              includeIsSpanKindServer: false,
+            }),
+            { type: 'sql', condition: expressions.isDbSpan },
+          ],
+          dateRange: searchedTimeRange,
+          granularity: convertDateRangeToGranularityString(searchedTimeRange),
+        } as CteChartConfig,
+      },
+      {
+        name: topCteName,
+        isSubquery: true,
+        chartConfig: {
+          connection: source.connection,
+          select: [
+            { valueExpression: 'Statement' },
+            {
+              valueExpression: groupArrayExpr(valuesAlias, dialect),
+              alias: valuesAlias,
+            },
+            {
+              valueExpression: groupArrayExpr('__cbt_time_bucket', dialect),
+              alias: '__cbt_time_buckets',
+            },
+          ],
+          from: { databaseName: '', tableName: baseCteName },
+          groupBy: 'Statement',
+          where: '',
+          orderBy: `max(${baseCteName}.${valuesAlias}) DESC`,
+          limit: { limit: MAX_NUM_SERIES },
+          timestampValueExpression: '',
+        },
+      },
+      buildZippedSeriesCte({
+        dialect,
+        connection: source.connection,
+        cteName: 'zipped_series',
+        fromTable: topCteName,
+        groupColumn: 'Statement',
+        valuesAlias,
+      }),
+    ],
+    select: [
+      { valueExpression: 'Statement' },
+      {
+        valueExpression: tupleElementExpr('zipped', 1, dialect),
+        alias: seriesDisplayAlias,
+      },
+      {
+        valueExpression: tupleElementExpr('zipped', 2, dialect),
+        alias: 'series_time_bucket',
+      },
+    ],
+    from: { databaseName: '', tableName: 'zipped_series' },
+    where: '',
+    displayType: DisplayType.StackedBar,
+    numberFormat,
+    groupBy: 'Statement, zipped',
+    dateRange: searchedTimeRange,
+    timestampValueExpression: 'series_time_bucket',
+    connection: source.connection,
+    source: source.id,
+  };
+}
+
 function DatabaseTab({
   searchedTimeRange,
   appliedConfig,
@@ -41,13 +153,9 @@ function DatabaseTab({
   searchedTimeRange: [Date, Date];
   appliedConfig: AppliedConfig;
 }) {
-  const { data: source } = useSource({
-    id: appliedConfig.source,
-    kinds: [SourceKind.Trace],
-  });
-  const connectionKind = useConnectionKind(source?.connection);
-  const dialect = connectionKind === 'couchbase' ? 'couchbase' : 'clickhouse';
-  const { expressions } = useServiceDashboardExpressions({ source });
+  const { source, dialect, expressions } = useServiceDashboardTabSources(
+    appliedConfig.source,
+  );
 
   const [chartType, setChartType] = useState<'table' | 'list'>('list');
 
@@ -60,263 +168,124 @@ function DatabaseTab({
   const totalTimePerQueryConfig =
     useMemo<BuilderChartConfigWithDateRange | null>(() => {
       if (!source || !expressions) return null;
-
-      return {
-        with: [
+      return buildDbTopQueriesSeriesConfig({
+        source,
+        expressions,
+        appliedConfig,
+        searchedTimeRange,
+        dialect,
+        baseCteName: 'queries_by_total_time',
+        topCteName: 'top_queries_by_total_time',
+        valuesSelect: [
           {
-            name: 'queries_by_total_time',
-            isSubquery: true,
-            chartConfig: {
-              ...pickSourceConfigFields(source),
-              where: appliedConfig.where || '',
-              whereLanguage:
-                (appliedConfig.whereLanguage ?? getStoredLanguage()) || 'sql',
-              select: [
-                // Separate the aggregations from the conversion to ms so that AggregatingMergeTree MVs can be used
-                {
-                  alias: 'total_query_time_ns',
-                  aggFn: 'sum',
-                  valueExpression: expressions.duration,
-                  aggCondition: '',
-                },
-                {
-                  alias: 'total_query_time_ms',
-                  valueExpression: `total_query_time_ns / ${expressions.durationDivisorForMillis}`,
-                },
-                {
-                  alias: 'Statement',
-                  valueExpression: expressions.dbStatement,
-                },
-              ],
-              groupBy: 'Statement',
-              filters: [
-                ...getScopedFilters({
-                  expressions,
-                  appliedConfig,
-                  includeIsSpanKindServer: false,
-                }),
-                { type: 'sql', condition: expressions.isDbSpan },
-              ],
-              // Date range and granularity add an `__hdx_time_bucket` column to select and group by
-              dateRange: searchedTimeRange,
-              granularity:
-                convertDateRangeToGranularityString(searchedTimeRange),
-            } as CteChartConfig,
+            alias: 'total_query_time_ns',
+            aggFn: 'sum',
+            valueExpression: expressions.duration,
+            aggCondition: '',
           },
           {
-            name: 'top_queries_by_total_time',
-            isSubquery: true,
-            chartConfig: {
-              connection: source.connection,
-              select: [
-                { valueExpression: 'Statement' },
-                {
-                  valueExpression: groupArrayExpr(
-                    'total_query_time_ms',
-                    dialect,
-                  ),
-                  alias: 'total_query_time_ms',
-                },
-                {
-                  valueExpression: groupArrayExpr('__hdx_time_bucket', dialect),
-                  alias: '__hdx_time_buckets',
-                },
-              ],
-              from: { databaseName: '', tableName: 'queries_by_total_time' },
-              groupBy: 'Statement',
-              where: '',
-              // Select the top MAX_NUM_SERIES queries by max time in any bucket
-              orderBy: 'max(queries_by_total_time.total_query_time_ms) DESC',
-              limit: { limit: MAX_NUM_SERIES },
-              timestampValueExpression: '', // required only to satisfy CTE schema
-            },
-          },
-          dialect === 'couchbase'
-            ? {
-                name: 'zipped_series',
-                sql: {
-                  sql: zipSeriesSqlpp({
-                    fromTable: 'top_queries_by_total_time',
-                    groupColumn: 'Statement',
-                    valuesAlias: 'total_query_time_ms',
-                  }),
-                  params: {},
-                },
-              }
-            : {
-                name: 'zipped_series',
-                isSubquery: true,
-                chartConfig: {
-                  connection: source.connection,
-                  select: [
-                    { valueExpression: 'Statement' },
-                    {
-                      valueExpression:
-                        'arrayJoin(arrayZip(total_query_time_ms, __hdx_time_buckets))',
-                      alias: 'zipped',
-                    },
-                  ],
-                  from: {
-                    databaseName: '',
-                    tableName: 'top_queries_by_total_time',
-                  },
-                  where: '',
-                  timestampValueExpression: '', // required only to satisfy CTE schema
-                },
-              },
-        ],
-
-        select: [
-          { valueExpression: 'Statement' },
-          {
-            valueExpression: tupleElementExpr('zipped', 1, dialect),
-            alias: 'Total Query Time',
-          },
-          {
-            valueExpression: tupleElementExpr('zipped', 2, dialect),
-            alias: 'series_time_bucket',
+            alias: 'total_query_time_ms',
+            valueExpression: `total_query_time_ns / ${expressions.durationDivisorForMillis}`,
           },
         ],
-        from: { databaseName: '', tableName: 'zipped_series' },
-        where: '',
-
-        displayType: DisplayType.StackedBar,
+        valuesAlias: 'total_query_time_ms',
+        seriesDisplayAlias: 'Total Query Time',
         numberFormat: MS_NUMBER_FORMAT,
-        groupBy: 'Statement, zipped',
-        dateRange: searchedTimeRange,
-        timestampValueExpression: 'series_time_bucket',
-        connection: source.connection,
-        source: source.id,
-      } satisfies BuilderChartConfigWithDateRange;
+      });
     }, [appliedConfig, expressions, searchedTimeRange, source, dialect]);
 
   const totalThroughputPerQueryConfig =
     useMemo<BuilderChartConfigWithDateRange | null>(() => {
       if (!source || !expressions) return null;
-
-      return {
-        with: [
+      return buildDbTopQueriesSeriesConfig({
+        source,
+        expressions,
+        appliedConfig,
+        searchedTimeRange,
+        dialect,
+        baseCteName: 'queries_by_total_count',
+        topCteName: 'top_queries_by_total_count',
+        valuesSelect: [
           {
-            name: 'queries_by_total_count',
-            isSubquery: true,
-            chartConfig: {
-              ...pickSourceConfigFields(source),
-              where: appliedConfig.where || '',
-              whereLanguage:
-                (appliedConfig.whereLanguage ?? getStoredLanguage()) || 'sql',
-              select: [
-                {
-                  alias: 'total_query_count',
-                  aggFn: 'count',
-                  valueExpression: '',
-                  aggCondition: '',
-                },
-                {
-                  alias: 'Statement',
-                  valueExpression: expressions.dbStatement,
-                },
-              ],
-              groupBy: 'Statement',
-              filters: [
-                ...getScopedFilters({
-                  expressions,
-                  appliedConfig,
-                  includeIsSpanKindServer: false,
-                }),
-                { type: 'sql', condition: expressions.isDbSpan },
-              ],
-              // Date range and granularity add an `__hdx_time_bucket` column to select and group by
-              dateRange: searchedTimeRange,
-              granularity:
-                convertDateRangeToGranularityString(searchedTimeRange),
-            } as CteChartConfig,
-          },
-          {
-            name: 'top_queries_by_total_count',
-            isSubquery: true,
-            chartConfig: {
-              connection: source.connection,
-              select: [
-                { valueExpression: 'Statement' },
-                {
-                  valueExpression: groupArrayExpr('total_query_count', dialect),
-                  alias: 'total_query_count',
-                },
-                {
-                  valueExpression: groupArrayExpr('__hdx_time_bucket', dialect),
-                  alias: '__hdx_time_buckets',
-                },
-              ],
-              from: { databaseName: '', tableName: 'queries_by_total_count' },
-              groupBy: 'Statement',
-              where: '',
-              // Select the top MAX_NUM_SERIES queries by max time in any bucket
-              orderBy: 'max(queries_by_total_count.total_query_count) DESC',
-              limit: { limit: MAX_NUM_SERIES },
-              timestampValueExpression: '', // required only to satisfy CTE schema
-            },
-          },
-          dialect === 'couchbase'
-            ? {
-                name: 'zipped_series',
-                sql: {
-                  sql: zipSeriesSqlpp({
-                    fromTable: 'top_queries_by_total_count',
-                    groupColumn: 'Statement',
-                    valuesAlias: 'total_query_count',
-                  }),
-                  params: {},
-                },
-              }
-            : {
-                name: 'zipped_series',
-                isSubquery: true,
-                chartConfig: {
-                  connection: source.connection,
-                  select: [
-                    { valueExpression: 'Statement' },
-                    {
-                      valueExpression:
-                        'arrayJoin(arrayZip(total_query_count, __hdx_time_buckets))',
-                      alias: 'zipped',
-                    },
-                  ],
-                  from: {
-                    databaseName: '',
-                    tableName: 'top_queries_by_total_count',
-                  },
-                  where: '',
-                  timestampValueExpression: '', // required only to satisfy CTE schema
-                },
-              },
-        ],
-
-        select: [
-          { valueExpression: 'Statement' },
-          {
-            valueExpression: tupleElementExpr('zipped', 1, dialect),
-            alias: 'Total Query Count',
-          },
-          {
-            valueExpression: tupleElementExpr('zipped', 2, dialect),
-            alias: 'series_time_bucket',
+            alias: 'total_query_count',
+            aggFn: 'count',
+            valueExpression: '',
+            aggCondition: '',
           },
         ],
-        from: { databaseName: '', tableName: 'zipped_series' },
-        where: '',
-
-        displayType: DisplayType.StackedBar,
+        valuesAlias: 'total_query_count',
+        seriesDisplayAlias: 'Total Query Count',
         numberFormat: {
           ...INTEGER_NUMBER_FORMAT,
           unit: 'queries',
         },
-        groupBy: 'Statement, zipped',
-        dateRange: searchedTimeRange,
-        timestampValueExpression: 'series_time_bucket',
-        connection: source.connection,
-        source: source.id,
-      } satisfies BuilderChartConfigWithDateRange;
+      });
     }, [appliedConfig, expressions, searchedTimeRange, source, dialect]);
+
+  const topQueriesConfig =
+    useMemo<BuilderChartConfigWithDateRange | null>(() => {
+      if (!source || !expressions) return null;
+      return {
+        source: source.id,
+        ...pickSourceConfigFields(source),
+        where: appliedConfig.where || '',
+        whereLanguage:
+          (appliedConfig.whereLanguage ?? getStoredLanguage()) || 'sql',
+        dateRange: searchedTimeRange,
+        groupBy: 'Statement',
+        selectGroupBy: false,
+        orderBy: '"Total" DESC',
+        select: [
+          {
+            alias: 'Statement',
+            valueExpression: expressions.dbStatement,
+          },
+          {
+            alias: 'total_duration_ns',
+            aggFn: 'sum',
+            valueExpression: expressions.duration,
+            aggCondition: '',
+          },
+          {
+            alias: 'Total',
+            valueExpression: `total_duration_ns / ${expressions.durationDivisorForMillis}`,
+            numberFormat: MS_NUMBER_FORMAT,
+          },
+          {
+            alias: 'total_queries',
+            aggFn: 'count',
+            valueExpression: '',
+          },
+          {
+            alias: 'Queries/Min',
+            valueExpression: perMinuteExpr(
+              'total_queries',
+              searchedTimeRange,
+              dialect,
+            ),
+            numberFormat: INTEGER_NUMBER_FORMAT,
+          },
+          ...buildDurationPercentileSelects({ expressions }),
+        ],
+        filters: [
+          ...getScopedFilters({
+            appliedConfig,
+            expressions,
+            includeIsSpanKindServer: false,
+          }),
+          { type: 'sql', condition: expressions.isDbSpan },
+        ],
+        limit: { limit: 20 },
+        numberFormat: INTEGER_NUMBER_FORMAT,
+      };
+    }, [appliedConfig, dialect, expressions, searchedTimeRange, source]);
+
+  const topQueriesHiddenCols = [
+    'total_duration_ns',
+    'total_queries',
+    'p95_duration_ns',
+    'p50_duration_ns',
+  ];
 
   const displaySwitcher = (
     <DisplaySwitcher
@@ -368,8 +337,7 @@ function DatabaseTab({
       </Grid.Col>
       <Grid.Col span={12}>
         <ChartCard style={{ height: 350, overflow: 'auto' }}>
-          {source &&
-            expressions &&
+          {topQueriesConfig &&
             (chartType === 'list' ? (
               <DBListBarChart
                 title="Top 20 Most Time Consuming Queries"
@@ -378,178 +346,16 @@ function DatabaseTab({
                 valueColumn="Total"
                 hoverCardPosition="top-start"
                 getRowSearchLink={getRowSearchLink}
-                hiddenSeries={[
-                  'total_duration_ns',
-                  'total_queries',
-                  'p95_duration_ns',
-                  'p50_duration_ns',
-                ]}
-                config={{
-                  source: source.id,
-                  ...pickSourceConfigFields(source),
-                  where: appliedConfig.where || '',
-                  whereLanguage:
-                    (appliedConfig.whereLanguage ?? getStoredLanguage()) ||
-                    'sql',
-                  dateRange: searchedTimeRange,
-                  groupBy: 'Statement',
-                  selectGroupBy: false,
-                  orderBy: '"Total" DESC',
-                  select: [
-                    // Separate the aggregations from the conversion to ms and rate so that AggregatingMergeTree MVs can be used
-                    {
-                      alias: 'Statement',
-                      valueExpression: expressions.dbStatement,
-                    },
-                    {
-                      alias: 'total_duration_ns',
-                      aggFn: 'sum',
-                      valueExpression: expressions.duration,
-                      aggCondition: '',
-                    },
-                    {
-                      alias: 'Total',
-                      valueExpression: `total_duration_ns / ${expressions.durationDivisorForMillis}`,
-                      numberFormat: MS_NUMBER_FORMAT,
-                    },
-                    {
-                      alias: 'total_queries',
-                      aggFn: 'count',
-                      valueExpression: '',
-                    },
-                    {
-                      alias: 'Queries/Min',
-                      valueExpression: perMinuteExpr(
-                        'total_queries',
-                        searchedTimeRange,
-                        dialect,
-                      ),
-                      numberFormat: INTEGER_NUMBER_FORMAT,
-                    },
-                    {
-                      alias: 'p95_duration_ns',
-                      aggFn: 'quantile',
-                      level: 0.95,
-                      valueExpression: expressions.duration,
-                      aggCondition: '',
-                    },
-                    {
-                      alias: 'P95',
-                      valueExpression: `p95_duration_ns / ${expressions.durationDivisorForMillis}`,
-                      numberFormat: MS_NUMBER_FORMAT,
-                    },
-                    {
-                      alias: 'p50_duration_ns',
-                      aggFn: 'quantile',
-                      level: 0.5,
-                      valueExpression: expressions.duration,
-                      aggCondition: '',
-                    },
-                    {
-                      alias: 'Median',
-                      valueExpression: `p50_duration_ns / ${expressions.durationDivisorForMillis}`,
-                      numberFormat: MS_NUMBER_FORMAT,
-                    },
-                  ],
-                  filters: [
-                    ...getScopedFilters({
-                      appliedConfig,
-                      expressions,
-                      includeIsSpanKindServer: false,
-                    }),
-                    { type: 'sql', condition: expressions.isDbSpan },
-                  ],
-                  limit: { limit: 20 },
-                  numberFormat: INTEGER_NUMBER_FORMAT,
-                }}
+                hiddenSeries={topQueriesHiddenCols}
+                config={topQueriesConfig}
               />
             ) : (
               <DBTableChart
                 title="Top 20 Most Time Consuming Queries"
                 toolbarSuffix={[displaySwitcher]}
                 getRowSearchLink={getRowSearchLink}
-                hiddenColumns={[
-                  'duration_ns',
-                  'total_count',
-                  'p95_duration_ns',
-                  'p50_duration_ns',
-                ]}
-                config={{
-                  source: source.id,
-                  ...pickSourceConfigFields(source),
-                  where: appliedConfig.where || '',
-                  whereLanguage:
-                    (appliedConfig.whereLanguage ?? getStoredLanguage()) ||
-                    'sql',
-                  dateRange: searchedTimeRange,
-                  groupBy: 'Statement',
-                  orderBy: '"Total" DESC',
-                  selectGroupBy: false,
-                  select: [
-                    {
-                      alias: 'Statement',
-                      valueExpression: expressions.dbStatement,
-                    },
-                    {
-                      alias: 'duration_ns',
-                      aggFn: 'sum',
-                      valueExpression: expressions.duration,
-                      aggCondition: '',
-                    },
-                    {
-                      alias: 'Total',
-                      valueExpression: `duration_ns / ${expressions.durationDivisorForMillis}`,
-                      numberFormat: MS_NUMBER_FORMAT,
-                    },
-                    {
-                      alias: 'total_count',
-                      aggFn: 'count',
-                      valueExpression: '',
-                    },
-                    {
-                      alias: 'Queries/Min',
-                      valueExpression: perMinuteExpr(
-                        'total_count',
-                        searchedTimeRange,
-                        dialect,
-                      ),
-                    },
-                    {
-                      alias: 'p95_duration_ns',
-                      aggFn: 'quantile',
-                      valueExpression: expressions.duration,
-                      aggCondition: '',
-                      level: 0.95,
-                    },
-                    {
-                      alias: 'P95',
-                      valueExpression: `p95_duration_ns / ${expressions.durationDivisorForMillis}`,
-                      numberFormat: MS_NUMBER_FORMAT,
-                    },
-                    {
-                      alias: 'p50_duration_ns',
-                      aggFn: 'quantile',
-                      valueExpression: expressions.duration,
-                      aggCondition: '',
-                      level: 0.5,
-                    },
-                    {
-                      alias: 'Median',
-                      valueExpression: `p50_duration_ns / ${expressions.durationDivisorForMillis}`,
-                      numberFormat: MS_NUMBER_FORMAT,
-                    },
-                  ],
-                  filters: [
-                    ...getScopedFilters({
-                      appliedConfig,
-                      expressions,
-                      includeIsSpanKindServer: false,
-                    }),
-                    { type: 'sql', condition: expressions.isDbSpan },
-                  ],
-                  limit: { limit: 20 },
-                  numberFormat: INTEGER_NUMBER_FORMAT,
-                }}
+                hiddenColumns={topQueriesHiddenCols}
+                config={topQueriesConfig}
               />
             ))}
         </ChartCard>

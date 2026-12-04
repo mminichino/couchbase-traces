@@ -9,7 +9,7 @@ const REPO = path.resolve(import.meta.dirname, '..', '..');
 const SLOTS = path.join(REPO, 'scripts', 'slots.sh');
 const WITH_SLOTS = path.join(REPO, 'scripts', 'with-slots.sh');
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hdx-slots-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cbt-slots-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 /** A throwaway git worktree whose folder name picks the slot. */
@@ -51,7 +51,7 @@ function ports(fn, { cwd, dir, env } = {}) {
 const hyperdxEe = worktree('hyperdx-ee');
 
 test('exports the dev stack ports', () => {
-  assert.deepEqual(ports('hdx_dev_ports', { cwd: hyperdxEe }), {
+  assert.deepEqual(ports('cbt_dev_ports', { cwd: hyperdxEe }), {
     CBT_DEV_SLOT: '44',
     CBT_API_PORT: '30144',
     CBT_APP_PORT: '30244',
@@ -72,12 +72,12 @@ test('exports the dev stack ports', () => {
     CBT_DEV_CB_PORT_8096: '18140',
     CBT_DEV_CB_PORT_8097: '18141',
     CBT_DEV_CB_KV_PORT: '19054',
-    CBT_DEV_PROJECT: 'hdx-dev-44',
+    CBT_DEV_PROJECT: 'cbt-dev-44',
   });
 });
 
 test('exports the integration test ports', () => {
-  assert.deepEqual(ports('hdx_ci_ports', { cwd: hyperdxEe }), {
+  assert.deepEqual(ports('cbt_ci_ports', { cwd: hyperdxEe }), {
     CBT_CI_SLOT: '44',
     CBT_CI_CH_PORT: '18167',
     CBT_CI_API_PORT: '19044',
@@ -87,7 +87,7 @@ test('exports the integration test ports', () => {
 });
 
 test('exports the E2E test ports', () => {
-  assert.deepEqual(ports('hdx_e2e_ports', { cwd: hyperdxEe }), {
+  assert.deepEqual(ports('cbt_e2e_ports', { cwd: hyperdxEe }), {
     CBT_E2E_SLOT: '44',
     CBT_E2E_OPAMP_PORT: '20364',
     CBT_E2E_CH_PORT: '20544',
@@ -110,14 +110,14 @@ test('exports the E2E test ports', () => {
 
 test('derives the slot from the worktree folder name', () => {
   const hyperdx = worktree('hyperdx');
-  assert.equal(ports('hdx_dev_ports', { cwd: hyperdx }).CBT_DEV_SLOT, '96');
+  assert.equal(ports('cbt_dev_ports', { cwd: hyperdx }).CBT_DEV_SLOT, '96');
 });
 
 test('gives the same slot from a subdirectory or a directory argument', () => {
   const subdir = path.join(hyperdxEe, 'packages', 'api');
-  assert.equal(ports('hdx_dev_ports', { cwd: subdir }).CBT_DEV_SLOT, '44');
+  assert.equal(ports('cbt_dev_ports', { cwd: subdir }).CBT_DEV_SLOT, '44');
   assert.equal(
-    ports('hdx_dev_ports', { cwd: tmp, dir: subdir }).CBT_DEV_SLOT,
+    ports('cbt_dev_ports', { cwd: tmp, dir: subdir }).CBT_DEV_SLOT,
     '44',
   );
 });
@@ -131,9 +131,9 @@ test('CBT_SLOT_FROM=path gives same-named worktrees their own slots', () => {
     const dir = worktree(name);
     const subdir = path.join(dir, 'packages', 'api');
     const env = { CBT_SLOT_FROM: 'path' };
-    assert.equal(ports('hdx_dev_ports', { cwd: dir }).CBT_DEV_SLOT, '96');
+    assert.equal(ports('cbt_dev_ports', { cwd: dir }).CBT_DEV_SLOT, '96');
     assert.equal(
-      ports('hdx_dev_ports', { cwd: subdir, env }).CBT_DEV_SLOT,
+      ports('cbt_dev_ports', { cwd: subdir, env }).CBT_DEV_SLOT,
       String(slotOf(fs.realpathSync(dir))),
     );
   }
@@ -142,7 +142,7 @@ test('CBT_SLOT_FROM=path gives same-named worktrees their own slots', () => {
 test('warns about an unknown CBT_SLOT_FROM and uses the folder name', () => {
   const result = spawnSync(
     'sh',
-    ['-c', '. "$0" && hdx_dev_ports && printf %s "$CBT_DEV_SLOT"', SLOTS],
+    ['-c', '. "$0" && cbt_dev_ports && printf %s "$CBT_DEV_SLOT"', SLOTS],
     {
       cwd: hyperdxEe,
       env: cleanEnv({ CBT_SLOT_FROM: 'paths' }),
@@ -155,21 +155,21 @@ test('warns about an unknown CBT_SLOT_FROM and uses the folder name', () => {
 
 test('overrides each slot independently', () => {
   const env = { CBT_DEV_SLOT: '5', CBT_E2E_SLOT: '7' };
-  const dev = ports('hdx_dev_ports', { cwd: hyperdxEe, env });
+  const dev = ports('cbt_dev_ports', { cwd: hyperdxEe, env });
   assert.equal(dev.CBT_API_PORT, '30105');
-  assert.equal(dev.CBT_DEV_PROJECT, 'hdx-dev-5');
+  assert.equal(dev.CBT_DEV_PROJECT, 'cbt-dev-5');
   assert.equal(
-    ports('hdx_e2e_ports', { cwd: hyperdxEe, env }).E2E_PROJECT,
+    ports('cbt_e2e_ports', { cwd: hyperdxEe, env }).E2E_PROJECT,
     'e2e-7',
   );
   assert.equal(
-    ports('hdx_ci_ports', { cwd: hyperdxEe, env }).CBT_CI_SLOT,
+    ports('cbt_ci_ports', { cwd: hyperdxEe, env }).CBT_CI_SLOT,
     '44',
   );
 });
 
 test('keeps E2E ports that are already set, as CI pins them', () => {
-  const e2e = ports('hdx_e2e_ports', {
+  const e2e = ports('cbt_e2e_ports', {
     cwd: hyperdxEe,
     env: { CBT_E2E_API_PORT: '21000' },
   });
@@ -185,7 +185,7 @@ test('writes, deletes, and prints nothing', () => {
   const before = snapshot();
   const output = execFileSync(
     'sh',
-    ['-c', '. "$0" && hdx_dev_ports && hdx_ci_ports && hdx_e2e_ports', SLOTS],
+    ['-c', '. "$0" && cbt_dev_ports && cbt_ci_ports && cbt_e2e_ports', SLOTS],
     { cwd: hyperdxEe, env: cleanEnv(), encoding: 'utf8', stdio: 'pipe' },
   );
   assert.equal(output, '');
@@ -193,7 +193,7 @@ test('writes, deletes, and prints nothing', () => {
 });
 
 test('with-slots.sh runs a command with the dev ports of its own worktree', () => {
-  const expected = ports('hdx_dev_ports', { cwd: REPO });
+  const expected = ports('cbt_dev_ports', { cwd: REPO });
   // Run from outside the repo: the slot must come from the script's location.
   const output = execFileSync(WITH_SLOTS, ['env'], {
     cwd: tmp,

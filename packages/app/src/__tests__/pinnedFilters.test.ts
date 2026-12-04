@@ -96,16 +96,16 @@ describe('localStorage migration', () => {
     };
 
     window.localStorage.setItem(
-      'hdx-pinned-search-filters',
+      'cbt-pinned-search-filters',
       JSON.stringify(storedFilters),
     );
     window.localStorage.setItem(
-      'hdx-pinned-fields',
+      'cbt-pinned-fields',
       JSON.stringify(storedFields),
     );
 
-    const filtersRaw = window.localStorage.getItem('hdx-pinned-search-filters');
-    const fieldsRaw = window.localStorage.getItem('hdx-pinned-fields');
+    const filtersRaw = window.localStorage.getItem('cbt-pinned-search-filters');
+    const fieldsRaw = window.localStorage.getItem('cbt-pinned-fields');
 
     const filters = filtersRaw ? JSON.parse(filtersRaw) : {};
     const fields = fieldsRaw ? JSON.parse(fieldsRaw) : {};
@@ -115,8 +115,8 @@ describe('localStorage migration', () => {
   });
 
   it('handles missing localStorage keys gracefully', () => {
-    const filtersRaw = window.localStorage.getItem('hdx-pinned-search-filters');
-    const fieldsRaw = window.localStorage.getItem('hdx-pinned-fields');
+    const filtersRaw = window.localStorage.getItem('cbt-pinned-search-filters');
+    const fieldsRaw = window.localStorage.getItem('cbt-pinned-fields');
 
     expect(filtersRaw).toBeNull();
     expect(fieldsRaw).toBeNull();
@@ -129,11 +129,11 @@ describe('localStorage migration', () => {
   });
 
   it('handles corrupted localStorage data gracefully', () => {
-    window.localStorage.setItem('hdx-pinned-search-filters', 'not-valid-json');
+    window.localStorage.setItem('cbt-pinned-search-filters', 'not-valid-json');
 
     expect(() => {
       try {
-        const raw = window.localStorage.getItem('hdx-pinned-search-filters');
+        const raw = window.localStorage.getItem('cbt-pinned-search-filters');
         JSON.parse(raw!);
       } catch {
         // Migration should catch this and continue
@@ -150,7 +150,7 @@ describe('localStorage migration', () => {
       [sourceB]: { level: ['error'] },
     };
     window.localStorage.setItem(
-      'hdx-pinned-search-filters',
+      'cbt-pinned-search-filters',
       JSON.stringify(storedFilters),
     );
 
@@ -158,12 +158,12 @@ describe('localStorage migration', () => {
     const updated: Record<string, unknown> = { ...storedFilters };
     delete updated[sourceA];
     window.localStorage.setItem(
-      'hdx-pinned-search-filters',
+      'cbt-pinned-search-filters',
       JSON.stringify(updated),
     );
 
     const result = JSON.parse(
-      window.localStorage.getItem('hdx-pinned-search-filters')!,
+      window.localStorage.getItem('cbt-pinned-search-filters')!,
     );
     expect(result[sourceA]).toBeUndefined();
     expect(result[sourceB]).toEqual({ level: ['error'] });
@@ -202,7 +202,7 @@ describe('useCollapsedPinnedFields', () => {
 
     expect(result.current.isPinnedFieldCollapsed('ServiceName')).toBe(false);
     expect(
-      JSON.parse(window.localStorage.getItem('hdx-collapsed-pinned-fields')!),
+      JSON.parse(window.localStorage.getItem('cbt-collapsed-pinned-fields')!),
     ).toEqual({ source1: [] });
   });
 
@@ -219,7 +219,7 @@ describe('useCollapsedPinnedFields', () => {
     act(() => result.current.setPinnedFieldCollapsed('ServiceName', true));
 
     expect(result.current.isPinnedFieldCollapsed('ServiceName')).toBe(false);
-    expect(window.localStorage.getItem('hdx-collapsed-pinned-fields')).toBe(
+    expect(window.localStorage.getItem('cbt-collapsed-pinned-fields')).toBe(
       null,
     );
   });

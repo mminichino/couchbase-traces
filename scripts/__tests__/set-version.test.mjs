@@ -96,7 +96,7 @@ describe('imageTags', () => {
 });
 
 describe('version locations', () => {
-  it('pins the location list (section 3); hdx-eval is excluded (Q5)', () => {
+  it('pins the location list (section 3); cbt-eval is excluded (Q5)', () => {
     assert.deepEqual(
       VERSION_LOCATIONS.map(l => l.id),
       [
@@ -119,7 +119,7 @@ describe('version locations', () => {
         'doc:development.md:all-in-one',
       ],
     );
-    assert.ok(!FILES.includes('packages/hdx-eval/package.json'));
+    assert.ok(!FILES.includes('packages/cbt-eval/package.json'));
   });
 
   it('every location in the repo matches exactly once', () => {

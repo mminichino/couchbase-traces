@@ -37,6 +37,7 @@ import {
   webhookHeaderValueSchema,
   webhookQueryParamKeySchema,
   webhookQueryParamValueSchema,
+  webhookSecretValueSchema,
 } from '@/utils/zod';
 
 const router = express.Router();
@@ -68,11 +69,16 @@ const redactMapValues = (
   return Object.fromEntries(Object.keys(map).map(key => [key, REDACTED_VALUE]));
 };
 
+const redactSecret = (secret?: string): string | undefined =>
+  secret != null && secret.length > 0 ? REDACTED_VALUE : undefined;
+
 const sanitizeWebhook = (webhook: WebhookApiData): WebhookApiData => ({
   ...webhook,
   url: maskUrl(webhook.url),
   headers: redactMapValues(webhook.headers),
   queryParams: redactMapValues(webhook.queryParams),
+  secret: redactSecret(webhook.secret),
+  previousSecret: redactSecret(webhook.previousSecret),
 });
 
 const isMaskedUrl = (url: string, existingUrl?: string): boolean =>
@@ -80,7 +86,7 @@ const isMaskedUrl = (url: string, existingUrl?: string): boolean =>
 
 type WebhookPlain = Pick<
   WebhookApiData,
-  'url' | 'headers' | 'queryParams' | 'service'
+  'url' | 'headers' | 'queryParams' | 'service' | 'secret' | 'previousSecret'
 >;
 
 const toWebhookPlain = (doc: IWebhook): WebhookPlain => doc;
@@ -127,6 +133,20 @@ const emptyToUndefined = (
 ): Record<string, string> | undefined =>
   map && Object.keys(map).length > 0 ? map : undefined;
 
+const resolveRedactedSecret = (
+  existing: string | undefined,
+  incoming: string | undefined,
+  urlChanged: boolean,
+): string | undefined => {
+  if (urlChanged) {
+    return incoming != null && incoming.length > 0 ? incoming : undefined;
+  }
+  if (incoming === REDACTED_VALUE) {
+    return existing;
+  }
+  return incoming != null && incoming.length > 0 ? incoming : undefined;
+};
+
 const handleWebhookValidationError = (
   err: unknown,
   res: express.Response,
@@ -166,23 +186,27 @@ router.get(
   },
 );
 
+const webhookBodySchema = z.object({
+  body: z.string().optional(),
+  description: z.string().optional(),
+  titleEmoji: z.boolean().optional(),
+  headers: z
+    .record(webhookHeaderNameSchema, webhookHeaderValueSchema)
+    .optional(),
+  name: z.string(),
+  queryParams: z
+    .record(webhookQueryParamKeySchema, webhookQueryParamValueSchema)
+    .optional(),
+  secret: webhookSecretValueSchema.optional(),
+  previousSecret: webhookSecretValueSchema.optional(),
+  service: z.nativeEnum(WebhookService),
+  url: z.string().url(),
+});
+
 router.post(
   '/',
   validateRequest({
-    body: z.object({
-      body: z.string().optional(),
-      description: z.string().optional(),
-      titleEmoji: z.boolean().optional(),
-      headers: z
-        .record(webhookHeaderNameSchema, webhookHeaderValueSchema)
-        .optional(),
-      name: z.string(),
-      queryParams: z
-        .record(webhookQueryParamKeySchema, webhookQueryParamValueSchema)
-        .optional(),
-      service: z.nativeEnum(WebhookService),
-      url: z.string().url(),
-    }),
+    body: webhookBodySchema,
   }),
   async (
     req,
@@ -203,7 +227,14 @@ router.post(
         queryParams,
         headers,
         body,
+        secret,
+        previousSecret,
       } = req.body;
+      if (secret === REDACTED_VALUE || previousSecret === REDACTED_VALUE) {
+        return res.status(400).json({
+          message: 'Webhook signing secret cannot be the masked placeholder',
+        });
+      }
       // The unique index is on (team, service, name), so the pre-flight check
       // must query the same fields — otherwise a name+service collision slips
       // past this guard and surfaces as an uncaught duplicate-key 500 below.
@@ -227,6 +258,8 @@ router.post(
         queryParams,
         headers,
         body,
+        secret,
+        previousSecret,
       });
       res.json({
         data: sanitizeWebhook(serializeWebhook(webhook)),
@@ -249,20 +282,7 @@ router.put(
     params: z.object({
       id: z.string().refine(val => isValidId(val)),
     }),
-    body: z.object({
-      body: z.string().optional(),
-      description: z.string().optional(),
-      titleEmoji: z.boolean().optional(),
-      headers: z
-        .record(webhookHeaderNameSchema, webhookHeaderValueSchema)
-        .optional(),
-      name: z.string(),
-      queryParams: z
-        .record(webhookQueryParamKeySchema, webhookQueryParamValueSchema)
-        .optional(),
-      service: z.nativeEnum(WebhookService),
-      url: z.string().url(),
-    }),
+    body: webhookBodySchema,
   }),
   async (
     req,
@@ -283,6 +303,8 @@ router.put(
         queryParams,
         headers,
         body,
+        secret,
+        previousSecret,
       } = req.body;
       const { id } = req.params;
 
@@ -305,11 +327,14 @@ router.put(
       const urlChanged = resolvedUrl !== existingPlain.url;
 
       // Prevent secret exfiltration: if the URL is changing, reject any
-      // masked header/queryParam values — they would attach stored secrets
-      // to the new (potentially attacker-controlled) destination.
+      // masked header/queryParam/secret values — they would attach stored
+      // secrets to the new (potentially attacker-controlled) destination.
       if (
         urlChanged &&
-        (mapHasRedactedValues(headers) || mapHasRedactedValues(queryParams))
+        (mapHasRedactedValues(headers) ||
+          mapHasRedactedValues(queryParams) ||
+          secret === REDACTED_VALUE ||
+          previousSecret === REDACTED_VALUE)
       ) {
         return res.status(400).json({
           message:
@@ -317,7 +342,24 @@ router.put(
         });
       }
 
-      validateWebhookConfig({ service, url: resolvedUrl, body });
+      const resolvedSecret = resolveRedactedSecret(
+        existingPlain.secret,
+        secret,
+        urlChanged,
+      );
+      const resolvedPreviousSecret = resolveRedactedSecret(
+        existingPlain.previousSecret,
+        previousSecret,
+        urlChanged,
+      );
+
+      validateWebhookConfig({
+        service,
+        url: resolvedUrl,
+        body,
+        secret: resolvedSecret,
+        previousSecret: resolvedPreviousSecret,
+      });
 
       // When the URL is changing, use submitted values as-is (no merge).
       // An omitted field becomes undefined → $unset, so stored secrets
@@ -343,12 +385,15 @@ router.put(
         });
       }
 
-      // Omitted maps are removed, never carried over (see above). Undefined
-      // `description`/`titleEmoji`/`body` leave the stored value alone, as
-      // `$set` with undefined always did.
-      const unset: ('headers' | 'queryParams')[] = [];
+      // Omitted maps and cleared signing secrets are removed, never carried
+      // over (see above). Undefined `description`/`titleEmoji`/`body` leave
+      // the stored value alone, as `$set` with undefined always did.
+      const unset: ('headers' | 'queryParams' | 'secret' | 'previousSecret')[] =
+        [];
       if (resolvedHeaders === undefined) unset.push('headers');
       if (resolvedQueryParams === undefined) unset.push('queryParams');
+      if (resolvedSecret === undefined) unset.push('secret');
+      if (resolvedPreviousSecret === undefined) unset.push('previousSecret');
 
       // Conditioned on the stored destination so a concurrent PUT that moves
       // it between read and write is detected (TOCTOU guard).
@@ -365,6 +410,8 @@ router.put(
             body,
             headers: resolvedHeaders,
             queryParams: resolvedQueryParams,
+            secret: resolvedSecret,
+            previousSecret: resolvedPreviousSecret,
           },
           unset,
           ifDestination: {
@@ -436,6 +483,8 @@ router.post(
       queryParams: z
         .record(webhookQueryParamKeySchema, webhookQueryParamValueSchema)
         .optional(),
+      secret: webhookSecretValueSchema.optional(),
+      previousSecret: webhookSecretValueSchema.optional(),
       service: z.nativeEnum(WebhookService),
       url: z.string().url(),
       webhookId: z
@@ -452,7 +501,7 @@ router.post(
       }
 
       const { service, webhookId, body } = req.body;
-      let { url, queryParams, headers } = req.body;
+      let { url, queryParams, headers, secret, previousSecret } = req.body;
 
       // When testing an existing webhook, resolve masked/redacted values
       // only when the submitted URL still points at the stored destination.
@@ -473,10 +522,34 @@ router.post(
           headers = mergeRedactedMap(plain.headers, headers) ?? headers;
           queryParams =
             mergeRedactedMap(plain.queryParams, queryParams) ?? queryParams;
+          secret = resolveRedactedSecret(plain.secret, secret, false);
+          previousSecret = resolveRedactedSecret(
+            plain.previousSecret,
+            previousSecret,
+            false,
+          );
+        } else {
+          secret = secret && secret !== REDACTED_VALUE ? secret : undefined;
+          previousSecret =
+            previousSecret && previousSecret !== REDACTED_VALUE
+              ? previousSecret
+              : undefined;
         }
+      } else {
+        secret = secret && secret !== REDACTED_VALUE ? secret : undefined;
+        previousSecret =
+          previousSecret && previousSecret !== REDACTED_VALUE
+            ? previousSecret
+            : undefined;
       }
 
-      validateWebhookConfig({ service, url, body });
+      validateWebhookConfig({
+        service,
+        url,
+        body,
+        secret,
+        previousSecret,
+      });
 
       // Create a temporary webhook object for testing
       const testWebhook: IWebhook = {
@@ -489,6 +562,8 @@ router.post(
         queryParams,
         headers,
         body,
+        secret,
+        previousSecret,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -502,7 +577,7 @@ router.post(
       // `thresholdMax` is populated.
       const now = Date.now();
       const testMessage: Message = {
-        hdxLink: FRONTEND_URL,
+        cbtLink: FRONTEND_URL,
         title: 'Test Webhook from Couchbase Traces',
         body: 'This is a test message to verify your webhook configuration is working correctly.',
         startTime: now - ms('5m'),

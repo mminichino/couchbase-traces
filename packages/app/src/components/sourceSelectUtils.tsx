@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { SourceKind, TSource } from '@couchbase-traces/common-utils/dist/types';
-import { ComboboxItem, OptionsFilter } from '@mantine/core';
+import { ComboboxItem, Group, OptionsFilter } from '@mantine/core';
 import {
   IconChartLine,
+  IconCheck,
   IconConnection,
   IconDeviceLaptop,
   IconLogs,
@@ -27,6 +28,26 @@ export function useSourceKindMap(sources: TSource[] | undefined) {
     sources?.forEach(s => map.set(s.id, s.kind));
     return map;
   }, [sources]);
+}
+
+export function useSourceOptionRenderer(
+  sourceKindMap: Map<string, SourceKind>,
+) {
+  return useCallback(
+    ({ option, checked }: { option: ComboboxItem; checked?: boolean }) => {
+      const icon = SOURCE_KIND_ICONS[sourceKindMap.get(option.value) ?? ''];
+      return (
+        <Group gap="xs" wrap="nowrap" w="100%">
+          {icon}
+          <span style={{ flex: 1 }}>{option.label}</span>
+          {checked && (
+            <IconCheck size={14} color="var(--color-text-brand)" stroke={2.5} />
+          )}
+        </Group>
+      );
+    },
+    [sourceKindMap],
+  );
 }
 
 const byLabel = (a: ComboboxItem, b: ComboboxItem) =>

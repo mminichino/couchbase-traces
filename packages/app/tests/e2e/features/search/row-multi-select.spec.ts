@@ -141,7 +141,7 @@ test.describe('Search row multi-select', { tag: '@search' }, () => {
         navigator.clipboard.readText(),
       );
       expect(clipboard.split(/\r?\n/)).toHaveLength(3);
-      expect(clipboard).not.toContain('__hyperdx_');
+      expect(clipboard).not.toContain('__cbt_');
     },
   );
 

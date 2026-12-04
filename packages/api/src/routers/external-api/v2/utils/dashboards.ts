@@ -585,8 +585,8 @@ export const convertToExternalTileChartConfig = (
         backgroundChart: config.backgroundChart,
       };
     case DisplayType.Pie:
-      return {
-        displayType: config.displayType,
+    case DisplayType.Bar: {
+      const pieOrBarBase = {
         sourceId,
         select: Array.isArray(config.select)
           ? [convertToExternalSelectItem(config.select[0])]
@@ -598,20 +598,10 @@ export const convertToExternalTileChartConfig = (
         // null/undefined map to absent (the default-cap state).
         limit: config.seriesLimit ?? undefined,
       };
-    case DisplayType.Bar:
-      return {
-        displayType: config.displayType,
-        sourceId,
-        select: Array.isArray(config.select)
-          ? [convertToExternalSelectItem(config.select[0])]
-          : [DEFAULT_SELECT_ITEM],
-        groupBy: stringValueOrDefault(config.groupBy, undefined),
-        orderBy: stringValueOrDefault(config.orderBy, undefined),
-        numberFormat: config.numberFormat,
-        // Three-state passthrough: 0 (unlimited) and positive N round-trip;
-        // null/undefined map to absent (the default-cap state).
-        limit: config.seriesLimit ?? undefined,
-      };
+      return config.displayType === DisplayType.Pie
+        ? { displayType: DisplayType.Pie, ...pieOrBarBase }
+        : { displayType: DisplayType.Bar, ...pieOrBarBase };
+    }
     case DisplayType.Table:
       return {
         ...pick(config, [
@@ -1470,9 +1460,21 @@ function getFormulaTilesWithIncompatibleSources(
  * formula tiles, tiles with new or edited formulas, and tiles whose
  * `sourceId` changed all flow through the check.
  */
-function filterChangedFormulaTiles(
+function filterChangedBuilderTiles<
+  TCandidate extends ExternalDashboardBuilderTileConfig,
+>(
   requestTiles: ExternalDashboardTileWithId[],
   existingTiles: DashboardDocument['tiles'],
+  isCandidate: (
+    config: ExternalDashboardBuilderTileConfig,
+  ) => config is TCandidate,
+  hasChanged: (
+    existingConfig: Extract<
+      DashboardDocument['tiles'][number]['config'],
+      { source: unknown }
+    >,
+    nextConfig: TCandidate,
+  ) => boolean,
 ): ExternalDashboardTileWithId[] {
   const existingTilesById = new Map<string, DashboardDocument['tiles'][number]>(
     existingTiles.map(t => [t.id, t]),
@@ -1481,79 +1483,59 @@ function filterChangedFormulaTiles(
     if (
       !isConfigTile(tile) ||
       !isBuilderExternalTileConfig(tile.config) ||
-      !('formulas' in tile.config) ||
-      (tile.config.formulas?.length ?? 0) === 0
+      !isCandidate(tile.config)
     ) {
       return false;
     }
     const existing = tile.id ? existingTilesById.get(tile.id) : undefined;
     if (existing === undefined) {
-      // New formula tile: validate.
       return true;
     }
     const existingConfig = existing.config;
     if (!isBuilderSavedChartConfig(existingConfig)) {
-      // Existing tile was raw-SQL/PromQL; user is converting to a builder
-      // tile with formulas.
       return true;
     }
-    if (!_.isEqual(existingConfig.formulas, tile.config.formulas)) {
-      // Formulas newly added or edited: the user is actively touching
-      // the gated feature, so surface the source-kind error.
-      return true;
-    }
-    // Existing tile already carried these exact formulas. Re-check only
-    // when the source changed.
-    return existingConfig.source?.toString() !== tile.config.sourceId;
+    return hasChanged(existingConfig, tile.config);
   });
+}
+
+function filterChangedFormulaTiles(
+  requestTiles: ExternalDashboardTileWithId[],
+  existingTiles: DashboardDocument['tiles'],
+): ExternalDashboardTileWithId[] {
+  return filterChangedBuilderTiles(
+    requestTiles,
+    existingTiles,
+    (
+      config,
+    ): config is Extract<
+      ExternalDashboardBuilderTileConfig,
+      { formulas?: unknown }
+    > => 'formulas' in config && (config.formulas?.length ?? 0) > 0,
+    (existingConfig, nextConfig) =>
+      !_.isEqual(existingConfig.formulas, nextConfig.formulas) ||
+      existingConfig.source?.toString() !== nextConfig.sourceId,
+  );
 }
 
 /**
  * For a PUT (update) request, return only the heatmap tiles that need
- * to be re-validated against the source-kind gate. A heatmap tile that
- * was already on the same source in the existing dashboard is kept as
- * "unchanged" so the user can edit other parts of the dashboard
- * without being blocked when the underlying source's `kind` was
- * changed after the heatmap was originally accepted. New heatmap
- * tiles, tiles whose displayType just changed to heatmap, and tiles
- * whose `sourceId` or heatmap mode changed all flow through the check.
+ * to be re-validated against the source-kind gate.
  */
 function filterChangedHeatmapTiles(
   requestTiles: ExternalDashboardTileWithId[],
   existingTiles: DashboardDocument['tiles'],
 ): ExternalDashboardTileWithId[] {
-  const existingTilesById = new Map<string, DashboardDocument['tiles'][number]>(
-    existingTiles.map(t => [t.id, t]),
+  return filterChangedBuilderTiles(
+    requestTiles,
+    existingTiles,
+    (config): config is ExternalHeatmapTileConfig =>
+      config.displayType === 'heatmap',
+    (existingConfig, nextConfig) =>
+      existingConfig.displayType !== DisplayType.Heatmap ||
+      existingConfig.source?.toString() !== nextConfig.sourceId ||
+      getHeatmapMode(existingConfig) !== getExternalHeatmapMode(nextConfig),
   );
-  return requestTiles.filter(tile => {
-    if (
-      !isConfigTile(tile) ||
-      !isBuilderExternalTileConfig(tile.config) ||
-      tile.config.displayType !== 'heatmap'
-    ) {
-      return false;
-    }
-    const existing = tile.id ? existingTilesById.get(tile.id) : undefined;
-    if (existing === undefined) {
-      // New heatmap tile: validate.
-      return true;
-    }
-    const existingConfig = existing.config;
-    if (!isBuilderSavedChartConfig(existingConfig)) {
-      // Existing tile was raw-SQL or PromQL; user is converting to a heatmap.
-      return true;
-    }
-    if (existingConfig.displayType !== DisplayType.Heatmap) {
-      // displayType changed to heatmap.
-      return true;
-    }
-    // Existing tile was already a heatmap. Re-check only when the
-    // source or mode changed.
-    return (
-      existingConfig.source?.toString() !== tile.config.sourceId ||
-      getHeatmapMode(existingConfig) !== getExternalHeatmapMode(tile.config)
-    );
-  });
 }
 
 /**

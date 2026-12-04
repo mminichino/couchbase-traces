@@ -43,11 +43,19 @@ function schemaColumns(): Map<string, Column[]> {
   };
   const out = new Map<string, Column[]>();
   for (const table of data.tables) {
-    // Inventory schema seed still uses hyperdx_sessions; product collection
-    // is otel_sessions (acceptance H2).
+    // Inventory schema seed still uses hyperdx_sessions and __hdx_materialized_*;
+    // product collection is otel_sessions with __cbt_materialized_* fields.
     const name =
       table.name === 'hyperdx_sessions' ? 'otel_sessions' : table.name;
-    if (TABLES.has(name)) out.set(name, table.columns);
+    if (TABLES.has(name)) {
+      out.set(
+        name,
+        table.columns.map(col => ({
+          ...col,
+          name: col.name.replace(/^__hdx_materialized_/, '__cbt_materialized_'),
+        })),
+      );
+    }
   }
   return out;
 }
@@ -133,7 +141,7 @@ describe('collections', () => {
       expect(new Set(materialized)).toEqual(
         new Set(
           [...wanted].filter(
-            name => name.startsWith('__hdx_') || name === 'SampleRate',
+            name => name.startsWith('__cbt_') || name === 'SampleRate',
           ),
         ),
       );

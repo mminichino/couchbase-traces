@@ -5,19 +5,15 @@ import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import { parseTimeRange, runConfigTile } from '@/mcp/tools/query/helpers';
 import type { ToolRegistrar } from '@/mcp/tools/types';
 import { mcpUserError } from '@/mcp/utils/errors';
-import { isPromqlEnabled } from '@/mcp/utils/legacySourceKinds';
 import { withDeadline } from '@/mcp/utils/timeout';
-import { getMetadataStore } from '@/metadata';
-import {
-  convertToExternalDashboard,
-  isConfigTile,
-} from '@/routers/external-api/v2/utils/dashboards';
+import { isConfigTile } from '@/routers/external-api/v2/utils/dashboards';
 import type { ExternalDashboardTileWithId } from '@/utils/zod';
 import { idSchema } from '@/utils/zod';
 
 import {
   getRawSqlTileMacroWarnings,
   getTileVariableWarnings,
+  loadMcpExternalDashboard,
 } from './validation';
 import { mcpVariableValuesParam, resolveDashboardVariables } from './variables';
 
@@ -174,17 +170,12 @@ export function registerQueryTiles({
       }
       const { startDate, endDate } = timeRange;
 
-      const dashboard = await getMetadataStore().dashboards.get(
+      const externalDashboard = await loadMcpExternalDashboard(
         teamId,
         dashboardId,
+        context,
       );
-      if (!dashboard) {
-        return mcpUserError('Dashboard not found');
-      }
-
-      const externalDashboard = convertToExternalDashboard(dashboard, {
-        hidePromql: !isPromqlEnabled(context),
-      });
+      if ('isError' in externalDashboard) return externalDashboard;
       const allTiles = externalDashboard.tiles;
 
       const resolved = resolveDashboardVariables(

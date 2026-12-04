@@ -11,7 +11,7 @@ jest.mock('@/api', () => ({
   default: {
     useMe: jest.fn(),
   },
-  hdxServer: jest.fn(),
+  cbtServer: jest.fn(),
 }));
 
 const mockUseMe = jest.mocked(api.useMe);

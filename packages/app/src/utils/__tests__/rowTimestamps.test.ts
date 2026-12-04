@@ -10,14 +10,14 @@ import {
 describe('getTimestampValueSelects', () => {
   it('projects a single-column expression under the first alias', () => {
     expect(getTimestampValueSelects('Timestamp')).toEqual([
-      { valueExpression: 'Timestamp', alias: '__hdx_timestamp_value_0' },
+      { valueExpression: 'Timestamp', alias: '__cbt_timestamp_value_0' },
     ]);
   });
 
   it('projects every column of a composite expression', () => {
     expect(getTimestampValueSelects('EventDate, EventTime')).toEqual([
-      { valueExpression: 'EventDate', alias: '__hdx_timestamp_value_0' },
-      { valueExpression: 'EventTime', alias: '__hdx_timestamp_value_1' },
+      { valueExpression: 'EventDate', alias: '__cbt_timestamp_value_0' },
+      { valueExpression: 'EventTime', alias: '__cbt_timestamp_value_1' },
     ]);
   });
 
@@ -29,11 +29,11 @@ describe('getTimestampValueSelects', () => {
     ).toEqual([
       {
         valueExpression: 'toDate(EventTime)',
-        alias: '__hdx_timestamp_value_0',
+        alias: '__cbt_timestamp_value_0',
       },
       {
         valueExpression: 'toDateTime64(EventTime, 9)',
-        alias: '__hdx_timestamp_value_1',
+        alias: '__cbt_timestamp_value_1',
       },
     ]);
   });
@@ -60,7 +60,7 @@ describe('resolveRowTimestampAnchor', () => {
     expect(
       resolveRowTimestampAnchor({
         timestampValueExpression: 'Timestamp',
-        row: { __hdx_timestamp_value_0: TIMESTAMP },
+        row: { __cbt_timestamp_value_0: TIMESTAMP },
         meta: metaFor(['DateTime64(9)']),
       }),
     ).toEqual(new Date(TIMESTAMP));
@@ -74,8 +74,8 @@ describe('resolveRowTimestampAnchor', () => {
       resolveRowTimestampAnchor({
         timestampValueExpression: 'EventDate, EventTime',
         row: {
-          __hdx_timestamp_value_0: '2024-05-01',
-          __hdx_timestamp_value_1: TIMESTAMP,
+          __cbt_timestamp_value_0: '2024-05-01',
+          __cbt_timestamp_value_1: TIMESTAMP,
         },
         meta: metaFor(['Date', 'DateTime64(9)']),
       }),
@@ -87,8 +87,8 @@ describe('resolveRowTimestampAnchor', () => {
       resolveRowTimestampAnchor({
         timestampValueExpression: 'EventTime, EventDate',
         row: {
-          __hdx_timestamp_value_0: TIMESTAMP,
-          __hdx_timestamp_value_1: '2024-05-01',
+          __cbt_timestamp_value_0: TIMESTAMP,
+          __cbt_timestamp_value_1: '2024-05-01',
         },
         meta: metaFor(['DateTime64(9)', 'Date32']),
       }),
@@ -101,8 +101,8 @@ describe('resolveRowTimestampAnchor', () => {
       resolveRowTimestampAnchor({
         timestampValueExpression: 'EventSecond, EventNano',
         row: {
-          __hdx_timestamp_value_0: coarse,
-          __hdx_timestamp_value_1: TIMESTAMP,
+          __cbt_timestamp_value_0: coarse,
+          __cbt_timestamp_value_1: TIMESTAMP,
         },
         meta: metaFor(['DateTime', 'DateTime64(9)']),
       }),
@@ -115,8 +115,8 @@ describe('resolveRowTimestampAnchor', () => {
       resolveRowTimestampAnchor({
         timestampValueExpression: 'EventTime, ObservedTime',
         row: {
-          __hdx_timestamp_value_0: TIMESTAMP,
-          __hdx_timestamp_value_1: later,
+          __cbt_timestamp_value_0: TIMESTAMP,
+          __cbt_timestamp_value_1: later,
         },
         meta: metaFor(['DateTime64(9)', 'DateTime64(9)']),
       }),
@@ -127,7 +127,7 @@ describe('resolveRowTimestampAnchor', () => {
     expect(
       resolveRowTimestampAnchor({
         timestampValueExpression: 'Timestamp',
-        row: { __hdx_timestamp_value_0: TIMESTAMP },
+        row: { __cbt_timestamp_value_0: TIMESTAMP },
         meta: metaFor(["Nullable(DateTime64(3, 'UTC'))"]),
       }),
     ).toEqual(new Date(TIMESTAMP));
@@ -137,7 +137,7 @@ describe('resolveRowTimestampAnchor', () => {
     expect(
       resolveRowTimestampAnchor({
         timestampValueExpression: 'Timestamp',
-        row: { __hdx_timestamp_value_0: 1714573391 },
+        row: { __cbt_timestamp_value_0: 1714573391 },
         meta: metaFor(['DateTime']),
       }),
     ).toEqual(new Date(1714573391 * 1000));
@@ -151,8 +151,8 @@ describe('resolveRowTimestampAnchor', () => {
       {
         timestampValueExpression: 'EventDate, EventDate32',
         row: {
-          __hdx_timestamp_value_0: '2024-05-01',
-          __hdx_timestamp_value_1: '2024-05-01',
+          __cbt_timestamp_value_0: '2024-05-01',
+          __cbt_timestamp_value_1: '2024-05-01',
         },
         meta: metaFor(['Date', 'Date32']),
       },
@@ -161,7 +161,7 @@ describe('resolveRowTimestampAnchor', () => {
       'the column type is not a timestamp',
       {
         timestampValueExpression: 'Timestamp',
-        row: { __hdx_timestamp_value_0: TIMESTAMP },
+        row: { __cbt_timestamp_value_0: TIMESTAMP },
         meta: metaFor(['String']),
       },
     ],
@@ -169,7 +169,7 @@ describe('resolveRowTimestampAnchor', () => {
       'meta has no entry for the alias',
       {
         timestampValueExpression: 'Timestamp',
-        row: { __hdx_timestamp_value_0: TIMESTAMP },
+        row: { __cbt_timestamp_value_0: TIMESTAMP },
         meta: [{ name: 'Timestamp', type: 'DateTime64(9)' }],
       },
     ],
@@ -185,7 +185,7 @@ describe('resolveRowTimestampAnchor', () => {
       'the value is unparseable',
       {
         timestampValueExpression: 'Timestamp',
-        row: { __hdx_timestamp_value_0: 'not-a-timestamp' },
+        row: { __cbt_timestamp_value_0: 'not-a-timestamp' },
         meta: metaFor(['DateTime64(9)']),
       },
     ],
@@ -193,7 +193,7 @@ describe('resolveRowTimestampAnchor', () => {
       'meta is unavailable',
       {
         timestampValueExpression: 'Timestamp',
-        row: { __hdx_timestamp_value_0: TIMESTAMP },
+        row: { __cbt_timestamp_value_0: TIMESTAMP },
         meta: undefined,
       },
     ],
@@ -209,7 +209,7 @@ describe('resolveRowTimestampAnchor', () => {
       'the source has no timestamp expression',
       {
         timestampValueExpression: '   ',
-        row: { __hdx_timestamp_value_0: TIMESTAMP },
+        row: { __cbt_timestamp_value_0: TIMESTAMP },
         meta: metaFor(['DateTime64(9)']),
       },
     ],

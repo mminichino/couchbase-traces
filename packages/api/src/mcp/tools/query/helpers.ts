@@ -52,6 +52,11 @@ import type { ExternalDashboardTileWithId } from '@/utils/zod';
 import { externalDashboardTileSchemaWithId } from '@/utils/zod';
 
 import { runEventPatterns } from './runEventPatterns';
+import {
+  applyMetricSelectDefaults,
+  type McpSelectItem,
+  validateMetricSelectItems,
+} from './schemas';
 import { builderColumnsError, rawSqlColumnsError } from './unknownColumns';
 
 // ─── Source body expression helpers ──────────────────────────────────────────
@@ -399,6 +404,57 @@ export function parseTimeRange(
   return { startDate, endDate };
 }
 
+export function prepareMcpBuilderQuery(input: {
+  startTime?: string;
+  endTime?: string;
+  select: unknown;
+  where: string;
+  whereLanguage: 'lucene' | 'sql';
+}):
+  | McpErrorResult
+  | {
+      startDate: Date;
+      endDate: Date;
+      select: McpSelectItem[];
+      selectItems: McpSelectItem[];
+      mergeWarnings: string[];
+    } {
+  const timeRange = parseTimeRange(input.startTime, input.endTime);
+  if ('error' in timeRange) {
+    return mcpUserError(timeRange.error);
+  }
+  const { startDate, endDate } = timeRange;
+
+  const rawSelect = input.select as McpSelectItem[];
+  const validation = validateMetricSelectItems(rawSelect);
+  if (validation) return validation;
+
+  const select = applyMetricSelectDefaults(rawSelect);
+  const { items: selectItems, warnings: mergeWarnings } =
+    mergeWhereIntoSelectItems(select, input.where, input.whereLanguage);
+
+  return { startDate, endDate, select, selectItems, mergeWarnings };
+}
+
+export function finalizeMcpBuilderQueryResult(
+  result: { content?: { type: string; text?: string }[]; isError?: boolean },
+  mergeWarnings: string[],
+  select: ReadonlyArray<{ aggFn?: string }>,
+  groupBy: string | undefined,
+): void {
+  if (mergeWarnings.length > 0 && result.content?.[0]?.type === 'text') {
+    try {
+      const parsed = JSON.parse(result.content[0].text ?? '{}');
+      parsed.warnings = mergeWarnings;
+      result.content[0].text = JSON.stringify(parsed, null, 2);
+    } catch {
+      // leave result unmodified
+    }
+  }
+
+  annotateIncreaseTopNHint(result, select, groupBy);
+}
+
 // ─── Result helpers ──────────────────────────────────────────────────────────
 
 function isEmptyResult(result: unknown): boolean {
@@ -718,7 +774,7 @@ export async function runConfigTile(
     // it, but buildTile parses through externalDashboardTileSchemaWithId,
     // whose line/stacked_bar schemas don't declare `granularity`, so Zod
     // strips it. Without this the renderer's `granularity != null` guard
-    // fails and no __hdx_time_bucket is emitted — every timeseries call
+    // fails and no __cbt_time_bucket is emitted — every timeseries call
     // collapses to one row per group. Default to "auto" so the renderer
     // picks a bucket, mirroring the REST charts path
     // (packages/api/src/routers/external-api/v2/charts.ts:289).

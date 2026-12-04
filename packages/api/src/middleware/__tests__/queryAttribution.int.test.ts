@@ -17,7 +17,7 @@ import { TEST_COUCHBASE_CONNECTION } from '@/testCouchbaseConnection';
 
 // Covers the wiring the unit tests can't: auth middleware opens the
 // AsyncLocalStorage scope, and a query issued deep inside the route handler
-// still reads it. If that scope is lost, queries fall back to hdx-unknown-*.
+// still reads it. If that scope is lost, queries fall back to cbt-unknown-*.
 //
 // Ported from upstream's ClickHouse `system.query_log` suite (D29). The tag
 // travels as the SQL++ client_context_id (upstream `query_id`) and a trailing
@@ -114,7 +114,7 @@ describe('request query attribution', () => {
     );
     expect(logged.length).toBeGreaterThan(0);
     for (const row of logged) {
-      expect(row.clientContextID).toMatch(/^hdx-api-/);
+      expect(row.clientContextID).toMatch(/^cbt-api-/);
       expect(commentOf(row)).toMatchObject({
         surface: 'api',
         label: '/api/v2/charts',
@@ -144,7 +144,7 @@ describe('request query attribution', () => {
     const logged = await findRouteQueries(`%"tile":"${tile}"%`);
 
     expect(logged).toHaveLength(1);
-    expect(logged[0].clientContextID).toMatch(/^hdx-dashboard-/);
+    expect(logged[0].clientContextID).toMatch(/^cbt-dashboard-/);
     expect(commentOf(logged[0])).toMatchObject({
       surface: 'dashboard',
       dashboard: 'dash-1',

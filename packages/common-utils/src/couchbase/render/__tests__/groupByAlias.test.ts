@@ -24,16 +24,16 @@ const render = async (groupBy: unknown) =>
   ).sql;
 
 // D2: cbt_service_health groups by `{ valueExpression: 'ServiceName', alias:
-// '__hdx_service' }` and reads row.__hdx_service. The renderer dropped the
+// '__cbt_service' }` and reads row.__cbt_service. The renderer dropped the
 // alias, so every service came back as ''.
 describe('D2 aliased groupBy columns', () => {
   it('names the select column with the alias and groups by the expression', async () => {
     const sql = await render([
-      { valueExpression: 'ServiceName', alias: '__hdx_service' },
-      { valueExpression: 'TOSTRING(SpanName)', alias: '__hdx_error_key_0' },
+      { valueExpression: 'ServiceName', alias: '__cbt_service' },
+      { valueExpression: 'TOSTRING(SpanName)', alias: '__cbt_error_key_0' },
     ]);
-    expect(sql).toContain('ServiceName AS `__hdx_service`');
-    expect(sql).toContain('TOSTRING(SpanName) AS `__hdx_error_key_0`');
+    expect(sql).toContain('ServiceName AS `__cbt_service`');
+    expect(sql).toContain('TOSTRING(SpanName) AS `__cbt_error_key_0`');
     expect(sql).toMatch(/GROUP BY ServiceName, TOSTRING\(SpanName\)/);
   });
 

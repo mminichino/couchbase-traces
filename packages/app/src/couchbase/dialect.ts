@@ -20,7 +20,7 @@ export function sqlKeywordsForCouchbase(): string[] {
 }
 
 export function formatLanguageForConnection(
-  kind: 'clickhouse' | 'couchbase',
-): 'clickhouse' | 'n1ql' {
-  return kind === 'couchbase' ? 'n1ql' : 'clickhouse';
+  _kind: 'couchbase' = 'couchbase',
+): 'n1ql' {
+  return 'n1ql';
 }

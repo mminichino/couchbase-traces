@@ -105,11 +105,11 @@ async function mineEventPatterns(logs: string[], pyodide: any) {
   };
 }
 
-export const PATTERN_COLUMN_ALIAS = '__hdx_pattern_field';
-export const TIMESTAMP_COLUMN_ALIAS = '__hdx_timestamp';
-export const SERVICE_NAME_COLUMN_ALIAS = '__hdx_service_name';
+export const PATTERN_COLUMN_ALIAS = '__cbt_pattern_field';
+export const TIMESTAMP_COLUMN_ALIAS = '__cbt_timestamp';
+export const SERVICE_NAME_COLUMN_ALIAS = '__cbt_service_name';
 // The source's level column: severity text for logs, status code for traces.
-export const LEVEL_COLUMN_ALIAS = '__hdx_level';
+export const LEVEL_COLUMN_ALIAS = '__cbt_level';
 
 type SampleLog = {
   [PATTERN_COLUMN_ALIAS]: string;
@@ -193,8 +193,8 @@ function usePatterns({
           const row = sampleRows?.data[i];
           rowsWithPatternId.push({
             ...row,
-            __hdx_patternId: r.cluster_id,
-            __hdx_pattern: r.template_mined,
+            __cbt_patternId: r.cluster_id,
+            __cbt_pattern: r.template_mined,
           });
         }
 
@@ -267,7 +267,7 @@ export function useGroupedPatterns({
   const groupedResults = useMemo(() => {
     const patternGroups = results?.data.reduce<Record<string, any[]>>(
       (acc, row) => {
-        const key = `${row.__hdx_patternId}`;
+        const key = `${row.__cbt_patternId}`;
         acc[key] = acc[key] || [];
         acc[key].push(row);
         return acc;
@@ -299,7 +299,7 @@ export function useGroupedPatterns({
       const reconstructedPattern = lastRow
         ? reconstructTemplate(
             stripAnsi((lastRow[PATTERN_COLUMN_ALIAS] ?? '') as string),
-            (lastRow.__hdx_pattern ?? '') as string,
+            (lastRow.__cbt_pattern ?? '') as string,
           )
         : undefined;
 
@@ -310,7 +310,7 @@ export function useGroupedPatterns({
         countStr: `~${count}`,
         level: lastRow?.[LEVEL_COLUMN_ALIAS], // last level is usually representative of the entire pattern set
         samples: rows,
-        __hdx_pattern_trend: {
+        __cbt_pattern_trend: {
           data: Object.entries(bucketCounts).map(([bucket, count]) => ({
             bucket: Number.parseInt(bucket) / 1000, // recharts expects unix timestamp
             count: Math.round(count * sampleMultiplier),

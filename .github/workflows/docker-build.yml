@@ -96,7 +96,7 @@ jobs:
             type=gha,scope=docker-build-pr-otel-collector
           cache-to: type=gha,mode=max,scope=docker-build-pr-otel-collector
 
-  # App/prod image (API + App + common-utils Node build) — docker/hyperdx target prod.
+  # App/prod image (API + App + common-utils Node build) — docker/cbt target prod.
   # This is the image the nightly css.d.ts failure surfaced in; the same builder
   # stage backs the all-in-one targets below.
   app-image:
@@ -123,7 +123,7 @@ jobs:
             packages/app/**
             packages/common-utils/**
             packages/otel-node/**
-            docker/hyperdx/**
+            docker/cbt/**
             package.json
             yarn.lock
             .yarn/**
@@ -148,12 +148,12 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: ./docker/hyperdx/Dockerfile
+          file: ./docker/cbt/Dockerfile
           target: prod
           platforms: linux/amd64
           push: false
           build-contexts: |
-            hyperdx=./docker/hyperdx
+            cbt=./docker/cbt
             api=./packages/api
             app=./packages/app
           build-args: |
@@ -242,7 +242,7 @@ jobs:
           files: |
             packages/otel-collector/**
             packages/ingest/**
-            docker/hyperdx/**
+            docker/cbt/**
             docker/couchbase/**
             docker/otel-collector/**
             scripts/ci/check-image-labels.sh
@@ -262,7 +262,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: ./docker/hyperdx/Dockerfile
+          file: ./docker/cbt/Dockerfile
           target: all-in-one-auth
           platforms: linux/amd64
           push: false
@@ -270,7 +270,7 @@ jobs:
           tags: couchbase-traces-aio-smoke:pr
           build-contexts: |
             otel-collector=./docker/otel-collector
-            hyperdx=./docker/hyperdx
+            cbt=./docker/cbt
             api=./packages/api
             app=./packages/app
           build-args: |

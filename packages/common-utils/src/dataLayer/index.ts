@@ -67,20 +67,17 @@ export async function queryLanguageForConnection(
 
 export async function resolveConnectionKind(
   _connectionId?: string,
-): Promise<'couchbase' | 'clickhouse'> {
+): Promise<'couchbase'> {
   return 'couchbase';
 }
 
 export function clearConnectionKindCache(): void {}
 
 export function setConnectionKindResolver(
-  _resolver?: (id: string) => Promise<'couchbase' | 'clickhouse' | undefined>,
+  _resolver?: (id: string) => Promise<'couchbase' | undefined>,
 ): void {}
 
-export function primeConnectionKind(
-  _id: string,
-  _kind: 'couchbase' | 'clickhouse',
-): void {}
+export function primeConnectionKind(_id: string, _kind: 'couchbase'): void {}
 
 export function resetConnectionKindState(): void {
   clearConnectionKindCache();

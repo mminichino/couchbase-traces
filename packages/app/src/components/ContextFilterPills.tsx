@@ -170,7 +170,7 @@ export function extractQuickFilters(
   }
 
   for (const [key, val] of Object.entries(rowData)) {
-    if (skipAliases.has(key) || key.startsWith('__hdx_')) continue;
+    if (skipAliases.has(key) || key.startsWith('__cbt_')) continue;
     if (!isSafeLuceneFieldExpression(key)) continue;
     if (typeof val !== 'string' || !val || val.length > MAX_FILTER_VALUE_LENGTH)
       continue;

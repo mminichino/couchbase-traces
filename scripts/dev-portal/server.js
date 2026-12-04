@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // ---------------------------------------------------------------------------
-// HyperDX Dev Portal — Centralized dashboard for all local environments
+// Couchbase Traces Dev Portal — Centralized dashboard for all local environments
 // ---------------------------------------------------------------------------
 // Discovers running environments by:
 //   1. Querying Docker for containers belonging to known Compose projects:
-//      - Dev stacks      (project: hdx-dev-<slot>)
+//      - Dev stacks      (project: cbt-dev-<slot>)
 //      - E2E test stacks (project: e2e-<slot>)
 //      - CI int stacks   (project: int-<slot>)
-//   2. Reading slot files from ~/.config/hyperdx/dev-slots/*.json
+//   2. Reading slot files from ~/.config/couchbase-traces/dev-slots/*.json
 //      (for non-Docker local dev services like API, App, alerts)
 //
 // Usage:
@@ -28,7 +28,7 @@ const PORT = parseInt(process.env.CBT_PORTAL_PORT || '9900', 10);
 const SLOTS_DIR = path.join(
   process.env.HOME || process.env.USERPROFILE || '/tmp',
   '.config',
-  'hyperdx',
+  'couchbase-traces',
   'dev-slots',
 );
 
@@ -36,10 +36,10 @@ const SLOTS_DIR = path.join(
 // Docker discovery
 // ---------------------------------------------------------------------------
 // Recognised Docker Compose project prefixes and their environment type.
-// Dev containers also carry hdx.dev.* labels; E2E and CI containers only
+// Dev containers also carry cbt.dev.* labels; E2E and CI containers only
 // carry the standard com.docker.compose.* labels.
 const PROJECT_PREFIX_TO_ENV = {
-  'hdx-dev-': 'dev',
+  'cbt-dev-': 'dev',
   'e2e-': 'e2e',
   'int-': 'int',
 };
@@ -81,7 +81,7 @@ function parseContainerLabels(container) {
   // Docker --format "{{json .}}" gives us Labels as a comma-separated string
   const labels = {};
   const labelsStr = container.Labels || '';
-  // Labels look like: "hdx.dev.slot=89,hdx.dev.service=evalstore,com.docker.compose.service=ch-server,..."
+  // Labels look like: "cbt.dev.slot=89,cbt.dev.service=evalstore,com.docker.compose.service=ch-server,..."
   labelsStr.split(',').forEach(pair => {
     const eqIdx = pair.indexOf('=');
     if (eqIdx > 0) {
@@ -180,7 +180,7 @@ function parseProject(projectName) {
 }
 
 // Canonical service name from a compose service name.
-// Dev containers carry hdx.dev.service; E2E/CI containers only have the
+// Dev containers carry cbt.dev.service; E2E/CI containers only have the
 // compose service name (ch-server, otel-collector, …).
 const COMPOSE_SERVICE_ALIASES = {
   'ch-server': 'clickhouse',
@@ -283,7 +283,7 @@ async function buildDashboardData() {
     const key = `${envType}-${slot}`;
     const stack = ensureStack(key, slot, envType);
 
-    // Dev containers carry hdx.dev.* labels with branch/worktree info.
+    // Dev containers carry cbt.dev.* labels with branch/worktree info.
     // E2E and CI containers only have standard compose labels, so we
     // derive worktree from the working_dir and resolve the git branch.
     if (envType === 'dev') {
@@ -521,7 +521,7 @@ const DOCKER_SERVICE_NAMES = {
 
 // Map envType -> { project prefix, compose file relative to repo root }
 const ENV_COMPOSE_CONFIG = {
-  dev: { prefix: 'hdx-dev-', composeFile: 'docker-compose.dev.yml' },
+  dev: { prefix: 'cbt-dev-', composeFile: 'docker-compose.dev.yml' },
   e2e: {
     prefix: 'e2e-',
     composeFile: 'packages/app/tests/e2e/docker-compose.yml',
@@ -713,7 +713,7 @@ function discoverHistory() {
           'sh',
           [
             '-c',
-            '. "$0" && hdx_dev_ports "$1" && printf %s "$CBT_DEV_SLOT"',
+            '. "$0" && cbt_dev_ports "$1" && printf %s "$CBT_DEV_SLOT"',
             path.join(__dirname, '..', 'slots.sh'),
             process.cwd(),
           ],
@@ -996,7 +996,7 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, () => {
   console.log(`\n  Couchbase Traces Dev Portal running at http://localhost:${PORT}\n`);
   console.log(
-    '  Discovering dev stacks via Docker labels + ~/.config/hyperdx/dev-slots/',
+    '  Discovering dev stacks via Docker labels + ~/.config/couchbase-traces/dev-slots/',
   );
   console.log('  Press Ctrl+C to stop\n');
 });

@@ -6,7 +6,7 @@
 #   scripts/with-slots.sh ts-node scripts/seed-alerts.ts
 #   CBT_DEV_SLOT=5 scripts/with-slots.sh ...   # target another slot
 set -e
-_hdx_scripts="$(dirname "$0")"
-. "$_hdx_scripts/slots.sh"
-hdx_dev_ports "$_hdx_scripts"
+_cbt_scripts="$(dirname "$0")"
+. "$_cbt_scripts/slots.sh"
+cbt_dev_ports "$_cbt_scripts"
 exec "$@"

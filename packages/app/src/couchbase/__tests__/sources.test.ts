@@ -4,12 +4,12 @@ import { filterSourcesForSliceWithConnections } from '@/couchbase/sources';
 
 describe('filterSearchSources', () => {
   const sources = [
-    { id: 'a', connection: 'ch', name: 'CH' },
-    { id: 'b', connection: 'cb', name: 'CB' },
+    { id: 'a', connection: 'cb1', name: 'CB1' },
+    { id: 'b', connection: 'cb2', name: 'CB2' },
   ] as { id: string; connection: string; name: string }[];
   const connections = [
-    { id: 'ch', kind: 'clickhouse' as const },
-    { id: 'cb', kind: 'couchbase' as const },
+    { id: 'cb1', kind: 'couchbase' as const },
+    { id: 'cb2', kind: 'couchbase' as const },
   ];
 
   it('keeps Couchbase sources when search slice is enabled', () => {

@@ -1,7 +1,7 @@
 import { SearchPage } from '../../page-objects/SearchPage';
 import { expect, test } from '../../utils/base-test';
 
-const VIEWER_OPTIONS_KEY = 'hdx_json_viewer_options';
+const VIEWER_OPTIONS_KEY = 'cbt_json_viewer_options';
 
 test.describe('JSON Viewer WhiteSpace Toggle', { tag: ['@search'] }, () => {
   let searchPage: SearchPage;
