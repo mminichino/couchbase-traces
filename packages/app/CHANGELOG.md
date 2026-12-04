@@ -1,5 +1,14 @@
 # @couchbase-traces/app
 
+## 1.1.4
+
+### Patch Changes
+
+- Add webhook signing secret and rotation fields in `WebhookForm`, remove the
+  legacy ClickHouse connection UI branch and ClickHouse-named identifiers,
+  rename internal `hdx` helpers/prefixes to `cbt`, fold duplicate-code clones,
+  and lower ESLint `--max-warnings` cap to `492`.
+
 ## 1.1.3
 
 ### Patch Changes
@@ -35,9 +44,9 @@
 
 ### Patch Changes
 
-- The dashboard Add menu is disabled until the dashboard loads, so a group
-  added right after opening a dashboard is no longer dropped; the development
-  image locks its shared Yarn cache mount.
+- The dashboard Add menu is disabled until the dashboard loads, so a group added
+  right after opening a dashboard is no longer dropped; the development image
+  locks its shared Yarn cache mount.
 
 ## 1.0.1
 

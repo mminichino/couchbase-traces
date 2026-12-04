@@ -1,5 +1,13 @@
 # @couchbase-traces/cli
 
+## 1.1.4
+
+### Patch Changes
+
+- Rename `x-hdx-team` header to `x-cbt-team`, `~/.config/hyperdx` config paths
+  to `~/.config/couchbase-traces`, and ClickHouse-named expression helpers; fold
+  duplicate-code clones across CLI commands and TUI views.
+
 ## 1.1.3
 
 ### Patch Changes
@@ -11,8 +19,8 @@
 
 ### Patch Changes
 
-- Propagate `source.from.scopeName` in `resolveTileConfig` and CLI metadata/query
-  requests for sources in non-default Couchbase scopes.
+- Propagate `source.from.scopeName` in `resolveTileConfig` and CLI
+  metadata/query requests for sources in non-default Couchbase scopes.
 
 ## 1.1.1
 
