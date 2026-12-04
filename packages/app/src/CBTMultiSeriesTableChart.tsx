@@ -35,7 +35,7 @@ import DBRowTableFieldWithPopover, {
 import TableHeader from './components/DBTable/TableHeader';
 import { useCsvExport } from './hooks/useCsvExport';
 import type { RowAction } from './hooks/useOnClickLinkBuilder';
-import { useVirtualizerScrollPadding } from './hooks/useVirtualList';
+import { getVirtualScrollPadding } from './hooks/useVirtualList';
 import { useBrandDisplayName } from './brand';
 import { UNDEFINED_WIDTH } from './tableUtils';
 import type { NumberFormat } from './types';
@@ -415,8 +415,12 @@ export const Table = ({
     paddingEnd: 20,
   });
 
-  const { items, paddingTop, paddingBottom } =
-    useVirtualizerScrollPadding(rowVirtualizer);
+  const items = rowVirtualizer.getVirtualItems();
+  const [paddingTop, paddingBottom] = getVirtualScrollPadding(
+    items,
+    rowVirtualizer.options.scrollMargin,
+    rowVirtualizer.getTotalSize(),
+  );
   const [wrapLinesEnabled, setWrapLinesEnabled] = useState(false);
 
   const { csvData } = useCsvExport(

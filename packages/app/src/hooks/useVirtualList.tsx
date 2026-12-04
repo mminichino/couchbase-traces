@@ -118,20 +118,16 @@ export const useVirtualList = (
   };
 };
 
-export function useVirtualizerScrollPadding(
-  rowVirtualizer: ReturnType<typeof useVirtualizer<any, any>>,
-) {
-  const items = rowVirtualizer.getVirtualItems();
-  const totalSize = rowVirtualizer.getTotalSize();
-  const [paddingTop, paddingBottom] = useMemo(
-    () =>
-      items.length > 0
-        ? [
-            Math.max(0, items[0].start - rowVirtualizer.options.scrollMargin),
-            Math.max(0, totalSize - items[items.length - 1].end),
-          ]
-        : [0, 0],
-    [items, rowVirtualizer.options.scrollMargin, totalSize],
-  );
-  return { items, totalSize, paddingTop, paddingBottom };
+export function getVirtualScrollPadding(
+  items: ReadonlyArray<{ start: number; end: number }>,
+  scrollMargin: number,
+  totalSize: number,
+): [number, number] {
+  if (items.length === 0) {
+    return [0, 0];
+  }
+  return [
+    Math.max(0, items[0].start - scrollMargin),
+    Math.max(0, totalSize - items[items.length - 1].end),
+  ];
 }
