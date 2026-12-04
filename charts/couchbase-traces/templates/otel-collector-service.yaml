@@ -1,0 +1,33 @@
+{{- if .Values.otelCollector.enabled -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "couchbase-traces.otelCollectorFullname" . }}
+  labels:
+    {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "otel-collector") | nindent 4 }}
+  {{- with .Values.otelCollector.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.otelCollector.service.type }}
+  ports:
+    - name: otlp-grpc
+      port: {{ .Values.otelCollector.service.otlpGrpcPort }}
+      targetPort: otlp-grpc
+      protocol: TCP
+    - name: otlp-http
+      port: {{ .Values.otelCollector.service.otlpHttpPort }}
+      targetPort: otlp-http
+      protocol: TCP
+    - name: health
+      port: {{ .Values.otelCollector.service.healthPort }}
+      targetPort: health
+      protocol: TCP
+    - name: metrics
+      port: {{ .Values.otelCollector.service.metricsPort }}
+      targetPort: metrics
+      protocol: TCP
+  selector:
+    {{- include "couchbase-traces.componentSelectorLabels" (dict "root" . "component" "otel-collector") | nindent 4 }}
+{{- end }}

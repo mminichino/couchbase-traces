@@ -94,6 +94,9 @@ scripts/*.csv
 docker-compose.prod.yml
 .volumes
 
+# helm packaged archives (published on gh-pages only)
+charts/**/*.tgz
+
 # NX
 .nx/
 

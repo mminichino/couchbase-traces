@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "couchbase-traces.appFullname" . }}
+  labels:
+    {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "app") | nindent 4 }}
+  {{- with .Values.app.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.app.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.app.service.appPort }}
+      targetPort: http
+      protocol: TCP
+    - name: api
+      port: {{ .Values.app.service.apiPort }}
+      targetPort: api
+      protocol: TCP
+    - name: opamp
+      port: {{ .Values.app.service.opampPort }}
+      targetPort: opamp
+      protocol: TCP
+  selector:
+    {{- include "couchbase-traces.componentSelectorLabels" (dict "root" . "component" "app") | nindent 4 }}

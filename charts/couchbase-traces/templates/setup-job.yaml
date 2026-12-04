@@ -1,0 +1,217 @@
+{{- if .Values.setup.enabled -}}
+{{- include "couchbase-traces.validateValues" . -}}
+{{- $secretName := include "couchbase-traces.setupSecretName" . -}}
+{{- if and .Values.setup.hook.enabled (eq .Values.auth.existingSecret "") }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $secretName }}
+  labels:
+    {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "setup") | nindent 4 }}
+  annotations:
+    "helm.sh/hook": {{ .Values.setup.hook.phases | quote }}
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": {{ .Values.setup.hook.deletePolicy | quote }}
+type: Opaque
+stringData:
+  {{ .Values.auth.secretKeys.adminPassword }}: {{ .Values.auth.adminPassword | quote }}
+  {{ .Values.auth.secretKeys.queryPassword }}: {{ .Values.auth.queryPassword | quote }}
+  {{ .Values.auth.secretKeys.ingestPassword }}: {{ .Values.auth.ingestPassword | quote }}
+  {{ .Values.auth.secretKeys.monitorPassword }}: {{ .Values.auth.monitorPassword | quote }}
+  {{ .Values.auth.secretKeys.metadataPassword }}: {{ .Values.auth.metadataPassword | quote }}
+---
+{{- end }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ printf "%s-setup" (include "couchbase-traces.fullname" .) | trunc 63 | trimSuffix "-" }}
+  labels:
+    {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "setup") | nindent 4 }}
+  {{- if .Values.setup.hook.enabled }}
+  annotations:
+    "helm.sh/hook": {{ .Values.setup.hook.phases | quote }}
+    "helm.sh/hook-weight": {{ .Values.setup.hook.weight | quote }}
+    "helm.sh/hook-delete-policy": {{ .Values.setup.hook.deletePolicy | quote }}
+  {{- end }}
+spec:
+  backoffLimit: {{ .Values.setup.backoffLimit }}
+  {{- if not .Values.setup.hook.enabled }}
+  ttlSecondsAfterFinished: {{ .Values.setup.ttlSecondsAfterFinished }}
+  {{- end }}
+  template:
+    metadata:
+      {{- with .Values.setup.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "setup") | nindent 8 }}
+        {{- with .Values.setup.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      restartPolicy: Never
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "couchbase-traces.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+      {{- with .Values.setup.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: setup
+          {{- with .Values.setup.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          image: {{ include "couchbase-traces.image" (dict "image" .Values.setup.image "chart" .Chart) | quote }}
+          imagePullPolicy: {{ .Values.setup.image.pullPolicy }}
+          command:
+            - node
+            - packages/ingest/dist/setup/cli.js
+          args:
+            {{- if .Values.setup.createBucket }}
+            - --create-bucket
+            - --bucket-ram-mb
+            - {{ .Values.setup.bucketRamMb | quote }}
+            {{- end }}
+            {{- if .Values.setup.createUsers }}
+            - --create-users
+            {{- end }}
+            {{- if ne .Values.setup.indexReplicas nil }}
+            - --index-replicas
+            - {{ .Values.setup.indexReplicas | quote }}
+            {{- end }}
+            {{- if .Values.setup.skipSearch }}
+            - --skip-search
+            {{- end }}
+            {{- if .Values.setup.recreateDrifted }}
+            - --recreate-drifted
+            {{- end }}
+            {{- if .Values.setup.waitTimeoutSeconds }}
+            - --wait-timeout-s
+            - {{ .Values.setup.waitTimeoutSeconds | quote }}
+            {{- end }}
+            {{- if not .Values.setup.metadata }}
+            - --no-metadata
+            {{- end }}
+          env:
+            - name: CBT_COUCHBASE_CONNSTR
+              value: {{ .Values.couchbase.connectionString | quote }}
+            - name: CBT_COUCHBASE_BUCKET
+              value: {{ .Values.couchbase.bucket | quote }}
+            - name: CBT_COUCHBASE_SCOPE
+              value: {{ .Values.couchbase.scope | quote }}
+            {{- if ne .Values.couchbase.wanProfile "" }}
+            - name: CBT_COUCHBASE_WAN_PROFILE
+              value: {{ .Values.couchbase.wanProfile | quote }}
+            {{- end }}
+            {{- if .Values.couchbase.tls.caSecretName }}
+            - name: CBT_COUCHBASE_CA_CERT_PATH
+              value: {{ include "couchbase-traces.caCertPath" . | quote }}
+            {{- end }}
+            - name: CBT_COUCHBASE_ADMIN_USER
+              value: {{ .Values.auth.adminUser | quote }}
+            - name: CBT_COUCHBASE_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.adminPassword }}
+            {{- if .Values.setup.createUsers }}
+            - name: CBT_COUCHBASE_QUERY_USER
+              value: {{ .Values.auth.queryUser | quote }}
+            - name: CBT_COUCHBASE_QUERY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.queryPassword }}
+            - name: CBT_COUCHBASE_INGEST_USER
+              value: {{ .Values.auth.ingestUser | quote }}
+            - name: CBT_COUCHBASE_INGEST_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.ingestPassword }}
+            - name: CBT_COUCHBASE_MONITOR_USER
+              value: {{ default "cbt_monitor" .Values.auth.monitorUser | quote }}
+            - name: CBT_COUCHBASE_MONITOR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.monitorPassword }}
+            {{- end }}
+            {{- if ne .Values.metadata.connectionString "" }}
+            - name: CBT_METADATA_CONNSTR
+              value: {{ .Values.metadata.connectionString | quote }}
+            {{- end }}
+            - name: CBT_METADATA_BUCKET
+              value: {{ .Values.metadata.bucket | quote }}
+            - name: CBT_METADATA_SCOPE
+              value: {{ .Values.metadata.scope | quote }}
+            - name: CBT_METADATA_RAM_MB
+              value: {{ .Values.setup.metadataRamMb | quote }}
+            - name: CBT_METADATA_AUTO_PROVISION
+              value: {{ .Values.metadata.autoProvision | quote }}
+            - name: CBT_METADATA_USER
+              value: {{ .Values.auth.metadataUser | quote }}
+            - name: CBT_METADATA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.metadataPassword }}
+                  optional: {{ not .Values.setup.createUsers }}
+            - name: CBT_LOGS_TTL
+              value: {{ .Values.ingest.ttl.logs | quote }}
+            - name: CBT_TRACES_TTL
+              value: {{ .Values.ingest.ttl.traces | quote }}
+            - name: CBT_METRICS_TTL
+              value: {{ .Values.ingest.ttl.metrics | quote }}
+            - name: CBT_SESSIONS_TTL
+              value: {{ .Values.ingest.ttl.sessions | quote }}
+            {{- if ne (printf "%v" .Values.setup.completedRequests.thresholdMs) "" }}
+            - name: CBT_COUCHBASE_COMPLETED_THRESHOLD_MS
+              value: {{ .Values.setup.completedRequests.thresholdMs | quote }}
+            {{- end }}
+            {{- if ne (printf "%v" .Values.setup.completedRequests.limit) "" }}
+            - name: CBT_COUCHBASE_COMPLETED_LIMIT
+              value: {{ .Values.setup.completedRequests.limit | quote }}
+            {{- end }}
+            {{- if ne (printf "%v" .Values.setup.completedRequests.mgmtPort) "" }}
+            - name: CBT_COUCHBASE_MGMT_PORT
+              value: {{ .Values.setup.completedRequests.mgmtPort | quote }}
+            {{- end }}
+            {{- with .Values.setup.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- if .Values.couchbase.tls.caSecretName }}
+          volumeMounts:
+            - name: couchbase-ca
+              mountPath: /etc/cbt/certs
+              readOnly: true
+          {{- end }}
+          {{- with .Values.setup.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- if .Values.couchbase.tls.caSecretName }}
+      volumes:
+        - name: couchbase-ca
+          secret:
+            secretName: {{ .Values.couchbase.tls.caSecretName }}
+      {{- end }}
+      {{- with .Values.setup.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.setup.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.setup.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

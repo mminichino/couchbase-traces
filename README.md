@@ -8,11 +8,10 @@ ClickHouse or MongoDB is needed.
 
 ## Status
 
-Version 1.0 has every upstream feature, with these exceptions: PromQL
-and the careers page are dropped, and the ClickHouse pages are replaced by
-Couchbase equivalents. Each one is signed off in
-[docs/parity.md](docs/parity.md). The latest acceptance run is in
-[docs/acceptance.md](docs/acceptance.md).
+Version 1.0 has every upstream feature, with these exceptions: PromQL and the
+careers page are dropped, and the ClickHouse pages are replaced by Couchbase
+equivalents. Each one is signed off in [docs/parity.md](docs/parity.md). The
+latest acceptance run is in [docs/acceptance.md](docs/acceptance.md).
 
 ## Supported versions
 
@@ -48,7 +47,8 @@ Couchbase Traces is not a drop-in replacement for a HyperDX deployment:
 
 ## Deploy
 
-- [DEPLOY.md](DEPLOY.md): images, Docker Compose, and configuration
+- [DEPLOY.md](DEPLOY.md): Helm chart, images, Docker Compose, and configuration
+- [Helm chart (`charts/couchbase-traces`)](charts/couchbase-traces/README.md)
 - [Self-managed Couchbase](docs/self-managed.md)
 - [Capella](docs/capella.md)
 

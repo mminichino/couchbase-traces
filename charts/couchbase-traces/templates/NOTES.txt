@@ -1,0 +1,25 @@
+Couchbase Traces {{ .Chart.AppVersion }} has been deployed!
+
+1. Access the UI:
+{{- if .Values.ingress.enabled }}
+{{- range $host := .Values.ingress.hosts }}
+  {{ include "couchbase-traces.frontendUrl" $ }}
+{{- end }}
+{{- else }}
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "couchbase-traces.appFullname" . }} {{ .Values.app.service.appPort }}:{{ .Values.app.service.appPort }}
+  Open http://localhost:{{ .Values.app.service.appPort }}
+{{- end }}
+
+{{- if .Values.otelCollector.enabled }}
+
+2. Send OpenTelemetry data inside the cluster:
+  OTLP gRPC: {{ include "couchbase-traces.otelCollectorFullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.otelCollector.service.otlpGrpcPort }}
+  OTLP HTTP: http://{{ include "couchbase-traces.otelCollectorFullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.otelCollector.service.otlpHttpPort }}
+{{- end }}
+
+{{- if and (eq .Values.auth.existingSecret "") (or (eq .Values.auth.metadataPassword "") (eq .Values.auth.ingestPassword "") (eq .Values.auth.ingestToken "")) }}
+
+WARNING: One or more required credentials are empty (auth.metadataPassword,
+auth.ingestPassword, auth.queryPassword, or auth.ingestToken). Provide
+auth.existingSecret or set these values before running in a live cluster.
+{{- end }}

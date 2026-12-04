@@ -1,0 +1,11 @@
+{{- if and .Values.otelCollector.enabled (ne .Values.otelCollector.customConfig "") -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%s-custom-config" (include "couchbase-traces.otelCollectorFullname" .) | trunc 63 | trimSuffix "-" }}
+  labels:
+    {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "otel-collector") | nindent 4 }}
+data:
+  custom-config.yaml: |
+    {{- .Values.otelCollector.customConfig | nindent 4 }}
+{{- end }}

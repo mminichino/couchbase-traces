@@ -2,23 +2,12 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": [
-        "scripts/__tests__/*.test.mjs"
-      ]
+      "entry": ["scripts/__tests__/*.test.mjs"]
     },
     "packages/app": {
-      "entry": [
-        "pages/**/*.{ts,tsx}",
-        "scripts/*.js",
-        "tests/e2e/**/*.ts"
-      ],
-      "project": [
-        "src/**/*.{ts,tsx}",
-        "pages/**/*.{ts,tsx}"
-      ],
-      "ignore": [
-        ".storybook/public/**"
-      ],
+      "entry": ["pages/**/*.{ts,tsx}", "scripts/*.js", "tests/e2e/**/*.ts"],
+      "project": ["src/**/*.{ts,tsx}", "pages/**/*.{ts,tsx}"],
+      "ignore": [".storybook/public/**"],
       "ignoreDependencies": [
         "eslint-config-next",
         "@chromatic-com/storybook",
@@ -34,62 +23,28 @@
         "scripts/*.ts",
         "src/fixtures.ts"
       ],
-      "project": [
-        "src/**/*.ts"
-      ],
-      "ignoreDependencies": [
-        "pino-pretty",
-        "aws4"
-      ],
-      "ignore": [
-        "src/opamp/**",
-        "src/utils/logParser.ts"
-      ]
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["pino-pretty", "aws4"],
+      "ignore": ["src/opamp/**", "src/utils/logParser.ts"]
     },
     "packages/common-utils": {
-      "entry": [
-        "src/**/*.ts",
-        "!src/__tests__/**",
-        "!src/**/*.test.*"
-      ],
-      "project": [
-        "src/**/*.ts"
-      ],
-      "ignoreDependencies": [
-        "@stryker-mutator/core"
-      ],
-      "ignoreBinaries": [
-        "stryker"
-      ]
+      "entry": ["src/**/*.ts", "!src/__tests__/**", "!src/**/*.test.*"],
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["@stryker-mutator/core"],
+      "ignoreBinaries": ["stryker"]
     },
     "packages/cli": {
-      "ignoreBinaries": [
-        "claude"
-      ]
+      "ignoreBinaries": ["claude"]
     },
     "packages/ingest": {
-      "entry": [
-        "src/index.ts",
-        "src/setup/cli.ts",
-        "src/setup/docs.ts"
-      ],
-      "project": [
-        "src/**/*.ts"
-      ],
-      "ignoreDependencies": [
-        "@couchbase-traces/common-utils"
-      ]
+      "entry": ["src/index.ts", "src/setup/cli.ts", "src/setup/docs.ts"],
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["@couchbase-traces/common-utils"]
     },
     "packages/cbt-eval": {
-      "project": [
-        "src/**/*.ts"
-      ],
-      "ignoreDependencies": [
-        "tsx"
-      ],
-      "ignoreBinaries": [
-        "claude"
-      ]
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["tsx"],
+      "ignoreBinaries": ["claude"]
     }
   },
   "ignore": [
@@ -103,10 +58,7 @@
     "packages/api/src/middleware/validation.ts",
     "packages/api/src/utils/apiDataClient.ts"
   ],
-  "ignoreBinaries": [
-    "make",
-    "stryker"
-  ],
+  "ignoreBinaries": ["helm", "make", "stryker"],
   "ignoreDependencies": [
     "@dotenvx/dotenvx",
     "concurrently",
@@ -124,14 +76,6 @@
     "rimraf",
     "serve"
   ],
-  "include": [
-    "nsExports"
-  ],
-  "exclude": [
-    "exports",
-    "types",
-    "enumMembers",
-    "duplicates",
-    "nsExports"
-  ]
+  "include": ["nsExports"],
+  "exclude": ["exports", "types", "enumMembers", "duplicates", "nsExports"]
 }

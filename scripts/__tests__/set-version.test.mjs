@@ -108,11 +108,14 @@ describe('version locations', () => {
         'pkg:ingest',
         'pkg:otel-collector',
         'pkg:otel-node',
+        'chart:Chart.yaml:version',
+        'chart:Chart.yaml:appVersion',
         'env:CODE_VERSION',
         'env:IMAGE_VERSION',
         'env:IMAGE_VERSION_SUB_TAG',
         'env:IMAGE_NIGHTLY_TAG',
         'env-example:IMAGE_VERSION',
+        'doc:DEPLOY.md:helm',
         'doc:DEPLOY.md:app',
         'doc:DEPLOY.md:all-in-one',
         'doc:LOCAL.md:all-in-one',
@@ -142,6 +145,13 @@ describe('set-version', () => {
       '1.0.0',
     );
     assert.match(read('DEPLOY.md'), /couchbase-traces:1 *$/m);
+    assert.match(
+      read('DEPLOY.md'),
+      /couchbase-traces\/couchbase-traces --version 1\.0\.0/,
+    );
+    const chartYaml = read('charts/couchbase-traces/Chart.yaml');
+    assert.match(chartYaml, /^version: 1\.0\.0$/m);
+    assert.match(chartYaml, /^appVersion: '1\.0\.0'$/m);
   });
 
   it('changes only the version text', () => {
@@ -156,7 +166,7 @@ describe('set-version', () => {
       for (const line of changed) {
         assert.match(
           line,
-          /version|VERSION|NIGHTLY|couchbase-traces/,
+          /version|Version|VERSION|NIGHTLY|couchbase-traces/,
           `${file}: ${line}`,
         );
       }

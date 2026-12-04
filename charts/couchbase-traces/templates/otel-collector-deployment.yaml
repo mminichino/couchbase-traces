@@ -1,0 +1,143 @@
+{{- if .Values.otelCollector.enabled -}}
+{{- include "couchbase-traces.validateValues" . -}}
+{{- $secretName := include "couchbase-traces.secretName" . -}}
+{{- $hasCustomConfig := ne .Values.otelCollector.customConfig "" -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "couchbase-traces.otelCollectorFullname" . }}
+  labels:
+    {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "otel-collector") | nindent 4 }}
+spec:
+  replicas: {{ .Values.otelCollector.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "couchbase-traces.componentSelectorLabels" (dict "root" . "component" "otel-collector") | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        {{- if $hasCustomConfig }}
+        checksum/custom-config: {{ .Values.otelCollector.customConfig | sha256sum }}
+        {{- end }}
+        {{- with .Values.otelCollector.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "otel-collector") | nindent 8 }}
+        {{- with .Values.otelCollector.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "couchbase-traces.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+      {{- with .Values.otelCollector.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: otel-collector
+          {{- with .Values.otelCollector.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          image: {{ include "couchbase-traces.image" (dict "image" .Values.otelCollector.image "chart" .Chart) | quote }}
+          imagePullPolicy: {{ .Values.otelCollector.image.pullPolicy }}
+          ports:
+            - name: otlp-grpc
+              containerPort: {{ .Values.otelCollector.service.otlpGrpcPort }}
+              protocol: TCP
+            - name: otlp-http
+              containerPort: {{ .Values.otelCollector.service.otlpHttpPort }}
+              protocol: TCP
+            - name: health
+              containerPort: {{ .Values.otelCollector.service.healthPort }}
+              protocol: TCP
+            - name: metrics
+              containerPort: {{ .Values.otelCollector.service.metricsPort }}
+              protocol: TCP
+          env:
+            - name: CBT_INGEST_ENDPOINT
+              value: {{ printf "http://%s:%v" (include "couchbase-traces.ingestFullname" .) .Values.ingest.service.port | quote }}
+            - name: CBT_INGEST_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.ingestToken }}
+            - name: CBT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.apiKey }}
+                  optional: true
+            - name: CBT_LOG_LEVEL
+              value: {{ .Values.logLevel | quote }}
+            {{- if eq .Values.otelCollector.mode "opamp" }}
+            - name: OPAMP_SERVER_URL
+              value: {{ printf "http://%s:%v" (include "couchbase-traces.appFullname" .) .Values.app.service.opampPort | quote }}
+            {{- else }}
+            {{- if ne .Values.otelCollector.standaloneAuth.oidcIssuerUrl "" }}
+            - name: OIDC_ISSUER_URL
+              value: {{ .Values.otelCollector.standaloneAuth.oidcIssuerUrl | quote }}
+            - name: OIDC_AUDIENCE
+              value: {{ .Values.otelCollector.standaloneAuth.oidcAudience | quote }}
+            {{- else if ne .Values.otelCollector.standaloneAuth.token "" }}
+            - name: OTLP_AUTH_TOKEN
+              value: {{ .Values.otelCollector.standaloneAuth.token | quote }}
+            {{- end }}
+            {{- end }}
+            {{- if $hasCustomConfig }}
+            - name: CUSTOM_OTELCOL_CONFIG_FILE
+              value: "/etc/otelcol-contrib/custom/custom-config.yaml"
+            {{- end }}
+            {{- with .Values.otelCollector.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- if $hasCustomConfig }}
+          volumeMounts:
+            - name: custom-config
+              mountPath: /etc/otelcol-contrib/custom
+              readOnly: true
+          {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          {{- with .Values.otelCollector.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- if $hasCustomConfig }}
+      volumes:
+        - name: custom-config
+          configMap:
+            name: {{ printf "%s-custom-config" (include "couchbase-traces.otelCollectorFullname" .) | trunc 63 | trimSuffix "-" }}
+      {{- end }}
+      {{- with .Values.otelCollector.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.otelCollector.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.otelCollector.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
