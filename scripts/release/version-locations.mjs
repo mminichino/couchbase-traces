@@ -43,6 +43,20 @@ export const VERSION_LOCATIONS = Object.freeze([
     derive: /** @type {const} */ ('full'),
   })),
   {
+    id: 'chart:Chart.yaml:version',
+    file: 'charts/couchbase-traces/Chart.yaml',
+    kind: 'regex',
+    pattern: `^version: ${TAG}$`,
+    derive: 'full',
+  },
+  {
+    id: 'chart:Chart.yaml:appVersion',
+    file: 'charts/couchbase-traces/Chart.yaml',
+    kind: 'regex',
+    pattern: `^appVersion: '${TAG}'$`,
+    derive: 'full',
+  },
+  {
     id: 'env:CODE_VERSION',
     file: '.env',
     kind: 'dotenv',
@@ -76,6 +90,13 @@ export const VERSION_LOCATIONS = Object.freeze([
     kind: 'dotenv',
     key: 'IMAGE_VERSION',
     derive: 'major',
+  },
+  {
+    id: 'doc:DEPLOY.md:helm',
+    file: 'DEPLOY.md',
+    kind: 'regex',
+    pattern: `couchbase-traces/couchbase-traces --version ${TAG}`,
+    derive: 'full',
   },
   {
     id: 'doc:DEPLOY.md:app',
@@ -144,7 +165,7 @@ export function locationRegex(loc) {
     case 'dotenv':
       return new RegExp(`^${loc.key}=(.*)$`, 'gm');
     case 'regex':
-      return new RegExp(loc.pattern, 'g');
+      return new RegExp(loc.pattern, 'gm');
     default:
       throw new Error(`${loc.id}: unknown kind ${loc.kind}`);
   }

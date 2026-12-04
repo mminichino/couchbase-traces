@@ -1,0 +1,219 @@
+{{- include "couchbase-traces.validateValues" . -}}
+{{- $secretName := include "couchbase-traces.secretName" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "couchbase-traces.appFullname" . }}
+  labels:
+    {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "app") | nindent 4 }}
+spec:
+  replicas: {{ .Values.app.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "couchbase-traces.componentSelectorLabels" (dict "root" . "component" "app") | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.app.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "app") | nindent 8 }}
+        {{- with .Values.app.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "couchbase-traces.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+      {{- with .Values.app.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: app
+          {{- with .Values.app.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          image: {{ include "couchbase-traces.image" (dict "image" .Values.app.image "chart" .Chart) | quote }}
+          imagePullPolicy: {{ .Values.app.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.app.service.appPort }}
+              protocol: TCP
+            - name: api
+              containerPort: {{ .Values.app.service.apiPort }}
+              protocol: TCP
+            - name: opamp
+              containerPort: {{ .Values.app.service.opampPort }}
+              protocol: TCP
+          env:
+            - name: CBT_APP_PORT
+              value: {{ .Values.app.service.appPort | quote }}
+            - name: CBT_API_PORT
+              value: {{ .Values.app.service.apiPort | quote }}
+            - name: CBT_OPAMP_PORT
+              value: {{ .Values.app.service.opampPort | quote }}
+            - name: OPAMP_PORT
+              value: {{ .Values.app.service.opampPort | quote }}
+            - name: SERVER_URL
+              value: {{ printf "http://127.0.0.1:%v" .Values.app.service.apiPort | quote }}
+            - name: FRONTEND_URL
+              value: {{ include "couchbase-traces.frontendUrl" . | quote }}
+            - name: CBT_LOG_LEVEL
+              value: {{ .Values.logLevel | quote }}
+            - name: CBT_COUCHBASE_CONNSTR
+              value: {{ .Values.couchbase.connectionString | quote }}
+            - name: CBT_COUCHBASE_BUCKET
+              value: {{ .Values.couchbase.bucket | quote }}
+            - name: CBT_COUCHBASE_SCOPE
+              value: {{ .Values.couchbase.scope | quote }}
+            {{- if ne .Values.couchbase.wanProfile "" }}
+            - name: CBT_COUCHBASE_WAN_PROFILE
+              value: {{ .Values.couchbase.wanProfile | quote }}
+            {{- end }}
+            {{- if .Values.couchbase.tls.caSecretName }}
+            - name: CBT_COUCHBASE_CA_CERT_PATH
+              value: {{ include "couchbase-traces.caCertPath" . | quote }}
+            {{- end }}
+            {{- if ne .Values.metadata.connectionString "" }}
+            - name: CBT_METADATA_CONNSTR
+              value: {{ .Values.metadata.connectionString | quote }}
+            {{- end }}
+            - name: CBT_METADATA_BUCKET
+              value: {{ .Values.metadata.bucket | quote }}
+            - name: CBT_METADATA_SCOPE
+              value: {{ .Values.metadata.scope | quote }}
+            - name: CBT_METADATA_AUTO_PROVISION
+              value: {{ .Values.metadata.autoProvision | quote }}
+            {{- if ne .Values.metadata.wanProfile "" }}
+            - name: CBT_METADATA_WAN_PROFILE
+              value: {{ .Values.metadata.wanProfile | quote }}
+            {{- end }}
+            - name: CBT_METADATA_TX_DURABILITY
+              value: {{ .Values.metadata.txDurability | quote }}
+            - name: CBT_METADATA_USER
+              value: {{ .Values.auth.metadataUser | quote }}
+            - name: CBT_METADATA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.metadataPassword }}
+            - name: CBT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.apiKey }}
+                  optional: true
+            {{- if .Values.ingest.enabled }}
+            - name: CBT_INGEST_ENDPOINT
+              value: {{ printf "http://%s:%v" (include "couchbase-traces.ingestFullname" .) .Values.ingest.service.port | quote }}
+            {{- end }}
+            - name: CBT_INGEST_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.ingestToken }}
+            {{- if .Values.otelCollector.enabled }}
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ printf "http://%s:%v" (include "couchbase-traces.otelCollectorFullname" .) .Values.otelCollector.service.otlpHttpPort | quote }}
+            {{- end }}
+            - name: OTEL_SERVICE_NAME
+              value: {{ .Values.app.otelServiceName | quote }}
+            {{- if ne .Values.app.webhookHostnameAllowlist "" }}
+            - name: WEBHOOK_HOSTNAME_ALLOWLIST
+              value: {{ .Values.app.webhookHostnameAllowlist | quote }}
+            {{- end }}
+            - name: EXPRESS_SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.expressSessionSecret }}
+                  optional: true
+            - name: TOKEN_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.tokenEncryptionKey }}
+                  optional: true
+            {{- if .Values.defaultConnections.enabled }}
+            - name: CBT_COUCHBASE_QUERY_USER
+              value: {{ .Values.auth.queryUser | quote }}
+            - name: CBT_COUCHBASE_QUERY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.queryPassword }}
+            {{- if ne .Values.auth.monitorUser "" }}
+            - name: CBT_COUCHBASE_MONITOR_USER
+              value: {{ .Values.auth.monitorUser | quote }}
+            - name: CBT_COUCHBASE_MONITOR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.monitorPassword }}
+                  optional: true
+            {{- end }}
+            {{- if ne .Values.defaultConnections.defaultSourcesPreset "" }}
+            - name: CBT_DEFAULT_SOURCES_PRESET
+              value: {{ .Values.defaultConnections.defaultSourcesPreset | quote }}
+            {{- end }}
+            - name: DEFAULT_CONNECTIONS
+              value: {{ include "couchbase-traces.defaultConnectionsJson" . | quote }}
+            {{- end }}
+            {{- with .Values.app.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- if .Values.couchbase.tls.caSecretName }}
+          volumeMounts:
+            - name: couchbase-ca
+              mountPath: /etc/cbt/certs
+              readOnly: true
+          {{- end }}
+          startupProbe:
+            httpGet:
+              path: /ready
+              port: api
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: api
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: api
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          {{- with .Values.app.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- if .Values.couchbase.tls.caSecretName }}
+      volumes:
+        - name: couchbase-ca
+          secret:
+            secretName: {{ .Values.couchbase.tls.caSecretName }}
+      {{- end }}
+      {{- with .Values.app.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.app.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.app.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

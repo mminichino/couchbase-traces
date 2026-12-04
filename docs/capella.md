@@ -51,17 +51,21 @@ docker compose -f docker-compose.yml -f docker-compose.capella.yml \
 The override disables the local `couchbase` service, points ingest and the API
 at Capella, and runs setup **without** `--create-bucket` and `--create-users`.
 Setup creates collections and indexes in both buckets and logs the roles from
-step 3.
+step 3. On Kubernetes, install the `couchbase-traces` Helm chart with
+`couchbase.connectionString` set to the Capella `couchbases://` endpoint and
+`setup.enabled=true` (leaving `setup.createBucket` and `setup.createUsers`
+`false`); see [DEPLOY.md](../DEPLOY.md#kubernetes-helm-chart).
 
 ## Known limits
 
 - Setup does not change the cluster's completed-requests settings on Capella:
   database credentials cannot call the management REST API.
   `CBT_COUCHBASE_COMPLETED_THRESHOLD_MS` and `CBT_COUCHBASE_COMPLETED_LIMIT` are
-  skipped with a notice; ask Couchbase support to change `queryCompletedThreshold`
-  and `queryCompletedLimit` if you need fast queries in
-  `system:completed_requests` (see
-  [DEPLOY.md](../DEPLOY.md#completed-requests-log-settings) for the memory cost).
+  skipped with a notice; ask Couchbase support to change
+  `queryCompletedThreshold` and `queryCompletedLimit` if you need fast queries
+  in `system:completed_requests` (see
+  [DEPLOY.md](../DEPLOY.md#completed-requests-log-settings) for the memory
+  cost).
 
 - Search index replica counts may differ from self-managed defaults; adjust them
   in Capella if index creation fails.

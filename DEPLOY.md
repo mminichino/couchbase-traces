@@ -7,6 +7,7 @@ making it easy to search and visualize logs and traces. Telemetry is stored in
 
 Couchbase Traces can be deployed in a few different ways:
 
+- [Kubernetes (Helm chart)](#kubernetes-helm-chart)
 - [Bring Your Own Couchbase](#bring-your-own-couchbase)
 - [All-in-one Docker Compose Stack](#all-in-one-docker-compose-stack)
 - [Single-container all-in-one (local build)](#single-container-all-in-one-local-build)
@@ -34,6 +35,49 @@ labels, and the API reports its version on `/api/health`.
 To build an image locally instead of pulling it, run `make build-app`,
 `make build-ingest`, `make build-otel-collector`, or `make build-all-in-one`.
 Each tags the same names as above with the full version and the major tag.
+
+## Kubernetes (Helm chart)
+
+The Helm chart under [`charts/couchbase-traces`](charts/couchbase-traces) is
+published to GitHub Pages. Chart version `X.Y.Z` is kept in lock-step with the
+release version and defaults all three product container images (`app`,
+`ingest`, and `otel-collector`) to tag `X.Y.Z`.
+
+Add the Helm repository and create a Secret holding your Couchbase credentials
+and shared ingest token:
+
+```bash
+helm repo add couchbase-traces https://mminichino.github.io/couchbase-traces
+helm repo update
+
+kubectl create namespace couchbase-traces
+kubectl -n couchbase-traces create secret generic cbt-secrets \
+  --from-literal=query-password='<QUERY_PASSWORD>' \
+  --from-literal=ingest-password='<INGEST_PASSWORD>' \
+  --from-literal=metadata-password='<METADATA_PASSWORD>' \
+  --from-literal=monitor-password='' \
+  --from-literal=admin-password='<ADMIN_PASSWORD_IF_SETUP_ENABLED>' \
+  --from-literal=ingest-token="$(openssl rand -hex 24)" \
+  --from-literal=express-session-secret="$(openssl rand -hex 32)" \
+  --from-literal=api-key='' \
+  --from-literal=token-encryption-key="$(openssl rand -hex 32)"
+```
+
+Install the chart against a self-managed Couchbase Server Enterprise 8.x cluster
+or Capella:
+
+```bash
+helm upgrade --install couchbase-traces couchbase-traces/couchbase-traces --version 1.1.4 \
+  --namespace couchbase-traces \
+  --set couchbase.connectionString="couchbases://cb.example.cloud.couchbase.com" \
+  --set auth.existingSecret=cbt-secrets \
+  --set setup.enabled=true
+```
+
+On a fresh self-managed cluster where setup should also create the `otel` and
+`cbt_meta` buckets and RBAC users, add `--set setup.createBucket=true` and
+`--set setup.createUsers=true`. Full chart values and Ingress/TLS options are in
+[`charts/couchbase-traces/README.md`](charts/couchbase-traces/README.md).
 
 ## Bring Your Own Couchbase
 
@@ -129,27 +173,27 @@ and the ingest user (`CBT_COUCHBASE_INGEST_USER` /
 Every product query carries an `cbt-<surface>-<uuid>` client context id, but
 `system:completed_requests` only keeps requests slower than the cluster's
 threshold (1000 ms by default), so most of them are not recorded. Ingest setup
-can change the two cluster-wide Query settings; leave a variable unset and
-setup does not touch that setting.
+can change the two cluster-wide Query settings; leave a variable unset and setup
+does not touch that setting.
 
-| Variable                               | Default | Purpose                                                                                       |
-| -------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| Variable                               | Default | Purpose                                                                                        |
+| -------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
 | `CBT_COUCHBASE_COMPLETED_THRESHOLD_MS` | unset   | `queryCompletedThreshold`: log requests slower than this many ms; `0` logs all, `-1` logs none |
-| `CBT_COUCHBASE_COMPLETED_LIMIT`        | unset   | `queryCompletedLimit`: entries kept per query node; `-1` means no limit, `0` keeps none       |
-| `CBT_COUCHBASE_MGMT_PORT`              | `8091`  | Management REST port setup calls (`18091` for `couchbases://`)                                |
+| `CBT_COUCHBASE_COMPLETED_LIMIT`        | unset   | `queryCompletedLimit`: entries kept per query node; `-1` means no limit, `0` keeps none        |
+| `CBT_COUCHBASE_MGMT_PORT`              | `8091`  | Management REST port setup calls (`18091` for `couchbases://`)                                 |
 
 Setup writes them with `POST /settings/querySettings`, which needs the Full
 Admin or Cluster Admin role. Without it setup logs a warning and continues. A
 re-run with the same values writes nothing, `--dry-run` prints what it would
-set, and a value that is not an integer from -1 up exits 1 before setup
-contacts the cluster. On Capella setup skips this step; see
+set, and a value that is not an integer from -1 up exits 1 before setup contacts
+the cluster. On Capella setup skips this step; see
 [docs/capella.md](docs/capella.md).
 
 Logging every request costs Query memory on every query node: each entry holds
 the statement and its plan, up to the limit. On a busy production cluster keep
-the threshold above 0 and the default limit, and log the queries you need with
-a `statement` qualifier instead. Qualifiers are node-level (`/admin/settings`
-on port 8093 of each query node), so a node added later needs them too. For
+the threshold above 0 and the default limit, and log the queries you need with a
+`statement` qualifier instead. Qualifiers are node-level (`/admin/settings` on
+port 8093 of each query node), so a node added later needs them too. For
 example, alert queries only:
 
 ```bash

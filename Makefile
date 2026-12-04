@@ -142,6 +142,11 @@ ci-lint:
 	scripts/ci/check-no-clickhouse-packages.sh
 	node scripts/ci/check-legacy-store-text.mjs
 	$(MAKE) --no-print-directory version-check
+	scripts/ci/check-helm-chart.sh
+
+.PHONY: helm-check
+helm-check:
+	scripts/ci/check-helm-chart.sh
 
 .PHONY: ci-openapi
 ci-openapi:
@@ -237,6 +242,8 @@ ci-unit:
 	node --test scripts/__tests__/set-version.test.mjs
 	node --test scripts/__tests__/image-tags.test.mjs
 	node --test scripts/__tests__/couchbase-init-rebalance.test.mjs
+	node --test scripts/__tests__/helm-chart.test.mjs
+	node --test scripts/__tests__/release-helm.test.mjs
 
 .PHONY: ci-triage
 ci-triage:
@@ -296,6 +303,19 @@ release-images:
 	@test -n "$(VERSION)" || { echo "usage: make release-images VERSION=X.Y.Z [LATEST=1] [DRY_RUN=1]" >&2; exit 2; }
 	scripts/release/release-images.sh "$(VERSION)" --platforms "$(BUILD_PLATFORMS)" \
 		$(if $(filter 1,$(LATEST)),--latest) $(if $(filter 1,$(DRY_RUN)),--dry-run)
+
+# Packages charts/couchbase-traces and publishes couchbase-traces-$(VERSION).tgz
+# and index.yaml to origin/gh-pages. Only on the maintainer's explicit
+# instruction (R8). DRY_RUN=1 validates without pushing; SEED=1 skips the
+# v$(VERSION) HEAD tag check when seeding an already-shipped version; FORCE=1
+# overwrites an existing archive of the same version.
+.PHONY: release-helm
+release-helm:
+	@test -n "$(VERSION)" || { echo "usage: make release-helm VERSION=X.Y.Z [DRY_RUN=1] [SEED=1] [FORCE=1]" >&2; exit 2; }
+	scripts/release/release-helm.sh "$(VERSION)" \
+		$(if $(filter 1,$(DRY_RUN)),--dry-run) \
+		$(if $(filter 1,$(SEED)),--seed) \
+		$(if $(filter 1,$(FORCE)),--force)
 
 # The release build pass for both platforms at once, pushing nothing (D33).
 # Runs from any checkout; CI runs it in docker-build.yml.

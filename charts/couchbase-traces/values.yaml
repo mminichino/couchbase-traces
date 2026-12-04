@@ -1,0 +1,261 @@
+# Default values for couchbase-traces.
+# Deploys the UI/API app, OTLP ingest service, OpenTelemetry collector, and an
+# optional schema/user setup Job against Couchbase Server Enterprise 8.x or Capella.
+
+nameOverride: ''
+fullnameOverride: ''
+
+imagePullSecrets: []
+
+# Shared application and collector log level (debug, info, warn, error).
+logLevel: info
+
+serviceAccount:
+  create: true
+  automount: false
+  annotations: {}
+  name: ''
+
+# Telemetry Couchbase cluster (Server Enterprise 8.x or Capella 8.x).
+couchbase:
+  connectionString: 'couchbase://couchbase'
+  bucket: otel
+  scope: default
+  # Empty lets the SDK auto-enable WAN timeouts on couchbases:// connections.
+  # Set "true" or "false" to force.
+  wanProfile: ''
+  tls:
+    # Name of an existing Secret in the release namespace holding the PEM CA bundle
+    # for self-signed or private-CA couchbases:// clusters.
+    caSecretName: ''
+    caSecretKey: ca.crt
+
+# Application metadata keyspace (teams, users, sessions, dashboards, alerts).
+metadata:
+  # Defaults to couchbase.connectionString when empty.
+  connectionString: ''
+  bucket: cbt_meta
+  scope: app
+  autoProvision: false
+  wanProfile: ''
+  txDurability: majority
+
+# Non-secret usernames and Secret wiring for passwords, tokens, and keys.
+auth:
+  queryUser: cbt_query
+  ingestUser: cbt_ingest
+  metadataUser: cbt_meta
+  monitorUser: ''
+  adminUser: Administrator
+
+  # Reference an existing Secret instead of rendering one from inline values.
+  existingSecret: ''
+  secretKeys:
+    queryPassword: query-password
+    ingestPassword: ingest-password
+    metadataPassword: metadata-password
+    monitorPassword: monitor-password
+    adminPassword: admin-password
+    ingestToken: ingest-token
+    apiKey: api-key
+    expressSessionSecret: express-session-secret
+    tokenEncryptionKey: token-encryption-key
+
+  # Used only when existingSecret is empty. Prefer existingSecret or external
+  # secret management in production rather than committing credentials.
+  queryPassword: ''
+  ingestPassword: ''
+  metadataPassword: ''
+  monitorPassword: ''
+  adminPassword: ''
+  # Shared bearer token between otel-collector, app, and ingest (>= 32 chars).
+  ingestToken: ''
+  # Optional ingestion API key used for self-telemetry and standalone collector auth.
+  apiKey: ''
+  # Recommended in production so sessions survive restarts and work across replicas.
+  expressSessionSecret: ''
+  # Optional 32-byte hex or base64 key to encrypt stored webhook/integration secrets.
+  tokenEncryptionKey: ''
+
+# Seed a default Couchbase connection and log/trace/metric/session sources when
+# the first team registers.
+defaultConnections:
+  enabled: true
+  name: Couchbase
+  defaultSourcesPreset: couchbase
+  # Optional raw JSON override for DEFAULT_CONNECTIONS.
+  overrideJson: ''
+
+# UI + API + OpAMP + alert task deployment.
+app:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/mminichino/couchbase-traces
+    pullPolicy: IfNotPresent
+    # Defaults to .Chart.AppVersion when empty.
+    tag: ''
+  # Public URL users reach the UI on (inferred from ingress host when empty).
+  frontendUrl: ''
+  otelServiceName: cbt-oss-app
+  webhookHostnameAllowlist: ''
+  service:
+    type: ClusterIP
+    appPort: 8080
+    apiPort: 8000
+    opampPort: 4320
+    annotations: {}
+  extraEnv: []
+  podAnnotations: {}
+  podLabels: {}
+  podSecurityContext:
+    fsGroup: 1000
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# OTLP-to-Couchbase ingest service.
+ingest:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/mminichino/couchbase-traces-ingest
+    pullPolicy: IfNotPresent
+    # Defaults to .Chart.AppVersion when empty.
+    tag: ''
+  ttl:
+    logs: 720h
+    traces: 720h
+    metrics: 720h
+    sessions: 720h
+  service:
+    type: ClusterIP
+    port: 4320
+    annotations: {}
+  extraEnv: []
+  podAnnotations: {}
+  podLabels: {}
+  podSecurityContext:
+    fsGroup: 1000
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# OpenTelemetry Collector receiving OTLP and forwarding to ingest.
+otelCollector:
+  enabled: true
+  replicaCount: 1
+  # "opamp" (managed by app's OpAMP server) or "standalone".
+  mode: opamp
+  image:
+    repository: ghcr.io/mminichino/couchbase-traces-otel-collector
+    pullPolicy: IfNotPresent
+    # Defaults to .Chart.AppVersion when empty.
+    tag: ''
+  standaloneAuth:
+    # Static bearer token for standalone mode (mutually exclusive with OIDC).
+    token: ''
+    oidcIssuerUrl: ''
+    oidcAudience: ''
+  # Optional collector YAML merged via CUSTOM_OTELCOL_CONFIG_FILE.
+  customConfig: ''
+  service:
+    type: ClusterIP
+    otlpGrpcPort: 4317
+    otlpHttpPort: 4318
+    healthPort: 13133
+    metricsPort: 8888
+    annotations: {}
+  extraEnv: []
+  podAnnotations: {}
+  podLabels: {}
+  podSecurityContext:
+    fsGroup: 10001
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Optional one-shot Couchbase provisioning Job (collections, GSI/Search indexes,
+# and optionally buckets/users on self-managed Couchbase 8.x).
+setup:
+  enabled: false
+  image:
+    repository: ghcr.io/mminichino/couchbase-traces-ingest
+    pullPolicy: IfNotPresent
+    # Defaults to .Chart.AppVersion when empty.
+    tag: ''
+  hook:
+    enabled: true
+    phases: 'pre-install,pre-upgrade'
+    weight: '0'
+    deletePolicy: 'before-hook-creation,hook-succeeded'
+  createBucket: false
+  createUsers: false
+  bucketRamMb: 2048
+  metadataRamMb: 256
+  # Leave null to use setup's default (0).
+  indexReplicas: null
+  skipSearch: false
+  recreateDrifted: false
+  waitTimeoutSeconds: 900
+  metadata: true
+  completedRequests:
+    thresholdMs: ''
+    limit: ''
+    mgmtPort: ''
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 600
+  extraEnv: []
+  podAnnotations: {}
+  podLabels: {}
+  podSecurityContext:
+    fsGroup: 1000
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+ingress:
+  enabled: false
+  className: ''
+  annotations: {}
+  hosts:
+    - host: couchbase-traces.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []

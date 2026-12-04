@@ -6,3 +6,6 @@ coverage
 # docgen serialises with JSON.stringify; prettier would reformat ~1400 lines and
 # the two would fight, leaving check-openapi-sync.sh permanently red.
 packages/api/openapi.json
+
+# Go-templated Helm manifests are not valid standalone YAML before rendering.
+charts/**/templates/**

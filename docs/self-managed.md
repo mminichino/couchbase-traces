@@ -80,5 +80,8 @@ docker compose up -d
 
 Compose points `DEFAULT_CONNECTIONS` at the query user. For a cluster outside
 compose, use the override from [capella.md](capella.md)
-(`docker-compose.capella.yml`); it works for any external cluster. All settings
-are in [DEPLOY.md](../DEPLOY.md).
+(`docker-compose.capella.yml`); it works for any external cluster. On
+Kubernetes, install the Helm chart with `setup.enabled=true`,
+`setup.createBucket=true`, and `setup.createUsers=true` (see
+[DEPLOY.md](../DEPLOY.md#kubernetes-helm-chart)). All settings are in
+[DEPLOY.md](../DEPLOY.md).

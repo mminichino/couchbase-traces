@@ -1,0 +1,134 @@
+{{- if .Values.ingest.enabled -}}
+{{- include "couchbase-traces.validateValues" . -}}
+{{- $secretName := include "couchbase-traces.secretName" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "couchbase-traces.ingestFullname" . }}
+  labels:
+    {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "ingest") | nindent 4 }}
+spec:
+  replicas: {{ .Values.ingest.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "couchbase-traces.componentSelectorLabels" (dict "root" . "component" "ingest") | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.ingest.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "ingest") | nindent 8 }}
+        {{- with .Values.ingest.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "couchbase-traces.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+      {{- with .Values.ingest.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: ingest
+          {{- with .Values.ingest.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          image: {{ include "couchbase-traces.image" (dict "image" .Values.ingest.image "chart" .Chart) | quote }}
+          imagePullPolicy: {{ .Values.ingest.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.ingest.service.port }}
+              protocol: TCP
+          env:
+            - name: CBT_INGEST_PORT
+              value: {{ .Values.ingest.service.port | quote }}
+            - name: CBT_COUCHBASE_CONNSTR
+              value: {{ .Values.couchbase.connectionString | quote }}
+            - name: CBT_COUCHBASE_BUCKET
+              value: {{ .Values.couchbase.bucket | quote }}
+            - name: CBT_COUCHBASE_SCOPE
+              value: {{ .Values.couchbase.scope | quote }}
+            {{- if ne .Values.couchbase.wanProfile "" }}
+            - name: CBT_COUCHBASE_WAN_PROFILE
+              value: {{ .Values.couchbase.wanProfile | quote }}
+            {{- end }}
+            {{- if .Values.couchbase.tls.caSecretName }}
+            - name: CBT_COUCHBASE_CA_CERT_PATH
+              value: {{ include "couchbase-traces.caCertPath" . | quote }}
+            {{- end }}
+            - name: CBT_COUCHBASE_INGEST_USER
+              value: {{ .Values.auth.ingestUser | quote }}
+            - name: CBT_COUCHBASE_INGEST_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.ingestPassword }}
+            - name: CBT_INGEST_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.ingestToken }}
+            - name: CBT_LOGS_TTL
+              value: {{ .Values.ingest.ttl.logs | quote }}
+            - name: CBT_TRACES_TTL
+              value: {{ .Values.ingest.ttl.traces | quote }}
+            - name: CBT_METRICS_TTL
+              value: {{ .Values.ingest.ttl.metrics | quote }}
+            - name: CBT_SESSIONS_TTL
+              value: {{ .Values.ingest.ttl.sessions | quote }}
+            {{- with .Values.ingest.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- if .Values.couchbase.tls.caSecretName }}
+          volumeMounts:
+            - name: couchbase-ca
+              mountPath: /etc/cbt/certs
+              readOnly: true
+          {{- end }}
+          # Liveness checks the HTTP listener only so a Couchbase outage does
+          # not restart ingest pods; readiness calls /health with the bearer token.
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command:
+                - node
+                - -e
+                - {{ printf "fetch('http://127.0.0.1:%v/health',{headers:{Authorization:'Bearer '+process.env.CBT_INGEST_TOKEN}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" .Values.ingest.service.port | quote }}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          {{- with .Values.ingest.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- if .Values.couchbase.tls.caSecretName }}
+      volumes:
+        - name: couchbase-ca
+          secret:
+            secretName: {{ .Values.couchbase.tls.caSecretName }}
+      {{- end }}
+      {{- with .Values.ingest.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.ingest.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.ingest.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

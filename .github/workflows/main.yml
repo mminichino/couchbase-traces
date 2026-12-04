@@ -68,6 +68,10 @@ jobs:
       # never asserts on it, and nx can skip or cache-replay that task.
       - name: Check openapi.json is in sync with its sources
         run: scripts/ci/check-openapi-sync.sh
+      - name: Check lock-step versions and Helm chart
+        run: |
+          make version-check
+          scripts/ci/check-helm-chart.sh
   unit:
     # 8m was marginal: install + build + coverage unit often lands near the
     # ceiling and GitHub marks the job cancelled (not failed) on timeout.
