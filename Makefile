@@ -141,6 +141,7 @@ ci-lint:
 	scripts/ci/check-no-mongo.sh
 	scripts/ci/check-no-clickhouse-packages.sh
 	node scripts/ci/check-legacy-store-text.mjs
+	node scripts/ci/check-reference-product-text.mjs
 	$(MAKE) --no-print-directory version-check
 	scripts/ci/check-helm-chart.sh
 
@@ -239,6 +240,7 @@ ci-unit:
 	node --test scripts/__tests__/int-env.test.mjs
 	node --test scripts/__tests__/slot-lock.test.mjs
 	node --test scripts/__tests__/check-legacy-store-text.test.mjs
+	node --test scripts/__tests__/check-reference-product-text.test.mjs
 	node --test scripts/__tests__/set-version.test.mjs
 	node --test scripts/__tests__/image-tags.test.mjs
 	node --test scripts/__tests__/couchbase-init-rebalance.test.mjs

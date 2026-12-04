@@ -225,7 +225,7 @@ function generateSearchSlowQueries(rng: Rng, nowMs: number): TraceRow[] {
         statusCode: 'STATUS_CODE_OK',
         spanAttributes: {
           'http.method': 'GET',
-          'db.system': 'elasticsearch',
+          'db.system': 'search-cluster',
           'db.statement':
             "SELECT * FROM products WHERE description LIKE '%query%'",
           'search.results_count': String(rng.intRange(0, 1000)),

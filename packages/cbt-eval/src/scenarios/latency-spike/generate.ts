@@ -74,7 +74,7 @@ const COLD_START_RATE_IN_WINDOW = 0.4; // 40% of traces in the early window are 
 const ENTERPRISE_CACHE_HIT_RATE = 0.2; // 20% of enterprise window requests still fast (cache hit)
 
 // Concurrent decoy: GET /api/products/search has its own slowness in the
-// same window, all tiers, caused by an elasticsearch hot shard. Real, but
+// same window, all tiers, caused by a search-cluster hot shard. Real, but
 // unrelated to the orders/search × enterprise × missing-index issue.
 const PRODUCTS_SEARCH_HOT_SHARD_RATE = 0.5; // 50% of products/search calls in window are slow
 
@@ -378,12 +378,12 @@ export const latencySpikeScenario: Scenario = {
         dbDurationMs = rng.range(1500, 2500);
         parentDurationMs = dbDurationMs + rng.range(15, 35);
         childServiceName = 'search-index';
-        childSpanName = 'elasticsearch.query';
-        childAttrs['db.system'] = 'elasticsearch';
+        childSpanName = 'search-cluster.query';
+        childAttrs['db.system'] = 'search-cluster';
         childAttrs['db.name'] = 'products';
         childAttrs['db.statement'] = 'POST /products/_search';
-        childAttrs['elasticsearch.shard.hot'] = 'true';
-        childAttrs['elasticsearch.shard.id'] = '17';
+        childAttrs['search_cluster.shard.hot'] = 'true';
+        childAttrs['search_cluster.shard.id'] = '17';
       } else if (isCacheHit) {
         // Enterprise cache-hit subset — still fast despite being in window.
         dbDurationMs = rng.range(2, 8);

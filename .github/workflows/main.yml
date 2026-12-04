@@ -68,6 +68,8 @@ jobs:
       # never asserts on it, and nx can skip or cache-replay that task.
       - name: Check openapi.json is in sync with its sources
         run: scripts/ci/check-openapi-sync.sh
+      - name: Check reference product naming guard
+        run: node scripts/ci/check-reference-product-text.mjs
       - name: Check lock-step versions and Helm chart
         run: |
           make version-check

@@ -139,14 +139,14 @@ describe('latency-spike scenario', () => {
     expect(endpoints.has('GET /api/orders/search')).toBe(true);
   });
 
-  it('every parent span has a child query (db or elasticsearch) with the same TraceId', () => {
+  it('every parent span has a child query (db or search-cluster) with the same TraceId', () => {
     const parents = result.traces.filter(t => t.serviceName === 'api-server');
     const childTraceIds = new Set(
       result.traces
         .filter(
           t =>
             t.spanName === 'database.query' ||
-            t.spanName === 'elasticsearch.query',
+            t.spanName === 'search-cluster.query',
         )
         .map(t => t.traceId),
     );
@@ -161,8 +161,8 @@ describe('latency-spike scenario', () => {
     const anomalyStart = NOW_MS - 10 * 60 * 1000;
     const productsHotShard = result.traces.filter(
       t =>
-        t.spanName === 'elasticsearch.query' &&
-        t.spanAttributes['elasticsearch.shard.hot'] === 'true' &&
+        t.spanName === 'search-cluster.query' &&
+        t.spanAttributes['search_cluster.shard.hot'] === 'true' &&
         t.timestampMs >= anomalyStart,
     );
     expect(productsHotShard.length).toBeGreaterThan(50);
