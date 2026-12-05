@@ -9,6 +9,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { SchemaVersionError } from '@/metadata/errors';
 import { migrateV1ToV2MultiTeam } from '@/metadata/migrations/v2MultiTeam';
 import { migrateV2ToV3RbacRoles } from '@/metadata/migrations/v3RbacRoles';
+import { migrateV3ToV4SourceAliases } from '@/metadata/migrations/v4SourceAliases';
 import type { MetadataStore, MetaKv } from '@/metadata/types';
 
 export { METADATA_SCHEMA_VERSION };
@@ -96,6 +97,13 @@ export async function runPendingMigrations(
       o.logger?.info(
         stats,
         'Completed metadata migration v2 -> v3 (RBAC roles & org API keys)',
+      );
+    }
+    if (current < 4) {
+      const stats = await migrateV3ToV4SourceAliases(store, now);
+      o.logger?.info(
+        stats,
+        'Completed metadata migration v3 -> v4 (source aliases)',
       );
     }
     await writeSchemaVersion(store.kv, now(), o.appVersion);

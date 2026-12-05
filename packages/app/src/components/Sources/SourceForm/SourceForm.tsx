@@ -473,7 +473,8 @@ export function TableSourceForm({
 
   const _onCreate = useCallback(() => {
     clearErrors();
-    handleSubmit(async data => {
+    handleSubmit(async rawData => {
+      const data = { ...rawData, alias: rawData.alias?.trim() || undefined };
       if (!checkConnectionKindRules(data)) return;
       const parseResult = SourceSchemaNoId.safeParse(data);
       if (parseResult.error) {
@@ -557,7 +558,8 @@ export function TableSourceForm({
 
   const _onSave = useCallback(() => {
     clearErrors();
-    handleSubmit(data => {
+    handleSubmit(rawData => {
+      const data = { ...rawData, alias: rawData.alias?.trim() || undefined };
       if (!checkConnectionKindRules(data)) return;
       const parseResult = SourceSchema.safeParse(data);
       if (parseResult.error) {
@@ -651,6 +653,18 @@ export function TableSourceForm({
             control={control}
             name="name"
             rules={{ required: 'Name is required' }}
+          />
+        </FormRow>
+        <FormRow
+          label={'Data API alias'}
+          helpText={
+            'Optional unique target name for Data API ingestion (lowercase a-z, 0-9, ., _, -)'
+          }
+        >
+          <InputControlled
+            control={control}
+            name="alias"
+            placeholder="Optional, e.g. app-logs"
           />
         </FormRow>
         <FormRow label={'Section'}>

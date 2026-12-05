@@ -26,6 +26,7 @@ describe('metaKeyspace definitions', () => {
     expect(ttl.team_invites).toBe(2592000);
     expect(ttl.alert_history).toBe(2592000);
     expect(ttl.audit_logs).toBe(7776000);
+    expect(ttl.data_tasks).toBe(86400);
     expect(ttl.roles).toBe(0);
     expect(ttl.sessions).toBe(0);
     expect(ttl.users).toBe(0);

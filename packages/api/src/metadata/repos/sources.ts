@@ -1,4 +1,8 @@
-import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
+import {
+  slugifySourceAlias,
+  SOURCE_ALIAS_REGEX,
+  SourceKind,
+} from '@couchbase-traces/common-utils/dist/types';
 
 import { ValidationError } from '@/metadata/errors';
 import { type Id, isValidId, newId } from '@/metadata/ids';
@@ -16,6 +20,7 @@ import {
   type SourceDocument,
   type SourceInput,
 } from '@/metadata/schemas/source';
+import { claimUnique, releaseUnique, resolveUnique } from '@/metadata/unique';
 
 const MAX_QUERY_SETTINGS = 10;
 
@@ -72,6 +77,18 @@ function sanitizeSource(team: Id, input: SourceInput): Record<string, unknown> {
     ),
   );
   checkQuerySettings(body.querySettings);
+  if (body.alias !== undefined) {
+    if (body.alias === '') {
+      delete body.alias;
+    } else if (
+      typeof body.alias !== 'string' ||
+      !SOURCE_ALIAS_REGEX.test(body.alias)
+    ) {
+      throw new ValidationError(
+        'Invalid source alias: must match /^[a-z0-9][a-z0-9._-]{0,127}$/',
+      );
+    }
+  }
   const connection = body.connection;
   if (!isValidId(connection)) {
     throw new ValidationError(
@@ -113,12 +130,29 @@ export class SourceRepository {
   async create(team: Id, input: SourceInput): Promise<SourceDocument> {
     const id = newId(this.now());
     const at = iso(this.now());
+    const sanitized = sanitizeSource(team, input);
+    const alias =
+      typeof sanitized.alias === 'string' ? sanitized.alias : undefined;
     const doc = SourceDocSchema.parse({
-      ...sanitizeSource(team, input),
+      ...sanitized,
       createdAt: at,
       updatedAt: at,
     });
-    await this.kv.insert('sources', id, doc);
+    if (alias) {
+      await claimUnique(this.kv, 'source_alias', [team, alias], id, {
+        now: this.now,
+        ownerExists: async owner =>
+          (await this.kv.get('sources', owner)) !== null,
+      });
+    }
+    try {
+      await this.kv.insert('sources', id, doc);
+    } catch (err) {
+      if (alias) {
+        await releaseUnique(this.kv, 'source_alias', [team, alias], id);
+      }
+      throw err;
+    }
     return toSource(id, doc);
   }
 
@@ -128,6 +162,31 @@ export class SourceRepository {
     const id = rawId.toLowerCase();
     const doc = await getDoc(this.kv, SourceDocSchema, 'sources', id);
     return doc?.team === team ? toSource(id, doc) : null;
+  }
+
+  async getByAlias(team: Id, alias: string): Promise<SourceDocument | null> {
+    const normalized = alias.trim().toLowerCase();
+    if (!SOURCE_ALIAS_REGEX.test(normalized)) return null;
+    const ownerId = await resolveUnique(this.kv, 'source_alias', [
+      team,
+      normalized,
+    ]);
+    if (ownerId) {
+      const found = await this.get(team, ownerId);
+      if (
+        found &&
+        (found.alias ?? slugifySourceAlias(found.name)) === normalized
+      ) {
+        return found;
+      }
+    }
+    const all = await this.list(team);
+    const exactAlias = all.find(s => s.alias === normalized);
+    if (exactAlias) return exactAlias;
+    const slugMatches = all.filter(
+      s => !s.alias && slugifySourceAlias(s.name) === normalized,
+    );
+    return slugMatches.length === 1 ? slugMatches[0]! : null;
   }
 
   async list(team: Id): Promise<SourceDocument[]> {
@@ -167,7 +226,19 @@ export class SourceRepository {
     if (!isValidId(rawId)) return null;
     const id = rawId.toLowerCase();
     // Validate before the CAS loop so a bad input never costs a read.
-    sanitizeSource(team, input);
+    const sanitized = sanitizeSource(team, input);
+    const nextAlias =
+      typeof sanitized.alias === 'string' ? sanitized.alias : undefined;
+    const existing = await this.get(team, id);
+    if (!existing) return null;
+    const prevAlias = existing.alias;
+    if (nextAlias && nextAlias !== prevAlias) {
+      await claimUnique(this.kv, 'source_alias', [team, nextAlias], id, {
+        now: this.now,
+        ownerExists: async owner =>
+          (await this.kv.get('sources', owner)) !== null,
+      });
+    }
     const result = await mutateDoc(
       this.kv,
       SourceDocSchema,
@@ -176,12 +247,15 @@ export class SourceRepository {
       cur => {
         if (cur.team !== team) return null;
         return SourceDocSchema.parse({
-          ...sanitizeSource(team, input),
+          ...sanitized,
           createdAt: cur.createdAt,
           updatedAt: iso(this.now()),
         });
       },
     );
+    if (prevAlias && prevAlias !== nextAlias) {
+      await releaseUnique(this.kv, 'source_alias', [team, prevAlias], id);
+    }
     // `after === before` is mutateDoc's "skipped" answer: another team's.
     return result && result.after !== result.before
       ? toSource(id, result.after)
@@ -192,6 +266,10 @@ export class SourceRepository {
   async delete(team: Id, id: Id): Promise<SourceDocument | null> {
     const cur = await this.get(team, id);
     if (!cur) return null;
-    return (await this.kv.remove('sources', cur._id)) ? cur : null;
+    const removed = await this.kv.remove('sources', cur._id);
+    if (removed && cur.alias) {
+      await releaseUnique(this.kv, 'source_alias', [team, cur.alias], cur._id);
+    }
+    return removed ? cur : null;
   }
 }

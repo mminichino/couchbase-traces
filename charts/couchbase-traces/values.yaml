@@ -103,6 +103,7 @@ app:
     appPort: 8080
     apiPort: 8000
     opampPort: 4320
+    dataApiPort: 4330
     annotations: {}
   extraEnv: []
   podAnnotations: {}

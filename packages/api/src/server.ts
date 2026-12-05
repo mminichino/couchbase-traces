@@ -9,6 +9,8 @@ import { serializeError } from 'serialize-error';
 import app from '@/api-app';
 import * as config from '@/config';
 import { LOCAL_APP_TEAM } from '@/controllers/team';
+import dataApiApp from '@/dataApi/app';
+import { getDataApiConfig } from '@/dataApi/config';
 import {
   assertMetadataConfig,
   closeMetadataStore,
@@ -26,6 +28,7 @@ export default class Server {
 
   protected appServer!: http.Server;
   protected opampServer!: http.Server;
+  protected dataApiServer?: http.Server;
 
   private createAppServer() {
     return http.createServer(app);
@@ -33,6 +36,10 @@ export default class Server {
 
   private createOpampServer() {
     return http.createServer(opampApp);
+  }
+
+  private createDataApiServer() {
+    return http.createServer(dataApiApp);
   }
 
   protected async shutdown(_signal?: string) {
@@ -83,8 +90,30 @@ export default class Server {
       );
     });
 
+    const dataApiCfg = getDataApiConfig();
+    if (dataApiCfg.enabled) {
+      this.dataApiServer = this.createDataApiServer();
+      this.dataApiServer.keepAliveTimeout = 61000;
+      this.dataApiServer.headersTimeout = 62000;
+      this.dataApiServer.listen(dataApiCfg.port, () => {
+        const addr =
+          typeof this.dataApiServer?.address === 'function'
+            ? this.dataApiServer.address()
+            : null;
+        const boundPort =
+          typeof addr === 'object' && addr ? addr.port : dataApiCfg.port;
+        logger.info(
+          `Data API Server listening on port ${boundPort}, NODE_ENV=${process.env.NODE_ENV}`,
+        );
+      });
+    }
+
     if (this.shouldHandleGracefulShutdown) {
-      const servers = [this.appServer, this.opampServer];
+      const servers = [
+        this.appServer,
+        this.opampServer,
+        ...(this.dataApiServer ? [this.dataApiServer] : []),
+      ];
       // Each server's forceExit calls process.exit() once its own onShutdown
       // settles, so both wait here: telemetry stops once, after the slower
       // server has drained, and neither exits before then.

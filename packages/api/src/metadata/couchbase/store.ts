@@ -82,6 +82,7 @@ export class CouchbaseMetadataStore implements MetadataStore {
   readonly tags: Repositories['tags'];
   readonly alerts: Repositories['alerts'];
   readonly alertHistory: Repositories['alertHistory'];
+  readonly dataTasks: Repositories['dataTasks'];
 
   constructor(
     private readonly cfg: MetadataConfig,
@@ -121,6 +122,7 @@ export class CouchbaseMetadataStore implements MetadataStore {
     this.tags = repos.tags;
     this.alerts = repos.alerts;
     this.alertHistory = repos.alertHistory;
+    this.dataTasks = repos.dataTasks;
   }
 
   get kv(): MetaKv {

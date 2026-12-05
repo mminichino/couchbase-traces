@@ -23,5 +23,9 @@ spec:
       port: {{ .Values.app.service.opampPort }}
       targetPort: opamp
       protocol: TCP
+    - name: data-api
+      port: {{ .Values.app.service.dataApiPort | default 4330 }}
+      targetPort: data-api
+      protocol: TCP
   selector:
     {{- include "couchbase-traces.componentSelectorLabels" (dict "root" . "component" "app") | nindent 4 }}
