@@ -604,7 +604,9 @@ describe('Phase A1: multi-team isolation across internal API, external v2, MCP, 
     );
     const snapshot = z
       .object({
-        system: z.object({ schema: z.record(z.string(), z.unknown()) }),
+        system: z.object({
+          'meta::schema': z.record(z.string(), z.unknown()),
+        }),
         teams: z.record(z.string(), z.record(z.string(), z.unknown())),
         users: z.record(z.string(), z.record(z.string(), z.unknown())),
         dashboards: z.record(z.string(), z.record(z.string(), z.unknown())),
@@ -618,7 +620,7 @@ describe('Phase A1: multi-team isolation across internal API, external v2, MCP, 
     await store.kv.upsert(
       'system',
       METADATA_SCHEMA_KEY,
-      snapshot.system.schema,
+      snapshot.system['meta::schema'],
     );
     await claimUnique(store.kv, 'team_singleton', [], teamId);
     await claimUnique(
