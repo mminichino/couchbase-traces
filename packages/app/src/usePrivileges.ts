@@ -11,6 +11,8 @@ import {
   type FeatureKey,
   hasSubFeature as checkSubFeature,
   type RoleApiResponse,
+  type RolePreviewBody,
+  type RolePreviewResponse,
   type SecurityCreateUserBody,
   type SecurityUpdateUserBody,
   type SecurityUserApi,
@@ -131,6 +133,20 @@ export function useDeleteRole() {
       });
       void queryClient.invalidateQueries({ queryKey: ['me'] });
     },
+  });
+}
+
+export function usePreviewRole() {
+  return useMutation<
+    { data: RolePreviewResponse },
+    Error | HTTPError,
+    RolePreviewBody
+  >({
+    mutationFn: async json =>
+      cbtServer('security/roles/preview', {
+        method: 'POST',
+        json,
+      }).json<{ data: RolePreviewResponse }>(),
   });
 }
 

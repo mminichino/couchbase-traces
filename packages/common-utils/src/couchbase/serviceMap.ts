@@ -1,9 +1,13 @@
 import type { Metadata } from '@/core/metadata';
 import { renderChartConfig } from '@/core/renderChartConfig';
 import { errorStatusPredicateSql } from '@/core/spanPredicates';
+import { CouchbaseQueryError } from '@/couchbase/errors';
 import { sortedArrayQuantile } from '@/couchbase/fn/quantile';
 import { crc32 } from '@/couchbase/fn/scalar';
+import type { RenderSecurityOptions } from '@/couchbase/render';
+import { isStructuralCorrelationSqlWhere } from '@/couchbase/render/fieldSecurity';
 import { disjointSqlParams } from '@/couchbase/sqlpp';
+import { isRestrictedSecurityContext } from '@/rbac/securityContext';
 import type { TTraceSource } from '@/types';
 
 const LATENCY_LEVEL_PARAMS = {
@@ -47,6 +51,7 @@ export async function getServiceMapQueryCouchbase({
   where,
   whereLanguage,
   serviceNames,
+  renderOptions,
 }: {
   source: TTraceSource;
   dateRange: [Date, Date];
@@ -56,12 +61,30 @@ export async function getServiceMapQueryCouchbase({
   where?: string;
   whereLanguage?: 'sql' | 'lucene';
   serviceNames?: string[];
+  renderOptions?: RenderSecurityOptions;
 }): Promise<{
   sql: string;
   params: Record<string, unknown>;
   dialect: 'sqlpp';
 }> {
   const effectiveSamplingLevel = traceId ? 1 : samplingFactor;
+
+  if (
+    isRestrictedSecurityContext(renderOptions?.securityContext) &&
+    renderOptions?.forbidUserSqlWhere !== false &&
+    where?.trim() &&
+    whereLanguage === 'sql' &&
+    !isStructuralCorrelationSqlWhere(where, renderOptions!.securityContext!)
+  ) {
+    throw new CouchbaseQueryError(
+      'PERMISSION_DENIED',
+      'SQL filter mode is not allowed on sources with row or field restrictions',
+      where,
+    );
+  }
+  const internalRenderOptions: RenderSecurityOptions | undefined = renderOptions
+    ? { ...renderOptions, forbidUserSqlWhere: false }
+    : undefined;
 
   const baseCTEConfig = {
     source: source.id,
@@ -134,6 +157,7 @@ export async function getServiceMapQueryCouchbase({
       },
       metadata,
       source.querySettings,
+      internalRenderOptions,
     ),
     renderChartConfig(
       {
@@ -148,6 +172,7 @@ export async function getServiceMapQueryCouchbase({
       },
       metadata,
       source.querySettings,
+      internalRenderOptions,
     ),
   ]).then(disjointSqlParams);
 

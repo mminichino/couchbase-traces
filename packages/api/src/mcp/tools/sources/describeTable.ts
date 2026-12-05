@@ -1,3 +1,4 @@
+import { hasFeature } from '@couchbase-traces/common-utils/dist/rbac';
 import { trace } from '@opentelemetry/api';
 
 import { getConnectionById } from '@/controllers/connection';
@@ -8,6 +9,7 @@ import { mcpServerError, mcpUserError, validateId } from '@/mcp/utils/errors';
 import { assertMcpSliceForConnection } from '@/mcp/utils/mcpSlice';
 import { MCP_TOOL_TIMEOUT_MS, runWithTimeout } from '@/mcp/utils/timeout';
 import { DataClient } from '@/query';
+import { getQueryAuthContext } from '@/rbac';
 import logger from '@/utils/logger';
 
 import {
@@ -45,6 +47,16 @@ export function registerDescribeTable({
       if (invalid) return mcpUserError(invalid);
       const invalidId = validateId(input.connectionId, 'connectionId');
       if (invalidId) return invalidId;
+
+      const authCtx = getQueryAuthContext();
+      if (
+        authCtx &&
+        !hasFeature(authCtx.effectivePrivileges, 'rawQuery', 'read')
+      ) {
+        return mcpUserError(
+          'Forbidden: raw table introspection requires rawQuery privilege. Call cbt_describe_source on an authorized source instead.',
+        );
+      }
 
       trace.getActiveSpan()?.setAttributes({
         'mcp.describe_table.mode': input.table ? 'describe' : 'list',

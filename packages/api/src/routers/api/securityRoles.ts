@@ -20,6 +20,8 @@ import {
   requireRolePickerRead,
 } from '@/rbac';
 
+import { handleRolePreview } from './securityRolePreview';
+
 const router = express.Router();
 
 const roleIdParamSchema = z.object({
@@ -92,6 +94,8 @@ router.post(
     }
   },
 );
+
+router.post('/preview', requireManageSecurity(), handleRolePreview);
 
 router.put(
   '/:id',

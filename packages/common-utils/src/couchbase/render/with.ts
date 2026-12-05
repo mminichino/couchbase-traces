@@ -1,30 +1,38 @@
 import type { ChartConfigWithOptDateRangeEx } from '@/core/chartConfig';
+import { CouchbaseQueryError } from '@/couchbase/errors';
 import { rewriteSqlFragment } from '@/couchbase/mapAccess';
 import { concatSqlPP, type SqlPP, sqlpp } from '@/couchbase/sqlpp';
+import {
+  isRestrictedSecurityContext,
+  type SecurityContext,
+} from '@/rbac/securityContext';
+import { assertSqlExpressionFieldsAllowed } from '@/rbac/sqlClausePolicy';
 import type { BuilderChartConfigWithOptDateRange } from '@/types';
 import type { QuerySettings } from '@/types';
 
 import { type PendingSelectItem, resolveSelectAliases } from './selectAliases';
 
+export type RenderSecurityOptions = {
+  securityContext?: SecurityContext;
+  resolveSecurityContext?: (
+    config: BuilderChartConfigWithOptDateRange,
+  ) => Promise<SecurityContext | undefined> | SecurityContext | undefined;
+  forbidUserSqlWhere?: boolean;
+};
+
 export type RenderChartFn = (
   config: ChartConfigWithOptDateRangeEx,
   metadata: unknown,
   querySettings: QuerySettings | undefined,
+  renderOptions?: RenderSecurityOptions,
 ) => Promise<{ sql: string; params: Record<string, unknown> }>;
 
 type WithClause = NonNullable<
   BuilderChartConfigWithOptDateRange['with']
 >[number];
 
-/** The FROM term's alias; a LET variable of that name would shadow it. */
 const FROM_ALIAS = 'd';
 
-/**
- * An expression alias (`isSubquery: false`, ClickHouse `WITH (expr) AS name`)
- * that becomes a SQL++ LET variable. An alias that only restates its own
- * name (`ServiceName AS ServiceName`) is a no-op and would make the LET
- * reference itself, so it is not bound.
- */
 function isLetAlias(
   clause: WithClause,
 ): clause is WithClause & { sql: { sql: string } } {
@@ -39,29 +47,34 @@ function isLetAlias(
   );
 }
 
-/**
- * Names the where renderer should resolve as LET variables (a Lucene
- * `body:wrong` on a saved-search alias), as ClickHouse resolves them
- * against the WITH aliases.
- */
 export function letAliasNames(
   chartConfig: Pick<BuilderChartConfigWithOptDateRange, 'with'>,
 ): string[] {
   return (chartConfig.with ?? []).filter(isLetAlias).map(c => c.name);
 }
 
-/**
- * The LET bindings for the expression aliases, or undefined when there are
- * none. ClickHouse resolves an alias referenced by another alias in either
- * order, SQL++ LET only backwards; each reference is inlined with the select
- * alias resolver (D10) so the order does not matter. Each clause's params
- * are renamed into the statement's namespace by the sqlpp builder.
- */
 export function renderLetCouchbase(
   chartConfig: Pick<BuilderChartConfigWithOptDateRange, 'with'>,
+  opts?: {
+    securityContext?: SecurityContext;
+    mapColumns?: ReadonlySet<string>;
+  },
 ): SqlPP | undefined {
   const clauses = (chartConfig.with ?? []).filter(isLetAlias);
   if (clauses.length === 0) return undefined;
+
+  const policy = opts?.securityContext?.fieldPolicy;
+  if (policy && !policy.unrestricted) {
+    const validatedNames = new Set<string>();
+    for (const c of clauses) {
+      assertSqlExpressionFieldsAllowed(c.sql.sql, policy, {
+        mapColumns: opts?.mapColumns,
+        allowedAliases: validatedNames,
+      });
+      validatedNames.add(c.name);
+    }
+  }
+
   const pending: PendingSelectItem[] = clauses.map(c => {
     const text = rewriteSqlFragment(c.sql.sql);
     const params = c.sql.params ?? {};
@@ -84,6 +97,7 @@ export async function renderWithCouchbase(
   metadata: unknown,
   querySettings: QuerySettings | undefined,
   renderChart: RenderChartFn,
+  renderOptions?: RenderSecurityOptions,
 ): Promise<SqlPP | undefined> {
   const withClauses = chartConfig.with;
   if (!withClauses?.length) return undefined;
@@ -100,20 +114,33 @@ export async function renderWithCouchbase(
         "must specify either 'sql' or 'chartConfig' in with clause",
       );
     }
-    // Expression aliases are LET bindings, including the no-op ones.
     if (clause.isSubquery === false && clause.sql) continue;
 
     let inner: SqlPP;
     if (clause.sql) {
+      if (isRestrictedSecurityContext(renderOptions?.securityContext)) {
+        throw new CouchbaseQueryError(
+          'PERMISSION_DENIED',
+          'Raw SQL CTEs are not allowed on sources with row or field restrictions',
+          clause.sql.sql,
+        );
+      }
       inner = sqlpp`${{ Raw: clause.sql.sql }}`;
       for (const [k, v] of Object.entries(clause.sql.params ?? {})) {
         inner.parameters[k] = v;
       }
     } else if (clause.chartConfig) {
+      const innerSec = renderOptions?.resolveSecurityContext
+        ? await renderOptions.resolveSecurityContext(clause.chartConfig)
+        : renderOptions?.securityContext;
       const rendered = await renderChart(
         clause.chartConfig,
         metadata,
         querySettings,
+        {
+          ...renderOptions,
+          securityContext: innerSec,
+        },
       );
       inner = sqlpp`${{ Raw: rendered.sql }}`;
       Object.assign(inner.parameters, rendered.params);
@@ -121,8 +148,6 @@ export async function renderWithCouchbase(
       continue;
     }
 
-    // A chart config bound with isSubquery: false has no SQL++ scalar WITH
-    // either; no caller builds one, and it stays a CTE (an array value).
     parts.push(sqlpp`${{ Alias: clause.name }} AS (${inner})`);
   }
   if (parts.length === 0) return undefined;

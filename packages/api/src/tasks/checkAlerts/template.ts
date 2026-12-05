@@ -28,6 +28,7 @@ import { serializeError } from 'serialize-error';
 import { z } from 'zod';
 
 import { AlertInput } from '@/controllers/alerts';
+import { renderChartConfigInActiveAuthContext } from '@/dataClient';
 import {
   AlertChannel,
   AlertSource,
@@ -39,6 +40,7 @@ import type { ISavedSearch } from '@/metadata/schemas/savedSearch';
 import { ISource } from '@/metadata/schemas/source';
 import type { IWebhook } from '@/metadata/schemas/webhook';
 import { DataClient } from '@/query';
+import { withInternalMetadataBypass } from '@/rbac/queryAuthContext';
 import {
   computeAliasWithClauses,
   doesExceedThreshold,
@@ -585,22 +587,29 @@ export const fetchSampleLines = async ({
     if (withClauses) {
       chartConfig.with = withClauses;
     }
-    const query = await renderChartConfig(
-      chartConfig,
+    const authQuery = await renderChartConfigInActiveAuthContext({
+      config: chartConfig,
       metadata,
-      source.querySettings,
-    );
+      querySettings: source.querySettings,
+    });
+    const query =
+      authQuery ??
+      (await renderChartConfig(chartConfig, metadata, source.querySettings));
     // Upstream quotes the sample rows as CSV lines; the Couchbase result set
     // renders CSV the same way (D6).
-    const raw = await dataClient
-      .query({
-        query: query.sql,
-        query_params: query.params,
-        format: 'CSV',
-        connectionId: source.connection,
-        scanConsistency: 'request_plus',
-      })
-      .then(res => res.text());
+    const execCsv = () =>
+      dataClient
+        .query({
+          query: query.sql,
+          query_params: query.params,
+          format: 'CSV',
+          connectionId: source.connection,
+          scanConsistency: 'request_plus',
+        })
+        .then(res => res.text());
+    const raw = authQuery
+      ? await withInternalMetadataBypass(execCsv)
+      : await execCsv();
 
     return truncateString(
       raw

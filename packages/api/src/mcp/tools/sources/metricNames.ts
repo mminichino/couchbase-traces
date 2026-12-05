@@ -3,6 +3,7 @@ import {
   type MetricKindTable,
   metricUnitsQuery,
 } from '@couchbase-traces/common-utils/dist/couchbase/metricQueries';
+import type { SecurityContext } from '@couchbase-traces/common-utils/dist/rbac';
 
 import { DataClient } from '@/query';
 import logger from '@/utils/logger';
@@ -53,6 +54,7 @@ export async function sampleMetricNamesForKind({
   signal,
   maxNames = MAX_METRIC_NAMES_PER_KIND,
   enrich = true,
+  securityContext,
 }: {
   metadata: Metadata;
   dataClient: DataClient;
@@ -66,6 +68,7 @@ export async function sampleMetricNamesForKind({
   signal: AbortSignal;
   maxNames?: number;
   enrich?: boolean;
+  securityContext?: SecurityContext;
 }): Promise<MetricNameSample[]> {
   // First fetch the distinct metric names; this is the only step that
   // strictly needs to succeed for the kind to appear in the response.
@@ -102,6 +105,7 @@ export async function sampleMetricNamesForKind({
     metadata,
     connectionId,
     table,
+    securityContext?.fieldPolicy,
   );
   const columnNames = new Set(kindColumns.map(c => c.name));
   const hasUnit = columnNames.has('MetricUnit');
@@ -121,6 +125,7 @@ export async function sampleMetricNamesForKind({
         hasUnit,
         hasDescription,
         signal,
+        securityContext,
       });
     } catch (e) {
       logger.warn(
@@ -182,6 +187,7 @@ async function fetchMetricNameEnrichments({
   hasUnit,
   hasDescription,
   signal,
+  securityContext,
 }: {
   dataClient: DataClient;
   table: MetricKindTable;
@@ -191,6 +197,7 @@ async function fetchMetricNameEnrichments({
   hasUnit: boolean;
   hasDescription: boolean;
   signal: AbortSignal;
+  securityContext?: SecurityContext;
 }): Promise<Map<string, { unit?: string; description?: string }>> {
   const q = metricUnitsQuery({
     table,
@@ -199,6 +206,7 @@ async function fetchMetricNameEnrichments({
     hasDescription,
     start: dateRange[0],
     end: dateRange[1],
+    securityContext,
   });
   const rows = await metricRows<{
     MetricName: string;

@@ -1,5 +1,6 @@
 import { setChartSelectsAlias } from '@couchbase-traces/common-utils/dist/core/chartConfig';
 import { renderChartConfig } from '@couchbase-traces/common-utils/dist/core/renderChartConfig';
+import { CouchbaseQueryError } from '@couchbase-traces/common-utils/dist/couchbase/errors';
 import {
   assertSafeRawStatement,
   containsSqlSubqueryOrKeyspaceKeyword,
@@ -11,6 +12,8 @@ import { isBuilderChartConfig } from '@couchbase-traces/common-utils/dist/guards
 import {
   type EffectivePrivileges,
   hasFeature,
+  type SecurityContext,
+  UNRESTRICTED_SECURITY_CONTEXT,
 } from '@couchbase-traces/common-utils/dist/rbac';
 import type {
   BuilderChartConfigWithOptDateRange,
@@ -27,6 +30,10 @@ import {
   type QueryAuthContext,
   withInternalMetadataBypass,
 } from './queryAuthContext';
+import {
+  compileKeyspaceSecurityContext,
+  compileSourceSecurityContext,
+} from './securityContext';
 import {
   denyQueryAccess,
   findSourcesMatchingKeyspace,
@@ -270,13 +277,85 @@ export async function authorizeAndRenderChartConfig(args: {
       targetId: normalized.source ?? null,
     });
   }
-  const rendered = await withInternalMetadataBypass(() =>
-    renderChartConfig(
-      normalized,
-      args.metadata,
-      args.querySettings ?? matchedSource?.querySettings ?? undefined,
-    ),
-  );
+  const resolveCfgSecurity = async (
+    c: BuilderChartConfigWithOptDateRange,
+  ): Promise<SecurityContext> => {
+    const connId = c.connection || normalized.connection;
+    if (c.source) {
+      const src = args.teamSources.find(
+        s => String(s.id ?? s._id) === String(c.source),
+      );
+      if (src) {
+        return compileSourceSecurityContext({
+          eff: args.effectivePrivileges,
+          source: src,
+          unrestrictedMetadata: args.metadata,
+          tableNameOverride: c.from?.tableName || undefined,
+        });
+      }
+    }
+    if (c.from?.databaseName && c.from?.tableName) {
+      return compileKeyspaceSecurityContext({
+        eff: args.effectivePrivileges,
+        teamSources: args.teamSources,
+        connectionId: connId,
+        databaseName: c.from.databaseName,
+        scopeName: c.from.scopeName || undefined,
+        tableName: c.from.tableName,
+        unrestrictedMetadata: args.metadata,
+      });
+    }
+    if (matchedSource) {
+      return compileSourceSecurityContext({
+        eff: args.effectivePrivileges,
+        source: matchedSource,
+        unrestrictedMetadata: args.metadata,
+      });
+    }
+    return UNRESTRICTED_SECURITY_CONTEXT;
+  };
+
+  let rendered: { sql: string; params: Record<string, unknown> };
+  try {
+    const outerSec = isBuilderChartConfig(normalized)
+      ? await resolveCfgSecurity(normalized)
+      : matchedSource
+        ? await compileSourceSecurityContext({
+            eff: args.effectivePrivileges,
+            source: matchedSource,
+            unrestrictedMetadata: args.metadata,
+          })
+        : UNRESTRICTED_SECURITY_CONTEXT;
+
+    rendered = await withInternalMetadataBypass(() =>
+      renderChartConfig(
+        normalized,
+        args.metadata,
+        args.querySettings ?? matchedSource?.querySettings ?? undefined,
+        {
+          securityContext: outerSec,
+          resolveSecurityContext: resolveCfgSecurity,
+        },
+      ),
+    );
+  } catch (err) {
+    if (
+      err instanceof CouchbaseQueryError &&
+      err.code === 'PERMISSION_DENIED'
+    ) {
+      return denyQueryAccess({
+        reason: err.message,
+        statement: err.query,
+        authCtx,
+        targetType: 'source',
+        targetId:
+          String(
+            matchedSource?.id ?? matchedSource?._id ?? normalized.source ?? '',
+          ) || null,
+      });
+    }
+    throw err;
+  }
   const { explainTarget, leading } = assertSafeRawStatement(rendered.sql);
   if (needsExplain) {
     await authorizeRawSqlpp({

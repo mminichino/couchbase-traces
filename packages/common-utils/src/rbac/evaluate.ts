@@ -197,12 +197,18 @@ export function unionRoleDefinitions(
 }
 
 /**
- * Safe linear wildcard matcher supporting `*` (any 0+ characters),
- * case-insensitive. Never compiles untrusted patterns into `RegExp`.
+ * Safe linear O(N*M) wildcard matcher supporting `*` (any 0+ characters).
+ * Never compiles untrusted patterns into `RegExp`.
  */
-export function matchSourcePattern(pattern: string, target: string): boolean {
-  const pat = pattern.trim().toLowerCase();
-  const str = target.trim().toLowerCase();
+export function matchLinearWildcard(
+  pattern: string,
+  target: string,
+  opts?: { caseInsensitive?: boolean },
+): boolean {
+  const rawPat = pattern.trim();
+  const rawStr = target.trim();
+  const pat = opts?.caseInsensitive ? rawPat.toLowerCase() : rawPat;
+  const str = opts?.caseInsensitive ? rawStr.toLowerCase() : rawStr;
   if (!pat) return false;
   if (pat === '*') return true;
 
@@ -233,6 +239,10 @@ export function matchSourcePattern(pattern: string, target: string): boolean {
   }
 
   return pIdx === pat.length;
+}
+
+export function matchSourcePattern(pattern: string, target: string): boolean {
+  return matchLinearWildcard(pattern, target, { caseInsensitive: true });
 }
 
 export function slugifySourceName(name: string): string {
@@ -316,6 +326,15 @@ export function resolveSourceAccess(
     } else {
       unrestrictedFields = true;
     }
+  }
+
+  const isRestricted = !unrestrictedRows || !unrestrictedFields;
+  if (isRestricted) {
+    // Per Phase A4 specification, a user restricted on a source can only hold
+    // `read` and `createDoc` privileges on it (never `write`, `delete`, or `manage`).
+    privileges.delete('write');
+    privileges.delete('delete');
+    privileges.delete('manage');
   }
 
   return {
@@ -408,21 +427,44 @@ export function intersectEffectivePrivileges(
     const allowedPrivs = DATA_PRIVILEGES.filter(
       priv =>
         aExpanded.has(priv) &&
-        grant.sourcePatterns.every(pat =>
-          pat === '*'
-            ? b.sourceGrants.some(
-                bg =>
-                  bg.sourcePatterns.includes('*') &&
-                  !bg.rowFilter &&
-                  !bg.fieldGrant &&
-                  expandDataPrivileges(bg.privileges).has(priv),
-              )
-            : hasDataPrivilege(b, pat, priv) &&
-              resolveSourceAccess(b, { id: pat, alias: pat, name: pat })
-                .unrestrictedRows &&
-              resolveSourceAccess(b, { id: pat, alias: pat, name: pat })
-                .unrestrictedFields,
-        ),
+        grant.sourcePatterns.every(pat => {
+          if (pat === '*') {
+            return b.sourceGrants.some(
+              bg =>
+                bg.sourcePatterns.includes('*') &&
+                expandDataPrivileges(bg.privileges).has(priv) &&
+                (!bg.rowFilter ||
+                  (grant.rowFilter != null &&
+                    bg.rowFilter.language === grant.rowFilter.language &&
+                    bg.rowFilter.expression === grant.rowFilter.expression)) &&
+                (!bg.fieldGrant ||
+                  (grant.fieldGrant != null &&
+                    JSON.stringify(bg.fieldGrant) ===
+                      JSON.stringify(grant.fieldGrant))),
+            );
+          }
+          if (!hasDataPrivilege(b, pat, priv)) return false;
+          const bAccess = resolveSourceAccess(b, {
+            id: pat,
+            alias: pat,
+            name: pat,
+          });
+          const rowOk =
+            bAccess.unrestrictedRows ||
+            (grant.rowFilter != null &&
+              bAccess.rowFilters.some(
+                brf =>
+                  brf.language === grant.rowFilter!.language &&
+                  brf.expression === grant.rowFilter!.expression,
+              ));
+          const fieldOk =
+            bAccess.unrestrictedFields ||
+            (grant.fieldGrant != null &&
+              bAccess.fieldGrants.some(
+                bfg => JSON.stringify(bfg) === JSON.stringify(grant.fieldGrant),
+              ));
+          return rowOk && fieldOk;
+        }),
     );
     if (allowedPrivs.length > 0) {
       sourceGrants.push({
@@ -467,7 +509,7 @@ export function resolveEffectivePrivileges(params: {
     if (creatorEffective) {
       effective = intersectEffectivePrivileges(effective, creatorEffective);
     }
-    return effective;
+    return { ...effective, principal };
   }
 
   if (principal.isSuperuser) {
@@ -478,6 +520,7 @@ export function resolveEffectivePrivileges(params: {
     return {
       ...SUPERUSER_EFFECTIVE_PRIVILEGES,
       roleIds: [...new Set(combinedIds)],
+      principal,
     };
   }
 
@@ -485,7 +528,7 @@ export function resolveEffectivePrivileges(params: {
   if (creatorEffective) {
     effective = intersectEffectivePrivileges(effective, creatorEffective);
   }
-  return effective;
+  return { ...effective, principal };
 }
 
 export function hasFeature(
@@ -569,20 +612,26 @@ export function isPrivilegeSubset(
     }
   }
 
-  const holderHasWildcardFor = (priv: DataPrivilege) =>
+  const holderHasWildcardFor = (grant: SourceGrant, priv: DataPrivilege) =>
     holder.sourceGrants.some(
       hg =>
         hg.sourcePatterns.includes('*') &&
-        !hg.rowFilter &&
-        !hg.fieldGrant &&
-        expandDataPrivileges(hg.privileges).has(priv),
+        expandDataPrivileges(hg.privileges).has(priv) &&
+        (!hg.rowFilter ||
+          (grant.rowFilter != null &&
+            hg.rowFilter.language === grant.rowFilter.language &&
+            hg.rowFilter.expression === grant.rowFilter.expression)) &&
+        (!hg.fieldGrant ||
+          (grant.fieldGrant != null &&
+            JSON.stringify(hg.fieldGrant) ===
+              JSON.stringify(grant.fieldGrant))),
     );
 
   for (const grant of candidate.sourceGrants) {
     for (const priv of expandDataPrivileges(grant.privileges)) {
       for (const pat of grant.sourcePatterns) {
         if (pat.includes('*')) {
-          if (!holderHasWildcardFor(priv)) {
+          if (!holderHasWildcardFor(grant, priv)) {
             violations.push(`data:${priv}:${pat}`);
           }
         } else {
@@ -591,11 +640,21 @@ export function isPrivilegeSubset(
             alias: pat,
             name: pat,
           });
-          if (
-            !access.privileges.has(priv) ||
-            (!grant.rowFilter && !access.unrestrictedRows) ||
-            (!grant.fieldGrant && !access.unrestrictedFields)
-          ) {
+          const rowOk =
+            access.unrestrictedRows ||
+            (grant.rowFilter != null &&
+              access.rowFilters.some(
+                hrf =>
+                  hrf.language === grant.rowFilter!.language &&
+                  hrf.expression === grant.rowFilter!.expression,
+              ));
+          const fieldOk =
+            access.unrestrictedFields ||
+            (grant.fieldGrant != null &&
+              access.fieldGrants.some(
+                hfg => JSON.stringify(hfg) === JSON.stringify(grant.fieldGrant),
+              ));
+          if (!access.privileges.has(priv) || !rowOk || !fieldOk) {
             violations.push(`data:${priv}:${pat}`);
           }
         }

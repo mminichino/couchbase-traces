@@ -6,6 +6,7 @@ import {
   type TraceTable,
 } from '@couchbase-traces/common-utils/dist/couchbase/traceQueries';
 import { getMetadata } from '@couchbase-traces/common-utils/dist/dataLayer';
+import type { SecurityContext } from '@couchbase-traces/common-utils/dist/rbac';
 import {
   type BuilderChartConfigWithDateRange,
   type ChartConfigWithDateRange,
@@ -27,6 +28,11 @@ import {
 import type { ToolRegistrar } from '@/mcp/tools/types';
 import { mcpUserError } from '@/mcp/utils/errors';
 import type { DataClient } from '@/query';
+import {
+  assertContextSourceReadable,
+  compileSourceSecurityContext,
+  getQueryAuthContext,
+} from '@/rbac';
 import logger from '@/utils/logger';
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
@@ -224,6 +230,7 @@ async function probeTraceWindow(
     traceId: string;
     startDate: Date;
     endDate: Date;
+    securityContext?: SecurityContext;
   },
 ): Promise<ProbedWindow | null> {
   // Epoch ms, so the window does not depend on the API host's time zone.
@@ -238,6 +245,7 @@ async function probeTraceWindow(
       traceId: params.traceId,
       start: params.startDate,
       end: params.endDate,
+      securityContext: params.securityContext,
     }),
     params.connectionId,
   );
@@ -303,7 +311,7 @@ export function registerTraceWaterfall({
         input,
       );
       if ('isError' in ctx) return ctx;
-      const { startDate, endDate, source, dataClient } = ctx;
+      const { startDate, endDate, source, dataClient, securityContext } = ctx;
       const metadata = getMetadata(dataClient);
 
       const traceIdExpr = source.traceIdExpression;
@@ -455,6 +463,7 @@ export function registerTraceWaterfall({
             traceId: pickedTraceId,
             startDate: probeStart,
             endDate: probeEnd,
+            securityContext,
           });
           if (probed) {
             fetchStart = probed.start;
@@ -501,6 +510,7 @@ export function registerTraceWaterfall({
             end: fetchEnd,
             divisor,
             limit: input.maxSpans + 1, // +1 to detect truncation
+            securityContext,
           }),
           source.connection.toString(),
         );
@@ -613,6 +623,16 @@ export function registerTraceWaterfall({
 
           if (logClient && !logsNote) {
             try {
+              await assertContextSourceReadable(logSource);
+              let logSecurityContext: SecurityContext | undefined;
+              const authCtx = getQueryAuthContext();
+              if (authCtx && !authCtx.effectivePrivileges.superuser) {
+                logSecurityContext = await compileSourceSecurityContext({
+                  eff: authCtx.effectivePrivileges,
+                  source: logSource,
+                  unrestrictedMetadata: getMetadata(logClient),
+                });
+              }
               const allLogs = await runRows<LogRow>(
                 logClient,
                 correlatedLogsQuery({
@@ -628,6 +648,7 @@ export function registerTraceWaterfall({
                   start: fetchStart,
                   end: fetchEnd,
                   limit: input.maxLogs + 1, // +1 to detect truncation
+                  securityContext: logSecurityContext,
                 }),
                 logSource.connection.toString(),
               );

@@ -30,7 +30,8 @@ Superusers can create, clone, edit, and delete custom roles in **Team Settings
   collector auth, query settings) and `manageSecurity` (users, teams, roles,
   memberships).
 - **Data grants**: source name/glob patterns mapped to data privileges (`read`,
-  `write`, `delete`, `manage`) plus optional `systemKeyspaces` access.
+  `createDoc`, `write`, `delete`, `manage`), optional row-level filters,
+  optional field-level grants, and optional `systemKeyspaces` access.
 
 ## Effective privilege resolution
 
@@ -116,6 +117,48 @@ External API v2, MCP tools, AI assistant, and background alerts:
   `read`. Unmapped keyspaces are refused and recorded in the audit log
   (`authz.denied`). `system:` keyspaces require either `systemKeyspaces: true` or
   `clusterMonitor` for the allowlisted cluster-monitoring catalog views.
+
+## Row-level and field-level security
+
+Each source grant in a custom role can optionally restrict visible rows and
+fields on matching sources:
+
+- **Row filters (`rowFilter`)**: Predicates authored in either **Lucene** or
+  **SQL++** and injected into every `WHERE` clause rendered against the source
+  (search, histograms, charts, row detail, trace waterfalls, session lists,
+  service maps, field/value discovery, External API v2, MCP tools, and alerts).
+  - Supported identity templates: `{{user.email}}`, `{{user.name}}`,
+    `{{user.teams}}`, and `{{user.attributes.<key>}}`.
+  - Template values are always bound as named SQL++ parameters and never string
+    interpolated. Referencing a missing user attribute fails closed (`1 = 0`).
+- **Field grants (`fieldGrant`)**: `allow` patterns (supporting trailing `*`
+  wildcards such as `LogAttributes.http.*`) and optional `except` exclusions.
+  - Structural columns required by the source definition (`Timestamp`, and
+    configured trace/span/severity/session correlation fields) remain visible so
+    timelines and waterfalls function normally; these exceptions are displayed
+    in the role editor preview.
+  - Bare `*` projections rewrite to explicit allowed columns, and partially
+    visible dynamic maps (`LogAttributes`, `SpanAttributes`,
+    `ResourceAttributes`) rewrite to Couchbase 8.0 native object comprehensions
+    (`OBJECT p.name: p.val FOR p IN OBJECT_PAIRS(...) WHEN ... END`).
+  - **Inference & oracle protection**: Referencing a denied field in `SELECT`,
+    Lucene/SQL `WHERE`, `GROUP BY`, `ORDER BY`, or `HAVING` returns `403
+    Forbidden` (`PERMISSION_DENIED`). Unqualified free-text Lucene terms expand
+    only across allowed text columns.
+- **Multi-role union**: When multiple grants match a source, unrestricted rows
+  win if any matching grant omits `rowFilter`; otherwise grant predicates are
+  combined with `OR`. Unrestricted fields win if any matching grant omits
+  `fieldGrant`; otherwise visible fields are the union of each grant's
+  `allow − except` policy.
+- **Restricted-source guardrails**: Principals with active row or field
+  restrictions on a source cannot run `rawQuery` or arbitrary SQL filter mode
+  against that source, and write privileges on restricted grants are limited to
+  `read` and `createDoc`.
+- **Role preview (`POST /api/security/roles/preview`)**: In **Team Settings →
+  Security → Roles**, administrators can dry-run (`EXPLAIN`) or sample-execute
+  draft grants against any readable source with simulated principal attributes,
+  inspecting the rendered SQL++, visible columns, and sanitized sample rows
+  bounded by the caller's own privileges.
 
 ## Least-privilege Couchbase connection credentials
 

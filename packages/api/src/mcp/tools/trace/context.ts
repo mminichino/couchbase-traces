@@ -1,3 +1,5 @@
+import { getMetadata } from '@couchbase-traces/common-utils/dist/dataLayer';
+import type { SecurityContext } from '@couchbase-traces/common-utils/dist/rbac';
 import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
 
 import { getSource } from '@/controllers/sources';
@@ -6,7 +8,11 @@ import type { McpErrorResult } from '@/mcp/utils/errors';
 import { mcpUserError } from '@/mcp/utils/errors';
 import type { ISource } from '@/metadata/schemas/source';
 import type { DataClient } from '@/query';
-import { assertContextSourceReadable } from '@/rbac';
+import {
+  assertContextSourceReadable,
+  compileSourceSecurityContext,
+  getQueryAuthContext,
+} from '@/rbac';
 
 import { requireMcpDataClient } from './shared';
 
@@ -21,6 +27,7 @@ export async function resolveTraceToolContext(
       endDate: Date;
       source: Extract<ISource, { kind: SourceKind.Trace }>;
       dataClient: DataClient;
+      securityContext?: SecurityContext;
     }
 > {
   const timeRange = parseTimeRange(input.startTime, input.endTime);
@@ -54,5 +61,19 @@ export async function resolveTraceToolContext(
     return dataClient;
   }
 
-  return { startDate, endDate, source, dataClient };
+  let securityContext: SecurityContext | undefined;
+  const authCtx = getQueryAuthContext();
+  if (authCtx && !authCtx.effectivePrivileges.superuser) {
+    try {
+      securityContext = await compileSourceSecurityContext({
+        eff: authCtx.effectivePrivileges,
+        source,
+        unrestrictedMetadata: getMetadata(dataClient),
+      });
+    } catch (err) {
+      return mcpUserError(err instanceof Error ? err.message : 'Forbidden');
+    }
+  }
+
+  return { startDate, endDate, source, dataClient, securityContext };
 }

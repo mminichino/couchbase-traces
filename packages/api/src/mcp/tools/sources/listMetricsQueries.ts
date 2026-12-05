@@ -3,6 +3,7 @@ import {
   metricUnitsQuery,
 } from '@couchbase-traces/common-utils/dist/couchbase/metricQueries';
 import type { getMetadata } from '@couchbase-traces/common-utils/dist/dataLayer';
+import type { SecurityContext } from '@couchbase-traces/common-utils/dist/rbac';
 
 import type { DataClient } from '@/query';
 import logger from '@/utils/logger';
@@ -40,6 +41,7 @@ export async function fetchMetricNames({
   afterName,
   limit,
   signal,
+  securityContext,
 }: {
   dataClient: Pick<DataClient, 'query'>;
   metadata: Metadata;
@@ -52,11 +54,17 @@ export async function fetchMetricNames({
   afterName: string | undefined;
   limit: number;
   signal: AbortSignal;
+  securityContext?: SecurityContext;
 }): Promise<string[]> {
   const table = metricKindTable(source, tableName);
   assertMetricColumns(
     table,
-    await metricKindColumns(metadata, connectionId, table),
+    await metricKindColumns(
+      metadata,
+      connectionId,
+      table,
+      securityContext?.fieldPolicy,
+    ),
   );
   const q = metricNamesPageQuery({
     table,
@@ -65,6 +73,7 @@ export async function fetchMetricNames({
     namePattern,
     afterName,
     limit,
+    securityContext,
   });
   const rows = await metricRows<{ MetricName: string }>(
     dataClient,
@@ -87,6 +96,7 @@ async function fetchMetricUnitsAndDescriptions({
   hasUnit,
   hasDescription,
   signal,
+  securityContext,
 }: {
   dataClient: Pick<DataClient, 'query'>;
   source: MetricSourceFields;
@@ -98,6 +108,7 @@ async function fetchMetricUnitsAndDescriptions({
   hasUnit: boolean;
   hasDescription: boolean;
   signal: AbortSignal;
+  securityContext?: SecurityContext;
 }): Promise<Map<string, { unit?: string; description?: string }>> {
   const enrichments = new Map<
     string,
@@ -113,6 +124,7 @@ async function fetchMetricUnitsAndDescriptions({
     start: startDate,
     end: endDate,
     sampleSize: names.length * ENRICH_SAMPLE_PER_NAME,
+    securityContext,
   });
   const rows = await metricRows<{
     MetricName: string;
@@ -144,6 +156,7 @@ export async function enrichEntries({
   startDate,
   endDate,
   signal,
+  securityContext,
 }: {
   entries: MetricEntry[];
   dataClient: DataClient;
@@ -154,6 +167,7 @@ export async function enrichEntries({
   startDate: Date;
   endDate: Date;
   signal: AbortSignal;
+  securityContext?: SecurityContext;
 }): Promise<MetricEntry[]> {
   const kinds = [...new Set(entries.map(e => e.kind))];
   // The column lookup takes no abort signal, so race the whole lookup
@@ -172,6 +186,7 @@ export async function enrichEntries({
           metadata,
           connectionId,
           metricKindTable(source, tableName),
+          securityContext?.fieldPolicy,
         );
         const columnNames = new Set(columns.map(c => c.name));
         const enrichments = await fetchMetricUnitsAndDescriptions({
@@ -185,6 +200,7 @@ export async function enrichEntries({
           hasUnit: columnNames.has('MetricUnit'),
           hasDescription: columnNames.has('MetricDescription'),
           signal,
+          securityContext,
         });
         return [kind, enrichments];
       } catch (e) {

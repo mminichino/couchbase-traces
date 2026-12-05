@@ -1,8 +1,10 @@
 import lucene from '@hyperdx/lucene';
 
-import { concatSqlPP, type SqlPP } from '@/couchbase/sqlpp';
-import { JSDataType } from '@/query';
-import { genWhereSQL, parse } from '@/queryParser';
+import { CouchbaseQueryError } from '@/couchbase/errors';
+import { concatSqlPP, quoteIdent, type SqlPP } from '@/couchbase/sqlpp';
+import { columnTypeToJSType, JSDataType } from '@/query';
+import { genWhereSQL, IMPLICIT_FIELD, parse } from '@/queryParser';
+import { type FieldPolicy, isFieldQueryAllowed } from '@/rbac/fieldPolicy';
 
 import type { FieldContext, ResolvedField } from './fields';
 import { resolveField } from './fields';
@@ -44,6 +46,10 @@ export type CouchbaseSerializerOptions = {
   searchIndexName?: string;
   searchFields?: string[];
   timeRange?: { from: string; to: string; field: string };
+  /** Optional FLS policy enforced on every field reference and free-text search. */
+  fieldPolicy?: FieldPolicy;
+  /** Safe opaque placeholder tokens resolved after Lucene AST parsing (RLS templates). */
+  tokenValues?: ReadonlyMap<string, string>;
 };
 
 type Inclusive = 'both' | 'left' | 'right' | 'none';
@@ -80,14 +86,15 @@ export class CouchbaseSerializer {
   }
 
   eq(field: string, term: string, negated: boolean, ctx: FieldContext) {
-    return this.with(field, ctx, resolved =>
-      eqExpr(resolved, term, negated, this.bag),
+    const val = this.resolveTokenValue(term);
+    return this.with(field, ctx, negated, (resolved, neg) =>
+      eqExpr(resolved, val, neg, this.bag),
     );
   }
 
   isNotNull(field: string, negated: boolean, ctx: FieldContext) {
-    return this.with(field, ctx, resolved =>
-      isNotNullExpr(resolved, negated, this.bag),
+    return this.with(field, ctx, negated, (resolved, neg) =>
+      isNotNullExpr(resolved, neg, this.bag),
     );
   }
 
@@ -115,8 +122,10 @@ export class CouchbaseSerializer {
     ctx: FieldContext,
     inclusive: Inclusive = 'both',
   ) {
-    return this.with(field, ctx, resolved =>
-      rangeExpr(resolved, start, end, negated, inclusive, this.bag),
+    const s = this.resolveTokenValue(start);
+    const e = this.resolveTokenValue(end);
+    return this.with(field, ctx, negated, (resolved, neg) =>
+      rangeExpr(resolved, s, e, neg, inclusive, this.bag),
     );
   }
 
@@ -128,9 +137,24 @@ export class CouchbaseSerializer {
     suffixWildcard: boolean,
     ctx: FieldContext,
   ) {
-    return this.with(field, ctx, resolved =>
-      this.search(resolved, term, negated, prefixWildcard, suffixWildcard),
+    if (
+      !prefixWildcard &&
+      !suffixWildcard &&
+      this.opts.tokenValues?.has(term)
+    ) {
+      const exact = this.opts.tokenValues.get(term)!;
+      return this.with(field, ctx, negated, (resolved, neg) =>
+        eqExpr(resolved, exact, neg, this.bag),
+      );
+    }
+    const val = this.resolveTokenValue(term);
+    return this.with(field, ctx, negated, (resolved, neg) =>
+      this.search(resolved, val, neg, prefixWildcard, suffixWildcard),
     );
+  }
+
+  private resolveTokenValue(term: string): string {
+    return this.opts.tokenValues?.get(term) ?? term;
   }
 
   private cmp(
@@ -139,19 +163,83 @@ export class CouchbaseSerializer {
     term: string,
     ctx: FieldContext,
   ) {
-    return this.with(field, ctx, resolved =>
-      cmpExpr(resolved, op, term, this.bag),
+    const val = this.resolveTokenValue(term);
+    return this.with(field, ctx, false, resolved =>
+      cmpExpr(resolved, op, val, this.bag),
     );
   }
 
   private async with(
     field: string,
     ctx: FieldContext,
-    render: (field: ResolvedField) => string,
+    negated: boolean,
+    render: (field: ResolvedField, negated: boolean) => string,
   ): Promise<string> {
     const columns = await this.loadColumns();
+    const policy = this.opts.fieldPolicy;
+    if (policy && !policy.unrestricted) {
+      const mapCols = new Set(
+        columns
+          .filter(c => columnTypeToJSType(c.type) === JSDataType.Map)
+          .map(c => c.name),
+      );
+      const explicitField =
+        field !== IMPLICIT_FIELD ? field : ctx.implicitColumnExpression;
+      if (explicitField) {
+        const isLetAlias = Boolean(
+          this.opts.letAliases?.includes(explicitField),
+        );
+        if (
+          !isLetAlias &&
+          !isFieldQueryAllowed(policy, explicitField, mapCols)
+        ) {
+          throw new CouchbaseQueryError(
+            'PERMISSION_DENIED',
+            `Access denied to field "${explicitField}"`,
+            explicitField,
+          );
+        }
+      } else {
+        const rawImplicit = (
+          this.opts.implicitColumnExpression ?? this.opts.bodyExpression
+        )?.trim();
+        const implicitAllowed =
+          Boolean(rawImplicit) &&
+          rawImplicit!
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean)
+            .every(col => isFieldQueryAllowed(policy, col, mapCols));
+        if (!implicitAllowed) {
+          const visibleCols = columns.filter(
+            c =>
+              columnTypeToJSType(c.type) === JSDataType.String &&
+              !policy.alwaysAllowed.has(c.name) &&
+              isFieldQueryAllowed(policy, c.name, mapCols),
+          );
+          if (visibleCols.length === 0) {
+            return render({ kind: 'not_found' }, negated);
+          }
+          const subPreds = visibleCols.map(c =>
+            render(
+              {
+                kind: 'column',
+                expr: `${quoteIdent(this.opts.alias)}.${quoteIdent(c.name)}`,
+                type: c.type,
+                jsType: JSDataType.String,
+              },
+              false,
+            ),
+          );
+          const combined =
+            subPreds.length === 1 ? subPreds[0]! : `(${subPreds.join(' OR ')})`;
+          return negate(combined, negated);
+        }
+      }
+    }
+
     const resolved = await resolveField(field, this.opts, ctx, columns);
-    return render(resolved);
+    return render(resolved, negated);
   }
 
   private loadColumns() {
@@ -185,8 +273,6 @@ export class CouchbaseSerializer {
     ) {
       return this.searchIndex(field, term, negated);
     }
-    // Unquoted map filters are the common attribute predicate. Equality on
-    // `name=value` is what the Phase 5 array index is defined for.
     if (field.kind === 'map_key' && !prefixWildcard && !suffixWildcard) {
       return eqExpr(field, term, negated, this.bag);
     }

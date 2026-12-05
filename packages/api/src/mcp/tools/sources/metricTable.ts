@@ -4,6 +4,10 @@ import type { SqlPP } from '@couchbase-traces/common-utils/dist/couchbase/sqlpp'
 import { eventTimestampExpr } from '@couchbase-traces/common-utils/dist/couchbase/timestampColumns';
 import { getMetadata } from '@couchbase-traces/common-utils/dist/dataLayer';
 import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/query/types';
+import type {
+  FieldPolicy,
+  SecurityContext,
+} from '@couchbase-traces/common-utils/dist/rbac';
 import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
 
 import { getConnectionById } from '@/controllers/connection';
@@ -16,6 +20,8 @@ import type { ISource } from '@/metadata/schemas/source';
 import { DataClient } from '@/query';
 import {
   assertContextSourceReadable,
+  compileSourceSecurityContext,
+  getQueryAuthContext,
   withInternalMetadataBypass,
 } from '@/rbac';
 
@@ -50,12 +56,14 @@ export async function metricKindColumns(
   metadata: ColumnLookup,
   connectionId: string,
   table: MetricKindTable,
+  fieldPolicy?: FieldPolicy,
 ): Promise<{ columns: ColumnMeta[]; known: boolean }> {
   const { columns, origin } = await describeColumns(metadata, {
     connectionId,
     databaseName: table.databaseName,
     scopeName: table.scopeName,
     tableName: table.tableName,
+    fieldPolicy,
   });
   if (origin === 'missing') {
     throw new Error(
@@ -129,6 +137,21 @@ export async function resolveMetricConnectionClient(
   const dataClient = new DataClient(MCP_DATA_CLIENT_OPTIONS);
   const metadata = getMetadata(dataClient);
   return { dataClient, metadata };
+}
+
+export async function resolveMetricSecurityContext(
+  source: ISource,
+  dataClient: DataClient,
+): Promise<SecurityContext | undefined> {
+  const authCtx = getQueryAuthContext();
+  if (!authCtx || authCtx.effectivePrivileges.superuser) {
+    return undefined;
+  }
+  return compileSourceSecurityContext({
+    eff: authCtx.effectivePrivileges,
+    source,
+    unrestrictedMetadata: getMetadata(dataClient),
+  });
 }
 
 export async function resolveReadableMetricSource(

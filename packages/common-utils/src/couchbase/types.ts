@@ -138,6 +138,7 @@ export interface RemoteMetadataClient {
     payload: Record<string, unknown>,
     signal?: AbortSignal,
   ): Promise<unknown>;
+  metadataCacheScope?(): string;
 }
 
 /** Pino-compatible subset; keeps common-utils free of a logger dependency. */

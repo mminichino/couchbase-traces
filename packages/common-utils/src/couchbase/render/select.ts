@@ -21,8 +21,17 @@ import {
   timeBucketExpr as cbTimeBucketExpr,
   type TimeFormat,
 } from '@/couchbase/time';
+import {
+  getMapAccessMode,
+  renderMapComprehensionSql,
+} from '@/rbac/fieldPolicy';
+import { assertSqlExpressionFieldsAllowed } from '@/rbac/sqlClausePolicy';
 import type { BuilderChartConfigWithOptDateRange, SelectList } from '@/types';
 
+import {
+  renderRestrictedStarProjection,
+  renderRestrictedStringSelectList,
+} from './fieldSecurity';
 import { resolveGranularity } from './granularity';
 import { groupByClauseExpr, groupByItems, groupBySelectExpr } from './groupBy';
 import { couchbaseSelectItemAlias } from './postprocess';
@@ -222,7 +231,11 @@ export async function renderSelectListCouchbase(
   opts?: { autoAlias?: boolean },
 ): Promise<SqlPP[]> {
   const autoAlias = opts?.autoAlias !== false;
+  const policy = ctx.securityContext?.fieldPolicy;
   if (typeof selectList === 'string') {
+    if (policy && !policy.unrestricted) {
+      return renderRestrictedStringSelectList(selectList, chartConfig, ctx);
+    }
     const trimmed = selectList.trim();
     if (trimmed === '' || trimmed === '*') {
       return [sqlpp`${{ Raw: `${ALIAS}.*` }}`];
@@ -233,6 +246,8 @@ export async function renderSelectListCouchbase(
   const out: SqlPP[] = [];
   const pending: PendingSelectItem[] = [];
   const items = selectList.map(resolvePercentileAggFn);
+  const progressiveAliases = new Set<string>(ctx.allowedAliases ?? []);
+
   for (const select of items) {
     let whereCond: SqlPP | undefined;
     if (isNonEmptyWhereExpr(select.aggCondition)) {
@@ -258,21 +273,65 @@ export async function renderSelectListCouchbase(
           ctx,
         });
         pending.push({ alias, expr });
+      } else if (isStar) {
+        pending.push({ alias, text: '*' });
       } else {
-        pending.push({
-          alias,
-          text: rewriteMapSubscripts(select.valueExpression),
-        });
+        const rawVal = select.valueExpression ?? '';
+        const bareCol = rawVal.trim().startsWith(`${ALIAS}.`)
+          ? rawVal.trim().slice(ALIAS.length + 1)
+          : rawVal.trim();
+        const unquotedBare =
+          bareCol.startsWith('`') && bareCol.endsWith('`')
+            ? bareCol.slice(1, -1)
+            : bareCol;
+        if (
+          policy &&
+          !policy.unrestricted &&
+          /^[A-Za-z_][A-Za-z0-9_]*$/.test(unquotedBare) &&
+          getMapAccessMode(policy, unquotedBare) === 'partial'
+        ) {
+          const comp = renderMapComprehensionSql(policy, unquotedBare, ALIAS);
+          pending.push(
+            comp
+              ? { alias: alias ?? unquotedBare, expr: comp }
+              : { alias, text: 'MISSING' },
+          );
+        } else {
+          if (policy && !policy.unrestricted) {
+            assertSqlExpressionFieldsAllowed(rawVal, policy, {
+              mapColumns: ctx.mapColumns,
+              allowedAliases: progressiveAliases,
+            });
+          }
+          pending.push({
+            alias,
+            text: rewriteMapSubscripts(rawVal),
+          });
+        }
       }
     } else {
       const { fn, level } = normalizePercentileAgg(select.aggFn);
+      const rawVal = select.valueExpression ?? '';
+      if (policy && !policy.unrestricted) {
+        if (rawVal.trim() === '*' && fn !== 'count') {
+          assertSqlExpressionFieldsAllowed('*', policy, {
+            mapColumns: ctx.mapColumns,
+            allowedAliases: progressiveAliases,
+          });
+        } else if (rawVal.trim() !== '' && rawVal.trim() !== '*') {
+          assertSqlExpressionFieldsAllowed(rawVal, policy, {
+            mapColumns: ctx.mapColumns,
+            allowedAliases: progressiveAliases,
+          });
+        }
+      }
       const qLevel =
         'level' in select && typeof select.level === 'number'
           ? select.level
           : level;
       const expr = aggExprCouchbase(
         fn,
-        rewriteMapSubscripts(select.valueExpression),
+        rewriteMapSubscripts(rawVal),
         whereCond,
         qLevel,
         timestampExpr,
@@ -281,21 +340,22 @@ export async function renderSelectListCouchbase(
       );
       pending.push({ alias, expr });
     }
+    if (alias) progressiveAliases.add(alias);
   }
 
   const resolved = resolveSelectAliases(pending);
-  items.forEach((select, i) => {
+  for (const [i, select] of items.entries()) {
     // An item whose alias references cannot resolve keeps its own text.
     const item = pending.at(i);
     const expr = resolved.at(i) ?? (item ? rawOrRendered(item) : sqlpp``);
-    // SQL++ auto-names bare expressions `$1`, `$2`, … which breaks charts that
-    // expect upstream-shaped names (`count()`, …). Alias top-level series;
-    // formula/ratio nesting must stay bare (AS inside CASE/divide is invalid).
-    // `*` must stay unaliased (`d.*`); `* AS \`*\`` is a syntax error.
     const isStar =
       select.aggFn == null && select.valueExpression?.trim() === '*';
     if (isStar) {
-      out.push(sqlpp`${{ Raw: `${ALIAS}.*` }}`);
+      if (policy && !policy.unrestricted) {
+        out.push(...(await renderRestrictedStarProjection(chartConfig, ctx)));
+      } else {
+        out.push(sqlpp`${{ Raw: `${ALIAS}.*` }}`);
+      }
     } else if (select.alias != null && select.alias.trim() !== '') {
       out.push(sqlpp`${expr} AS ${{ Alias: select.alias.trim() }}`);
     } else if (autoAlias) {
@@ -304,7 +364,7 @@ export async function renderSelectListCouchbase(
     } else {
       out.push(expr);
     }
-  });
+  }
   return out;
 }
 
@@ -459,6 +519,12 @@ export async function renderSelectCouchbase(
   }
 
   if (parts.length === 0) {
+    const policy = ctx.securityContext?.fieldPolicy;
+    if (policy && !policy.unrestricted) {
+      return concatSelect(
+        await renderRestrictedStarProjection(chartConfig, ctx),
+      );
+    }
     return sqlpp`${{ Raw: `${ALIAS}.*` }}`;
   }
   return concatSelect(parts);

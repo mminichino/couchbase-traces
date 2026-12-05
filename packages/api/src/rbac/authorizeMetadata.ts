@@ -1,9 +1,8 @@
-import { MetadataCache } from '@couchbase-traces/common-utils/dist/core/metadata';
+import { CouchbaseQueryError } from '@couchbase-traces/common-utils/dist/couchbase/errors';
 import {
   containsCurlCall,
   containsSqlSubqueryOrKeyspaceKeyword,
 } from '@couchbase-traces/common-utils/dist/couchbase/explainKeyspaces';
-import { Metadata as CouchbaseMetadata } from '@couchbase-traces/common-utils/dist/couchbase/metadata';
 import type {
   DataClient as RawCouchbaseDataClient,
   Keyspace,
@@ -23,6 +22,7 @@ import {
   type QueryAuthContext,
   withInternalMetadataBypass,
 } from './queryAuthContext';
+import { createAuthorizedMetadataPair } from './securityContext';
 import {
   denyQueryAccess,
   findSourcesMatchingKeyspace,
@@ -161,15 +161,12 @@ export async function executeAuthorizedMetadataOp(args: {
 }): Promise<unknown> {
   const { op, payload, effectivePrivileges: eff, teamSources } = args;
   const authCtx = { ...args.authCtx, teamId: args.teamId };
-  const meta = new CouchbaseMetadata(
-    {
-      query: inputs => args.rawClient.query(inputs),
-      close: () => args.rawClient.close(),
-      requestTimeoutMs: args.rawClient.requestTimeoutMs,
-    },
-    new MetadataCache(),
-    { sampleSize: args.sampleSize },
-  );
+  const { scopedMetadata: meta } = createAuthorizedMetadataPair({
+    rawClient: args.rawClient,
+    eff,
+    teamSources,
+    sampleSize: args.sampleSize,
+  });
   const authKs = (
     tc: {
       connectionId: string;
@@ -187,163 +184,188 @@ export async function executeAuthorizedMetadataOp(args: {
       authCtx,
     });
 
-  switch (op) {
-    case 'serverVersion': {
-      const ver = await withInternalMetadataBypass(() =>
-        meta.getServerVersion({
-          connectionId: String(payload.connectionId ?? ''),
-        }),
-      );
-      return { version: ver ? ver.join('.') : '' };
-    }
-    case 'listKeyspaces': {
-      if (!hasFeature(eff, 'sources', 'all')) {
-        return denyQueryAccess({
-          reason: 'Missing required privilege: sources (all)',
-          authCtx,
-        });
+  try {
+    switch (op) {
+      case 'serverVersion': {
+        const ver = await withInternalMetadataBypass(() =>
+          meta.getServerVersion({
+            connectionId: String(payload.connectionId ?? ''),
+          }),
+        );
+        return { version: ver ? ver.join('.') : '' };
       }
-      const all = await withInternalMetadataBypass(() =>
-        meta.listKeyspaces({
-          connectionId: String(payload.connectionId ?? ''),
-        }),
-      );
-      return all.filter(k => !isMetaBucketName(k.bucket));
-    }
-    case 'inferFields': {
-      const tc = extractTc(payload);
-      await authKs(tc, true);
-      return withInternalMetadataBypass(() => meta.inferFieldsForServer(tc));
-    }
-    case 'validateExpression': {
-      const tc = {
-        ...extractTc(payload),
-        expression: String(payload.expression ?? ''),
-      };
-      await assertNoForbiddenMetadataSql(tc.expression, authCtx);
-      await authKs(tc, true);
-      return withInternalMetadataBypass(() => meta.validateExpression(tc));
-    }
-    case 'mapKeys':
-    case 'mapValues': {
-      const tc = extractTc(payload);
-      await authKs(tc, false);
-      const common = {
-        ...tc,
-        column: String(payload.column ?? ''),
-        dateRange: toDateTuple(payload.dateRange),
-        timestampValueExpression: payload.timestampValueExpression
-          ? String(payload.timestampValueExpression)
-          : undefined,
-      };
-      return withInternalMetadataBypass(() =>
-        op === 'mapKeys'
-          ? meta.getMapKeys({ ...common, maxKeys: numOrUndef(payload.maxKeys) })
-          : meta.getMapValues({
-              ...common,
-              key: payload.key ? String(payload.key) : undefined,
-              maxValues: numOrUndef(payload.maxValues),
-            }),
-      );
-    }
-    case 'metricNames': {
-      const tc = extractTc(payload);
-      await authKs(tc, true);
-      return withInternalMetadataBypass(() =>
-        meta.getMetricNames({
+      case 'listKeyspaces': {
+        if (!hasFeature(eff, 'sources', 'all')) {
+          return denyQueryAccess({
+            reason: 'Missing required privilege: sources (all)',
+            authCtx,
+          });
+        }
+        const all = await withInternalMetadataBypass(() =>
+          meta.listKeyspaces({
+            connectionId: String(payload.connectionId ?? ''),
+          }),
+        );
+        return all.filter(k => !isMetaBucketName(k.bucket));
+      }
+      case 'inferFields': {
+        const tc = extractTc(payload);
+        await authKs(tc, true);
+        return await withInternalMetadataBypass(() =>
+          meta.inferFieldsForServer(tc),
+        );
+      }
+      case 'validateExpression': {
+        const tc = {
+          ...extractTc(payload),
+          expression: String(payload.expression ?? ''),
+        };
+        await assertNoForbiddenMetadataSql(tc.expression, authCtx);
+        await authKs(tc, true);
+        return await withInternalMetadataBypass(() =>
+          meta.validateExpression(tc),
+        );
+      }
+      case 'mapKeys':
+      case 'mapValues': {
+        const tc = extractTc(payload);
+        await authKs(tc, false);
+        const common = {
           ...tc,
-          dateRange: defaultRange(payload.dateRange),
-          timestampValueExpression: String(
-            payload.timestampValueExpression ?? 'TimeUnix',
-          ),
-          namePattern: payload.namePattern
-            ? String(payload.namePattern)
+          column: String(payload.column ?? ''),
+          dateRange: toDateTuple(payload.dateRange),
+          timestampValueExpression: payload.timestampValueExpression
+            ? String(payload.timestampValueExpression)
             : undefined,
-          limit: numOrUndef(payload.limit),
-        }),
-      );
-    }
-    case 'keyValues':
-    case 'valuesDistribution': {
-      const cc = isPlainObject(payload.chartConfig) ? payload.chartConfig : {};
-      const from = isPlainObject(cc.from) ? cc.from : {};
-      const ksArgs = {
-        connectionId: String(cc.connection ?? ''),
-        databaseName: String(from.databaseName ?? ''),
-        scopeName: from.scopeName ? String(from.scopeName) : undefined,
-        tableName: String(from.tableName ?? ''),
-      };
-      await authKs(ksArgs, false);
-      const tsExpr =
-        typeof cc.timestampValueExpression === 'string'
-          ? cc.timestampValueExpression
-          : 'TimestampTime';
-      if (op === 'valuesDistribution') {
-        const key = String(payload.key ?? '');
-        await assertNoForbiddenMetadataSql(key, authCtx);
-        const dist = await withInternalMetadataBypass(() =>
-          meta.getValuesDistribution({
+        };
+        return await withInternalMetadataBypass(() =>
+          op === 'mapKeys'
+            ? meta.getMapKeys({
+                ...common,
+                maxKeys: numOrUndef(payload.maxKeys),
+              })
+            : meta.getMapValues({
+                ...common,
+                key: payload.key ? String(payload.key) : undefined,
+                maxValues: numOrUndef(payload.maxValues),
+              }),
+        );
+      }
+      case 'metricNames': {
+        const tc = extractTc(payload);
+        await authKs(tc, true);
+        return await withInternalMetadataBypass(() =>
+          meta.getMetricNames({
+            ...tc,
+            dateRange: defaultRange(payload.dateRange),
+            timestampValueExpression: String(
+              payload.timestampValueExpression ?? 'TimeUnix',
+            ),
+            namePattern: payload.namePattern
+              ? String(payload.namePattern)
+              : undefined,
+            limit: numOrUndef(payload.limit),
+          }),
+        );
+      }
+      case 'keyValues':
+      case 'valuesDistribution': {
+        const cc = isPlainObject(payload.chartConfig)
+          ? payload.chartConfig
+          : {};
+        const from = isPlainObject(cc.from) ? cc.from : {};
+        const ksArgs = {
+          connectionId: String(cc.connection ?? ''),
+          databaseName: String(from.databaseName ?? ''),
+          scopeName: from.scopeName ? String(from.scopeName) : undefined,
+          tableName: String(from.tableName ?? ''),
+        };
+        await authKs(ksArgs, false);
+        const tsExpr =
+          typeof cc.timestampValueExpression === 'string'
+            ? cc.timestampValueExpression
+            : 'TimestampTime';
+        if (op === 'valuesDistribution') {
+          const key = String(payload.key ?? '');
+          await assertNoForbiddenMetadataSql(key, authCtx);
+          const dist = await withInternalMetadataBypass(() =>
+            meta.getValuesDistribution({
+              chartConfig: {
+                connection: ksArgs.connectionId,
+                from: ksArgs,
+                dateRange: defaultRange(cc.dateRange),
+                timestampValueExpression: tsExpr,
+              },
+              key,
+              limit: numOrUndef(payload.limit),
+            }),
+          );
+          return [...dist.entries()];
+        }
+        const keys = Array.isArray(payload.keys)
+          ? payload.keys.map(String)
+          : [];
+        for (const k of keys) await assertNoForbiddenMetadataSql(k, authCtx);
+        if (cc.whereLanguage === 'sql' && typeof cc.where === 'string') {
+          await assertNoForbiddenMetadataSql(cc.where, authCtx);
+        }
+        const filters = Array.isArray(cc.filters)
+          ? cc.filters.filter(isFilterItem)
+          : undefined;
+        for (const f of filters ?? []) {
+          if (f.type === 'sql')
+            await assertNoForbiddenMetadataSql(f.condition, authCtx);
+        }
+        return await withInternalMetadataBypass(() =>
+          meta.getKeyValues({
             chartConfig: {
               connection: ksArgs.connectionId,
               from: ksArgs,
               dateRange: defaultRange(cc.dateRange),
               timestampValueExpression: tsExpr,
+              where: typeof cc.where === 'string' ? cc.where : undefined,
+              whereLanguage:
+                cc.whereLanguage === 'sql' || cc.whereLanguage === 'lucene'
+                  ? cc.whereLanguage
+                  : undefined,
+              filters,
+              filtersLogicalOperator:
+                cc.filtersLogicalOperator === 'OR' ||
+                cc.filtersLogicalOperator === 'AND'
+                  ? cc.filtersLogicalOperator
+                  : undefined,
+              implicitColumnExpression:
+                typeof cc.implicitColumnExpression === 'string'
+                  ? cc.implicitColumnExpression
+                  : undefined,
+              bodyExpression:
+                typeof cc.bodyExpression === 'string'
+                  ? cc.bodyExpression
+                  : undefined,
+              useTextIndexForImplicitColumn: UseTextIndexSchema.safeParse(
+                cc.useTextIndexForImplicitColumn,
+              ).data,
             },
-            key,
+            keys,
+            keyConditions: hydrateKeyConditions(payload.keyConditions),
             limit: numOrUndef(payload.limit),
+            disableRowLimit: Boolean(payload.disableRowLimit),
+            signal: args.signal,
           }),
         );
-        return [...dist.entries()];
       }
-      const keys = Array.isArray(payload.keys) ? payload.keys.map(String) : [];
-      for (const k of keys) await assertNoForbiddenMetadataSql(k, authCtx);
-      if (cc.whereLanguage === 'sql' && typeof cc.where === 'string') {
-        await assertNoForbiddenMetadataSql(cc.where, authCtx);
-      }
-      const filters = Array.isArray(cc.filters)
-        ? cc.filters.filter(isFilterItem)
-        : undefined;
-      for (const f of filters ?? []) {
-        if (f.type === 'sql')
-          await assertNoForbiddenMetadataSql(f.condition, authCtx);
-      }
-      return withInternalMetadataBypass(() =>
-        meta.getKeyValues({
-          chartConfig: {
-            connection: ksArgs.connectionId,
-            from: ksArgs,
-            dateRange: defaultRange(cc.dateRange),
-            timestampValueExpression: tsExpr,
-            where: typeof cc.where === 'string' ? cc.where : undefined,
-            whereLanguage:
-              cc.whereLanguage === 'sql' || cc.whereLanguage === 'lucene'
-                ? cc.whereLanguage
-                : undefined,
-            filters,
-            filtersLogicalOperator:
-              cc.filtersLogicalOperator === 'OR' ||
-              cc.filtersLogicalOperator === 'AND'
-                ? cc.filtersLogicalOperator
-                : undefined,
-            implicitColumnExpression:
-              typeof cc.implicitColumnExpression === 'string'
-                ? cc.implicitColumnExpression
-                : undefined,
-            bodyExpression:
-              typeof cc.bodyExpression === 'string'
-                ? cc.bodyExpression
-                : undefined,
-            useTextIndexForImplicitColumn: UseTextIndexSchema.safeParse(
-              cc.useTextIndexForImplicitColumn,
-            ).data,
-          },
-          keys,
-          keyConditions: hydrateKeyConditions(payload.keyConditions),
-          limit: numOrUndef(payload.limit),
-          disableRowLimit: Boolean(payload.disableRowLimit),
-          signal: args.signal,
-        }),
-      );
     }
+  } catch (err) {
+    if (
+      err instanceof CouchbaseQueryError &&
+      err.code === 'PERMISSION_DENIED'
+    ) {
+      return denyQueryAccess({
+        reason: err.message,
+        statement: err.query,
+        authCtx,
+      });
+    }
+    throw err;
   }
 }

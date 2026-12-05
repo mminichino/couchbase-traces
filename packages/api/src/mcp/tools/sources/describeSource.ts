@@ -32,7 +32,11 @@ import {
   type TimeoutOutcome,
 } from '@/mcp/utils/timeout';
 import { DataClient } from '@/query';
-import { assertContextSourceReadable } from '@/rbac';
+import {
+  assertContextSourceReadable,
+  compileSourceSecurityContext,
+  getQueryAuthContext,
+} from '@/rbac';
 import logger from '@/utils/logger';
 import { trimToolResponse } from '@/utils/trimToolResponse';
 
@@ -241,6 +245,19 @@ async function describeSourceSchema(
 
   const dataClient = new DataClient(MCP_DATA_CLIENT_OPTIONS);
   const metadata = getMetadata(dataClient);
+  const authCtx = getQueryAuthContext();
+  let securityContext;
+  if (authCtx && !authCtx.effectivePrivileges.superuser) {
+    try {
+      securityContext = await compileSourceSecurityContext({
+        eff: authCtx.effectivePrivileges,
+        source,
+        unrestrictedMetadata: metadata,
+      });
+    } catch (err) {
+      return mcpUserError(err instanceof Error ? err.message : 'Forbidden');
+    }
+  }
   const databaseName = source.from.databaseName;
   const scopeName = source.from.scopeName;
   const scopeArg = scopeName != null ? { scopeName } : {};
@@ -263,6 +280,7 @@ async function describeSourceSchema(
     ...scopeArg,
     tableName,
     connectionId,
+    fieldPolicy: securityContext?.fieldPolicy,
   });
 
   meta.columns = columns.map(c => ({
@@ -469,6 +487,7 @@ async function describeSourceSchema(
             now,
             timestampValueExpression,
             signal,
+            securityContext,
           });
           // The sampler returns [] rather than throwing when aborted, so an
           // empty result after the abort may just be a cut-short lookback.

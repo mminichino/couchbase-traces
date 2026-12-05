@@ -56,6 +56,7 @@ import { performance } from 'perf_hooks';
 import { serializeError } from 'serialize-error';
 
 import { ALERT_HISTORY_QUERY_CONCURRENCY } from '@/controllers/alertHistory';
+import { renderChartConfigInActiveAuthContext } from '@/dataClient';
 import { getMetadataStore, metadataReadiness } from '@/metadata';
 import { AlertState, IAlert, IAlertError } from '@/metadata/schemas/alert';
 import {
@@ -195,7 +196,12 @@ export async function computeAliasWithClauses(
     ...pickSampleWeightExpressionProps(source),
     timestampValueExpression: source.timestampValueExpression,
   };
-  const query = await renderChartConfig(config, metadata, source.querySettings);
+  const query =
+    (await renderChartConfigInActiveAuthContext({
+      config,
+      metadata,
+      querySettings: source.querySettings,
+    })) ?? (await renderChartConfig(config, metadata, source.querySettings));
   const aliasMap = sqlExprToAliasMap(query);
   return aliasMapToWithClauses(aliasMap);
 }

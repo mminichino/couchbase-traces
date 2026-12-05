@@ -39,6 +39,49 @@ export function getCouchbaseConnectionLoader(): (
   return loadCouchbaseConnection;
 }
 
+async function authorizeInActiveContext(
+  ctx: NonNullable<ReturnType<typeof getQueryAuthContext>>,
+  args: {
+    config: Parameters<typeof authorizeAndRenderChartConfig>[0]['config'];
+    metadata: Parameters<typeof authorizeAndRenderChartConfig>[0]['metadata'];
+    querySettings?: Parameters<
+      typeof authorizeAndRenderChartConfig
+    >[0]['querySettings'];
+  },
+) {
+  const connectionId = args.config.connection;
+  const [conn, teamSources] = await Promise.all([
+    loadCouchbaseConnection(connectionId),
+    getSources(ctx.teamId),
+  ]);
+  const authResult = await authorizeAndRenderChartConfig({
+    teamId: ctx.teamId,
+    effectivePrivileges: ctx.effectivePrivileges,
+    config: args.config,
+    querySettings: args.querySettings,
+    metadata: args.metadata,
+    conn,
+    teamSources,
+    authCtx: ctx,
+  });
+  return { connectionId, ...authResult };
+}
+
+export async function renderChartConfigInActiveAuthContext(args: {
+  config: Parameters<typeof authorizeAndRenderChartConfig>[0]['config'];
+  metadata: Parameters<typeof authorizeAndRenderChartConfig>[0]['metadata'];
+  querySettings?: Parameters<
+    typeof authorizeAndRenderChartConfig
+  >[0]['querySettings'];
+}): Promise<{ sql: string; params: Record<string, unknown> } | null> {
+  const ctx = getQueryAuthContext();
+  if (!ctx || ctx.internalMetadataBypass) {
+    return null;
+  }
+  const { rendered } = await authorizeInActiveContext(ctx, args);
+  return rendered;
+}
+
 export class DataClient extends NodeDataClient implements RemoteMetadataClient {
   constructor(
     options: DataClientOptions & { team?: TeamQuerySettings | null },
@@ -57,28 +100,17 @@ export class DataClient extends NodeDataClient implements RemoteMetadataClient {
       if (!ctx || ctx.internalMetadataBypass) {
         return baseQueryChartConfig(args);
       }
-      const id = args.config.connection;
-      const [conn, teamSources] = await Promise.all([
-        loadCouchbaseConnection(id),
-        getSources(ctx.teamId),
-      ]);
-      const { rendered, hints } = await authorizeAndRenderChartConfig({
-        teamId: ctx.teamId,
-        effectivePrivileges: ctx.effectivePrivileges,
-        config: args.config,
-        querySettings: args.querySettings,
-        metadata: args.metadata,
-        conn,
-        teamSources,
-        authCtx: ctx,
-      });
+      const { connectionId, rendered, hints } = await authorizeInActiveContext(
+        ctx,
+        args,
+      );
       const resp = await withInternalMetadataBypass(() =>
         super.query<'JSON'>({
           query: rendered.sql,
           query_params: rendered.params,
           format: 'JSON',
           abort_signal: args.opts?.abort_signal,
-          connectionId: id,
+          connectionId,
           scanConsistency: args.opts?.scanConsistency,
           attribution: { source: args.config.source },
           ...hints,
@@ -93,28 +125,17 @@ export class DataClient extends NodeDataClient implements RemoteMetadataClient {
         return baseTestChartConfigValidity(args);
       }
       try {
-        const id = args.config.connection;
-        const [conn, teamSources] = await Promise.all([
-          loadCouchbaseConnection(id),
-          getSources(ctx.teamId),
-        ]);
-        const { rendered } = await authorizeAndRenderChartConfig({
-          teamId: ctx.teamId,
-          effectivePrivileges: ctx.effectivePrivileges,
-          config: args.config,
-          querySettings: args.querySettings,
-          metadata: args.metadata,
-          conn,
-          teamSources,
-          authCtx: ctx,
-        });
+        const { connectionId, rendered } = await authorizeInActiveContext(
+          ctx,
+          args,
+        );
         await withInternalMetadataBypass(() =>
           super.query({
             query: `EXPLAIN ${rendered.sql}`,
             query_params: rendered.params,
             format: 'JSON',
             abort_signal: args.opts?.abort_signal,
-            connectionId: id,
+            connectionId,
             attribution: { source: args.config.source },
           }),
         );
@@ -134,6 +155,24 @@ export class DataClient extends NodeDataClient implements RemoteMetadataClient {
   shouldUseRemoteMetadata(): boolean {
     const ctx = getQueryAuthContext();
     return Boolean(ctx && !ctx.internalMetadataBypass);
+  }
+
+  metadataCacheScope(): string {
+    const ctx = getQueryAuthContext();
+    if (!ctx || ctx.internalMetadataBypass) return 'internal';
+    if (ctx.effectivePrivileges.superuser) return 'superuser';
+    const raw = JSON.stringify({
+      t: ctx.teamId,
+      a: ctx.actorId ?? 'anon',
+      g: ctx.effectivePrivileges.sourceGrants,
+      p: ctx.effectivePrivileges.principal?.attributes ?? null,
+    });
+    let h = 0x811c9dc5;
+    for (let i = 0; i < raw.length; i++) {
+      h ^= raw.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return `actor_${(h >>> 0).toString(16).padStart(8, '0')}`;
   }
 
   async metadataRequest(

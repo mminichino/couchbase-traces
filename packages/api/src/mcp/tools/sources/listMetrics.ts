@@ -23,6 +23,7 @@ import {
 } from './metricKinds';
 import {
   resolveMetricConnectionClient,
+  resolveMetricSecurityContext,
   resolveReadableMetricSource,
 } from './metricTable';
 
@@ -143,6 +144,12 @@ async function listMetricsImpl(
   );
   if ('isError' in clientOrErr) return clientOrErr;
   const { dataClient, metadata } = clientOrErr;
+  let securityContext;
+  try {
+    securityContext = await resolveMetricSecurityContext(source, dataClient);
+  } catch (err) {
+    return mcpUserError(err instanceof Error ? err.message : 'Forbidden');
+  }
   const limit = input.limit ?? DEFAULT_LIMIT;
 
   // Kinds before the cursor's kind were already returned on earlier pages.
@@ -169,6 +176,7 @@ async function listMetricsImpl(
         // One extra row detects that more names remain for this kind.
         limit: limit + 1,
         signal: kindSignal,
+        securityContext,
       }),
   });
   for (const failure of page.partialFailure) {
@@ -192,6 +200,7 @@ async function listMetricsImpl(
     startDate,
     endDate,
     signal: enrichSignal,
+    securityContext,
   });
 
   const nextCursor = page.next && encodeCursor(page.next);

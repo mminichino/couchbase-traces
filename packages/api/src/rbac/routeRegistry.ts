@@ -151,6 +151,7 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
   // Security administration: roles (/security/roles)
   'GET /security/roles': priv.rolePickerRead(),
   'POST /security/roles': priv.manageSecurity(),
+  'POST /security/roles/preview': priv.manageSecurity(),
   'PUT /security/roles/:id': priv.manageSecurity(),
   'DELETE /security/roles/:id': priv.manageSecurity(),
 

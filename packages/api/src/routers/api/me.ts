@@ -71,6 +71,10 @@ router.get('/', async (req, res: express.Response<MeApiResponse>, next) => {
     const isAdminUser =
       superuser || Boolean(effectivePrivileges?.teamAdmin.manageSecurity);
 
+    const publicEffectivePrivileges = effectivePrivileges
+      ? (({ principal: _principal, ...rest }) => rest)(effectivePrivileges)
+      : undefined;
+
     return sendJson(res, {
       accessKey,
       createdAt,
@@ -82,7 +86,9 @@ router.get('/', async (req, res: express.Response<MeApiResponse>, next) => {
       teams,
       isAdminUser,
       isSuperuser: superuser,
-      ...(effectivePrivileges ? { effectivePrivileges } : {}),
+      ...(publicEffectivePrivileges
+        ? { effectivePrivileges: publicEffectivePrivileges }
+        : {}),
       aiAssistantEnabled: !!(AI_API_KEY || ANTHROPIC_API_KEY),
     });
   } catch (e) {
