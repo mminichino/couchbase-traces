@@ -3308,10 +3308,14 @@ export const CreateTeamApiBodySchema = z.object({
 
 export type CreateTeamApiBody = z.infer<typeof CreateTeamApiBodySchema>;
 
-export const RenameTeamApiBodySchema = z.object({
-  name: z.string().trim().min(1).max(100),
-  roleIds: z.array(z.string().min(1)).optional(),
-});
+export const RenameTeamApiBodySchema = z
+  .object({
+    name: z.string().trim().min(1).max(100).optional(),
+    roleIds: z.array(z.string().min(1)).optional(),
+  })
+  .refine(data => data.name !== undefined || data.roleIds !== undefined, {
+    message: 'Either name or roleIds must be provided',
+  });
 
 export type RenameTeamApiBody = z.infer<typeof RenameTeamApiBodySchema>;
 

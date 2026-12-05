@@ -36,6 +36,7 @@ import { useSwitchTeam } from '@/teamSwitcher';
 import { setAttributes, setUser } from '@/telemetry/browser';
 import { getTimeZoneShortName } from '@/timeZone';
 import { useDisplayTimeZone } from '@/useDisplayTimeZone';
+import { usePrivileges } from '@/usePrivileges';
 import { UserPreferencesModal } from '@/UserPreferencesModal';
 
 import {
@@ -61,6 +62,7 @@ type NavLinkConfig = {
   label: string;
   href: string;
   icon: React.ReactNode;
+  feature: 'charts' | 'alerts' | 'sessions' | 'traces';
   isBeta?: boolean;
   cloudOnly?: boolean; // Only show when not in local mode
 };
@@ -74,12 +76,14 @@ const NAV_LINKS: NavLinkConfig[] = [
     label: 'Chart explorer',
     href: '/chart',
     icon: <IconChartDots size={16} />,
+    feature: 'charts',
   },
   {
     id: 'alerts',
     label: 'Alerts',
     href: '/alerts',
     icon: <IconBell size={16} />,
+    feature: 'alerts',
     cloudOnly: true,
   },
   {
@@ -87,12 +91,14 @@ const NAV_LINKS: NavLinkConfig[] = [
     label: 'Client sessions',
     href: '/sessions',
     icon: <IconDeviceLaptop size={16} />,
+    feature: 'sessions',
   },
   {
     id: 'service-map',
     label: 'Service map',
     href: '/service-map',
     icon: <IconSitemap size={16} />,
+    feature: 'traces',
     isBeta: true,
   },
 ];
@@ -100,6 +106,7 @@ const NAV_LINKS: NavLinkConfig[] = [
 export default function AppNav({ fixed = false }: { fixed?: boolean }) {
   const wordmark = useWordmark();
   const logomark = useLogomark({ size: 22 });
+  const { can } = usePrivileges();
   const { data: navConnections } = useConnections();
   const { hasCouchbase } = dataStoreLinks(navConnections);
 
@@ -455,55 +462,73 @@ export default function AppNav({ fixed = false }: { fixed?: boolean }) {
           className={styles.scrollContainer}
         >
           <div style={{ width: navWidth }} className={styles.navLinks}>
-            {/* Search */}
-            <AppNavLink
-              label="Search"
-              icon={<IconTable size={16} />}
-              href="/search"
-              isActive={pathname === '/search'}
-            />
+            {can('search', 'read') && (
+              <>
+                <AppNavLink
+                  label="Search"
+                  icon={<IconTable size={16} />}
+                  href="/search"
+                  isActive={pathname === '/search'}
+                />
 
-            {/* Saved Searches */}
-            <AppNavLink
-              label="Saved searches"
-              href="/search/list"
-              icon={<IconDeviceFloppy size={16} />}
-              isActive={isSavedSearchActive}
-              isExpanded={isSavedSearchExpanded}
-              onToggle={() => setIsSavedSearchExpanded(!isSavedSearchExpanded)}
-            />
+                {/* Saved Searches */}
+                <AppNavLink
+                  label="Saved searches"
+                  href="/search/list"
+                  icon={<IconDeviceFloppy size={16} />}
+                  isActive={isSavedSearchActive}
+                  isExpanded={isSavedSearchExpanded}
+                  onToggle={() =>
+                    setIsSavedSearchExpanded(!isSavedSearchExpanded)
+                  }
+                />
 
-            {!isCollapsed && (
-              <Collapse expanded={isSavedSearchExpanded}>
-                <div className={styles.subMenu}>
-                  {favoritedSavedSearches.length > 0 ? (
-                    favoritedSavedSearches.map(renderSavedSearchLink)
-                  ) : favorites != null && savedSearches != null ? (
-                    <Text size="xs" c="dimmed" pl="lg" pr="xs" py={4} lh={1.4}>
-                      No favorites. Star on{' '}
-                      <Anchor component={Link} href="/search/list" size="xs">
-                        Saved searches
-                      </Anchor>
-                      .
-                    </Text>
-                  ) : null}
-                </div>
-              </Collapse>
+                {!isCollapsed && (
+                  <Collapse expanded={isSavedSearchExpanded}>
+                    <div className={styles.subMenu}>
+                      {favoritedSavedSearches.length > 0 ? (
+                        favoritedSavedSearches.map(renderSavedSearchLink)
+                      ) : favorites != null && savedSearches != null ? (
+                        <Text
+                          size="xs"
+                          c="dimmed"
+                          pl="lg"
+                          pr="xs"
+                          py={4}
+                          lh={1.4}
+                        >
+                          No favorites. Star on{' '}
+                          <Anchor
+                            component={Link}
+                            href="/search/list"
+                            size="xs"
+                          >
+                            Saved searches
+                          </Anchor>
+                          .
+                        </Text>
+                      ) : null}
+                    </div>
+                  </Collapse>
+                )}
+              </>
             )}
             {/* Simple nav links from config */}
-            {NAV_LINKS.filter(link => !link.cloudOnly || !IS_LOCAL_MODE).map(
-              link => (
-                <AppNavLink
-                  key={link.id}
-                  label={link.label}
-                  href={link.href}
-                  icon={link.icon}
-                  isBeta={link.isBeta}
-                />
-              ),
-            )}
+            {NAV_LINKS.filter(
+              link =>
+                (!link.cloudOnly || !IS_LOCAL_MODE) &&
+                can(link.feature, 'read'),
+            ).map(link => (
+              <AppNavLink
+                key={link.id}
+                label={link.label}
+                href={link.href}
+                icon={link.icon}
+                isBeta={link.isBeta}
+              />
+            ))}
 
-            {hasCouchbase && (
+            {hasCouchbase && can('clusterMonitor', 'read') && (
               <AppNavLink
                 label="Cluster"
                 href="/cluster"
@@ -512,35 +537,48 @@ export default function AppNav({ fixed = false }: { fixed?: boolean }) {
             )}
 
             {/* Dashboards */}
-            <AppNavLink
-              label="Dashboards"
-              href="/dashboards/list"
-              icon={<IconLayoutGrid size={16} />}
-              isActive={isDashboardsActive}
-              isExpanded={isDashboardsExpanded}
-              onToggle={() => setIsDashboardsExpanded(!isDashboardsExpanded)}
-            />
+            {can('dashboards', 'read') && (
+              <>
+                <AppNavLink
+                  label="Dashboards"
+                  href="/dashboards/list"
+                  icon={<IconLayoutGrid size={16} />}
+                  isActive={isDashboardsActive}
+                  isExpanded={isDashboardsExpanded}
+                  onToggle={() =>
+                    setIsDashboardsExpanded(!isDashboardsExpanded)
+                  }
+                />
 
-            {!isCollapsed && (
-              <Collapse expanded={isDashboardsExpanded}>
-                <div className={styles.subMenu}>
-                  {favoritedDashboards.length > 0 ? (
-                    favoritedDashboards.map(renderDashboardLink)
-                  ) : favorites != null && dashboards != null ? (
-                    <Text size="xs" c="dimmed" pl="lg" pr="xs" py={4} lh={1.4}>
-                      No favorites. Star on{' '}
-                      <Anchor
-                        component={Link}
-                        href="/dashboards/list"
-                        size="xs"
-                      >
-                        Dashboards
-                      </Anchor>
-                      .
-                    </Text>
-                  ) : null}
-                </div>
-              </Collapse>
+                {!isCollapsed && (
+                  <Collapse expanded={isDashboardsExpanded}>
+                    <div className={styles.subMenu}>
+                      {favoritedDashboards.length > 0 ? (
+                        favoritedDashboards.map(renderDashboardLink)
+                      ) : favorites != null && dashboards != null ? (
+                        <Text
+                          size="xs"
+                          c="dimmed"
+                          pl="lg"
+                          pr="xs"
+                          py={4}
+                          lh={1.4}
+                        >
+                          No favorites. Star on{' '}
+                          <Anchor
+                            component={Link}
+                            href="/dashboards/list"
+                            size="xs"
+                          >
+                            Dashboards
+                          </Anchor>
+                          .
+                        </Text>
+                      ) : null}
+                    </div>
+                  </Collapse>
+                )}
+              </>
             )}
 
             {/* Help */}

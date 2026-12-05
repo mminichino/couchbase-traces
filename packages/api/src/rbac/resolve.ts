@@ -156,6 +156,26 @@ export async function resolveOrgKeyPrivileges(
 }
 
 /**
+ * Resolves effective privileges for any stored principal (human user or org API key)
+ * in `teamId`, returning `null` if the principal no longer exists, is disabled,
+ * is an expired/cross-team org API key, or lost team access.
+ */
+export async function resolvePrincipalPrivilegesInTeam(
+  principalId: string,
+  teamId: string,
+  store: MetadataStore = getMetadataStore(),
+): Promise<EffectivePrivileges | null> {
+  const user = await store.users.getById(principalId);
+  if (!user || user.isDisabled) return null;
+  if (user.isVirtual) {
+    if (user.team !== teamId) return null;
+    if (user.expiresAt && user.expiresAt.getTime() <= Date.now()) return null;
+    return resolveOrgKeyPrivileges(user, teamId, store);
+  }
+  return resolveUserPrivilegesInTeam(user._id, teamId, store);
+}
+
+/**
  * Computes and memoizes `EffectivePrivileges` for an Express request.
  */
 export async function resolveRequestEffectivePrivileges(

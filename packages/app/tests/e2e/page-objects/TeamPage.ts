@@ -14,6 +14,7 @@ export class TeamPage {
   private readonly pageContainer: Locator;
   private readonly dataTabButton: Locator;
   private readonly teamTabButton: Locator;
+  private readonly securityTabButton: Locator;
   private readonly accessTabButton: Locator;
   private readonly apiAndAgentsTabButton: Locator;
   private readonly integrationsTabButton: Locator;
@@ -66,6 +67,10 @@ export class TeamPage {
     this.dataTabButton = page.getByRole('tab', { name: 'Data', exact: true });
     this.teamTabButton = page.getByRole('tab', {
       name: 'Members',
+      exact: true,
+    });
+    this.securityTabButton = page.getByRole('tab', {
+      name: 'Security',
       exact: true,
     });
     this.accessTabButton = page.getByRole('tab', {
@@ -358,6 +363,10 @@ export class TeamPage {
 
   get teamTab() {
     return this.teamTabButton;
+  }
+
+  get securityTab() {
+    return this.securityTabButton;
   }
 
   get accessTab() {

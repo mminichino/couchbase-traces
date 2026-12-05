@@ -7,9 +7,27 @@ import {
 
 import { getMetadataStore, LastSuperuserProtectedError } from '@/metadata';
 import type { MetadataStore } from '@/metadata/types';
-import { Api403Error } from '@/utils/errors';
+import { Api400Error, Api403Error } from '@/utils/errors';
 
 import { isGlobalSuperuser } from './resolve';
+
+/**
+ * Resolves `roleIds` against built-in and custom roles and throws `Api400Error`
+ * if any ID does not exist.
+ */
+export async function ensureValidRoleIds(
+  roleIds: readonly string[] | undefined,
+  store: MetadataStore = getMetadataStore(),
+): Promise<RoleDefinition[]> {
+  if (!roleIds || roleIds.length === 0) {
+    return [];
+  }
+  const resolved = await store.roles.resolveMany(roleIds);
+  if (resolved.missingIds.length > 0) {
+    throw new Api400Error(`Unknown role(s): ${resolved.missingIds.join(', ')}`);
+  }
+  return resolved.roles;
+}
 
 /**
  * Counts all active (non-virtual, non-disabled) users who currently hold
@@ -137,7 +155,8 @@ export function assertCanGrantRoles(
 ): void {
   if (granterEffective.superuser) return;
   const candidate = unionRoleDefinitions(targetRoles);
-  if (!isPrivilegeSubset(candidate, granterEffective)) {
+  const check = isPrivilegeSubset(candidate, granterEffective);
+  if (!check.allowed) {
     throw new Api403Error(
       'Cannot grant roles with privileges exceeding your own effective privileges',
     );

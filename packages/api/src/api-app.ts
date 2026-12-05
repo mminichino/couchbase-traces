@@ -10,6 +10,7 @@ import { MetadataSessionStore } from './metadata/sessionStore';
 import { isUserAuthenticated } from './middleware/auth';
 import defaultCors from './middleware/cors';
 import { appErrorHandler } from './middleware/error';
+import { attachRoutePrivileges, HTTP_ROUTE_PRIVILEGES } from './rbac';
 import routers from './routers/api';
 import connectionsRouter from './routers/api/connections';
 import couchbaseRouter from './routers/api/couchbase';
@@ -142,6 +143,8 @@ if (
 }
 
 app.use('/api/v2', externalRoutersV2);
+
+attachRoutePrivileges(app, HTTP_ROUTE_PRIVILEGES);
 
 // error handling
 app.use(appErrorHandler);

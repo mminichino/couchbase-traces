@@ -2,6 +2,7 @@ import { expect, Locator, Page } from '@playwright/test';
 
 export class MultiTeamPage {
   readonly page: Page;
+  readonly securityTabButton: Locator;
   readonly teamsTabButton: Locator;
   readonly teamsSection: Locator;
   readonly addTeamButton: Locator;
@@ -14,9 +15,18 @@ export class MultiTeamPage {
   readonly teamSwitcherTrigger: Locator;
   readonly activeTeamName: Locator;
   readonly teamSwitcherMenu: Locator;
+  readonly navSearchLink: Locator;
+  readonly navSavedSearchesLink: Locator;
+  readonly navAlertsLink: Locator;
+  readonly navDashboardsLink: Locator;
+  readonly navTeamSettingsLink: Locator;
 
   constructor(page: Page) {
     this.page = page;
+    this.securityTabButton = page.getByRole('tab', {
+      name: 'Security',
+      exact: true,
+    });
     this.teamsTabButton = page.getByRole('tab', { name: 'Teams', exact: true });
     this.teamsSection = page.getByTestId('teams-management-section');
     this.addTeamButton = page.getByTestId('add-team-button');
@@ -35,9 +45,15 @@ export class MultiTeamPage {
     this.teamSwitcherTrigger = page.getByTestId('team-switcher-trigger');
     this.activeTeamName = page.getByTestId('active-team-name');
     this.teamSwitcherMenu = page.getByTestId('team-switcher-menu');
+    this.navSearchLink = page.getByTestId('nav-link-search');
+    this.navSavedSearchesLink = page.getByTestId('nav-link-search-list');
+    this.navAlertsLink = page.getByTestId('nav-link-alerts');
+    this.navDashboardsLink = page.getByTestId('nav-link-dashboards-list');
+    this.navTeamSettingsLink = page.getByTestId('nav-link-team');
   }
 
   async openTeamsTab() {
+    await this.securityTabButton.click();
     await this.teamsTabButton.click();
     await expect(this.teamsSection).toBeVisible();
   }
@@ -100,12 +116,20 @@ export async function cleanupMultiTeamArtifacts(
     teamId?: string;
     teamName?: string;
     teamDeleted?: boolean;
+    userIds?: string[];
   },
 ) {
   if (ids.dashboardId) {
     await page.request
       .delete(`${apiUrl}/dashboards/${ids.dashboardId}`)
       .catch(() => {});
+  }
+  if (ids.userIds) {
+    for (const userId of ids.userIds) {
+      await page.request
+        .delete(`${apiUrl}/security/users/${userId}`)
+        .catch(() => {});
+    }
   }
   if (ids.teamDeleted) {
     return;

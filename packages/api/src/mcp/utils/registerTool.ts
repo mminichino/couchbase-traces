@@ -6,10 +6,18 @@ import type {
 import type { AnyZodObject } from 'zod';
 
 import type { McpContext, RegisterToolFn } from '@/mcp/tools/types';
-import { evaluateRoutePrivilegeSpec, MCP_TOOL_PRIVILEGES } from '@/rbac';
+import {
+  evaluateRoutePrivilegeSpec,
+  MCP_TOOL_PRIVILEGES,
+  type RoutePrivilegeSpec,
+} from '@/rbac';
 
 import { mcpUserError } from './errors';
 import { withToolTracing } from './tracing';
+
+const MCP_TOOL_PRIVILEGE_MAP: ReadonlyMap<string, RoutePrivilegeSpec> = new Map(
+  Object.entries(MCP_TOOL_PRIVILEGES),
+);
 
 /**
  * Creates a `registerTool` function bound to a specific server and context.
@@ -22,7 +30,7 @@ export function createRegisterTool(
 ): RegisterToolFn {
   return (name, config, handler) => {
     const guardedHandler: typeof handler = async args => {
-      const spec = MCP_TOOL_PRIVILEGES[name];
+      const spec = MCP_TOOL_PRIVILEGE_MAP.get(name);
       if (!spec) {
         return mcpUserError(
           `Tool "${name}" is not declared in MCP_TOOL_PRIVILEGES`,

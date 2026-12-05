@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { use, useCallback } from 'react';
 import Router from 'next/router';
 import type { HTTPError, Options, ResponsePromise } from 'ky';
 import ky from 'ky-universal';
@@ -39,11 +39,17 @@ import {
 } from '@couchbase-traces/common-utils/dist/types';
 import {
   keepPreviousData,
+  QueryClient,
+  QueryClientContext,
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+
+const detachedQueryClient = new QueryClient({
+  defaultOptions: { queries: { retry: false } },
+});
 
 type ServicesResponse = {
   data: Record<
@@ -532,11 +538,24 @@ const api = {
         }).json<{ message: string }>(),
     });
   },
-  useTeamInvitations() {
+  useTeamInvitations(options?: { enabled?: boolean }) {
     return useQuery<TeamInvitationsApiResponse>({
       queryKey: [`team/invitations`],
       queryFn: () =>
         cbtServer(`team/invitations`).json<TeamInvitationsApiResponse>(),
+      enabled: options?.enabled ?? true,
+    });
+  },
+  useSecurityRoles(enabled = true) {
+    return useQuery<{
+      data: import('@couchbase-traces/common-utils/dist/rbac').RoleApiResponse[];
+    }>({
+      queryKey: ['security', 'roles'],
+      queryFn: () =>
+        cbtServer('security/roles').json<{
+          data: import('@couchbase-traces/common-utils/dist/rbac').RoleApiResponse[];
+        }>(),
+      enabled,
     });
   },
   useSaveTeamInvitation() {
@@ -572,14 +591,19 @@ const api = {
     });
   },
   useMe() {
-    return useQuery<MeApiResponse | null>({
-      queryKey: [`me`],
-      queryFn: () => {
-        return cbtServer(`me`).json<MeApiResponse>();
+    const contextQueryClient = use(QueryClientContext);
+    return useQuery<MeApiResponse | null>(
+      {
+        queryKey: [`me`],
+        queryFn: () => {
+          return cbtServer(`me`).json<MeApiResponse>();
+        },
+        enabled: contextQueryClient != null,
+        staleTime: 1000 * 60,
+        refetchOnWindowFocus: 'always',
       },
-      staleTime: 1000 * 60,
-      refetchOnWindowFocus: 'always',
-    });
+      contextQueryClient ?? detachedQueryClient,
+    );
   },
   useTeam() {
     return useQuery({

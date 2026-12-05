@@ -64,7 +64,8 @@ export const priv = {
  * - Main API app (`packages/api/src/api-app.ts`, including `/mcp` and `/api/v2`)
  * - Standalone OpAMP app (`packages/api/src/opamp/app.ts`, prefixed `opamp:`)
  *
- * Verified by `packages/api/src/rbac/__tests__/routeRegistry.test.ts`.
+ * Verified 1-to-1 against live Express stacks by
+ * `packages/api/src/rbac/__tests__/routeRegistry.test.ts`.
  */
 export const HTTP_ROUTE_PRIVILEGES: Readonly<
   Record<string, RoutePrivilegeSpec>
@@ -90,33 +91,42 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
   // Alerts (/alerts)
   'GET /alerts': priv.feature('alerts', 'read'),
   'GET /alerts/:id': priv.feature('alerts', 'read'),
-  'GET /alerts/:id/notification-body': priv.feature('alerts', 'read'),
+  'GET /alerts/:id/evaluations': priv.feature('alerts', 'read'),
+  'GET /alerts/:id/history': priv.feature('alerts', 'read'),
   'POST /alerts': priv.feature('alerts', 'all'),
   'PUT /alerts/:id': priv.feature('alerts', 'all'),
   'DELETE /alerts/:id': priv.feature('alerts', 'all'),
   'POST /alerts/:id/silenced': priv.feature('alerts', 'all'),
   'DELETE /alerts/:id/silenced': priv.feature('alerts', 'all'),
 
-  // Dashboards (/dashboards)
+  // Dashboards & preset dashboard filters (/dashboards)
   'GET /dashboards': priv.feature('dashboards', 'read'),
   'POST /dashboards': priv.feature('dashboards', 'all'),
-  'PUT /dashboards/:id': priv.feature('dashboards', 'all'),
   'PATCH /dashboards/:id': priv.feature('dashboards', 'all'),
   'DELETE /dashboards/:id': priv.feature('dashboards', 'all'),
-  'POST /dashboards/:id/tiles/:tileId/silenced': priv.feature('alerts', 'all'),
-  'DELETE /dashboards/:id/tiles/:tileId/silenced': priv.feature(
-    'alerts',
+  'GET /dashboards/preset/:presetDashboard/filters': priv.feature(
+    'presetViews',
+    'read',
+  ),
+  'PUT /dashboards/preset/:presetDashboard/filter': priv.feature(
+    'presetViews',
+    'all',
+  ),
+  'POST /dashboards/preset/:presetDashboard/filter': priv.feature(
+    'presetViews',
+    'all',
+  ),
+  'DELETE /dashboards/preset/:presetDashboard/filter/:id': priv.feature(
+    'presetViews',
     'all',
   ),
 
   // Current user profile & workspace switching (/me)
   'GET /me': priv.authenticated(),
   'POST /me/active-team': priv.authenticated(),
-  'PATCH /me/default-team': priv.authenticated(),
-  'DELETE /me/access-key': priv.feature('apiKeys', 'read'),
-  'PATCH /me/password': priv.authenticated(),
+  'PATCH /me/accessKey': priv.feature('apiKeys', 'read'),
   'POST /me/onboarding/task': priv.authenticated(),
-  'PATCH /me/onboarding/dismissed': priv.authenticated(),
+  'PATCH /me/onboarding/dismiss': priv.authenticated(),
 
   // Security administration: teams & memberships (/security/teams)
   'GET /security/teams': priv.authenticated(),
@@ -149,16 +159,15 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
 
   // Team settings & org API keys (/team)
   'GET /team': priv.authenticated(),
-  'GET /team/tags': priv.authenticated(),
-  'GET /team/members': priv.manageTeamOrSecurity(),
+  'PATCH /team/apiKey': priv.manageTeam(),
+  'PATCH /team/name': priv.manageTeam(),
+  'PATCH /team/query-settings': priv.feature('sources', 'all'),
   'POST /team/invitation': priv.manageSecurity(),
   'GET /team/invitations': priv.manageTeamOrSecurity(),
   'DELETE /team/invitation/:id': priv.manageSecurity(),
-  'PATCH /team/api-key': priv.manageTeam(),
+  'GET /team/members': priv.manageTeamOrSecurity(),
   'DELETE /team/member/:id': priv.manageSecurity(),
-  'PATCH /team/query-settings': priv.feature('sources', 'all'),
-  'PATCH /team/name': priv.manageTeam(),
-  'PATCH /team/collector-config': priv.manageTeam(),
+  'GET /team/tags': priv.authenticated(),
   'GET /team/api-keys': priv.feature('apiKeys', 'all'),
   'POST /team/api-keys': priv.feature('apiKeys', 'all'),
   'PATCH /team/api-keys/:id': priv.feature('apiKeys', 'all'),
@@ -199,26 +208,22 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
   'PUT /pinned-filters': priv.feature('search', 'all'),
 
   // Couchbase cluster monitor (/couchbase/cluster)
-  'POST /couchbase/cluster/overview': priv.feature('clusterMonitor', 'read'),
-  'POST /couchbase/cluster/nodes': priv.feature('clusterMonitor', 'read'),
-  'POST /couchbase/cluster/buckets': priv.feature('clusterMonitor', 'read'),
-  'POST /couchbase/cluster/indexes': priv.feature('clusterMonitor', 'read'),
-  'POST /couchbase/cluster/search-indexes': priv.feature(
+  'GET /couchbase/cluster/:connectionId/status': priv.feature(
     'clusterMonitor',
     'read',
   ),
-  'POST /couchbase/cluster/queries': priv.feature('clusterMonitor', 'read'),
-  'POST /couchbase/cluster/query-detail': priv.feature(
+  'GET /couchbase/cluster/:connectionId/infrastructure': priv.feature(
     'clusterMonitor',
     'read',
   ),
-  'POST /couchbase/cluster/completed-requests': priv.feature(
+  'GET /couchbase/cluster/:connectionId/queries': priv.feature(
     'clusterMonitor',
     'read',
   ),
-  'POST /couchbase/cluster/fts-stats': priv.feature('clusterMonitor', 'read'),
 
   // Couchbase data plane (/couchbase — raw query tightens to rawQuery in Phase A3)
+  'POST /couchbase/test': priv.feature('sources', 'all'),
+  'POST /couchbase/test-source': priv.feature('sources', 'all'),
   'POST /couchbase/query': priv.anyFeature(
     [
       'search',
@@ -231,16 +236,9 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
     ],
     'read',
   ),
-  'POST /couchbase/test': priv.feature('sources', 'all'),
-  'POST /couchbase/keyspaces': priv.feature('sources', 'read'),
 
   // Infrastructure-as-Code (/iac)
-  'GET /iac/export': priv.feature('iac', 'read'),
-  'POST /iac/apply': priv.allFeatures([
-    { feature: 'iac', level: 'all' },
-    { feature: 'dashboards', level: 'all' },
-    { feature: 'alerts', level: 'all' },
-  ]),
+  'GET /iac/import-manifest': priv.feature('iac', 'read'),
 
   // External API v2 (/api/v2)
   'GET /api/v2': priv.authenticated(),

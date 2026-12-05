@@ -9,6 +9,7 @@ import { touchOrgApiKeyLastUsed } from '@/controllers/orgApiKey';
 import { findUserByAccessKey, ORG_API_KEY_PREFIX } from '@/controllers/user';
 import { getMetadataStore, metadataReadiness } from '@/metadata';
 import type { IUser } from '@/metadata/schemas/user';
+import { recordAudit, recordAuditFromRequest } from '@/rbac/audit';
 import { resolveRequestEffectivePrivileges } from '@/rbac/resolve';
 import {
   getActiveTraceId,
@@ -42,6 +43,10 @@ declare module 'express-session' {
 
 export function redirectToDashboard(req: Request, res: Response) {
   if (req?.user?.team) {
+    void recordAuditFromRequest(req, {
+      action: 'auth.login.success',
+      details: { method: 'password' },
+    });
     return res.redirect(303, `${config.FRONTEND_REDIRECT_BASE}/`);
   } else {
     logger.error(
@@ -73,6 +78,24 @@ export function handleAuthError(
           'Authentication method password is not allowed by your team admin.'
         ? 'passwordAuthNotAllowed'
         : 'unknown';
+
+  const submittedEmail =
+    typeof req.body === 'object' &&
+    req.body !== null &&
+    'email' in req.body &&
+    typeof req.body.email === 'string'
+      ? req.body.email
+      : null;
+
+  void recordAudit({
+    action: 'auth.login.failure',
+    outcome: 'deny',
+    actorType: 'anonymous',
+    actorEmail: submittedEmail,
+    ip: req.ip ?? null,
+    userAgent: req.get('user-agent') ?? null,
+    details: { reason: returnErr },
+  });
 
   res.redirect(303, `${config.FRONTEND_REDIRECT_BASE}/login?err=${returnErr}`);
 }

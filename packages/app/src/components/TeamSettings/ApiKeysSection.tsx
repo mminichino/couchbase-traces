@@ -5,6 +5,7 @@ import api from '@/api';
 import { RevealSnippet } from '@/components/RevealSnippet/RevealSnippet';
 import { Separator } from '@/components/Separator/Separator';
 import { useConfirm } from '@/useConfirm';
+import { usePrivileges } from '@/usePrivileges';
 
 // The reveal Input fills its container, so cap its width here at the parent.
 const KEY_FIELD_MAX_WIDTH = 420;
@@ -37,7 +38,8 @@ export default function ApiKeysSection() {
   const rotateTeamApiKey = api.useRotateTeamApiKey();
   const rotatePersonalAccessKey = api.useRotatePersonalAccessKey();
   const confirm = useConfirm();
-  const hasAdminAccess = true;
+  const { canManageTeam } = usePrivileges();
+  const hasAdminAccess = canManageTeam;
 
   // `confirm` resolves exactly once, so a double click on its Confirm button
   // during the modal's exit transition cannot fire a second rotation.

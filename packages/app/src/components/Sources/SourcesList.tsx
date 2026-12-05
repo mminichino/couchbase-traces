@@ -30,6 +30,7 @@ import { Separator } from '@/components/Separator/Separator';
 import { IS_LOCAL_MODE } from '@/config';
 import { useConnections } from '@/connection';
 import { useSources } from '@/source';
+import { usePrivileges } from '@/usePrivileges';
 
 import { SOURCE_KIND_LABELS } from './SourceForm/constants';
 import { TableSourceForm } from './SourceForm';
@@ -59,6 +60,8 @@ export function SourcesList({
   variant = 'compact',
   showEmptyState = true,
 }: SourcesListProps) {
+  const { can } = usePrivileges();
+  const canEditSources = can('sources', 'all');
   const {
     data: connections,
     isLoading: isLoadingConnections,
@@ -235,21 +238,23 @@ export function SourcesList({
                   </Group>
                 </Text>
               </div>
-              <ActionIcon
-                variant="secondary"
-                size={buttonSize}
-                onClick={() =>
-                  setEditedSourceId(editedSourceId === s.id ? null : s.id)
-                }
-              >
-                {editedSourceId === s.id ? (
-                  <IconChevronUp size={iconSize + 2} />
-                ) : (
-                  <IconChevronDown size={iconSize + 2} />
-                )}
-              </ActionIcon>
+              {canEditSources && (
+                <ActionIcon
+                  variant="secondary"
+                  size={buttonSize}
+                  onClick={() =>
+                    setEditedSourceId(editedSourceId === s.id ? null : s.id)
+                  }
+                >
+                  {editedSourceId === s.id ? (
+                    <IconChevronUp size={iconSize + 2} />
+                  ) : (
+                    <IconChevronDown size={iconSize + 2} />
+                  )}
+                </ActionIcon>
+              )}
             </Flex>
-            {editedSourceId === s.id && (
+            {canEditSources && editedSourceId === s.id && (
               <Box mt="xs">
                 <TableSourceForm
                   sourceId={s.id}
@@ -272,7 +277,7 @@ export function SourcesList({
           </>
         )}
 
-        {!IS_LOCAL_MODE && !isCreatingSource && (
+        {canEditSources && !IS_LOCAL_MODE && !isCreatingSource && (
           <Flex
             justify="flex-end"
             pt={sources && sources.length > 0 ? 'md' : 0}

@@ -19,6 +19,7 @@ import { findUserByEmail, registerUser } from '@/controllers/user';
 import { DuplicateKeyError, getMetadataStore } from '@/metadata';
 import { authenticate } from '@/metadata/auth/localStrategy';
 import { handleAuthError, redirectToDashboard } from '@/middleware/auth';
+import { recordAuditFromRequest } from '@/rbac';
 import { setupTeamDefaults } from '@/setupDefaults';
 import logger from '@/utils/logger';
 import passport from '@/utils/passport';
@@ -136,6 +137,13 @@ router.post(
       return passport.authenticate('local')(req, res, () => {
         if (req?.user?.team) {
           req.session.activeTeamId = team._id;
+          void recordAuditFromRequest(req, {
+            action: 'auth.register',
+            teamId: team._id,
+            targetType: 'user',
+            targetId: req.user._id,
+            details: { email },
+          });
           return res.status(200).json({ status: 'success' });
         }
 
@@ -152,6 +160,7 @@ router.post(
 );
 
 router.get('/logout', (req, res, next) => {
+  void recordAuditFromRequest(req, { action: 'auth.logout' });
   req.logout(function (err) {
     if (err) {
       return next(err);
@@ -278,6 +287,12 @@ router.post('/team/setup/:token', async (req, res, next) => {
       }
       req.session.activeTeamId = teamInvite.teamId;
       req.user = { ...user!, team: teamInvite.teamId };
+      void recordAuditFromRequest(req, {
+        action: 'auth.invite_accept',
+        teamId: teamInvite.teamId,
+        targetType: 'user',
+        targetId: user!._id,
+      });
       redirectToDashboard(req, res);
     });
   } catch (e) {

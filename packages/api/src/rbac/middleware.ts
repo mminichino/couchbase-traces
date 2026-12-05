@@ -14,6 +14,20 @@ import { priv, type RoutePrivilegeSpec } from './routeRegistry';
 
 export const RBAC_SPEC_SYMBOL = Symbol.for('cbt.rbac.routePrivilegeSpec');
 
+const handlerPrivilegeSpecs = new WeakMap<object, RoutePrivilegeSpec>();
+
+export function getHandlerPrivilegeSpec(
+  handle: unknown,
+): RoutePrivilegeSpec | undefined {
+  if (
+    typeof handle === 'function' ||
+    (typeof handle === 'object' && handle !== null)
+  ) {
+    return handlerPrivilegeSpecs.get(handle);
+  }
+  return undefined;
+}
+
 export interface AnnotatedPrivilegeMiddleware extends RequestHandler {
   [RBAC_SPEC_SYMBOL]: RoutePrivilegeSpec;
 }
@@ -126,7 +140,9 @@ export function requirePrivilege(
     }
   };
 
-  return Object.assign(middleware, { [RBAC_SPEC_SYMBOL]: spec });
+  const annotated = Object.assign(middleware, { [RBAC_SPEC_SYMBOL]: spec });
+  handlerPrivilegeSpecs.set(annotated, spec);
+  return annotated;
 }
 
 export const requirePublic = () => requirePrivilege(priv.public());

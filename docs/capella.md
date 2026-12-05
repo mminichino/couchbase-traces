@@ -19,7 +19,8 @@ instead of a self-managed cluster.
    | `CBT_COUCHBASE_MONITOR_USER` | Optional; cluster management APIs may be restricted on Capella                                                                          |
 
    The setup credential (`CBT_COUCHBASE_ADMIN_USER`) needs rights to create
-   collections and indexes in both buckets.
+   collections and indexes in both buckets. Application-level user roles, teams,
+   and audit logs are stored in `cbt_meta` (see [rbac.md](rbac.md)).
 
 4. Allow the deployment host's IP in Capella networking.
 5. Copy the connection string (`couchbases://…`).

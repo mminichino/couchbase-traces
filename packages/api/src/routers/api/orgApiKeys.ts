@@ -22,6 +22,7 @@ import { getMetadataStore } from '@/metadata';
 import { getNonNullUserWithTeam } from '@/middleware/auth';
 import {
   assertCanGrantRoles,
+  ensureValidRoleIds,
   recordAuditFromRequest,
   requireFeature,
   resolveRequestEffectivePrivileges,
@@ -48,7 +49,7 @@ router.use((req, res, next) => {
 
 router.get(
   '/',
-  requireFeature('apiKeys', 'read'),
+  requireFeature('apiKeys', 'all'),
   async (req, res: express.Response<OrgApiKeysApiResponse>, next) => {
     try {
       const keys = await listOrgApiKeys(getNonNullUserWithTeam(req).teamId);
@@ -69,12 +70,7 @@ router.post(
       const roleIds = req.body.roleIds ?? ['admin'];
 
       const store = getMetadataStore();
-      const { roles, missingIds } = await store.roles.resolveMany(roleIds);
-      if (missingIds.length > 0) {
-        return res.status(400).json({
-          message: `Unknown role(s): ${missingIds.join(', ')}`,
-        });
-      }
+      const roles = await ensureValidRoleIds(roleIds, store);
 
       const eff = await resolveRequestEffectivePrivileges(req);
       if (eff) {

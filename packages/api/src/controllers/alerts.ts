@@ -300,7 +300,7 @@ export const makeAlert = (
       thresholdMax: alert.thresholdMax,
     }),
     thresholdType: alert.thresholdType,
-    ...(userId && { createdBy: userId }),
+    ...(userId && { createdBy: userId, runAs: userId }),
 
     // Message template
     // Coerce undefined to null so the field is cleared on update.
@@ -354,7 +354,10 @@ export const updateAlert = async (
   const alert = await getMetadataStore().alerts.update(
     teamId,
     id,
-    makeAlert(alertInput, undefined, refs),
+    {
+      ...makeAlert(alertInput, undefined, refs),
+      ...(userId && { runAs: userId }),
+    },
     clearsThresholdMax(alertInput),
   );
   // Editing an alert also completes "set up an alert", not just creating one.

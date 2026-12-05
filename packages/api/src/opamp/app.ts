@@ -2,6 +2,7 @@ import express from 'express';
 
 import { appErrorHandler } from '@/middleware/error';
 import { opampController } from '@/opamp/controllers/opampController';
+import { attachRoutePrivileges, HTTP_ROUTE_PRIVILEGES } from '@/rbac';
 import { readinessReport } from '@/utils/readiness';
 
 // Create Express application
@@ -40,6 +41,8 @@ app.get('/ready', (req, res) => {
     metadata: report.metadata,
   });
 });
+
+attachRoutePrivileges(app, HTTP_ROUTE_PRIVILEGES, { keyNamespace: 'opamp:' });
 
 // Error handling
 app.use(appErrorHandler);

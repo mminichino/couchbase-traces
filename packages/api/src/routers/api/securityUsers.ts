@@ -13,9 +13,11 @@ import type { IUser } from '@/metadata/schemas/user';
 import {
   assertCanDisableOrDeleteUser,
   countActiveSuperusers,
+  ensureValidRoleIds,
   recordAuditFromRequest,
   requireManageSecurity,
 } from '@/rbac';
+import { Api404Error } from '@/utils/errors';
 import { passwordSchema } from '@/utils/validators';
 import { idSchema } from '@/utils/zod';
 
@@ -24,6 +26,14 @@ const router = express.Router();
 const resetPasswordBodySchema = z.object({
   password: passwordSchema,
 });
+
+async function getPersonUserOrThrow(targetId: string): Promise<IUser> {
+  const existing = await getMetadataStore().users.getById(targetId);
+  if (!existing || existing.isVirtual) {
+    throw new Api404Error('User not found');
+  }
+  return existing;
+}
 
 async function formatSecurityUsers(users: IUser[]): Promise<SecurityUserApi[]> {
   const store = getMetadataStore();
@@ -93,12 +103,7 @@ router.post(
             .status(404)
             .json({ message: `Team ${m.teamId} not found` });
         }
-        const resolved = await store.roles.resolveMany(m.roleIds);
-        if (resolved.missingIds.length > 0) {
-          return res.status(400).json({
-            message: `Unknown role(s): ${resolved.missingIds.join(', ')}`,
-          });
-        }
+        await ensureValidRoleIds(m.roleIds, store);
       }
 
       const primary = memberships[0];
@@ -113,8 +118,7 @@ router.post(
         password,
       );
 
-      for (let i = 1; i < memberships.length; i++) {
-        const m = memberships[i];
+      for (const m of memberships.slice(1)) {
         await store.memberships.add({
           teamId: m.teamId,
           userId: created._id,
@@ -157,10 +161,7 @@ router.patch(
     try {
       const store = getMetadataStore();
       const targetId = req.params.id;
-      const existing = await store.users.getById(targetId);
-      if (!existing || existing.isVirtual) {
-        return res.status(404).json({ message: 'User not found' });
-      }
+      const existing = await getPersonUserOrThrow(targetId);
 
       const { name, isSuperuser, isDisabled, newPassword, attributes } =
         req.body;
@@ -252,10 +253,7 @@ router.post(
     try {
       const store = getMetadataStore();
       const targetId = req.params.id;
-      const existing = await store.users.getById(targetId);
-      if (!existing || existing.isVirtual) {
-        return res.status(404).json({ message: 'User not found' });
-      }
+      const existing = await getPersonUserOrThrow(targetId);
 
       await store.users.setPassword(targetId, req.body.password);
 
@@ -289,10 +287,7 @@ router.delete(
           .json({ message: 'You cannot delete your own account' });
       }
 
-      const existing = await store.users.getById(targetId);
-      if (!existing || existing.isVirtual) {
-        return res.status(404).json({ message: 'User not found' });
-      }
+      const existing = await getPersonUserOrThrow(targetId);
 
       await assertCanDisableOrDeleteUser(targetId, store);
 

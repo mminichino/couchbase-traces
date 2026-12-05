@@ -28,6 +28,7 @@ import {
   initiateTeamCascadeDelete,
 } from '@/metadata/teamDelete';
 import {
+  ensureValidRoleIds,
   recordAuditFromRequest,
   requireAuthenticated,
   requireManageSecurity,
@@ -85,14 +86,7 @@ router.post(
     try {
       const store = getMetadataStore();
       const { name, seedDefaults, memberUserIds, roleIds } = req.body;
-      if (roleIds && roleIds.length > 0) {
-        const resolved = await store.roles.resolveMany(roleIds);
-        if (resolved.missingIds.length > 0) {
-          return res.status(400).json({
-            message: `Unknown role(s): ${resolved.missingIds.join(', ')}`,
-          });
-        }
-      }
+      await ensureValidRoleIds(roleIds, store);
 
       let team;
       try {
@@ -174,12 +168,7 @@ router.patch(
       if (!updated) return res.sendStatus(404);
 
       if (req.body.roleIds !== undefined) {
-        const resolved = await store.roles.resolveMany(req.body.roleIds);
-        if (resolved.missingIds.length > 0) {
-          return res.status(400).json({
-            message: `Unknown role(s): ${resolved.missingIds.join(', ')}`,
-          });
-        }
+        await ensureValidRoleIds(req.body.roleIds, store);
         try {
           updated = await store.teams.setRoles(req.params.id, req.body.roleIds);
         } catch (err) {

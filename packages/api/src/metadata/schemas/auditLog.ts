@@ -46,7 +46,7 @@ export interface AuditLogInput {
 }
 
 const SENSITIVE_KEY_PATTERN =
-  /password|secret|token|apikey|accesskey|authorization|cookie|hash|credential|privatekey/i;
+  /(?:password|secret|token|api_?key|access_?key|authorization|cookie|hash|credential|private_?key)$/i;
 
 export function sanitizeAuditDetails(
   input: Record<string, unknown> | undefined,

@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { HTTPError } from 'ky';
 import type { TeamSummary } from '@couchbase-traces/common-utils/dist/types';
-import { Box, Button, Card, Group, Table, Text } from '@mantine/core';
+import {
+  Box,
+  Button,
+  Card,
+  Group,
+  MultiSelect,
+  Table,
+  Text,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconPlus, IconUsersGroup } from '@tabler/icons-react';
 
@@ -17,6 +25,7 @@ import {
   useSecurityTeams,
   useSwitchTeam,
 } from '@/teamSwitcher';
+import { useSecurityRoles, useUpdateSecurityTeamRoles } from '@/usePrivileges';
 
 import { TeamMembersModal } from './TeamMembersModal';
 import { AddTeamModal, DeleteTeamModal } from './TeamModals';
@@ -51,10 +60,17 @@ export default function TeamsManagementSection({
 }) {
   const { data: meData } = api.useMe();
   const { data: teamsResp, isLoading } = useSecurityTeams(active);
+  const { data: rolesResp } = useSecurityRoles(active);
   const createTeam = useCreateSecurityTeam();
   const renameTeam = useRenameSecurityTeam();
+  const updateTeamRoles = useUpdateSecurityTeamRoles();
   const deleteTeam = useDeleteSecurityTeam();
   const switchTeam = useSwitchTeam();
+
+  const roleOptions = (rolesResp?.data ?? []).map(r => ({
+    value: r.id,
+    label: r.name,
+  }));
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [membersModalTeam, setMembersModalTeam] = useState<TeamSummary | null>(
@@ -154,6 +170,7 @@ export default function TeamsManagementSection({
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Team</Table.Th>
+                  <Table.Th>Default roles</Table.Th>
                   <Table.Th>Members</Table.Th>
                   <Table.Th style={{ textAlign: 'right' }}>Actions</Table.Th>
                 </Table.Tr>
@@ -181,6 +198,22 @@ export default function TeamsManagementSection({
                             <Badge size="sm" text="Active" state="success" />
                           )}
                         </Group>
+                      </Table.Td>
+                      <Table.Td>
+                        {team.isAdminTeam ? (
+                          <Badge size="sm" text="superuser" state="info" />
+                        ) : (
+                          <MultiSelect
+                            size="xs"
+                            maw={240}
+                            placeholder="Member-only roles"
+                            data={roleOptions}
+                            value={team.roleIds ?? []}
+                            onChange={roleIds =>
+                              updateTeamRoles.mutate({ id: team.id, roleIds })
+                            }
+                          />
+                        )}
                       </Table.Td>
                       <Table.Td>
                         <Text size="sm">

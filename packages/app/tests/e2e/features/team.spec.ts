@@ -589,4 +589,182 @@ test.describe('Team Settings Page', { tag: ['@team', '@full-stack'] }, () => {
       await adminContext.close();
     }
   });
+
+  test('should enforce UI gating across built-in roles (superuser, admin, editor, viewer)', async ({
+    browser,
+    page,
+  }) => {
+    test.setTimeout(120000);
+    const apiUrl = getApiUrl();
+    const ts = Date.now();
+    const roleTeamName = `E2E Roles Team ${ts}`;
+    const e2ePassword = getE2ETestPassword();
+
+    const teamCreateRes = await page.request.post(`${apiUrl}/security/teams`, {
+      data: { name: roleTeamName, roleIds: [] },
+    });
+    expect(teamCreateRes.ok()).toBe(true);
+    const createdTeamId: string = (await teamCreateRes.json()).id;
+
+    const createdUserIds: string[] = [];
+    const roleUsers = [
+      {
+        roleId: 'admin',
+        email: `e2e-role-admin-${ts}@example.com`,
+        name: 'E2E Team Admin',
+      },
+      {
+        roleId: 'editor',
+        email: `e2e-role-editor-${ts}@example.com`,
+        name: 'E2E Editor',
+      },
+      {
+        roleId: 'viewer',
+        email: `e2e-role-viewer-${ts}@example.com`,
+        name: 'E2E Viewer',
+      },
+    ];
+
+    try {
+      await test.step('Verify superuser sees Security tab, Data tab, Query Settings tab, and dashboard actions', async () => {
+        await expect(teamPage.securityTab).toBeVisible();
+        await expect(teamPage.dataTab).toBeVisible();
+        await expect(teamPage.advancedTab).toBeVisible();
+      });
+
+      await test.step('Create local users for admin, editor, and viewer roles', async () => {
+        for (const u of roleUsers) {
+          const userRes = await page.request.post(`${apiUrl}/security/users`, {
+            data: {
+              email: u.email,
+              name: u.name,
+              password: e2ePassword,
+              memberships: [{ teamId: createdTeamId, roleIds: [u.roleId] }],
+            },
+          });
+          expect(userRes.ok()).toBe(true);
+          createdUserIds.push((await userRes.json()).id);
+        }
+      });
+
+      await test.step('Log in as team admin and verify admin UI gating', async () => {
+        const ctx = await browser.newContext({
+          storageState: { cookies: [], origins: [] },
+        });
+        try {
+          const rolePage = await ctx.newPage();
+          const loginRes = await rolePage.request.post(
+            `${apiUrl}/login/password`,
+            {
+              data: { email: roleUsers[0].email, password: e2ePassword },
+              failOnStatusCode: false,
+            },
+          );
+          expect(loginRes.status()).toBeLessThan(400);
+
+          const dashboards = new DashboardsListPage(rolePage);
+          await dashboards.goto();
+          await expect(dashboards.newDashboardButton).toBeVisible();
+          await expect(dashboards.importDashboardButton).toBeVisible();
+
+          const roleNav = new MultiTeamPage(rolePage);
+          await expect(roleNav.navSearchLink).toBeVisible();
+          await expect(roleNav.navAlertsLink).toBeVisible();
+          await expect(roleNav.navDashboardsLink).toBeVisible();
+
+          const roleTeamPage = new TeamPage(rolePage);
+          await roleTeamPage.goto();
+          await expect(roleTeamPage.dataTab).toBeVisible();
+          await roleTeamPage.openDataTab();
+          await expect(roleTeamPage.addConnection).toBeVisible();
+          await expect(roleTeamPage.advancedTab).toBeVisible();
+          await expect(roleTeamPage.securityTab).toBeHidden();
+        } finally {
+          await ctx.close();
+        }
+      });
+
+      await test.step('Log in as editor and verify editor UI gating', async () => {
+        const ctx = await browser.newContext({
+          storageState: { cookies: [], origins: [] },
+        });
+        try {
+          const rolePage = await ctx.newPage();
+          const loginRes = await rolePage.request.post(
+            `${apiUrl}/login/password`,
+            {
+              data: { email: roleUsers[1].email, password: e2ePassword },
+              failOnStatusCode: false,
+            },
+          );
+          expect(loginRes.status()).toBeLessThan(400);
+
+          const dashboards = new DashboardsListPage(rolePage);
+          await dashboards.goto();
+          await expect(dashboards.newDashboardButton).toBeVisible();
+          await expect(dashboards.importDashboardButton).toBeVisible();
+
+          const roleNav = new MultiTeamPage(rolePage);
+          await expect(roleNav.navSearchLink).toBeVisible();
+          await expect(roleNav.navAlertsLink).toBeVisible();
+          await expect(roleNav.navDashboardsLink).toBeVisible();
+
+          const roleTeamPage = new TeamPage(rolePage);
+          await roleTeamPage.goto();
+          await expect(roleTeamPage.dataTab).toBeVisible();
+          await roleTeamPage.openDataTab();
+          await expect(roleTeamPage.addConnection).toBeHidden();
+          await expect(roleTeamPage.teamTab).toBeVisible();
+          await expect(roleTeamPage.advancedTab).toBeHidden();
+          await expect(roleTeamPage.securityTab).toBeHidden();
+        } finally {
+          await ctx.close();
+        }
+      });
+
+      await test.step('Log in as viewer and verify viewer read-only UI gating', async () => {
+        const ctx = await browser.newContext({
+          storageState: { cookies: [], origins: [] },
+        });
+        try {
+          const rolePage = await ctx.newPage();
+          const loginRes = await rolePage.request.post(
+            `${apiUrl}/login/password`,
+            {
+              data: { email: roleUsers[2].email, password: e2ePassword },
+              failOnStatusCode: false,
+            },
+          );
+          expect(loginRes.status()).toBeLessThan(400);
+
+          const dashboards = new DashboardsListPage(rolePage);
+          await dashboards.goto();
+          await expect(dashboards.newDashboardButton).toBeHidden();
+          await expect(dashboards.importDashboardButton).toBeHidden();
+
+          const roleNav = new MultiTeamPage(rolePage);
+          await expect(roleNav.navSearchLink).toBeVisible();
+          await expect(roleNav.navDashboardsLink).toBeVisible();
+
+          const roleTeamPage = new TeamPage(rolePage);
+          await roleTeamPage.goto();
+          await expect(roleTeamPage.dataTab).toBeVisible();
+          await roleTeamPage.openDataTab();
+          await expect(roleTeamPage.addConnection).toBeHidden();
+          await expect(roleTeamPage.teamTab).toBeVisible();
+          await expect(roleTeamPage.advancedTab).toBeHidden();
+          await expect(roleTeamPage.securityTab).toBeHidden();
+          await expect(roleTeamPage.teamNameEditButton).toBeHidden();
+        } finally {
+          await ctx.close();
+        }
+      });
+    } finally {
+      await cleanupMultiTeamArtifacts(page, apiUrl, {
+        teamId: createdTeamId,
+        teamName: roleTeamName,
+        userIds: createdUserIds,
+      });
+    }
+  });
 });

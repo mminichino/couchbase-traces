@@ -20,6 +20,7 @@ import {
 import { getMetadataStore, LastSuperuserProtectedError } from '@/metadata';
 import {
   assertCanModifyMembership,
+  ensureValidRoleIds,
   recordAuditFromRequest,
   requireManageSecurity,
   requireManageTeamOrSecurity,
@@ -98,14 +99,7 @@ router.post(
       const store = getMetadataStore();
       const { userId, email, name, addExistingDirectly, roleIds } = req.body;
 
-      if (roleIds && roleIds.length > 0) {
-        const resolved = await store.roles.resolveMany(roleIds);
-        if (resolved.missingIds.length > 0) {
-          return res.status(400).json({
-            message: `Unknown role(s): ${resolved.missingIds.join(', ')}`,
-          });
-        }
-      }
+      await ensureValidRoleIds(roleIds, store);
 
       if (userId) {
         const user = await findUserById(userId);
@@ -193,12 +187,7 @@ router.patch(
       if (!team) return res.sendStatus(404);
       const store = getMetadataStore();
 
-      const resolved = await store.roles.resolveMany(req.body.roleIds);
-      if (resolved.missingIds.length > 0) {
-        return res.status(400).json({
-          message: `Unknown role(s): ${resolved.missingIds.join(', ')}`,
-        });
-      }
+      await ensureValidRoleIds(req.body.roleIds, store);
 
       await assertCanModifyMembership(
         {
