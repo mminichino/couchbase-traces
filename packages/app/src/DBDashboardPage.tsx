@@ -104,8 +104,11 @@ import {
   IconDeviceFloppy,
   IconDotsVertical,
   IconDownload,
+  IconFileSpreadsheet,
+  IconFileZip,
   IconFilterEdit,
   IconInfoCircle,
+  IconJson,
   IconLayoutSidebarRightCollapse,
   IconLayoutSidebarRightExpand,
   IconPencil,
@@ -156,6 +159,11 @@ import ResourceTerraformPopover from '@/components/Iac/ResourceTerraformPopover'
 import { InlineNameInput } from '@/components/InlineNameInput/InlineNameInput';
 import { PageHeader } from '@/components/PageHeader';
 import { PageLayout } from '@/components/PageLayout';
+import {
+  exportDashboardTileData,
+  exportDashboardZipData,
+  useOptionalQueryClient,
+} from '@/components/Reports/dashboardExportHelper';
 import { SqlVariablesProvider } from '@/components/SQLEditor/variableCompletions';
 import { TimePicker } from '@/components/TimePicker';
 import {
@@ -241,6 +249,7 @@ import {
 import { useConfirm } from './useConfirm';
 import { useDisplayTimeZone } from './useDisplayTimeZone';
 import { FormatTime } from './useFormatTime';
+import { usePrivileges } from './usePrivileges';
 import { getMetricTableName, useLocalStorage } from './utils';
 import { useZIndex, ZIndexContext } from './zIndex';
 
@@ -443,6 +452,7 @@ const Tile = ({
   onDuplicateClick,
   onEditClick,
   onDeleteClick,
+  onExportData,
   onUpdateChart,
   onMoveToGroup,
   moveTargets,
@@ -475,6 +485,7 @@ const Tile = ({
   onEditClick: () => void;
   onAddAlertClick?: () => void;
   onDeleteClick: () => void;
+  onExportData?: (format: 'csv' | 'ndjson') => void;
   onUpdateChart?: (chart: Tile) => void;
   onMoveToGroup?: (containerId: string | undefined, tabId?: string) => void;
   moveTargets?: MoveTarget[];
@@ -1012,6 +1023,25 @@ const Tile = ({
                 onMoveToGroup={onMoveToGroup}
               />
             )}
+            {onExportData && (
+              <>
+                <Menu.Divider />
+                <Menu.Item
+                  data-testid={`tile-export-csv-button-${chart.id}`}
+                  leftSection={<IconFileSpreadsheet size={14} />}
+                  onClick={() => onExportData('csv')}
+                >
+                  Export CSV
+                </Menu.Item>
+                <Menu.Item
+                  data-testid={`tile-export-ndjson-button-${chart.id}`}
+                  leftSection={<IconJson size={14} />}
+                  onClick={() => onExportData('ndjson')}
+                >
+                  Export NDJSON
+                </Menu.Item>
+              </>
+            )}
             <Menu.Divider />
             <Menu.Item
               data-testid={`tile-delete-button-${chart.id}`}
@@ -1038,6 +1068,7 @@ const Tile = ({
     onDeleteClick,
     onDuplicateClick,
     onEditClick,
+    onExportData,
     onMoveToGroup,
     openFullscreen,
     readOnly,
@@ -1106,6 +1137,23 @@ const Tile = ({
             onMoveToGroup={onMoveToGroup}
           />
         )}
+        {onExportData && (
+          <>
+            <Menu.Divider />
+            <Menu.Item
+              leftSection={<IconFileSpreadsheet size={14} />}
+              onClick={() => onExportData('csv')}
+            >
+              Export CSV
+            </Menu.Item>
+            <Menu.Item
+              leftSection={<IconJson size={14} />}
+              onClick={() => onExportData('ndjson')}
+            >
+              Export NDJSON
+            </Menu.Item>
+          </>
+        )}
         <Menu.Divider />
         <Menu.Item
           color="red"
@@ -1127,6 +1175,7 @@ const Tile = ({
     onDeleteClick,
     onDuplicateClick,
     onEditClick,
+    onExportData,
     onMoveToGroup,
     openFullscreen,
     readOnly,
@@ -1908,6 +1957,11 @@ function DBDashboardPage({
   const initializedDashboardRef = useRef<string>(undefined);
 
   const [showFiltersModal, setShowFiltersModal] = useState(false);
+  const queryClient = useOptionalQueryClient();
+  const { can, hasSubFeature } = usePrivileges();
+  const canReadDashboards = can('dashboards', 'read');
+  const canExportDashboardData =
+    canReadDashboards && hasSubFeature('dashboardsExportData');
 
   const filters = useMemo(() => dashboard?.filters ?? [], [dashboard?.filters]);
   const {
@@ -2482,6 +2536,31 @@ function DBDashboardPage({
               : (containerId, tabId) =>
                   handleMoveTileToGroup(chart.id, containerId, tabId)
           }
+          onExportData={
+            !isLocalDashboard &&
+            !isKioskMode &&
+            canExportDashboardData &&
+            dashboard?.id &&
+            chart.config.displayType !== DisplayType.Markdown &&
+            !isPromqlSavedChartConfig(chart.config)
+              ? format => {
+                  const activeGranularity = isRefreshEnabled
+                    ? granularityOverride
+                    : (granularity ?? undefined);
+                  void exportDashboardTileData({
+                    format,
+                    dashboardId: dashboard.id,
+                    dashboardName: dashboard.name,
+                    tileId: chart.id,
+                    tileName: chart.config.name,
+                    filters: getTileFilters(tileSourceId),
+                    dateRange: searchedTimeRange,
+                    granularity: activeGranularity,
+                    queryClient,
+                  });
+                }
+              : undefined
+          }
           isSelected={!isKioskMode && selectedTileIds.has(chart.id)}
           onSelect={isKioskMode ? undefined : handleToggleTileSelect}
         />
@@ -2489,6 +2568,9 @@ function DBDashboardPage({
     },
     [
       dashboard,
+      isLocalDashboard,
+      canExportDashboardData,
+      queryClient,
       searchedTimeRange,
       isRefreshEnabled,
       granularityOverride,
@@ -3008,7 +3090,53 @@ function DBDashboardPage({
             </>
           )}
           <Menu.Divider />
-          {hasTiles && (
+          {hasTiles && canExportDashboardData && dashboard?.id && (
+            <>
+              <Menu.Label>Export data</Menu.Label>
+              <Menu.Item
+                leftSection={<IconFileZip size={16} />}
+                data-testid="export-dashboard-csv-zip-menu-item"
+                onClick={() => {
+                  const activeGranularity = isRefreshEnabled
+                    ? granularityOverride
+                    : (granularity ?? undefined);
+                  void exportDashboardZipData({
+                    tileFormat: 'csv',
+                    dashboardId: dashboard.id,
+                    dashboardName: dashboard.name,
+                    filters: getTileFilters(undefined),
+                    dateRange: searchedTimeRange,
+                    granularity: activeGranularity,
+                    queryClient,
+                  });
+                }}
+              >
+                Export data (CSV ZIP)
+              </Menu.Item>
+              <Menu.Item
+                leftSection={<IconFileZip size={16} />}
+                data-testid="export-dashboard-ndjson-zip-menu-item"
+                onClick={() => {
+                  const activeGranularity = isRefreshEnabled
+                    ? granularityOverride
+                    : (granularity ?? undefined);
+                  void exportDashboardZipData({
+                    tileFormat: 'ndjson',
+                    dashboardId: dashboard.id,
+                    dashboardName: dashboard.name,
+                    filters: getTileFilters(undefined),
+                    dateRange: searchedTimeRange,
+                    granularity: activeGranularity,
+                    queryClient,
+                  });
+                }}
+              >
+                Export data (NDJSON ZIP)
+              </Menu.Item>
+              <Menu.Divider />
+            </>
+          )}
+          {hasTiles && canReadDashboards && (
             <Menu.Item
               leftSection={<IconDownload size={16} />}
               data-testid="export-dashboard-menu-item"

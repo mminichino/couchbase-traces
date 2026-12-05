@@ -259,6 +259,21 @@ export async function runTeamCascadeDelete(
       (deletedCounts.upload_jobs ?? 0) +
       (await deleteCollectionWhere(store, 'upload_jobs', teamId));
 
+    let removedReportJobs = 0;
+    for (;;) {
+      const reportJobs = await store.reportJobs.listByTeam(teamId, {
+        limit: 200,
+      });
+      if (reportJobs.length === 0) break;
+      for (const rj of reportJobs) {
+        if (await store.reportJobs.deleteJobAndChunks(teamId, rj.id)) {
+          removedReportJobs++;
+        }
+      }
+    }
+    deletedCounts.report_jobs =
+      (deletedCounts.report_jobs ?? 0) + removedReportJobs;
+
     // 9. Remove the team document itself.
     await store.teams.remove(teamId);
 

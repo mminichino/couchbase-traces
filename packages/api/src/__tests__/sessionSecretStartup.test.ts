@@ -7,6 +7,10 @@ jest.mock('@/fileUpload/maintenance', () => ({
   startUploadMaintenance: jest.fn(),
   stopUploadMaintenance: jest.fn(),
 }));
+jest.mock('@/reporting/maintenance', () => ({
+  startReportingMaintenance: jest.fn(),
+  stopReportingMaintenance: jest.fn(),
+}));
 jest.mock('@/controllers/team', () => ({
   LOCAL_APP_TEAM: { _id: { toString: () => 'local-team' } },
 }));

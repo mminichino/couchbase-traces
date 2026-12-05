@@ -74,6 +74,15 @@ export interface MetaKv {
   remove(c: MetaCollection, key: string, o?: { cas?: Cas }): Promise<boolean>;
   /** Sets a new absolute expiry; false when the key does not exist. */
   touch(c: MetaCollection, key: string, expiry: Date): Promise<boolean>;
+  /** Stores raw binary bytes without JSON transcoding (e.g. report_chunks). */
+  upsertBinary(
+    c: MetaCollection,
+    key: string,
+    value: Buffer,
+    o?: ExpiryOptions,
+  ): Promise<Cas>;
+  /** Reads raw binary bytes stored via `upsertBinary`; null when missing. */
+  getBinary(c: MetaCollection, key: string): Promise<Buffer | null>;
 }
 
 export type FindScalar = string | number | boolean;

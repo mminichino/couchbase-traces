@@ -21,6 +21,10 @@ import {
   startMetadataStore,
 } from '@/metadata';
 import opampApp from '@/opamp/app';
+import {
+  startReportingMaintenance,
+  stopReportingMaintenance,
+} from '@/reporting/maintenance';
 import { setupTeamDefaults } from '@/setupDefaults';
 import logger from '@/utils/logger';
 import { runOnceAfterAll } from '@/utils/runOnceAfterAll';
@@ -49,6 +53,7 @@ export default class Server {
   protected async shutdown(_signal?: string) {
     let hasError = false;
     stopUploadMaintenance();
+    stopReportingMaintenance();
     logger.info('Closing all db clients...');
     const [couchbaseCloseResult, metadataCloseResult] =
       await Promise.allSettled([clusterCache.closeAll(), closeMetadataStore()]);
@@ -167,6 +172,7 @@ export default class Server {
     // missing CBT_METADATA_USER / CBT_METADATA_PASSWORD) or a newer schema.
     await startMetadataStore({ logger, appVersion: config.CODE_VERSION });
     await startUploadMaintenance();
+    await startReportingMaintenance();
 
     // Initialize default connections and sources for local app mode
     if (config.IS_LOCAL_APP_MODE) {

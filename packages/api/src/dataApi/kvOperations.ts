@@ -24,6 +24,19 @@ export { mapKvError, validateDocKeyAndSize, verifyGuardAgainstExisting };
 
 export const SHARDS_OK = { total: 1, successful: 1, failed: 0 };
 
+const LOOKUP_VERSION_AND_DOC_SPECS = [
+  LookupInSpec.get('cbt.v', { xattr: true }),
+  LookupInSpec.get(''),
+];
+const CREATE_VERSION_SPEC = MutateInSpec.upsert('cbt.v', 1, {
+  createPath: true,
+  xattr: true,
+});
+const INCREMENT_VERSION_SPEC = MutateInSpec.increment('cbt.v', 1, {
+  createPath: true,
+  xattr: true,
+});
+
 export type WriteDocResponse = {
   _index: string;
   _id: string;
@@ -48,11 +61,9 @@ export async function readDocWithVersion(
   | { found: false }
 > {
   try {
-    const res = await collection.lookupIn(
-      id,
-      [LookupInSpec.get('cbt.v', { xattr: true }), LookupInSpec.get('')],
-      { timeout: timeoutMs },
-    );
+    const res = await collection.lookupIn(id, LOOKUP_VERSION_AND_DOC_SPECS, {
+      timeout: timeoutMs,
+    });
     let version = 1;
     const vEntry = res.content[0];
     if (
@@ -79,14 +90,17 @@ export async function readDocWithVersion(
   }
 }
 
-export async function createDocInCollection(opts: {
+type CommonWriteOpts = {
   collection: Collection;
   target: ResolvedDataTarget;
-  id?: string;
   rawDoc: Record<string, unknown>;
   preValidatedDocSize?: boolean;
-}): Promise<{ status: 201; body: WriteDocResponse }> {
-  const id = opts.id ?? generateDataApiId();
+  nowMs?: number;
+  kvTimeoutMs?: number;
+  precomputedWriteMeta?: { tsField: string; ttlMs: number };
+};
+
+function prepareValidatedDocWrite(id: string, opts: CommonWriteOpts) {
   validateDocKeyAndSize(
     id,
     opts.preValidatedDocSize ? undefined : opts.rawDoc,
@@ -96,17 +110,23 @@ export async function createDocInCollection(opts: {
     opts.rawDoc,
     opts.target.source,
     opts.target.alias,
-    Date.now(),
+    opts.nowMs ?? Date.now(),
     Boolean(opts.preValidatedDocSize),
+    opts.precomputedWriteMeta,
   );
-  const timeout = getDataApiConfig().kvTimeoutMs;
+  const timeout = opts.kvTimeoutMs ?? getDataApiConfig().kvTimeoutMs;
+  return { doc, expiry, timeout };
+}
+
+export async function createDocInCollection(
+  opts: CommonWriteOpts & { id?: string },
+): Promise<{ status: 201; body: WriteDocResponse }> {
+  const id = opts.id ?? generateDataApiId();
+  const { doc, expiry, timeout } = prepareValidatedDocWrite(id, opts);
   try {
     await opts.collection.mutateIn(
       id,
-      [
-        MutateInSpec.upsert('cbt.v', 1, { createPath: true, xattr: true }),
-        MutateInSpec.replace('', doc),
-      ],
+      [CREATE_VERSION_SPEC, MutateInSpec.replace('', doc)],
       {
         storeSemantics: StoreSemantics.Insert,
         ...(expiry ? { expiry } : {}),
@@ -139,27 +159,10 @@ export async function createDocInCollection(opts: {
   }
 }
 
-export async function indexDocInCollection(opts: {
-  collection: Collection;
-  target: ResolvedDataTarget;
-  id: string;
-  rawDoc: Record<string, unknown>;
-  guard?: ConcurrencyGuard;
-  preValidatedDocSize?: boolean;
-}): Promise<{ status: 200 | 201; body: WriteDocResponse }> {
-  validateDocKeyAndSize(
-    opts.id,
-    opts.preValidatedDocSize ? undefined : opts.rawDoc,
-    opts.target.alias,
-  );
-  const { doc, expiry } = prepareDocumentForWrite(
-    opts.rawDoc,
-    opts.target.source,
-    opts.target.alias,
-    Date.now(),
-    Boolean(opts.preValidatedDocSize),
-  );
-  const timeout = getDataApiConfig().kvTimeoutMs;
+export async function indexDocInCollection(
+  opts: CommonWriteOpts & { id: string; guard?: ConcurrencyGuard },
+): Promise<{ status: 200 | 201; body: WriteDocResponse }> {
+  const { doc, expiry, timeout } = prepareValidatedDocWrite(opts.id, opts);
   const needsPreRead = Boolean(
     opts.guard &&
       (opts.guard.ifSeqNo !== undefined ||
@@ -179,10 +182,7 @@ export async function indexDocInCollection(opts: {
   try {
     const res = await opts.collection.mutateIn(
       opts.id,
-      [
-        MutateInSpec.increment('cbt.v', 1, { createPath: true, xattr: true }),
-        MutateInSpec.replace('', doc),
-      ],
+      [INCREMENT_VERSION_SPEC, MutateInSpec.replace('', doc)],
       effectiveCas
         ? {
             storeSemantics: StoreSemantics.Replace,

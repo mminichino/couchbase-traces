@@ -18,6 +18,7 @@ import {
 import defaultCors from './middleware/cors';
 import { appErrorHandler } from './middleware/error';
 import { attachRoutePrivileges, HTTP_ROUTE_PRIVILEGES } from './rbac';
+import reportsRouter from './reporting/router';
 import routers from './routers/api';
 import connectionsRouter from './routers/api/connections';
 import couchbaseRouter from './routers/api/couchbase';
@@ -144,6 +145,7 @@ app.use('/couchbase/cluster', isUserAuthenticated, couchbaseClusterRouter);
 app.use('/couchbase', isUserAuthenticated, couchbaseRouter);
 app.use('/iac', isUserAuthenticated, iacRouter);
 app.use('/uploads', isUserOrAccessKeyAuthenticated, uploadsRouter);
+app.use('/reports', isUserOrAccessKeyAuthenticated, reportsRouter);
 // ---------------------------------------------------------------------
 
 // TODO: Separate external API routers from internal routers

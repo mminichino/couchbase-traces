@@ -1,4 +1,10 @@
-import type { Cas as SdkCas, CasInput, Cluster, Collection } from 'couchbase';
+import {
+  type Cas as SdkCas,
+  type CasInput,
+  type Cluster,
+  type Collection,
+  RawBinaryTranscoder,
+} from 'couchbase';
 
 import { collectionOf } from '@/metadata/couchbase/cluster';
 import type { MetadataConfig } from '@/metadata/couchbase/config';
@@ -138,6 +144,43 @@ export class CouchbaseKv implements MetaKv {
     } catch (err) {
       const mapped = fromCouchbaseError(err, { secrets: [this.cfg.password] });
       if (mapped instanceof NotFoundError) return false;
+      throw mapped;
+    }
+  }
+
+  async upsertBinary(
+    c: MetaCollection,
+    key: string,
+    value: Buffer,
+    o: ExpiryOptions = {},
+  ): Promise<Cas> {
+    try {
+      const res = await this.coll(c).upsert(key, value, {
+        transcoder: new RawBinaryTranscoder(),
+        expiry: o.expiry,
+        preserveExpiry: o.preserveExpiry,
+      });
+      return res.cas;
+    } catch (err) {
+      return this.fail(err, `${c}:${key}`);
+    }
+  }
+
+  async getBinary(c: MetaCollection, key: string): Promise<Buffer | null> {
+    try {
+      const res = await this.coll(c).get(key, {
+        transcoder: new RawBinaryTranscoder(),
+      });
+      if (Buffer.isBuffer(res.content)) {
+        return res.content;
+      }
+      if (res.content instanceof Uint8Array) {
+        return Buffer.from(res.content);
+      }
+      return Buffer.from(String(res.content));
+    } catch (err) {
+      const mapped = fromCouchbaseError(err, { secrets: [this.cfg.password] });
+      if (mapped instanceof NotFoundError) return null;
       throw mapped;
     }
   }

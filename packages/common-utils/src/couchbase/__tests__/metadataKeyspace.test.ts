@@ -28,6 +28,8 @@ describe('metaKeyspace definitions', () => {
     expect(ttl.audit_logs).toBe(7776000);
     expect(ttl.data_tasks).toBe(86400);
     expect(ttl.upload_jobs).toBe(604800);
+    expect(ttl.report_jobs).toBe(604800);
+    expect(ttl.report_chunks).toBe(604800);
     expect(ttl.roles).toBe(0);
     expect(ttl.sessions).toBe(0);
     expect(ttl.users).toBe(0);

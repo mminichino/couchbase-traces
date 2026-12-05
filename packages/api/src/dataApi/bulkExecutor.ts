@@ -3,6 +3,10 @@ import {
   type BulkActionKind,
   DataApiError,
 } from '@couchbase-traces/common-utils/dist/dataApi';
+import {
+  resolveTtlMs,
+  ttlEnvForSourceKind,
+} from '@couchbase-traces/common-utils/dist/ingest/ttl';
 import { ConcurrencyPool } from '@couchbase-traces/common-utils/dist/ingest/writer';
 import type { EffectivePrivileges } from '@couchbase-traces/common-utils/dist/rbac';
 import type { Collection } from 'couchbase';
@@ -26,6 +30,7 @@ import {
   resolveSingleTargetSource,
   type TargetOperationKind,
 } from './targetResolver';
+import { primaryTimestampField } from './timestampAndRls';
 
 export type BulkItemPayload = {
   _index: string;
@@ -99,7 +104,25 @@ export async function executeBulkRequest(opts: {
     string,
     Promise<{ lease: ClusterLease; collection: Collection }>
   >();
+  const writeMetaCache = new Map<string, { tsField: string; ttlMs: number }>();
   const touchedSources = new Map<string, ResolvedDataTarget>();
+  const batchNowMs = Date.now();
+  const kvTimeoutMs = cfg.kvTimeoutMs;
+
+  const getWriteMeta = (target: ResolvedDataTarget) => {
+    let meta = writeMetaCache.get(target.source._id);
+    if (!meta) {
+      meta = {
+        tsField: primaryTimestampField(target.source),
+        ttlMs: resolveTtlMs(
+          process.env,
+          ttlEnvForSourceKind(target.source.kind),
+        ),
+      };
+      writeMetaCache.set(target.source._id, meta);
+    }
+    return meta;
+  };
 
   const getTarget = (indexName: string, opKind: TargetOperationKind) => {
     const cacheKey = `${indexName}\0${opKind}`;
@@ -173,6 +196,9 @@ export async function executeBulkRequest(opts: {
                 id: op.meta._id,
                 rawDoc: op.doc ?? {},
                 preValidatedDocSize: true,
+                nowMs: batchNowMs,
+                kvTimeoutMs,
+                precomputedWriteMeta: getWriteMeta(target),
               });
               touchedSources.set(target.source._id, target);
               return { create: { ...created.body, status: created.status } };
@@ -185,6 +211,9 @@ export async function executeBulkRequest(opts: {
                   target,
                   rawDoc: op.doc ?? {},
                   preValidatedDocSize: true,
+                  nowMs: batchNowMs,
+                  kvTimeoutMs,
+                  precomputedWriteMeta: getWriteMeta(target),
                 });
                 touchedSources.set(target.source._id, target);
                 return { index: { ...created.body, status: created.status } };
@@ -196,6 +225,9 @@ export async function executeBulkRequest(opts: {
                 rawDoc: op.doc ?? {},
                 guard,
                 preValidatedDocSize: true,
+                nowMs: batchNowMs,
+                kvTimeoutMs,
+                precomputedWriteMeta: getWriteMeta(target),
               });
               touchedSources.set(target.source._id, target);
               return { index: { ...indexed.body, status: indexed.status } };

@@ -9,6 +9,7 @@ import { FavoriteRepository } from '@/metadata/repos/favorites';
 import { MembershipRepository } from '@/metadata/repos/memberships';
 import { PinnedFilterRepository } from '@/metadata/repos/pinnedFilters';
 import { PresetDashboardFilterRepository } from '@/metadata/repos/presetDashboardFilters';
+import { ReportJobRepository } from '@/metadata/repos/reportJobs';
 import { RoleRepository } from '@/metadata/repos/roles';
 import { SavedSearchRepository } from '@/metadata/repos/savedSearches';
 import { SourceRepository } from '@/metadata/repos/sources';
@@ -44,6 +45,7 @@ export type Repositories = {
   alertHistory: AlertHistoryRepository;
   dataTasks: DataTaskRepository;
   uploadJobs: UploadJobRepository;
+  reportJobs: ReportJobRepository;
 };
 
 export function createRepositories(deps: RepoDeps): Repositories {
@@ -67,5 +69,6 @@ export function createRepositories(deps: RepoDeps): Repositories {
     alertHistory: new AlertHistoryRepository(deps),
     dataTasks: new DataTaskRepository(deps),
     uploadJobs: new UploadJobRepository(deps),
+    reportJobs: new ReportJobRepository(deps),
   };
 }
