@@ -2,6 +2,7 @@ import { CouchbaseQueryError } from '@couchbase-traces/common-utils/dist/couchba
 import { trace } from '@opentelemetry/api';
 import type { NextFunction, Request, Response } from 'express';
 
+import { DuplicateKeyError, ValidationError } from '@/metadata/errors';
 import { BaseError, isOperationalError, StatusCode } from '@/utils/errors';
 import { getCounter } from '@/utils/instrumentation';
 import logger from '@/utils/logger';
@@ -49,12 +50,21 @@ export const appErrorHandler = (
   const clientDisconnect = isClientDisconnect(err);
   const isCouchbaseClientErr =
     err instanceof CouchbaseQueryError && err.httpStatus < 500;
+  const isMetadataClientErr =
+    err instanceof DuplicateKeyError || err instanceof ValidationError;
   const operational =
-    clientDisconnect || isCouchbaseClientErr || isOperationalError(err);
+    clientDisconnect ||
+    isCouchbaseClientErr ||
+    isMetadataClientErr ||
+    isOperationalError(err);
   const statusCode =
     err instanceof CouchbaseQueryError
       ? err.httpStatus
-      : (err.statusCode ?? StatusCode.INTERNAL_SERVER);
+      : err instanceof DuplicateKeyError
+        ? StatusCode.CONFLICT
+        : err instanceof ValidationError
+          ? StatusCode.BAD_REQUEST
+          : (err.statusCode ?? StatusCode.INTERNAL_SERVER);
   apiErrorCounter.add(1, {
     operational,
     status_code: statusCode,

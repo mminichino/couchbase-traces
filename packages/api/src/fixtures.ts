@@ -195,6 +195,10 @@ class MockServer extends Server {
     return this.appServer;
   }
 
+  getDataApiServer() {
+    return this.dataApiServer;
+  }
+
   async start(): Promise<void> {
     if (!config.IS_CI) {
       throw new Error('ONLY execute this in CI env 😈 !!!');
@@ -206,21 +210,18 @@ class MockServer extends Server {
   }
 
   async stop() {
-    await new Promise<void>((resolve, reject) => {
-      this.appServer.close(err => {
-        if (err) {
-          reject(err);
-          return;
-        }
-        this.opampServer.close(err => {
-          if (err) {
-            reject(err);
-            return;
-          }
-          resolve();
-        });
-      });
-    });
+    const closeHttp = (srv?: { close: (cb: (err?: Error) => void) => void }) =>
+      srv
+        ? new Promise<void>((resolve, reject) => {
+            srv.close(err => (err ? reject(err) : resolve()));
+          })
+        : Promise.resolve();
+
+    await Promise.all([
+      closeHttp(this.appServer),
+      closeHttp(this.opampServer),
+      closeHttp(this.dataApiServer),
+    ]);
     await closeTestFixtureDataClient();
     await clearMetadataForTests();
     await super.shutdown();

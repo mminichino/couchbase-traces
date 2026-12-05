@@ -35,7 +35,8 @@ async function deleteCollectionWhere(
     | 'sources'
     | 'saved_searches'
     | 'pinned_filters'
-    | 'preset_dashboard_filters',
+    | 'preset_dashboard_filters'
+    | 'data_tasks',
   teamId: Id,
 ): Promise<number> {
   let total = 0;
@@ -221,13 +222,26 @@ export async function runTeamCascadeDelete(
     deletedCounts.virtual_users =
       (deletedCounts.virtual_users ?? 0) + removedVirtualUsers;
 
-    // 8. Remaining plain team-scoped collections.
+    // 8. Sources (via delete so source_alias unique claims are freed) + remaining collections.
+    let removedSources = 0;
+    for (;;) {
+      const sources = await store.find.find<unknown>('sources', {
+        where: { team: teamId },
+        limit: 500,
+      });
+      if (sources.length === 0) break;
+      for (const s of sources) {
+        if ((await store.sources.delete(teamId, s.key)) != null) {
+          removedSources++;
+        } else if (await store.kv.remove('sources', s.key)) {
+          removedSources++;
+        }
+      }
+    }
+    deletedCounts.sources = (deletedCounts.sources ?? 0) + removedSources;
     deletedCounts.saved_searches =
       (deletedCounts.saved_searches ?? 0) +
       (await deleteCollectionWhere(store, 'saved_searches', teamId));
-    deletedCounts.sources =
-      (deletedCounts.sources ?? 0) +
-      (await deleteCollectionWhere(store, 'sources', teamId));
     deletedCounts.connections =
       (deletedCounts.connections ?? 0) +
       (await deleteCollectionWhere(store, 'connections', teamId));
@@ -237,6 +251,9 @@ export async function runTeamCascadeDelete(
     deletedCounts.preset_dashboard_filters =
       (deletedCounts.preset_dashboard_filters ?? 0) +
       (await deleteCollectionWhere(store, 'preset_dashboard_filters', teamId));
+    deletedCounts.data_tasks =
+      (deletedCounts.data_tasks ?? 0) +
+      (await deleteCollectionWhere(store, 'data_tasks', teamId));
 
     // 9. Remove the team document itself.
     await store.teams.remove(teamId);

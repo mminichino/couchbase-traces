@@ -3,6 +3,8 @@ import type {
   SubFeatures,
 } from '@couchbase-traces/common-utils/dist/rbac';
 
+import { buildDataApiRoutePrivileges } from './dataApiRouteSpecs';
+
 export type RoutePrivilegeSpec =
   | { kind: 'public' }
   | { kind: 'authenticated' }
@@ -311,6 +313,9 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
   'opamp:POST /v1/opamp': priv.public(),
   'opamp:GET /health': priv.public(),
   'opamp:GET /ready': priv.public(),
+
+  // Data API (/api/v2/data + standalone data: sub-application)
+  ...buildDataApiRoutePrivileges(),
 };
 
 /**

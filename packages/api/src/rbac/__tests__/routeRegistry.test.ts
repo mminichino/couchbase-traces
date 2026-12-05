@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
 import apiApp from '@/api-app';
+import dataApiApp from '@/dataApi/app';
 import mcpApp from '@/mcp/app';
 import { createServer as createMcpServer } from '@/mcp/mcpServer';
 import opampApp from '@/opamp/app';
@@ -17,7 +18,15 @@ describe('RBAC exhaustive route & MCP tool registry', () => {
     const opampRoutes = discoverExpressRoutes(opampApp, {
       keyNamespace: 'opamp:',
     });
-    const allRoutes = [...mainRoutes, ...mcpRoutes, ...opampRoutes];
+    const dataRoutes = discoverExpressRoutes(dataApiApp, {
+      keyNamespace: 'data:',
+    });
+    const allRoutes = [
+      ...mainRoutes,
+      ...mcpRoutes,
+      ...opampRoutes,
+      ...dataRoutes,
+    ];
 
     const missingAttachment = allRoutes
       .filter(r => r.declaredSpec == null)

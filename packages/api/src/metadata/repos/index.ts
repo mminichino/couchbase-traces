@@ -3,6 +3,7 @@ import { AlertRepository } from '@/metadata/repos/alerts';
 import { AuditLogRepository } from '@/metadata/repos/auditLogs';
 import { ConnectionRepository } from '@/metadata/repos/connections';
 import { DashboardRepository } from '@/metadata/repos/dashboards';
+import { DataTaskRepository } from '@/metadata/repos/dataTasks';
 import type { RepoDeps } from '@/metadata/repos/docs';
 import { FavoriteRepository } from '@/metadata/repos/favorites';
 import { MembershipRepository } from '@/metadata/repos/memberships';
@@ -40,6 +41,7 @@ export type Repositories = {
   tags: TagRepository;
   alerts: AlertRepository;
   alertHistory: AlertHistoryRepository;
+  dataTasks: DataTaskRepository;
 };
 
 export function createRepositories(deps: RepoDeps): Repositories {
@@ -61,5 +63,6 @@ export function createRepositories(deps: RepoDeps): Repositories {
     tags: new TagRepository(deps),
     alerts: new AlertRepository(deps),
     alertHistory: new AlertHistoryRepository(deps),
+    dataTasks: new DataTaskRepository(deps),
   };
 }

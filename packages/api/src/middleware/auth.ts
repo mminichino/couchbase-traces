@@ -110,14 +110,19 @@ function getRequestedTeamHeader(req: Request): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
-async function isAccessibleTeam(teamId: string, user: IUser): Promise<boolean> {
+export async function isAccessibleTeam(
+  teamId: string,
+  user: IUser,
+): Promise<boolean> {
   const store = getMetadataStore();
   const team = await store.teams.getById(teamId);
   if (!team || team.deletingAt) return false;
   return store.memberships.isMember(teamId, user._id);
 }
 
-async function resolveDefaultOrFirstTeam(user: IUser): Promise<string | null> {
+export async function resolveDefaultOrFirstTeam(
+  user: IUser,
+): Promise<string | null> {
   const store = getMetadataStore();
   const defaultTeam = user.defaultTeam ?? user.team;
   if (defaultTeam && (await isAccessibleTeam(defaultTeam, user))) {
@@ -220,7 +225,7 @@ function nextWithQueryAttribution(req: Request, next: NextFunction): void {
   );
 }
 
-const LOCAL_APP_USER: IUser = {
+export const LOCAL_APP_USER: IUser = {
   _id: '_local_user_',
   email: 'local-user@example.com',
   team: '_local_team_',

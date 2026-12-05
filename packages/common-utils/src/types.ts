@@ -2588,10 +2588,31 @@ const RequiredTimestampColumnSchema = z
   .string()
   .min(1, 'Timestamp Column is required');
 
+export const SOURCE_ALIAS_REGEX = /^[a-z0-9][a-z0-9._-]{0,127}$/;
+
+export function slugifySourceAlias(name: string): string {
+  const slug = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/^[^a-z0-9]+/, '')
+    .replace(/[-_.]+$/, '')
+    .slice(0, 128);
+  return slug || 'source';
+}
+
 // Base schema with fields common to all source types
 export const BaseSourceSchema = z.object({
   id: z.string(),
   name: z.string().min(1, 'Name is required'),
+  alias: z
+    .string()
+    .regex(
+      SOURCE_ALIAS_REGEX,
+      'Alias must start with lowercase alphanumeric and contain only a-z, 0-9, ., _, -',
+    )
+    .optional(),
+  allowMissingTimestamp: z.boolean().optional(),
   section: z.string().max(256).optional(),
   kind: z.nativeEnum(SourceKind),
   connection: z.string().min(1, 'Server Connection is required'),

@@ -51,6 +51,9 @@ spec:
             - name: opamp
               containerPort: {{ .Values.app.service.opampPort }}
               protocol: TCP
+            - name: data-api
+              containerPort: {{ .Values.app.service.dataApiPort | default 4330 }}
+              protocol: TCP
           env:
             - name: CBT_APP_PORT
               value: {{ .Values.app.service.appPort | quote }}
@@ -60,6 +63,17 @@ spec:
               value: {{ .Values.app.service.opampPort | quote }}
             - name: OPAMP_PORT
               value: {{ .Values.app.service.opampPort | quote }}
+            - name: CBT_DATA_API_PORT
+              value: {{ .Values.app.service.dataApiPort | default 4330 | quote }}
+            - name: CBT_COUCHBASE_QUERY_USER
+              value: {{ .Values.auth.queryUser | quote }}
+            - name: CBT_COUCHBASE_INGEST_USER
+              value: {{ .Values.auth.ingestUser | quote }}
+            - name: CBT_COUCHBASE_INGEST_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.ingestPassword }}
             - name: SERVER_URL
               value: {{ printf "http://127.0.0.1:%v" .Values.app.service.apiPort | quote }}
             - name: FRONTEND_URL

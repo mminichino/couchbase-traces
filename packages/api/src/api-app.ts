@@ -6,6 +6,7 @@ import session from 'express-session';
 import onHeaders from 'on-headers';
 
 import * as config from './config';
+import { createDataApiRouter } from './dataApi/router';
 import mcpRouter from './mcp/app';
 import { getMetadataStore } from './metadata';
 import { MetadataSessionStore } from './metadata/sessionStore';
@@ -61,16 +62,29 @@ if (!config.IS_CI && config.FRONTEND_URL) {
   }
 }
 
+const skipForDataApi =
+  (mw: express.RequestHandler): express.RequestHandler =>
+  (req, res, next) =>
+    req.path === '/api/v2/data' || req.path.startsWith('/api/v2/data/')
+      ? next()
+      : mw(req, res, next);
+
 app.disable('x-powered-by');
 app.use(compression());
-app.use(express.json({ limit: '32mb', verify: captureProxyBody }));
-app.use(express.text({ limit: '32mb', verify: captureProxyBody }));
 app.use(
-  express.urlencoded({
-    extended: false,
-    limit: '32mb',
-    verify: captureProxyBody,
-  }),
+  skipForDataApi(express.json({ limit: '32mb', verify: captureProxyBody })),
+);
+app.use(
+  skipForDataApi(express.text({ limit: '32mb', verify: captureProxyBody })),
+);
+app.use(
+  skipForDataApi(
+    express.urlencoded({
+      extended: false,
+      limit: '32mb',
+      verify: captureProxyBody,
+    }),
+  ),
 );
 app.use(session(sess));
 
@@ -144,6 +158,7 @@ if (
   logger.info('Swagger UI setup and available at /api/v2/docs');
 }
 
+app.use('/api/v2/data', createDataApiRouter());
 app.use('/api/v2', externalRoutersV2);
 
 attachRoutePrivileges(app, HTTP_ROUTE_PRIVILEGES);

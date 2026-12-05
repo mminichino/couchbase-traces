@@ -2,6 +2,7 @@ import { IncomingMessage, ServerResponse } from 'http';
 import { Socket } from 'net';
 
 jest.mock('@/api-app', () => ({ __esModule: true, default: jest.fn() }));
+jest.mock('@/dataApi/app', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('@/controllers/team', () => ({
   LOCAL_APP_TEAM: { _id: { toString: () => 'local-team' } },
 }));
