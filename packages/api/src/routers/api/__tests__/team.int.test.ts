@@ -288,22 +288,20 @@ describe('team router', () => {
 
   it('GET /team/invitations', async () => {
     const { agent } = await getLoggedInAgent(server);
-    await Promise.all([
-      agent
-        .post('/team/invitation')
-        .send({
-          email: 'user1@example.com',
-          name: 'User 1',
-        })
-        .expect(200),
-      agent
-        .post('/team/invitation')
-        .send({
-          email: 'user2@example.com',
-          name: 'User 2',
-        })
-        .expect(200),
-    ]);
+    await agent
+      .post('/team/invitation')
+      .send({
+        email: 'user1@example.com',
+        name: 'User 1',
+      })
+      .expect(200);
+    await agent
+      .post('/team/invitation')
+      .send({
+        email: 'user2@example.com',
+        name: 'User 2',
+      })
+      .expect(200);
 
     const resp = await agent.get('/team/invitations').expect(200);
     expect(

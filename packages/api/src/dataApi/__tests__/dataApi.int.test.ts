@@ -27,6 +27,11 @@ const NOOP_LOGGER = {
   error: () => undefined,
 };
 
+const realFetch: typeof fetch =
+  typeof Reflect.get(globalThis, 'realFetch') === 'function'
+    ? Reflect.get(globalThis, 'realFetch')
+    : fetch;
+
 describe('Data API live Couchbase integration & throughput', () => {
   const server = getServer();
 
@@ -296,7 +301,7 @@ describe('Data API live Couchbase integration & throughput', () => {
           eventTimeMs: nowMs,
         },
       ]);
-      const warmRes = await fetch(bulkUrl, {
+      const warmRes = await realFetch(bulkUrl, {
         method: 'POST',
         headers: bulkHeaders,
         body: `{"create":{"_id":"warmup-bulk"}}\n{"Timestamp":"${nowIso}","Body":"warmup"}\n`,
@@ -349,7 +354,7 @@ describe('Data API live Couchbase integration & throughput', () => {
         const t1 = performance.now();
         const bulkResponses = await Promise.all(
           payloads.map(async body => {
-            const res = await fetch(bulkUrl, {
+            const res = await realFetch(bulkUrl, {
               method: 'POST',
               headers: bulkHeaders,
               body,

@@ -147,7 +147,10 @@ export class TeamInviteRepository {
   async listByTeam(teamId: Id): Promise<ITeamInvite[]> {
     const rows = await this.deps.find.find<unknown>('team_invites', {
       where: { teamId },
-      orderBy: [{ field: 'createdAt', dir: 'asc' }],
+      orderBy: [
+        { field: 'createdAt', dir: 'asc' },
+        { field: 'email', dir: 'asc' },
+      ],
     });
     return parseRows(TeamInviteDocSchema, 'team_invites', rows, toInvite);
   }
