@@ -19,6 +19,7 @@ import { getSource } from '@/controllers/sources';
 import { MCP_REQUEST_TIMEOUT } from '@/mcp/tools/query/helpers';
 import { getNonNullUserWithTeam } from '@/middleware/auth';
 import { DataClient } from '@/query';
+import { assertContextSourceReadable } from '@/rbac/sourceAccess';
 import { llmTelemetry } from '@/utils/aiTelemetry';
 import { couchbaseConsumerHttpResponse } from '@/utils/couchbaseConsumerErrors';
 import {
@@ -51,8 +52,6 @@ router.post(
   }),
   async (req, res, next) => {
     try {
-      const model = getAIModel();
-
       const { teamId, userId } = getNonNullUserWithTeam(req);
 
       const { text, sourceId } = req.body;
@@ -63,6 +62,10 @@ router.post(
         logger.error({ message: 'invalid source id', sourceId, teamId });
         throw new Api404Error('Invalid source');
       }
+
+      await assertContextSourceReadable(source);
+
+      const model = getAIModel();
 
       const queryLanguage = await queryLanguageForConnection(
         source.connection.toString(),

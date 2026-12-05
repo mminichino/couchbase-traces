@@ -1,3 +1,5 @@
+import './dataLayerSetup';
+
 import compression from 'compression';
 import express from 'express';
 import session from 'express-session';

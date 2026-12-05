@@ -32,6 +32,7 @@ import {
   type TimeoutOutcome,
 } from '@/mcp/utils/timeout';
 import { DataClient } from '@/query';
+import { assertContextSourceReadable } from '@/rbac';
 import logger from '@/utils/logger';
 import { trimToolResponse } from '@/utils/trimToolResponse';
 
@@ -108,6 +109,11 @@ async function describeSourceSchema(
     return mcpUserError(
       `Source "${sourceId}" not found. Call cbt_list_sources to see available source IDs.`,
     );
+  }
+  try {
+    await assertContextSourceReadable(source);
+  } catch (err) {
+    return mcpUserError(err instanceof Error ? err.message : 'Forbidden');
   }
 
   const connectionId = source.connection.toString();

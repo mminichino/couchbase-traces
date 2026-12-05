@@ -1,16 +1,8 @@
-import SqlString from 'sqlstring';
-import { Metadata } from '@couchbase-traces/common-utils/dist/core/metadata';
 import { errorStatusPredicateSql } from '@couchbase-traces/common-utils/dist/core/spanPredicates';
-import { renderChartConfig } from '@couchbase-traces/common-utils/dist/dataLayer';
-import { resolveConnectionKind } from '@couchbase-traces/common-utils/dist/dataLayer';
-import { sqlExpr } from '@couchbase-traces/common-utils/dist/query';
 import { TTraceSource } from '@couchbase-traces/common-utils/dist/types';
 import { useQuery } from '@tanstack/react-query';
 
-import { getServiceMapQueryCouchbase } from '@/couchbase/serviceMap';
 import { useDataClient } from '@/query';
-
-import { useMetadataWithSettings } from './useMetadata';
 
 export type SpanAggregationRow = {
   serverServiceName: string;
@@ -30,185 +22,6 @@ export type SpanAggregationRow = {
 
 export function serviceMapErrorCountSql(): string {
   return `countIf(${errorStatusPredicateSql('ServerSpans.statusCode')})`;
-}
-
-async function getServiceMapQuery({
-  source,
-  dateRange,
-  traceId,
-  metadata,
-  samplingFactor,
-  where,
-  whereLanguage,
-  serviceNames,
-}: {
-  source: TTraceSource;
-  dateRange: [Date, Date];
-  traceId?: string;
-  metadata: Metadata;
-  samplingFactor: number;
-  where?: string;
-  whereLanguage?: 'sql' | 'lucene';
-  serviceNames?: string[];
-}) {
-  // Don't sample if we're looking for a specific trace
-  const effectiveSamplingLevel = traceId ? 1 : samplingFactor;
-
-  const baseCTEConfig = {
-    from: source.from,
-    connection: source.connection,
-    dateRange,
-    timestampValueExpression: source.timestampValueExpression,
-    ...(source.implicitColumnExpression != null
-      ? { implicitColumnExpression: source.implicitColumnExpression }
-      : {}),
-    where: where || '',
-    whereLanguage: whereLanguage ?? 'lucene',
-    filters: [
-      // Sample a subset of traces, for performance in the following join
-      {
-        type: 'sql' as const,
-        condition: `cityHash64(${source.traceIdExpression}) % ${effectiveSamplingLevel} = 0`,
-      },
-      // Optionally filter for a specific trace ID
-      ...(traceId
-        ? [
-            {
-              type: 'sql' as const,
-              condition: SqlString.format('?? = ?', [
-                source.traceIdExpression,
-                traceId,
-              ]),
-            },
-          ]
-        : []),
-    ],
-    select: [
-      {
-        valueExpression: source.traceIdExpression ?? 'TraceId',
-        alias: 'traceId',
-      },
-      {
-        valueExpression: source.spanIdExpression ?? 'SpanId',
-        alias: 'spanId',
-      },
-      {
-        valueExpression: source.serviceNameExpression ?? 'ServiceName',
-        alias: 'serviceName',
-      },
-      {
-        valueExpression: source.parentSpanIdExpression ?? 'ParentSpanId',
-        alias: 'parentSpanId',
-      },
-      {
-        valueExpression: source.statusCodeExpression ?? 'StatusCode',
-        alias: 'statusCode',
-      },
-      // Carry the raw span duration through so we can aggregate latency.
-      // Only available when the source defines a duration expression.
-      ...(source.durationExpression
-        ? [
-            {
-              valueExpression: source.durationExpression,
-              alias: 'duration',
-            },
-          ]
-        : []),
-    ],
-  };
-
-  const kind = await resolveConnectionKind(source.connection);
-  if (kind === 'couchbase') {
-    return getServiceMapQueryCouchbase({
-      source,
-      dateRange,
-      traceId,
-      metadata,
-      samplingFactor: effectiveSamplingLevel,
-      where,
-      whereLanguage,
-      serviceNames,
-    });
-  }
-
-  const [serverCTE, clientCTE] = await Promise.all([
-    renderChartConfig(
-      {
-        ...baseCTEConfig,
-        filters: [
-          ...baseCTEConfig.filters,
-          {
-            type: 'sql',
-            condition: `${source.spanKindExpression} IN ['Server', 'Consumer', 'SPAN_KIND_SERVER', 'SPAN_KIND_CONSUMER']`,
-          },
-        ],
-      },
-      metadata,
-      source.querySettings,
-    ),
-    renderChartConfig(
-      {
-        ...baseCTEConfig,
-        filters: [
-          ...baseCTEConfig.filters,
-          {
-            type: 'sql',
-            condition: `${source.spanKindExpression} IN ['Client', 'Producer', 'SPAN_KIND_CLIENT', 'SPAN_KIND_PRODUCER']`,
-          },
-        ],
-      },
-      metadata,
-      source.querySettings,
-    ),
-  ]);
-
-  const serviceNameInList = serviceNames?.length
-    ? { UNSAFE_RAW_SQL: serviceNames.map(s => SqlString.escape(s)).join(', ') }
-    : null;
-  const serviceNameFilter = serviceNameInList
-    ? sqlExpr`AND (
-        ServerSpans.serviceName IN (${serviceNameInList})
-        OR ClientSpans.serviceName IN (${serviceNameInList})
-      )`
-    : sqlExpr``;
-
-  // Latency percentiles over the server spans. Empty fragment when the source
-  // has no duration expression. Percentiles can't be combined client-side, so
-  // they're computed server-side per grouping set (see GROUPING SETS below).
-  // One quantiles(...) call maintains a single reservoir sketch for all three
-  // percentiles, ~3x cheaper than three separate quantile() aggregations.
-  const latencySelect = source.durationExpression
-    ? sqlExpr`,
-      quantiles(0.5, 0.95, 0.99)(ServerSpans.duration) as quantiles`
-    : sqlExpr``;
-
-  // Left join to support services which receive requests from clients that are
-  // not instrumented. GROUPING SETS emits, in one pass, both a per-edge row
-  // (server + client) and a rolled-up per-service node row (server only);
-  // GROUPING() flags which is which so node and edge percentiles are each
-  // computed over the right set of spans. Ordering helps stable graph layout.
-  return sqlExpr`
-    WITH
-      ServerSpans AS (${serverCTE}),
-      ClientSpans AS (${clientCTE})
-    SELECT
-      ServerSpans.serviceName AS serverServiceName,
-      ClientSpans.serviceName AS clientServiceName,
-      GROUPING(ClientSpans.serviceName) AS isNodeLevel,
-      count(*) * ${{ Int64: effectiveSamplingLevel }} as requestCount,
-      ${serviceMapErrorCountSql()} * ${{ Int64: effectiveSamplingLevel }} as errorCount${latencySelect}
-    FROM ServerSpans
-      LEFT JOIN ClientSpans
-        ON ServerSpans.traceId = ClientSpans.traceId
-        AND ServerSpans.parentSpanId = ClientSpans.spanId
-    WHERE (ClientSpans.serviceName IS NULL OR ServerSpans.serviceName != ClientSpans.serviceName)
-      ${serviceNameFilter}
-    GROUP BY GROUPING SETS (
-      (ServerSpans.serviceName, ClientSpans.serviceName),
-      (ServerSpans.serviceName)
-    )
-    ORDER BY serverServiceName, isNodeLevel, clientServiceName
-  `;
 }
 
 export type IncomingRequestStats = {
@@ -367,7 +180,6 @@ export default function useServiceMap({
   serviceNames?: string[];
 }) {
   const client = useDataClient();
-  const metadata = useMetadataWithSettings();
 
   return useQuery({
     queryKey: [
@@ -381,28 +193,16 @@ export default function useServiceMap({
       serviceNames,
     ],
     queryFn: async ({ signal }) => {
-      const query = await getServiceMapQuery({
-        source,
-        dateRange,
-        traceId,
-        metadata,
-        samplingFactor,
-        where,
-        whereLanguage,
-        serviceNames,
-      });
-
       const data = await client
-        .query({
-          query: query.sql,
-          query_params: query.params,
-          connectionId: source.connection,
-          format: 'JSON',
+        .queryServiceMap({
+          sourceId: source.id,
+          dateRange,
+          traceId,
+          samplingFactor,
+          where,
+          whereLanguage,
+          serviceNames,
           abort_signal: signal,
-          query_settings: {
-            max_execution_time: 60,
-            join_algorithm: 'auto',
-          },
         })
         .then(res => res.json<Record<string, unknown>>())
         .then(data => data.data.map(spanAggregationRowFromJson));

@@ -25,6 +25,7 @@ import {
 import { assertMcpSliceForConnection } from '@/mcp/utils/mcpSlice';
 import { runWithTimeout } from '@/mcp/utils/timeout';
 import { DataClient } from '@/query';
+import { withInternalMetadataBypass } from '@/rbac';
 import logger from '@/utils/logger';
 
 import { QUERYABLE_METRIC_KINDS, sanitizeMetricTables } from './metricKinds';
@@ -333,10 +334,12 @@ export function registerListSources({
 
       // Best-effort: never let preview sampling fail or stall the catalog.
       try {
-        await attachMetricNamePreviews({
-          teamId: teamId.toString(),
-          entries: metricPreviewEntries,
-        });
+        await withInternalMetadataBypass(() =>
+          attachMetricNamePreviews({
+            teamId: teamId.toString(),
+            entries: metricPreviewEntries,
+          }),
+        );
       } catch (e) {
         logger.warn(
           { teamId, error: e },

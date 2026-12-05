@@ -1,8 +1,6 @@
-import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
 import { trace } from '@opentelemetry/api';
 import { z } from 'zod';
 
-import { getSource } from '@/controllers/sources';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import { parseTimeRange } from '@/mcp/tools/query/helpers';
 import type { ToolRegistrar } from '@/mcp/tools/types';
@@ -23,7 +21,10 @@ import {
   type DiscoverableMetricKind,
   METRIC_DEFAULT_LOOKBACK_MS,
 } from './metricKinds';
-import { resolveMetricConnectionClient } from './metricTable';
+import {
+  resolveMetricConnectionClient,
+  resolveReadableMetricSource,
+} from './metricTable';
 
 // Wall-clock budget for the whole call.
 const LIST_TIMEOUT_MS = MCP_TOOL_TIMEOUT_MS;
@@ -92,17 +93,13 @@ async function listMetricsImpl(
   deadlineAt: number,
   signal: AbortSignal,
 ) {
-  const source = await getSource(teamId, input.sourceId);
-  if (!source) {
-    return mcpUserError(
-      `Source "${input.sourceId}" not found. Call cbt_list_sources to see available source IDs.`,
-    );
-  }
-  if (source.kind !== SourceKind.Metric) {
-    return mcpUserError(
-      `Source "${input.sourceId}" is a "${source.kind}" source, not a metric source. cbt_list_metrics only works on metric sources — call cbt_list_sources to find one whose kind is "metric".`,
-    );
-  }
+  const resolved = await resolveReadableMetricSource(
+    teamId,
+    input.sourceId,
+    'cbt_list_metrics only works on metric sources — call cbt_list_sources to find one whose kind is "metric".',
+  );
+  if ('error' in resolved) return resolved.error;
+  const { source } = resolved;
 
   const timeRange = parseTimeRange(
     input.startTime,

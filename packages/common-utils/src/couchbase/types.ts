@@ -1,5 +1,6 @@
 import type { ResponseJSON } from '@/query';
 import type { QueryAttribution } from '@/query/attribution';
+import type { ChartConfigWithOptDateRange, QuerySettings } from '@/types';
 
 import type { SerializedQueryError } from './errors';
 
@@ -89,6 +90,55 @@ export type CouchbaseQueryRequestBody = {
   queryId?: string;
   attribution?: QueryAttribution;
 };
+
+export interface CouchbaseQueryConfigInputs<
+  F extends CouchbaseFormat = 'JSON',
+> {
+  config: ChartConfigWithOptDateRange;
+  querySettings?: QuerySettings;
+  explain?: boolean;
+  format?: F;
+  columns?: string[];
+  columnTypes?: Record<string, string>;
+  timeoutMs?: number;
+  scanConsistency?: ScanConsistency;
+  abort_signal?: AbortSignal;
+  queryId?: string;
+  attribution?: QueryAttribution;
+}
+
+/** Request body of POST /api/couchbase/query-config. */
+export type CouchbaseQueryConfigRequestBody = {
+  config: ChartConfigWithOptDateRange;
+  querySettings?: QuerySettings;
+  explain?: boolean;
+  format?: CouchbaseFormat;
+  columns?: string[];
+  columnTypes?: Record<string, string>;
+  timeoutMs?: number;
+  scanConsistency?: ScanConsistency;
+  queryId?: string;
+  attribution?: QueryAttribution;
+};
+
+export type RemoteMetadataOp =
+  | 'inferFields'
+  | 'mapKeys'
+  | 'mapValues'
+  | 'keyValues'
+  | 'valuesDistribution'
+  | 'metricNames'
+  | 'listKeyspaces'
+  | 'serverVersion'
+  | 'validateExpression';
+
+export interface RemoteMetadataClient {
+  metadataRequest(
+    op: RemoteMetadataOp,
+    payload: Record<string, unknown>,
+    signal?: AbortSignal,
+  ): Promise<unknown>;
+}
 
 /** Pino-compatible subset; keeps common-utils free of a logger dependency. */
 export type CouchbaseLogger = {

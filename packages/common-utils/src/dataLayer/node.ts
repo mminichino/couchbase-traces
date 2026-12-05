@@ -2,6 +2,8 @@ import {
   type CouchbaseConnectionConfig,
   CouchbaseNodeClient,
 } from '@/couchbase/node';
+import type { CouchbaseFormat, CouchbaseResultSet } from '@/couchbase/types';
+import type { QueryInputs } from '@/query/types';
 import type { TeamQuerySettings } from '@/types';
 
 import { runChartQuery, runChartValidity } from './chartQuery';
@@ -50,14 +52,15 @@ export class NodeDataClient implements DataClientLike {
     this.queryTimeoutMs = opts.queryTimeoutMs;
   }
 
-  async query(...args: Parameters<DataClientLike['query']>) {
-    const inputs = args[0];
+  async query<F extends CouchbaseFormat = 'JSON'>(
+    inputs: QueryInputs<F>,
+  ): Promise<CouchbaseResultSet<F>> {
     const id = inputs.connectionId;
     if (!id) {
       throw new Error('A connection id is required for Couchbase queries');
     }
     const client = await this.clientFor(id);
-    return client.query(inputs);
+    return client.query<F>(inputs);
   }
 
   queryChartConfig: DataClientLike['queryChartConfig'] = args =>

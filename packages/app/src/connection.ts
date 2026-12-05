@@ -1,9 +1,12 @@
+import { useCallback, useState } from 'react';
 import type { SerializedQueryError } from '@couchbase-traces/common-utils/dist/couchbase/errors';
 import { clearConnectionKindCache } from '@couchbase-traces/common-utils/dist/dataLayer';
 import { Connection } from '@couchbase-traces/common-utils/dist/types';
+import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { cbtServer } from '@/api';
+import type { ConnectionFormValues } from '@/components/CouchbaseConnectionFields';
 
 /** Legacy local-mode storage key; local app mode was removed in Phase 10. */
 export const LOCAL_STORE_CONNECTIONS_KEY = 'cbt-local-connections';
@@ -71,7 +74,11 @@ export function useUpdateConnection() {
   });
 }
 
-export type ConnectionTestResult = { success: boolean; error?: string };
+export type ConnectionTestResult = {
+  success: boolean;
+  error?: string;
+  scopeWarning?: string;
+};
 
 export type ConnectionTestRequest = {
   kind: 'couchbase';
@@ -92,10 +99,103 @@ export async function testConnectionByKind(
     method: 'POST',
     json: body,
     throwHttpErrors: false,
-  }).json<{ success: boolean; error?: SerializedQueryError }>();
+  }).json<{
+    success: boolean;
+    error?: SerializedQueryError;
+    scopeWarning?: string;
+  }>();
   return {
     success: res.success === true,
     error: res.error?.message,
+    scopeWarning: res.scopeWarning,
+  };
+}
+
+export function useConnectionCredentialScope(connectionId?: string) {
+  return useQuery<{ scopeWarning: string | null }>({
+    queryKey: ['connectionCredentialScope', connectionId],
+    queryFn: () =>
+      cbtServer(`connections/${connectionId}/credential-scope`, {
+        throwHttpErrors: false,
+      }).json<{ scopeWarning: string | null }>(),
+    enabled: Boolean(connectionId),
+    retry: false,
+  });
+}
+
+export enum TestConnectionState {
+  Loading = 'loading',
+  Valid = 'valid',
+  Invalid = 'invalid',
+}
+
+export function useTestConnection({
+  getValues,
+  connectionId,
+  isNew,
+}: {
+  getValues: () => ConnectionFormValues;
+  connectionId: string;
+  isNew: boolean;
+}) {
+  const [testConnectionState, setTestConnectionState] =
+    useState<TestConnectionState | null>(null);
+  const [testedScopeWarning, setTestedScopeWarning] = useState<
+    string | undefined
+  >(undefined);
+
+  const handleTestConnection = useCallback(async () => {
+    const values = getValues();
+    const { username } = values;
+    const password = values.password ?? '';
+    const host = values.host.trim();
+
+    if (testConnectionState) {
+      return;
+    }
+
+    setTestConnectionState(TestConnectionState.Loading);
+
+    try {
+      const result = await testConnectionByKind({
+        kind: 'couchbase',
+        host,
+        username,
+        password: password || undefined,
+        wanProfile: values.wanProfile,
+        tlsCaCertificate: values.tlsCaCertificate || undefined,
+        connectionId: isNew ? undefined : connectionId,
+      });
+      if (result.success) {
+        setTestConnectionState(TestConnectionState.Valid);
+        setTestedScopeWarning(result.scopeWarning ?? '');
+      } else {
+        setTestConnectionState(TestConnectionState.Invalid);
+        notifications.show({
+          color: 'red',
+          message: result.error || 'Connection test failed',
+          autoClose: 5000,
+        });
+      }
+    } catch (error: any) {
+      const body = await error.response?.json();
+      setTestConnectionState(TestConnectionState.Invalid);
+      notifications.show({
+        color: 'red',
+        message: body?.error ?? 'Failed to test connection',
+        autoClose: 5000,
+      });
+    }
+
+    setTimeout(() => {
+      setTestConnectionState(null);
+    }, 2000);
+  }, [getValues, testConnectionState, connectionId, isNew]);
+
+  return {
+    testConnectionState,
+    testedScopeWarning,
+    handleTestConnection,
   };
 }
 

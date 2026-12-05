@@ -90,3 +90,47 @@ and as documents in `cbt_meta.app.audit_logs` with automatic TTL expiration
 controlled by `CBT_AUDIT_RETENTION_DAYS` (default `90`). Sensitive fields
 (passwords, tokens, API keys, secrets, hashes) are automatically redacted before
 persistence.
+
+## Query authorization
+
+Data `read` privileges are enforced on every query path across the web API, CLI,
+External API v2, MCP tools, AI assistant, and background alerts:
+
+- **Server-rendered queries (`POST /api/couchbase/query-config`)**: Charts,
+  searches, histograms, trace waterfalls, and metric queries send structured
+  `ChartConfigWithOptDateRange` payloads instead of raw SQL++. The server
+  resolves every referenced source (`from`, `join`, `with`), verifies `read`
+  access on each source alias in the active team, renders SQL++ server-side, and
+  streams the response.
+- **Typed metadata and multi-source endpoints**: Field discovery (`INFER`), map
+  key enumeration, value lists (`POST /api/couchbase/metadata`), service maps
+  (`POST /api/couchbase/service-map`), and session lists
+  (`POST /api/couchbase/sessions-list`) authorize every target `sourceId` before
+  rendering and executing server-side SQL++.
+- **Raw SQL++ and SQL filter fragments (`POST /api/couchbase`)**: Raw SQL++
+  execution and SQL `WHERE`/`SELECT`/`GROUP BY`/`HAVING` fragments require the
+  `rawQuery` feature privilege. Before executing, the server runs `EXPLAIN` (with
+  an LRU plan cache keyed by statement hash) to extract every referenced
+  keyspace—including subqueries, CTEs, `JOIN`, `NEST`, `UNION`, `INFER`, and
+  `ADVISE`—and verifies that each keyspace maps to a team source the caller may
+  `read`. Unmapped keyspaces are refused and recorded in the audit log
+  (`authz.denied`). `system:` keyspaces require either `systemKeyspaces: true` or
+  `clusterMonitor` for the allowlisted cluster-monitoring catalog views.
+
+## Least-privilege Couchbase connection credentials
+
+As defense-in-depth alongside application-level query authorization, configure a
+dedicated Couchbase Server 8.x / Capella database user for each connection rather
+than sharing cluster administrator credentials:
+
+- Grant only **`query_select[bucket:scope:collection]`** and
+  **`data_reader[bucket:scope:collection]`** scoped to the exact collections
+  backing that team's sources (plus **`query_manage_index`** or
+  **`query_system_catalog`** only if `INFER` or cluster monitoring is needed).
+- Avoid cluster-wide roles (`admin`, `ro_admin`, `query_select[*]`,
+  `data_reader[*]`) on telemetry connections.
+- When editing a connection in **Team Settings → Connections**, Couchbase Traces
+  checks `system:keyspaces` accessible to the connection's credentials and shows
+  a non-blocking warning if the credentials can read collections outside the
+  team's configured sources.
+

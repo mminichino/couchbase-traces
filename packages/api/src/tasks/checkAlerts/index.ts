@@ -18,10 +18,6 @@ import {
   getMetadata,
   renderChartConfig,
 } from '@couchbase-traces/common-utils/dist/dataLayer';
-import {
-  DataClient,
-  withQueryAttribution,
-} from '@couchbase-traces/common-utils/dist/dataLayer/node';
 import { getDashboardVariableDeclarations } from '@couchbase-traces/common-utils/dist/filters';
 import {
   isBuilderChartConfig,
@@ -73,6 +69,8 @@ import type { IDashboard } from '@/metadata/schemas/dashboard';
 import type { ISavedSearch } from '@/metadata/schemas/savedSearch';
 import { ISource } from '@/metadata/schemas/source';
 import type { IWebhook } from '@/metadata/schemas/webhook';
+import { DataClient, withQueryAttribution } from '@/query';
+import { withQueryAuthContext } from '@/rbac/queryAuthContext';
 import { resolvePrincipalPrivilegesInTeam } from '@/rbac/resolve';
 import {
   isClientTimeoutOrAbortError,
@@ -275,6 +273,12 @@ const makeQueryAlertError = (
   e: unknown,
   requestTimeoutMs: number,
 ): IAlertError => {
+  if (
+    e instanceof Error &&
+    (e as { code?: string }).code === 'PERMISSION_DENIED'
+  ) {
+    return makeAlertError(AlertErrorType.INVALID_ALERT, getErrorMessage(e));
+  }
   if (!isQueryTimeoutError(e)) {
     return makeAlertError(AlertErrorType.QUERY_ERROR, getErrorMessage(e));
   }
@@ -2117,15 +2121,38 @@ export default class CheckAlertTask implements CbtTask {
                 // probes and the notification's sample rows all get tagged.
                 await withQueryAttribution(
                   alertQueryAttribution(alert),
-                  async () =>
-                    processAlert(
-                      alertTask.now,
-                      alert,
-                      dataClient,
-                      conn.id,
-                      this.provider,
-                      teamWebhooksById,
-                    ),
+                  async () => {
+                    const runProcess = () =>
+                      processAlert(
+                        alertTask.now,
+                        alert,
+                        dataClient,
+                        conn.id,
+                        this.provider,
+                        teamWebhooksById,
+                      );
+                    if (
+                      alert.alert.runAs &&
+                      metadataReadiness().state !== 'disabled'
+                    ) {
+                      const runAsEff = await resolvePrincipalPrivilegesInTeam(
+                        alert.alert.runAs,
+                        alert.alert.team,
+                      );
+                      if (runAsEff) {
+                        return withQueryAuthContext(
+                          {
+                            teamId: conn.team.toString(),
+                            effectivePrivileges: runAsEff,
+                            actorId: String(alert.alert.runAs),
+                            actorType: 'system',
+                          },
+                          runProcess,
+                        );
+                      }
+                    }
+                    return runProcess();
+                  },
                 );
               },
               {

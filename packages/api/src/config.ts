@@ -130,9 +130,10 @@ export const COUCHBASE_FRAME_ROWS = positiveIntEnv(
   500,
 );
 
-// Read here only so webhook validation can block these hosts; the services
-// that own them read them directly.
+// Read here only so webhook validation and RBAC checks can block these;
+// the services that own them read them directly.
 export const CBT_METADATA_CONNSTR = env.CBT_METADATA_CONNSTR;
+export const CBT_METADATA_BUCKET = env.CBT_METADATA_BUCKET || 'cbt_meta';
 export const CBT_COUCHBASE_CONNSTR = env.CBT_COUCHBASE_CONNSTR;
 export const OTEL_EXPORTER_OTLP_ENDPOINT = env.OTEL_EXPORTER_OTLP_ENDPOINT;
 

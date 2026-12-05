@@ -62,14 +62,9 @@ function buildTraceSelectExpression(source: SourceResponse): string {
   return cols.join(', ');
 }
 
-/**
- * Build a search query using renderChartConfig — works for both
- * log and trace sources.
- */
-export async function buildEventSearchQuery(
+export function buildEventSearchConfig(
   opts: SearchQueryOptions,
-  metadata: Metadata,
-): Promise<SqlFrag> {
+): BuilderChartConfigWithDateRange {
   const {
     source,
     selectOverride,
@@ -84,13 +79,13 @@ export async function buildEventSearchQuery(
   const firstTsExpr = getFirstTimestampValueExpression(tsExpr) ?? tsExpr;
   const orderBy = source.orderByExpression ?? `${firstTsExpr} DESC`;
 
-  // Use the override if provided, otherwise the source's default
   let selectExpr = selectOverride ?? source.defaultTableSelectExpression ?? '';
   if (!selectExpr && source.kind === 'trace') {
     selectExpr = buildTraceSelectExpression(source);
   }
 
-  const config: BuilderChartConfigWithDateRange = {
+  return {
+    source: source.id,
     displayType: DisplayType.Search,
     select: selectExpr,
     from: source.from,
@@ -104,8 +99,18 @@ export async function buildEventSearchQuery(
     limit: { limit, offset },
     dateRange: [startTime, endTime],
   };
+}
 
-  return renderChartConfig(config, metadata, source.querySettings);
+/**
+ * Build a search query using renderChartConfig — works for both
+ * log and trace sources.
+ */
+export async function buildEventSearchQuery(
+  opts: SearchQueryOptions,
+  metadata: Metadata,
+): Promise<SqlFrag> {
+  const config = buildEventSearchConfig(opts);
+  return renderChartConfig(config, metadata, opts.source.querySettings);
 }
 
 // ---- Alias WITH clauses from source select --------------------------
@@ -158,14 +163,10 @@ export interface PatternSampleQueryOptions {
   sampleLimit?: number;
 }
 
-/**
- * Build a query that randomly samples events for pattern mining.
- * Selects the body column and timestamp, ordered by rand().
- */
-export async function buildPatternSampleQuery(
+export async function buildPatternSampleConfig(
   opts: PatternSampleQueryOptions,
   metadata: Metadata,
-): Promise<SqlFrag> {
+): Promise<BuilderChartConfigWithDateRange> {
   const {
     source,
     searchQuery = '',
@@ -176,18 +177,17 @@ export async function buildPatternSampleQuery(
 
   const tsExpr = source.timestampValueExpression ?? 'TimestampTime';
 
-  // Use the same select as the main event table so sample rows have all columns
   let selectExpr = source.defaultTableSelectExpression ?? '';
   if (!selectExpr && source.kind === 'trace') {
     selectExpr = buildTraceSelectExpression(source);
   }
 
-  // Compute alias WITH clauses so search aliases (e.g. `level`) resolve in WHERE
   const aliasWith = searchQuery
     ? await buildAliasWithClauses(source, metadata)
     : undefined;
 
-  const config: BuilderChartConfigWithDateRange = {
+  return {
+    source: source.id,
     displayType: DisplayType.Search,
     select: selectExpr,
     from: source.from,
@@ -202,8 +202,18 @@ export async function buildPatternSampleQuery(
     dateRange: [startTime, endTime],
     ...(aliasWith ? { with: aliasWith } : {}),
   };
+}
 
-  return renderChartConfig(config, metadata, source.querySettings);
+/**
+ * Build a query that randomly samples events for pattern mining.
+ * Selects the body column and timestamp, ordered by rand().
+ */
+export async function buildPatternSampleQuery(
+  opts: PatternSampleQueryOptions,
+  metadata: Metadata,
+): Promise<SqlFrag> {
+  const config = await buildPatternSampleConfig(opts, metadata);
+  return renderChartConfig(config, metadata, opts.source.querySettings);
 }
 
 // ---- Total count query ----------------------------------------------
@@ -215,23 +225,20 @@ export interface TotalCountQueryOptions {
   endTime: Date;
 }
 
-/**
- * Build a query to get the total count of events matching the search.
- */
-export async function buildTotalCountQuery(
+export async function buildTotalCountConfig(
   opts: TotalCountQueryOptions,
   metadata: Metadata,
-): Promise<SqlFrag> {
+): Promise<BuilderChartConfigWithDateRange> {
   const { source, searchQuery = '', startTime, endTime } = opts;
 
   const tsExpr = source.timestampValueExpression ?? 'TimestampTime';
 
-  // Compute alias WITH clauses so search aliases (e.g. `level`) resolve in WHERE
   const aliasWith = searchQuery
     ? await buildAliasWithClauses(source, metadata)
     : undefined;
 
-  const config: BuilderChartConfigWithDateRange = {
+  return {
+    source: source.id,
     displayType: DisplayType.Table,
     select: 'count() as total',
     from: source.from,
@@ -245,8 +252,17 @@ export async function buildTotalCountQuery(
     dateRange: [startTime, endTime],
     ...(aliasWith ? { with: aliasWith } : {}),
   };
+}
 
-  return renderChartConfig(config, metadata, source.querySettings);
+/**
+ * Build a query to get the total count of events matching the search.
+ */
+export async function buildTotalCountQuery(
+  opts: TotalCountQueryOptions,
+  metadata: Metadata,
+): Promise<SqlFrag> {
+  const config = await buildTotalCountConfig(opts, metadata);
+  return renderChartConfig(config, metadata, opts.source.querySettings);
 }
 
 // ---- Full row fetch (SELECT *) -------------------------------------
@@ -326,6 +342,7 @@ export interface FullRowQueryOptions {
  */
 export interface FullRowQueryResult {
   sqlExpr: SqlFrag;
+  config: BuilderChartConfigWithOptDateRange;
   /** The SQL WHERE clause that uniquely identifies the row (for browser URL) */
   rowWhere: string;
 }
@@ -365,6 +382,7 @@ export async function buildFullRowQuery(
   // filter directly without scanning time partitions.
   // This matches the web frontend's useRowData in DBRowDataPanel.tsx.
   const config: BuilderChartConfigWithOptDateRange = {
+    source: source.id,
     connection: source.connection,
     from: source.from,
     select: selectList,
@@ -381,5 +399,5 @@ export async function buildFullRowQuery(
     metadata,
     source.querySettings,
   );
-  return { sqlExpr, rowWhere: rowWhereResult.where };
+  return { sqlExpr, config, rowWhere: rowWhereResult.where };
 }

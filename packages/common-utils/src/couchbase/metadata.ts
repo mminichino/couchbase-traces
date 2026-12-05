@@ -32,7 +32,66 @@ import { declaredColumns } from './otelSchema';
 import { renderWhereCouchbase } from './render/where';
 import { type SqlPP, sqlpp } from './sqlpp';
 import type { TimeFormat } from './time';
-import type { DataClient, Keyspace } from './types';
+import type { DataClient, Keyspace, RemoteMetadataClient } from './types';
+
+function hasRemoteMetadata(
+  client: DataClient,
+): client is DataClient &
+  RemoteMetadataClient & { shouldUseRemoteMetadata?: () => boolean } {
+  return (
+    'metadataRequest' in client && typeof client.metadataRequest === 'function'
+  );
+}
+
+function asRemoteMetadataClient(
+  client: DataClient,
+): RemoteMetadataClient | null {
+  if (
+    hasRemoteMetadata(client) &&
+    client.shouldUseRemoteMetadata?.() !== false
+  ) {
+    return client;
+  }
+  return null;
+}
+
+function isRecord(val: unknown): val is Record<string, unknown> {
+  return val !== null && typeof val === 'object' && !Array.isArray(val);
+}
+
+function toStringArray(val: unknown): string[] {
+  return Array.isArray(val) ? val.map(String) : [];
+}
+
+function toKeyValuesArray(val: unknown): KeyValues[] {
+  if (!Array.isArray(val)) return [];
+  const out: KeyValues[] = [];
+  for (const item of val) {
+    if (!isRecord(item) || typeof item.key !== 'string') continue;
+    const rawArr = Array.isArray(item.value) ? item.value : [];
+    if (rawArr.every((v): v is number => typeof v === 'number')) {
+      out.push({ key: item.key, value: rawArr });
+    } else {
+      out.push({ key: item.key, value: rawArr.map(String) });
+    }
+  }
+  return out;
+}
+
+function toInferredFields(val: unknown): InferredField[] {
+  if (!Array.isArray(val)) return [];
+  const out: InferredField[] = [];
+  for (const item of val) {
+    if (!isRecord(item)) continue;
+    out.push({
+      path: toStringArray(item.path),
+      types: toStringArray(item.types),
+      samples: Array.isArray(item.samples) ? item.samples : [],
+      percent: typeof item.percent === 'number' ? item.percent : 0,
+    });
+  }
+  return out;
+}
 
 /** How long an empty column list (empty or unreadable collection) is cached. */
 export const EMPTY_COLUMNS_CACHE_TTL_MS = 10_000;
@@ -141,6 +200,10 @@ export class Metadata {
       timestampValueExpression?: string;
     },
   ) {
+    const remote = asRemoteMetadataClient(this.client);
+    if (remote) {
+      return toStringArray(await remote.metadataRequest('mapKeys', args));
+    }
     const max = args.maxKeys ?? 1000;
     const { from, to, ts, format } = await this.time(args);
     const q = mapKeys(
@@ -166,6 +229,10 @@ export class Metadata {
       timestampValueExpression?: string;
     },
   ): Promise<string[]> {
+    const remote = asRemoteMetadataClient(this.client);
+    if (remote) {
+      return toStringArray(await remote.metadataRequest('mapValues', args));
+    }
     const values = await this.valueCounts(
       args,
       mapValueExpr(args.column, args.key),
@@ -255,6 +322,36 @@ export class Metadata {
     signal?: AbortSignal;
     source?: unknown;
   }): Promise<KeyValues[]> {
+    const remote = asRemoteMetadataClient(this.client);
+    if (remote) {
+      const serializedConditions = args.keyConditions?.map(cond =>
+        cond
+          ? Object.fromEntries(
+              Object.entries(cond).map(([fieldKey, entry]) => [
+                fieldKey,
+                {
+                  included: [...entry.included],
+                  excluded: [...entry.excluded],
+                  ...(entry.range ? { range: entry.range } : {}),
+                },
+              ]),
+            )
+          : null,
+      );
+      return toKeyValuesArray(
+        await remote.metadataRequest(
+          'keyValues',
+          {
+            chartConfig: args.chartConfig,
+            keys: args.keys,
+            keyConditions: serializedConditions,
+            limit: args.limit,
+            disableRowLimit: args.disableRowLimit,
+          },
+          args.signal,
+        ),
+      );
+    }
     const tc = tcFrom(args.chartConfig);
     const baseWhere = await this.userWhere(args.chartConfig);
     const out: KeyValues[] = [];
@@ -336,6 +433,22 @@ export class Metadata {
     key: string;
     limit?: number;
   }): Promise<Map<string, number>> {
+    const remote = asRemoteMetadataClient(this.client);
+    if (remote) {
+      const rawEntries = await remote.metadataRequest(
+        'valuesDistribution',
+        args,
+      );
+      const entries: [string, number][] = Array.isArray(rawEntries)
+        ? rawEntries.filter(
+            (e): e is [string, number] =>
+              Array.isArray(e) &&
+              typeof e[0] === 'string' &&
+              typeof e[1] === 'number',
+          )
+        : [];
+      return new Map(entries);
+    }
     const tc = tcFrom(args.chartConfig);
     const values = await this.valueCounts(
       {
@@ -364,6 +477,17 @@ export class Metadata {
       limit?: number;
     },
   ): Promise<MetricNames> {
+    const remote = asRemoteMetadataClient(this.client);
+    if (remote) {
+      const res = await remote.metadataRequest('metricNames', args);
+      if (isRecord(res)) {
+        return {
+          names: toStringArray(res.names),
+          truncated: Boolean(res.truncated),
+        };
+      }
+      return { names: [], truncated: false };
+    }
     const limit = args.limit ?? 500;
     const q = metricNames(
       keyspaceOf(args),
@@ -404,6 +528,13 @@ export class Metadata {
   async getServerVersion(args: {
     connectionId: string;
   }): Promise<ServerVersion | undefined> {
+    const remote = asRemoteMetadataClient(this.client);
+    if (remote) {
+      const res = await remote.metadataRequest('serverVersion', args);
+      const version =
+        isRecord(res) && typeof res.version === 'string' ? res.version : '';
+      return parseServerVersion(version);
+    }
     const rows = await this.rows(args, versionStatement());
     const version = rows.length > 0 ? String(raw(rows[0])) : '';
     return parseServerVersion(version);
@@ -459,6 +590,18 @@ export class Metadata {
   }
 
   async listKeyspaces(args: { connectionId: string }): Promise<Keyspace[]> {
+    const remote = asRemoteMetadataClient(this.client);
+    if (remote) {
+      const res = await remote.metadataRequest('listKeyspaces', args);
+      if (!Array.isArray(res)) return [];
+      return res.filter(
+        (k): k is Keyspace =>
+          isRecord(k) &&
+          typeof k.bucket === 'string' &&
+          typeof k.scope === 'string' &&
+          typeof k.collection === 'string',
+      );
+    }
     const rows = await this.rows(args, keyspaceList());
     return rows
       .map(row => {
@@ -478,6 +621,16 @@ export class Metadata {
   async validateExpression(
     args: Tc & { expression: string },
   ): Promise<{ ok: true } | { ok: false; error: string }> {
+    const remote = asRemoteMetadataClient(this.client);
+    if (remote) {
+      const res = await remote.metadataRequest('validateExpression', args);
+      if (isRecord(res) && res.ok === true) return { ok: true };
+      const errMsg =
+        isRecord(res) && typeof res.error === 'string'
+          ? res.error
+          : 'Invalid expression';
+      return { ok: false, error: errMsg };
+    }
     try {
       await this.rows(
         args,
@@ -500,7 +653,17 @@ export class Metadata {
     return Math.min(this.opts?.sampleSize ?? 10_000, 10_000);
   }
 
+  async inferFieldsForServer(args: Tc): Promise<InferredField[]> {
+    return this.inferFields(args);
+  }
+
   private async inferFields(args: Tc): Promise<InferredField[]> {
+    const remote = asRemoteMetadataClient(this.client);
+    if (remote) {
+      return toInferredFields(
+        await remote.metadataRequest('inferFields', args),
+      );
+    }
     try {
       const rows = await this.rows(
         args,

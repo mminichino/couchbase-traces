@@ -1,9 +1,16 @@
-import { clusterCache } from '@couchbase-traces/common-utils/dist/couchbase/node';
+import { CouchbaseQueryError } from '@couchbase-traces/common-utils/dist/couchbase/errors';
+import { keyspaceList } from '@couchbase-traces/common-utils/dist/couchbase/metadataSql';
+import {
+  clusterCache,
+  CouchbaseNodeClient,
+} from '@couchbase-traces/common-utils/dist/couchbase/node';
+import type { Keyspace } from '@couchbase-traces/common-utils/dist/couchbase/types';
 import {
   ConnectionSchema,
   ConnectionSchemaNoId,
 } from '@couchbase-traces/common-utils/dist/types';
 import express from 'express';
+import { z } from 'zod';
 import { validateRequest } from 'zod-express-middleware';
 
 import {
@@ -14,9 +21,23 @@ import {
   getConnectionsByTeam,
   updateConnection,
 } from '@/controllers/connection';
+import { getSources } from '@/controllers/sources';
 import { getNonNullUserWithTeam } from '@/middleware/auth';
+import {
+  evaluateCredentialScopeWarning,
+  executeAuthorizedMetadataOp,
+  resolveRequestEffectivePrivileges,
+  withInternalMetadataBypass,
+} from '@/rbac';
+import {
+  loadTeamConnection,
+  reqAuthContext,
+  resolveReqPrivileges,
+  sendCouchbaseError,
+} from '@/routers/api/couchbaseStream';
 import logger from '@/utils/logger';
 import { rejectPromqlBody } from '@/utils/rejectPromql';
+import { idSchema } from '@/utils/zod';
 
 const router = express.Router();
 
@@ -155,5 +176,120 @@ router.delete('/:id', async (req, res, next) => {
     next(e);
   }
 });
+
+async function loadRequestConnection(
+  req: express.Request<{ id: string }>,
+  res: express.Response,
+) {
+  const teamId = getNonNullUserWithTeam(req).teamId.toString();
+  const connectionId = req.params.id;
+  const conn = await loadTeamConnection(res, teamId, connectionId);
+  return conn == null ? null : { teamId, connectionId, conn };
+}
+
+function connectionMetadataHandler(
+  op: 'listKeyspaces' | 'serverVersion',
+): express.RequestHandler<{ id: string }> {
+  return async (req, res, next) => {
+    try {
+      const loaded = await loadRequestConnection(req, res);
+      if (loaded == null) return;
+      const { teamId, connectionId, conn } = loaded;
+      const [eff, teamSources] = await Promise.all([
+        resolveReqPrivileges(req),
+        getSources(teamId),
+      ]);
+      const rawClient = new CouchbaseNodeClient({ conn });
+      try {
+        const result = await executeAuthorizedMetadataOp({
+          op,
+          payload: { connectionId },
+          rawClient,
+          teamId,
+          effectivePrivileges: eff,
+          teamSources,
+          authCtx: reqAuthContext(req, teamId, eff),
+        });
+        res.json(result);
+      } finally {
+        await rawClient.close();
+      }
+    } catch (e) {
+      if (e instanceof CouchbaseQueryError) {
+        sendCouchbaseError(res, e.code, e.message);
+        return;
+      }
+      next(e);
+    }
+  };
+}
+
+router.get(
+  '/:id/keyspaces',
+  validateRequest({ params: z.object({ id: idSchema }) }),
+  connectionMetadataHandler('listKeyspaces'),
+);
+
+router.get(
+  '/:id/version',
+  validateRequest({ params: z.object({ id: idSchema }) }),
+  connectionMetadataHandler('serverVersion'),
+);
+
+router.get(
+  '/:id/credential-scope',
+  validateRequest({ params: z.object({ id: idSchema }) }),
+  async (req, res, next) => {
+    try {
+      const loaded = await loadRequestConnection(req, res);
+      if (loaded == null) return;
+      const { teamId, connectionId, conn } = loaded;
+      await resolveRequestEffectivePrivileges(req);
+      const teamSources = await getSources(teamId);
+      let accessibleKeyspaces: Keyspace[] = [];
+      const rawClient = new CouchbaseNodeClient({ conn });
+      try {
+        const ksSql = keyspaceList();
+        const rs = await withInternalMetadataBypass(() =>
+          rawClient.query({
+            query: ksSql.statement,
+            query_params: ksSql.parameters,
+            format: 'JSON',
+          }),
+        );
+        const json = await rs.json<unknown>();
+        accessibleKeyspaces = (json.data ?? [])
+          .map(row => {
+            const val = Array.isArray(row)
+              ? row
+              : row && typeof row === 'object'
+                ? Object.values(row)[0]
+                : null;
+            return Array.isArray(val)
+              ? {
+                  bucket: String(val[0] ?? ''),
+                  scope: String(val[1] ?? ''),
+                  collection: String(val[2] ?? ''),
+                }
+              : { bucket: '', scope: '', collection: '' };
+          })
+          .filter(k => k.bucket && k.scope !== '_system');
+      } catch {
+        // Best-effort check when user lacks system:all_keyspaces
+      } finally {
+        await rawClient.close();
+      }
+      const scopeWarning =
+        evaluateCredentialScopeWarning({
+          accessibleKeyspaces,
+          teamSources,
+          connectionId,
+        }) ?? null;
+      res.json({ scopeWarning });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
 
 export default router;

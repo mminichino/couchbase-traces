@@ -4,13 +4,20 @@ import type { SqlPP } from '@couchbase-traces/common-utils/dist/couchbase/sqlpp'
 import { eventTimestampExpr } from '@couchbase-traces/common-utils/dist/couchbase/timestampColumns';
 import { getMetadata } from '@couchbase-traces/common-utils/dist/dataLayer';
 import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/query/types';
+import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
 
 import { getConnectionById } from '@/controllers/connection';
+import { getSource } from '@/controllers/sources';
 import { MCP_DATA_CLIENT_OPTIONS } from '@/mcp/tools/query/helpers';
 import type { McpErrorResult } from '@/mcp/utils/errors';
 import { mcpUserError } from '@/mcp/utils/errors';
 import { assertMcpSliceForConnection } from '@/mcp/utils/mcpSlice';
+import type { ISource } from '@/metadata/schemas/source';
 import { DataClient } from '@/query';
+import {
+  assertContextSourceReadable,
+  withInternalMetadataBypass,
+} from '@/rbac';
 
 /** Couchbase source fields the metric discovery tools read. */
 export type MetricSourceFields = {
@@ -88,15 +95,16 @@ export async function metricRows<T>(
   connectionId: string,
   signal?: AbortSignal,
 ): Promise<T[]> {
-  const result = await dataClient.query({
-    query: q.statement,
-    query_params: q.parameters,
-    format: 'JSONEachRow',
-    connectionId,
-    abort_signal: signal,
-  });
-  const rows = await result.json<T>();
-  return Array.isArray(rows) ? rows : (rows?.data ?? []);
+  const result = await withInternalMetadataBypass(() =>
+    dataClient.query({
+      query: q.statement,
+      query_params: q.parameters,
+      format: 'JSONEachRow',
+      connectionId,
+      abort_signal: signal,
+    }),
+  );
+  return result.json<T>();
 }
 
 export async function resolveMetricConnectionClient(
@@ -121,4 +129,37 @@ export async function resolveMetricConnectionClient(
   const dataClient = new DataClient(MCP_DATA_CLIENT_OPTIONS);
   const metadata = getMetadata(dataClient);
   return { dataClient, metadata };
+}
+
+export async function resolveReadableMetricSource(
+  teamId: string,
+  sourceId: string,
+  toolHint: string,
+): Promise<
+  | { error: McpErrorResult }
+  | { source: Extract<ISource, { kind: SourceKind.Metric }> }
+> {
+  const source = await getSource(teamId, sourceId);
+  if (!source) {
+    return {
+      error: mcpUserError(
+        `Source "${sourceId}" not found. Call cbt_list_sources to see available source IDs.`,
+      ),
+    };
+  }
+  try {
+    await assertContextSourceReadable(source);
+  } catch (err) {
+    return {
+      error: mcpUserError(err instanceof Error ? err.message : 'Forbidden'),
+    };
+  }
+  if (source.kind !== SourceKind.Metric) {
+    return {
+      error: mcpUserError(
+        `Source "${sourceId}" is a "${source.kind}" source, not a metric source. ${toolHint}`,
+      ),
+    };
+  }
+  return { source };
 }

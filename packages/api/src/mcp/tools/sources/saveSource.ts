@@ -8,7 +8,7 @@ import type { ToolRegistrar } from '@/mcp/tools/types';
 import { mcpServerError, mcpUserError, validateId } from '@/mcp/utils/errors';
 import { ValidationError as MetadataValidationError } from '@/metadata/errors';
 import type { SourceDocument } from '@/metadata/schemas/source';
-import { isDuplicateKeyError } from '@/utils/errors';
+import { BaseError, isDuplicateKeyError } from '@/utils/errors';
 
 import { buildMcpSaveSourceSchema, buildSourceInput } from './schemas';
 
@@ -93,8 +93,14 @@ export function registerSaveSource({
         // Caller-payload errors (validation/duplicate-key, and
         // updateSource's kind-change throw) are user errors; anything else is a
         // server error returned without leaking raw internal detail.
-        const message = e instanceof Error ? e.message : String(e);
+        const message =
+          e instanceof BaseError
+            ? e.name || e.message
+            : e instanceof Error
+              ? e.message
+              : String(e);
         if (
+          e instanceof BaseError ||
           e instanceof MetadataValidationError ||
           isDuplicateKeyError(e) ||
           message.startsWith('Invalid source data')

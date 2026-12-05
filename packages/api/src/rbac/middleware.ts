@@ -9,6 +9,7 @@ import {
 } from '@couchbase-traces/common-utils/dist/rbac';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
+import { withQueryAuthContext } from './queryAuthContext';
 import { resolveRequestEffectivePrivileges } from './resolve';
 import { priv, type RoutePrivilegeSpec } from './routeRegistry';
 
@@ -133,6 +134,24 @@ export function requirePrivilege(
           message: decision.reason ?? 'Forbidden',
           error: decision.reason ?? 'Forbidden',
         });
+      }
+      if (eff && req.user?.team) {
+        const authHeader = req.headers.authorization;
+        const isBearerToken =
+          typeof authHeader === 'string' &&
+          authHeader.toLowerCase().startsWith('bearer ');
+        return withQueryAuthContext(
+          {
+            teamId: String(req.user.team),
+            effectivePrivileges: eff,
+            actorId: req.user._id ? String(req.user._id) : null,
+            actorEmail: req.user.email ?? null,
+            actorType: isBearerToken ? 'org_key' : 'user',
+            ip: req.ip ?? null,
+            userAgent: req.get('user-agent') ?? null,
+          },
+          () => next(),
+        );
       }
       return next();
     } catch (err) {

@@ -2,6 +2,16 @@ import { SourceSchemaNoId } from '@couchbase-traces/common-utils/dist/types';
 
 import { getMetadataStore } from '@/metadata';
 import type { SourceInput } from '@/metadata/schemas/source';
+import { sourceTouchesMetaBucket } from '@/rbac/sourceAccess';
+import { Api400Error } from '@/utils/errors';
+
+function rejectMetaBucketSource(source: SourceInput): void {
+  if (sourceTouchesMetaBucket(source)) {
+    throw new Api400Error(
+      'Sources cannot point at the application metadata bucket',
+    );
+  }
+}
 
 export function getSources(team: string) {
   return getMetadataStore().sources.list(team);
@@ -13,6 +23,7 @@ export function getSource(team: string, sourceId: string) {
 }
 
 export function createSource(team: string, source: SourceInput) {
+  rejectMetaBucketSource(source);
   return getMetadataStore().sources.create(team, source);
 }
 
@@ -27,6 +38,7 @@ export async function updateSource(
   sourceId: string,
   source: SourceInput,
 ) {
+  rejectMetaBucketSource(source);
   const store = getMetadataStore();
   const existing = await store.sources.get(team, sourceId);
   if (!existing) return null;

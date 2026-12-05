@@ -9,10 +9,8 @@ import {
   filterColumnMetaByType,
   JSDataType,
 } from '@couchbase-traces/common-utils/dist/query';
-import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
 import { z } from 'zod';
 
-import { getSource } from '@/controllers/sources';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import { parseTimeRange, queryErrorResult } from '@/mcp/tools/query/helpers';
 import type { ToolRegistrar } from '@/mcp/tools/types';
@@ -37,6 +35,7 @@ import {
   metricKindTable,
   metricRows,
   resolveMetricConnectionClient,
+  resolveReadableMetricSource,
 } from './metricTable';
 
 const DESCRIBE_TIMEOUT_MS = MCP_TOOL_TIMEOUT_MS;
@@ -402,17 +401,13 @@ async function describeMetricImpl(
   input: z.infer<typeof describeMetricSchema>,
   signal: AbortSignal,
 ) {
-  const source = await getSource(teamId, input.sourceId);
-  if (!source) {
-    return mcpUserError(
-      `Source "${input.sourceId}" not found. Call cbt_list_sources to see available source IDs.`,
-    );
-  }
-  if (source.kind !== SourceKind.Metric) {
-    return mcpUserError(
-      `Source "${input.sourceId}" is a "${source.kind}" source, not a metric source. cbt_describe_metric only works on metric sources.`,
-    );
-  }
+  const resolved = await resolveReadableMetricSource(
+    teamId,
+    input.sourceId,
+    'cbt_describe_metric only works on metric sources.',
+  );
+  if ('error' in resolved) return resolved.error;
+  const { source } = resolved;
 
   const timeRange = parseTimeRange(
     input.startTime,

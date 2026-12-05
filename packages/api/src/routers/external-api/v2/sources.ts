@@ -22,6 +22,9 @@ import {
   updateSource,
 } from '@/controllers/sources';
 import { SourceDocument } from '@/metadata/schemas/source';
+import { getQueryAuthContext } from '@/rbac/queryAuthContext';
+import { resolveRequestEffectivePrivileges } from '@/rbac/resolve';
+import { canSeeSource, denyQueryAccess } from '@/rbac/sourceAccess';
 import {
   requireExternalTeamJson,
   validateIdParam,
@@ -901,10 +904,12 @@ router.get('/', async (req, res, next) => {
       return res.status(403).json({ message: 'Forbidden' });
     }
 
+    const eff = await resolveRequestEffectivePrivileges(req);
     const sources: SourceDocument[] = await getSources(teamId.toString());
+    const visible = eff ? sources.filter(s => canSeeSource(eff, s)) : sources;
 
     return res.json({
-      data: sources.map(formatExternalSource).filter(s => s !== undefined),
+      data: visible.map(formatExternalSource).filter(s => s !== undefined),
     });
   } catch (e) {
     next(e);
@@ -978,7 +983,20 @@ router.get('/:id', validateIdParam, async (req, res, next) => {
     const teamId = requireExternalTeamJson(req, res);
     if (teamId == null) return;
 
+    const eff = await resolveRequestEffectivePrivileges(req);
     const source = await getSource(teamId, req.params.id);
+    if (source && eff && !canSeeSource(eff, source)) {
+      try {
+        await denyQueryAccess({
+          reason: `Missing read privilege for source "${source.name}"`,
+          authCtx: getQueryAuthContext() ?? { teamId },
+          targetType: 'source',
+          targetId: String(source._id),
+        });
+      } catch {
+        return res.status(403).json({ message: 'Forbidden' });
+      }
+    }
     sendExternalSourceResponse(res, source);
   } catch (e) {
     next(e);

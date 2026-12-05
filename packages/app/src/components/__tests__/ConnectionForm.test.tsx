@@ -12,6 +12,7 @@ declare function renderWithMantine(
 
 const mockCreateMutate = jest.fn();
 const mockUpdateMutate = jest.fn();
+const mockScopeWarning: { value: string | null } = { value: null };
 jest.mock('@/connection', () => ({
   ...jest.requireActual('@/connection'),
   useCreateConnection: () => ({
@@ -25,6 +26,10 @@ jest.mock('@/connection', () => ({
   useDeleteConnection: () => ({
     mutate: jest.fn(),
     isPending: false,
+  }),
+  useConnectionCredentialScope: () => ({
+    data: { scopeWarning: mockScopeWarning.value },
+    isLoading: false,
   }),
   testConnectionByKind: jest.fn().mockResolvedValue({ success: true }),
 }));
@@ -48,9 +53,24 @@ describe('ConnectionForm', () => {
   beforeEach(() => {
     mockCreateMutate.mockClear();
     mockUpdateMutate.mockClear();
+    mockScopeWarning.value = null;
     (
       jest.requireMock('@mantine/notifications') as any
     ).notifications.show.mockClear();
+  });
+
+  it('displays broad credential scope warning when present on existing connection', async () => {
+    mockScopeWarning.value =
+      'Connection credentials grant access to 2 collections outside configured Sources';
+    renderWithMantine(
+      <ConnectionForm
+        connection={{ ...baseConnection, id: 'conn-1' }}
+        isNew={false}
+      />,
+    );
+    expect(
+      await screen.findByText(/outside configured Sources/i),
+    ).toBeInTheDocument();
   });
 
   it('creates a Couchbase connection', async () => {

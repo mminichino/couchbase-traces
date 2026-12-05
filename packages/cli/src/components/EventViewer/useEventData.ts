@@ -3,7 +3,11 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import type { Metadata } from '@couchbase-traces/common-utils/dist/core/metadata';
 
 import type { CliDataClient, SourceResponse } from '@/api/client';
-import { buildEventSearchQuery, buildFullRowQuery } from '@/api/eventQuery';
+import {
+  buildEventSearchConfig,
+  buildEventSearchQuery,
+  buildFullRowQuery,
+} from '@/api/eventQuery';
 import { ROW_DATA_ALIASES } from '@/shared/rowDataPanel';
 import type { TimeRange } from '@/utils/editor';
 
@@ -109,24 +113,22 @@ export function useEventData({
       setError(null);
       setPaginationError(null);
       try {
-        const sqlExpr = await buildEventSearchQuery(
-          {
-            source,
-            selectOverride: customSelect,
-            searchQuery: query,
-            startTime,
-            endTime,
-            limit: PAGE_SIZE,
-          },
-          metadata,
-        );
+        const searchOpts = {
+          source,
+          selectOverride: customSelect,
+          searchQuery: query,
+          startTime,
+          endTime,
+          limit: PAGE_SIZE,
+        };
+        const searchConfig = buildEventSearchConfig(searchOpts);
+        const sqlExpr = await buildEventSearchQuery(searchOpts, metadata);
         lastTableSqlFragRef.current = sqlExpr;
         setLastSqlFrag(sqlExpr);
-        const resultSet = await dataClient.query({
-          query: sqlExpr.sql,
-          query_params: sqlExpr.params,
+        const resultSet = await dataClient.queryConfig({
+          config: searchConfig,
+          querySettings: source.querySettings,
           format: 'JSON',
-          connectionId: source.connection,
         });
         const json = (await resultSet.json()) as {
           data: EventRow[];
@@ -165,23 +167,19 @@ export function useEventData({
     setPaginationError(null);
     try {
       const { start, end } = dateRangeRef.current;
-      const sqlExpr = await buildEventSearchQuery(
-        {
-          source,
-          selectOverride: customSelect,
-          searchQuery: submittedQuery,
-          startTime: start,
-          endTime: end,
-          limit: PAGE_SIZE,
-          offset: events.length,
-        },
-        metadata,
-      );
-      const resultSet = await dataClient.query({
-        query: sqlExpr.sql,
-        query_params: sqlExpr.params,
+      const nextConfig = buildEventSearchConfig({
+        source,
+        selectOverride: customSelect,
+        searchQuery: submittedQuery,
+        startTime: start,
+        endTime: end,
+        limit: PAGE_SIZE,
+        offset: events.length,
+      });
+      const resultSet = await dataClient.queryConfig({
+        config: nextConfig,
+        querySettings: source.querySettings,
         format: 'JSON',
-        connectionId: source.connection,
       });
       const json = await resultSet.json<EventRow>();
       const rows = (json.data ?? []) as EventRow[];
@@ -260,7 +258,11 @@ export function useEventData({
           params: {},
         };
         const tableMeta = lastTableMetaRef.current ?? [];
-        const { sqlExpr, rowWhere } = await buildFullRowQuery({
+        const {
+          sqlExpr,
+          config: fullRowConfig,
+          rowWhere,
+        } = await buildFullRowQuery({
           source,
           row: row as Record<string, unknown>,
           tableSqlFrag,
@@ -271,11 +273,10 @@ export function useEventData({
         if (!cancelled) {
           setExpandedRowWhere(rowWhere);
         }
-        const resultSet = await dataClient.query({
-          query: sqlExpr.sql,
-          query_params: sqlExpr.params,
+        const resultSet = await dataClient.queryConfig({
+          config: fullRowConfig,
+          querySettings: source.querySettings,
           format: 'JSON',
-          connectionId: source.connection,
         });
         const json = await resultSet.json<Record<string, unknown>>();
         const fullRow = (json.data as Record<string, unknown>[])?.[0];

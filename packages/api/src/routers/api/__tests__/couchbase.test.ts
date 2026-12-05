@@ -6,18 +6,39 @@ const mockExecuteQuery = jest.fn();
 const mockTestConnection = jest.fn();
 const mockTestKeyspace = jest.fn();
 const mockGetConnectionById = jest.fn();
+const mockClusterQuery = jest.fn();
+const mockGetSources = jest.fn();
 
 jest.mock('@couchbase-traces/common-utils/dist/couchbase/node', () => ({
   executeQuery: (...args: unknown[]) => mockExecuteQuery(...args),
   testConnection: (...args: unknown[]) => mockTestConnection(...args),
   testKeyspace: (...args: unknown[]) => mockTestKeyspace(...args),
   setCouchbaseLogger: jest.fn(),
-  clusterCache: { invalidate: jest.fn(), closeAll: jest.fn() },
+  clusterCache: {
+    invalidate: jest.fn(),
+    closeAll: jest.fn(),
+    lease: jest.fn(async () => ({
+      cluster: {
+        query: (...qArgs: unknown[]) => mockClusterQuery(...qArgs),
+        bucket: () => ({
+          scope: () => ({
+            query: (...qArgs: unknown[]) => mockClusterQuery(...qArgs),
+          }),
+        }),
+      },
+      release: jest.fn(),
+    })),
+  },
 }));
 
 jest.mock('@/controllers/connection', () => ({
   ...jest.requireActual('@/controllers/connection'),
   getConnectionById: (...args: unknown[]) => mockGetConnectionById(...args),
+}));
+
+jest.mock('@/controllers/sources', () => ({
+  ...jest.requireActual('@/controllers/sources'),
+  getSources: (...args: unknown[]) => mockGetSources(...args),
 }));
 
 jest.mock('@/controllers/team', () => ({
@@ -26,6 +47,7 @@ jest.mock('@/controllers/team', () => ({
 }));
 
 import { isUserAuthenticated } from '@/middleware/auth';
+import { clearExplainPlanCache } from '@/rbac/authorizeQuery';
 import couchbaseRouter from '@/routers/api/couchbase';
 
 const TEAM_ID = '65f0a0a0a0a0a0a0a0a0a0a0';
@@ -67,6 +89,38 @@ const queryBody = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  clearExplainPlanCache();
+  mockGetSources.mockResolvedValue([
+    {
+      _id: 'src-events',
+      id: 'src-events',
+      name: 'Test Events',
+      kind: 'log',
+      connection: CONNECTION_ID,
+      from: {
+        databaseName: 'test',
+        scopeName: 'app',
+        tableName: 'events',
+      },
+    },
+  ]);
+  mockClusterQuery.mockResolvedValue({
+    rows: [
+      {
+        plan: {
+          '#operator': 'Sequence',
+          '~children': [
+            {
+              '#operator': 'PrimaryScan3',
+              bucket: 'test',
+              scope: 'app',
+              keyspace: 'events',
+            },
+          ],
+        },
+      },
+    ],
+  });
 });
 
 describe('POST /couchbase/query', () => {

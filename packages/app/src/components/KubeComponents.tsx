@@ -1,7 +1,6 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { sub } from 'date-fns';
-import { renderChartConfig } from '@couchbase-traces/common-utils/dist/dataLayer';
 import type { ResponseJSON } from '@couchbase-traces/common-utils/dist/query';
 import {
   BuilderChartConfigWithDateRange,
@@ -75,9 +74,10 @@ export const useV2LogBatch = <T = any,>(
       limit,
       order,
     ],
-    queryFn: async () => {
-      const query = await renderChartConfig(
-        {
+    queryFn: async ({ signal }) => {
+      const json = await dataClient.queryChartConfig({
+        config: {
+          source: logSource.id,
           select: [
             {
               valueExpression: getDisplayedTimestampValueExpression(logSource),
@@ -108,18 +108,11 @@ export const useV2LogBatch = <T = any,>(
           orderBy: `${logSource.timestampValueExpression} ${order}`,
         },
         metadata,
-        logSource.querySettings,
-      );
+        querySettings: logSource.querySettings,
+        opts: { abort_signal: signal },
+      });
 
-      const json = await dataClient
-        .query({
-          query: query.sql,
-          query_params: query.params,
-          connectionId: logSource.connection,
-        })
-        .then(res => res.json());
-
-      return json as ResponseJSON<T>;
+      return json as unknown as ResponseJSON<T>;
     },
     staleTime: 1000 * 60 * 5, // Cache every 5 min
     ...options,
