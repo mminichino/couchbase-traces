@@ -4,6 +4,7 @@ import { ConnectionRepository } from '@/metadata/repos/connections';
 import { DashboardRepository } from '@/metadata/repos/dashboards';
 import type { RepoDeps } from '@/metadata/repos/docs';
 import { FavoriteRepository } from '@/metadata/repos/favorites';
+import { MembershipRepository } from '@/metadata/repos/memberships';
 import { PinnedFilterRepository } from '@/metadata/repos/pinnedFilters';
 import { PresetDashboardFilterRepository } from '@/metadata/repos/presetDashboardFilters';
 import { SavedSearchRepository } from '@/metadata/repos/savedSearches';
@@ -22,6 +23,7 @@ import { WebhookRepository } from '@/metadata/repos/webhooks';
 export type Repositories = {
   teams: TeamRepository;
   users: UserRepository;
+  memberships: MembershipRepository;
   teamInvites: TeamInviteRepository;
   connections: ConnectionRepository;
   sources: SourceRepository;
@@ -40,6 +42,7 @@ export function createRepositories(deps: RepoDeps): Repositories {
   return {
     teams: new TeamRepository(deps),
     users: new UserRepository(deps),
+    memberships: new MembershipRepository(deps),
     teamInvites: new TeamInviteRepository(deps),
     connections: new ConnectionRepository(deps),
     sources: new SourceRepository(deps),

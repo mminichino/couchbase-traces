@@ -165,6 +165,21 @@ describe('ensureMetadataKeyspace', () => {
     ).rejects.toMatchObject({ exitCode: 6 });
   });
 
+  it('preserves an older schemaVersion marker for the API migration runner', async () => {
+    const { cluster, state } = fakeCluster();
+    state.docs.set(METADATA_SCHEMA_KEY, {
+      schemaVersion: 1,
+      provisionedAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+    const result = await ensureMetadataKeyspace(cluster, options());
+    expect(result.schemaVersion).toBe(1);
+    expect(state.docs.get(METADATA_SCHEMA_KEY)).toMatchObject({
+      schemaVersion: 1,
+      provisionedAt: '2026-01-01T00:00:00.000Z',
+    });
+  });
+
   it('waits for builds the index service queued in the background', async () => {
     const { cluster, state } = fakeCluster();
     state.queueBuilds = true;

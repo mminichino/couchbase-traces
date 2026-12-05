@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { DuplicateKeyError } from '@/metadata/errors';
+import { CasConflictError, DuplicateKeyError } from '@/metadata/errors';
 import type { MetaKv } from '@/metadata/types';
 
 /**
@@ -59,11 +59,18 @@ export async function claimUnique(
   }
   if (existing.value.owner === owner) return;
   if (o.ownerExists && !(await o.ownerExists(existing.value.owner))) {
-    await kv.replace('unique_keys', key, doc, {
-      cas: existing.cas,
-      expiry: o.expiry,
-    });
-    return;
+    try {
+      await kv.replace('unique_keys', key, doc, {
+        cas: existing.cas,
+        expiry: o.expiry,
+      });
+      return;
+    } catch (err) {
+      if (err instanceof CasConflictError) {
+        throw new DuplicateKeyError(kind);
+      }
+      throw err;
+    }
   }
   throw new DuplicateKeyError(kind);
 }

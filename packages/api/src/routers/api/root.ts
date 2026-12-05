@@ -5,13 +5,19 @@ import { z } from 'zod';
 import { validateRequest } from 'zod-express-middleware';
 
 import * as config from '@/config';
-import { createTeam, isTeamExisting, removeTeam } from '@/controllers/team';
+import {
+  createInitialAdminTeam,
+  getTeam,
+  isTeamExisting,
+  removeTeam,
+} from '@/controllers/team';
 import {
   consumeTeamInvite,
   findTeamInviteByToken,
 } from '@/controllers/teamInvite';
-import { registerUser } from '@/controllers/user';
-import { DuplicateKeyError } from '@/metadata';
+import { findUserByEmail, registerUser } from '@/controllers/user';
+import { DuplicateKeyError, getMetadataStore } from '@/metadata';
+import { authenticate } from '@/metadata/auth/localStrategy';
 import { handleAuthError, redirectToDashboard } from '@/middleware/auth';
 import { setupTeamDefaults } from '@/setupDefaults';
 import logger from '@/utils/logger';
@@ -32,8 +38,6 @@ const registrationSchema = z
 
 const router = express.Router();
 
-// Liveness: 200 whenever the process can serve HTTP. Deliberately checks no
-// external dependencies — restarting the pod does not fix a Couchbase outage.
 router.get('/health', async (req, res) => {
   res.send({
     data: 'OK',
@@ -43,10 +47,7 @@ router.get('/health', async (req, res) => {
   });
 });
 
-// Readiness: 503 unless the Couchbase metadata store is ready. A pod without
-// it cannot serve traffic and should be removed from Service endpoints (see
-// utils/readiness.ts).
-router.get('/ready', async (req, res) => {
+router.get('/ready', async (_req, res) => {
   const report = readinessReport();
   if (report.ready) {
     return res.send({
@@ -94,17 +95,13 @@ router.post(
         return res.status(409).json({ error: 'teamAlreadyExists' });
       }
 
-      // A user doc needs its team, so the team comes first (upstream created
-      // the user first) and is removed again if registration fails; a team
-      // without members would lock the deployment out of registration.
       let team;
       try {
-        team = await createTeam({
-          name: `${email}'s Team`,
+        team = await createInitialAdminTeam({
+          name: 'Admin',
           collectorAuthenticationEnforced: true,
         });
       } catch (err) {
-        // Lost a race with a concurrent registration.
         if (err instanceof DuplicateKeyError) {
           return res.status(409).json({ error: 'teamAlreadyExists' });
         }
@@ -112,14 +109,21 @@ router.post(
       }
 
       try {
-        await registerUser({ email, name: email, team: team._id }, password);
+        await registerUser(
+          {
+            email,
+            name: email,
+            team: team._id,
+            isSuperuser: true,
+          },
+          password,
+        );
       } catch (err) {
         logger.error({ err: serializeError(err) }, 'User registration error');
-        await removeTeam(team._id);
+        await removeTeam(team._id, { allowAdminRollback: true });
         return res.status(400).json({ error: 'invalid' });
       }
 
-      // Set up default connections and sources for this new team
       try {
         await setupTeamDefaults(team._id);
       } catch (error) {
@@ -127,11 +131,11 @@ router.post(
           { err: serializeError(error) },
           'Failed to setup team defaults',
         );
-        // Continue with registration even if setup defaults fails
       }
 
       return passport.authenticate('local')(req, res, () => {
         if (req?.user?.team) {
+          req.session.activeTeamId = team._id;
           return res.status(200).json({ status: 'success' });
         }
 
@@ -156,52 +160,124 @@ router.get('/logout', (req, res, next) => {
   });
 });
 
-// TODO: rename this ?
+/** Public lookup of invitation metadata so JoinTeamPage can show the team name. */
+router.get('/team/invite/:token', async (req, res, next) => {
+  try {
+    const invite = await findTeamInviteByToken(req.params.token);
+    if (!invite) {
+      return res
+        .status(404)
+        .json({ message: 'Invitation not found or expired' });
+    }
+    const team = await getTeam(invite.teamId);
+    if (!team) {
+      return res.status(404).json({ message: 'Invited team no longer exists' });
+    }
+    const existing = await findUserByEmail(invite.email);
+    const isLoggedInAsInvitee =
+      req.isAuthenticated?.() &&
+      req.user?.email.toLowerCase() === invite.email.toLowerCase();
+    return res.json({
+      email: invite.email,
+      teamId: team._id,
+      teamName: team.name,
+      existingUser: existing != null,
+      isLoggedInAsInvitee: Boolean(isLoggedInAsInvitee),
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
 router.post('/team/setup/:token', async (req, res, next) => {
   try {
     const { password } = req.body;
     const { token } = req.params;
-
-    const passwordResult = passwordSchema.safeParse(password);
-    if (!passwordResult.success) {
-      // Emit one `reason` query param per failed requirement so the Join Team
-      // page can render them as a readable list rather than one run-on line.
-      const reasonParams = passwordResult.error.issues
-        .map(issue => `reason=${encodeURIComponent(issue.message)}`)
-        .join('&');
-      return res.redirect(
-        `${config.FRONTEND_REDIRECT_BASE}/join-team?err=invalid&${reasonParams}&token=${token}`,
-      );
-    }
 
     const teamInvite = await findTeamInviteByToken(token);
     if (!teamInvite) {
       return res.status(401).send('Invalid token');
     }
 
-    let user;
-    try {
-      user = await registerUser(
-        {
-          email: teamInvite.email,
-          name: teamInvite.email,
-          team: teamInvite.teamId,
-        },
-        password,
-      );
-    } catch (err) {
-      logger.error({ err: serializeError(err) }, 'Team setup error');
-      return res.redirect(
-        `${config.FRONTEND_REDIRECT_BASE}/join-team?token=${token}&err=500`,
-      );
+    const invitedTeam = await getTeam(teamInvite.teamId);
+    if (!invitedTeam) {
+      return res.status(404).send('Team not found');
+    }
+
+    const existingUser = await findUserByEmail(teamInvite.email);
+    let user = existingUser;
+
+    if (existingUser) {
+      const loggedInSameUser =
+        req.isAuthenticated?.() &&
+        req.user?._id === existingUser._id &&
+        req.user?.email.toLowerCase() === teamInvite.email.toLowerCase();
+
+      if (!loggedInSameUser) {
+        if (!password || typeof password !== 'string') {
+          return res.redirect(
+            `${config.FRONTEND_REDIRECT_BASE}/join-team?err=authFail&token=${token}`,
+          );
+        }
+        const authResult = await authenticate(
+          getMetadataStore().users,
+          teamInvite.email,
+          password,
+        );
+        if (!authResult.user) {
+          return res.redirect(
+            `${config.FRONTEND_REDIRECT_BASE}/join-team?err=authFail&token=${token}`,
+          );
+        }
+      }
+
+      await getMetadataStore().memberships.add({
+        teamId: teamInvite.teamId,
+        userId: existingUser._id,
+      });
+      if (!existingUser.defaultTeam) {
+        await getMetadataStore().users.setDefaultTeam(
+          existingUser._id,
+          teamInvite.teamId,
+        );
+      }
+    } else {
+      const passwordResult = passwordSchema.safeParse(password);
+      if (!passwordResult.success) {
+        const reasonParams = passwordResult.error.issues
+          .map(issue => `reason=${encodeURIComponent(issue.message)}`)
+          .join('&');
+        return res.redirect(
+          `${config.FRONTEND_REDIRECT_BASE}/join-team?err=invalid&${reasonParams}&token=${token}`,
+        );
+      }
+
+      try {
+        user = await registerUser(
+          {
+            email: teamInvite.email,
+            name: teamInvite.name ?? teamInvite.email,
+            team: teamInvite.teamId,
+            isSuperuser: invitedTeam.isAdminTeam,
+          },
+          password,
+        );
+      } catch (err) {
+        logger.error({ err: serializeError(err) }, 'Team setup error');
+        return res.redirect(
+          `${config.FRONTEND_REDIRECT_BASE}/join-team?token=${token}&err=500`,
+        );
+      }
     }
 
     await consumeTeamInvite(teamInvite._id);
 
-    req.login(user, err => {
+    req.login({ ...user!, team: teamInvite.teamId }, err => {
       if (err) {
         return next(err);
       }
+      req.session.activeTeamId = teamInvite.teamId;
+      req.user = { ...user!, team: teamInvite.teamId };
       redirectToDashboard(req, res);
     });
   } catch (e) {

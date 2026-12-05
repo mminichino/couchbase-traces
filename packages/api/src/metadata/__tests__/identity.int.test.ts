@@ -48,8 +48,9 @@ describe('identity on the metadata store', () => {
     expect(statuses.filter(s => s === 200)).toHaveLength(1);
     expect(statuses.filter(s => s !== 200).every(s => s === 409)).toBe(true);
 
-    const team = await getMetadataStore().teams.getOnly();
+    const team = await getMetadataStore().teams.getAdminTeam();
     expect(team).not.toBeNull();
+    expect(team?.isAdminTeam).toBe(true);
     const members = await getMetadataStore().users.listByTeam(team!._id);
     expect(members).toHaveLength(1);
   });

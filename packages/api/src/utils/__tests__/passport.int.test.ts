@@ -23,7 +23,7 @@ describe('passport session deserialization', () => {
 
   const findInvite = async () => {
     const store = getMetadataStore();
-    const team = await store.teams.getOnly();
+    const team = await store.teams.getAdminTeam();
     const invite =
       team && (await store.teamInvites.getByTeamEmail(team._id, MEMBER_EMAIL));
     if (invite == null) {

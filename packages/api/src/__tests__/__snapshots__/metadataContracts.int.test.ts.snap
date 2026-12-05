@@ -258,6 +258,7 @@ exports[`metadata wire contracts: internal API GET /me 1`] = `
   "createdAt": "<date>",
   "email": "fake@example.com",
   "id": "<id:2>",
+  "isAdminUser": true,
   "name": "fake@example.com",
   "onboardingData": {
     "completedTasks": [
@@ -274,10 +275,24 @@ exports[`metadata wire contracts: internal API GET /me 1`] = `
     "createdAt": "<date>",
     "hookId": "<uuid>",
     "id": "<id:1>",
+    "isAdminTeam": true,
     "isMetricsSeriesTableEnabled": false,
-    "name": "fake@example.com's Team",
+    "name": "Admin",
+    "roleIds": [
+      "superuser",
+    ],
     "updatedAt": "<date>",
   },
+  "teams": [
+    {
+      "id": "<id:1>",
+      "isAdminTeam": true,
+      "name": "Admin",
+      "roleIds": [
+        "superuser",
+      ],
+    },
+  ],
 }
 `;
 
@@ -420,7 +435,7 @@ exports[`metadata wire contracts: internal API GET /team 1`] = `
   "createdAt": "<date>",
   "id": "<id:1>",
   "isMetricsSeriesTableEnabled": false,
-  "name": "fake@example.com's Team",
+  "name": "Admin",
 }
 `;
 

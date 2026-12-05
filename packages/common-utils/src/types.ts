@@ -2534,6 +2534,17 @@ export type TeamQuerySettingsUpdate = z.infer<
 >;
 export type TeamQuerySettings = z.infer<typeof TeamQuerySettingsSchema>;
 
+export const TeamSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  isAdminTeam: z.boolean(),
+  roleIds: z.array(z.string()),
+  memberCount: z.number().int().nonnegative().optional(),
+  deletingAt: z.string().optional(),
+});
+
+export type TeamSummary = z.infer<typeof TeamSummarySchema>;
+
 export const TeamSchema = z
   .object({
     id: z.string(),
@@ -2543,6 +2554,9 @@ export const TeamSchema = z
     hookId: z.string(),
     collectorAuthenticationEnforced: z.boolean(),
     isMetricsSeriesTableEnabled: z.boolean(),
+    isAdminTeam: z.boolean().optional(),
+    roleIds: z.array(z.string()).optional(),
+    deletingAt: z.string().optional(),
   })
   .merge(TeamQuerySettingsSchema);
 
@@ -3263,11 +3277,47 @@ export const MeApiResponseSchema = z.object({
     name: true,
     allowedAuthMethods: true,
     apiKey: true,
+    isAdminTeam: true,
+    roleIds: true,
   }).merge(TeamQuerySettingsSchema),
+  teams: z.array(TeamSummarySchema).optional(),
+  isAdminUser: z.boolean().optional(),
   aiAssistantEnabled: z.boolean(),
 });
 
 export type MeApiResponse = z.infer<typeof MeApiResponseSchema>;
+
+export const SwitchActiveTeamApiBodySchema = z.object({
+  teamId: z.string().min(1),
+});
+
+export type SwitchActiveTeamApiBody = z.infer<
+  typeof SwitchActiveTeamApiBodySchema
+>;
+
+export const CreateTeamApiBodySchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  seedDefaults: z.boolean().optional(),
+});
+
+export type CreateTeamApiBody = z.infer<typeof CreateTeamApiBodySchema>;
+
+export const RenameTeamApiBodySchema = z.object({
+  name: z.string().trim().min(1).max(100),
+});
+
+export type RenameTeamApiBody = z.infer<typeof RenameTeamApiBodySchema>;
+
+export const AddTeamMemberApiBodySchema = z
+  .object({
+    userId: z.string().min(1).optional(),
+    email: z.string().trim().email().optional(),
+  })
+  .refine(data => Boolean(data.userId || data.email), {
+    message: 'Either userId or email is required',
+  });
+
+export type AddTeamMemberApiBody = z.infer<typeof AddTeamMemberApiBodySchema>;
 
 // Body for `POST /me/onboarding/task`.
 export const CompleteOnboardingTaskApiBodySchema = z.object({

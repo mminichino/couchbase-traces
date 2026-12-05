@@ -16,6 +16,9 @@ export const TeamDocSchema = z
     apiKey: z.string(),
     collectorAuthenticationEnforced: z.boolean().default(false),
     isMetricsSeriesTableEnabled: z.boolean().default(false),
+    isAdminTeam: z.boolean().default(false),
+    roleIds: z.array(z.string()).default([]),
+    deletingAt: IsoDate.optional(),
     createdAt: IsoDate,
     updatedAt: IsoDate,
   })
@@ -24,10 +27,14 @@ export const TeamDocSchema = z
 export type TeamDoc = z.infer<typeof TeamDocSchema>;
 
 /** What repositories return: the wire shape Mongoose `toJSON` produced. */
-export interface ITeam extends Omit<Team, 'id'> {
+export interface ITeam
+  extends Omit<Team, 'id' | 'isAdminTeam' | 'roleIds' | 'deletingAt'> {
   _id: Id;
   id: Id;
   allowedAuthMethods: 'password'[];
+  isAdminTeam: boolean;
+  roleIds: string[];
+  deletingAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,4 +42,6 @@ export interface ITeam extends Omit<Team, 'id'> {
 export type TeamInput = {
   name: string;
   collectorAuthenticationEnforced?: boolean;
+  isAdminTeam?: boolean;
+  roleIds?: string[];
 };

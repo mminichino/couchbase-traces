@@ -6,6 +6,7 @@ import { serializeError } from 'serialize-error';
 import * as config from '@/config';
 import { touchOrgApiKeyLastUsed } from '@/controllers/orgApiKey';
 import { findUserByAccessKey, ORG_API_KEY_PREFIX } from '@/controllers/user';
+import { getMetadataStore, metadataReadiness } from '@/metadata';
 import type { IUser } from '@/metadata/schemas/user';
 import {
   getActiveTraceId,
@@ -15,9 +16,9 @@ import {
 } from '@/utils/instrumentation';
 import logger from '@/utils/logger';
 
+export const TEAM_HEADER = 'x-cbt-team';
+
 declare global {
-  // Express type augmentation requires `namespace` + interface merging; there is
-  // no non-namespace / non-empty-interface equivalent for extending these types.
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
@@ -30,20 +31,13 @@ declare global {
 
 declare module 'express-session' {
   interface Session {
-    messages: string[]; // Set by passport
-    passport: { user: string }; // Set by passport
+    messages: string[];
+    passport: { user: string };
+    activeTeamId?: string;
   }
 }
 
 export function redirectToDashboard(req: Request, res: Response) {
-  // Use 303 See Other so browsers always follow the redirect with GET, even
-  // when the original request was a POST (e.g. /login/password). Without an
-  // explicit status, Express sends 302 and some browsers/proxies preserve the
-  // POST method, which produces a 405 on Next.js pages that only accept GET.
-  // The destination is the app root so client-side routing in LandingPage
-  // decides where to send the user (/search if logged in, /login otherwise).
-  // This avoids hard-coding /search here, which fails when the post-login
-  // host differs from the configured FRONTEND_URL (e.g. Vercel previews).
   if (req?.user?.team) {
     return res.redirect(303, `${config.FRONTEND_REDIRECT_BASE}/`);
   } else {
@@ -66,7 +60,6 @@ export function handleAuthError(
     return next(err);
   }
 
-  // Get the latest auth error message
   const lastMessage = req.session.messages?.at(-1);
   logger.debug(`Auth error last message: ${lastMessage}`);
 
@@ -78,13 +71,38 @@ export function handleAuthError(
         ? 'passwordAuthNotAllowed'
         : 'unknown';
 
-  // 303 forces GET on the redirected request even when the original request
-  // was a POST (e.g. /login/password failure path).
   res.redirect(303, `${config.FRONTEND_REDIRECT_BASE}/login?err=${returnErr}`);
 }
 
 export function getAccessKeyFromRequest(req: Request): string | undefined {
   return req.headers.authorization?.split('Bearer ')[1];
+}
+
+function getRequestedTeamHeader(req: Request): string | undefined {
+  const val = req.get(TEAM_HEADER);
+  const trimmed = val?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+async function isActiveMember(
+  teamId: string,
+  userId: string,
+): Promise<boolean> {
+  const store = getMetadataStore();
+  const [team, member] = await Promise.all([
+    store.teams.getById(teamId),
+    store.memberships.isMember(teamId, userId),
+  ]);
+  return team != null && member;
+}
+
+async function resolveDefaultOrFirstTeam(user: IUser): Promise<string | null> {
+  const defaultTeam = user.defaultTeam ?? user.team;
+  if (defaultTeam && (await isActiveMember(defaultTeam, user._id))) {
+    return defaultTeam;
+  }
+  const accessible = await getMetadataStore().teams.listForUser(user._id);
+  return accessible[0]?._id ?? null;
 }
 
 export async function validateUserAccessKey(
@@ -97,8 +115,6 @@ export async function validateUserAccessKey(
     return res.sendStatus(401);
   }
 
-  // Express 4 drops rejected promises from middleware, which would leave the
-  // request hanging on a database error.
   try {
     const user = await findUserByAccessKey(key);
     if (!user) {
@@ -108,15 +124,49 @@ export async function validateUserAccessKey(
       return res.sendStatus(401);
     }
 
-    req.user = user;
-    if (user.isVirtual) {
-      touchOrgApiKeyLastUsed(user);
+    const headerTeam = getRequestedTeamHeader(req);
+    let activeTeamId = user.team;
+
+    if (metadataReadiness().state !== 'disabled') {
+      if (user.isVirtual) {
+        // Org API keys are statically bound to their owning team.
+        if (headerTeam && headerTeam !== user.team) {
+          return res.status(403).json({
+            message: 'Organization API keys cannot switch teams',
+          });
+        }
+        const owningTeam = await getMetadataStore().teams.getById(user.team);
+        if (!owningTeam) {
+          orgApiKeyAuthFailures.add(1);
+          return res.sendStatus(401);
+        }
+      } else if (headerTeam) {
+        if (!(await isActiveMember(headerTeam, user._id))) {
+          return res.status(403).json({
+            message: 'Forbidden: user is not a member of the requested team',
+          });
+        }
+        activeTeamId = headerTeam;
+      } else {
+        const resolved = await resolveDefaultOrFirstTeam(user);
+        if (!resolved) {
+          return res.status(403).json({
+            message: 'User is not a member of any active team',
+          });
+        }
+        activeTeamId = resolved;
+      }
+    } else if (headerTeam) {
+      activeTeamId = headerTeam;
     }
 
-    // Attribute access-key authenticated requests (external API v2 + MCP HTTP)
-    // with team/user context so their traces are searchable during incidents.
+    req.user = { ...user, team: activeTeamId };
+    if (user.isVirtual) {
+      touchOrgApiKeyLastUsed(req.user);
+    }
+
     setBusinessContext({
-      teamId: user.team?.toString(),
+      teamId: activeTeamId?.toString(),
       userId: user._id?.toString(),
       email: user.email,
       'cbt.user.is_virtual': user.isVirtual || undefined,
@@ -134,15 +184,10 @@ const orgApiKeyAuthFailures = getCounter('cbt.org_api_key.auth_failures', {
     'Bearer requests with an org API key that is unknown, revoked, or expired.',
 });
 
-/**
- * Continue the request with its route recorded on any legacy store queries it
- * makes. Here because every authenticated route passes through this point.
- */
 function nextWithQueryAttribution(req: Request, next: NextFunction): void {
   withQueryAttribution(
     {
       surface: 'api',
-      // Mount path, not the full URL, to keep request ids out of the log.
       label: req.baseUrl || undefined,
       trace: getActiveTraceId(),
     },
@@ -150,12 +195,12 @@ function nextWithQueryAttribution(req: Request, next: NextFunction): void {
   );
 }
 
-// Synthetic ids on purpose: isPersistableUserId rejects them, so local mode
-// never writes user state.
 const LOCAL_APP_USER: IUser = {
   _id: '_local_user_',
   email: 'local-user@example.com',
   team: '_local_team_',
+  defaultTeam: '_local_team_',
+  isSuperuser: true,
   name: '',
   accessKey: '',
   isVirtual: false,
@@ -165,13 +210,12 @@ const LOCAL_APP_USER: IUser = {
   updatedAt: new Date(0),
 };
 
-export function isUserAuthenticated(
+export async function isUserAuthenticated(
   req: Request,
   res: Response,
   next: NextFunction,
 ) {
   if (config.IS_LOCAL_APP_MODE) {
-    // If local app mode is enabled, skip authentication
     logger.warn('Skipping authentication in local app mode');
     req.user = LOCAL_APP_USER;
     setBusinessContext({
@@ -183,18 +227,56 @@ export function isUserAuthenticated(
     return nextWithQueryAttribution(req, next);
   }
 
-  if (req.isAuthenticated()) {
-    // Attach incident-remediation context to the trace and active span.
+  if (!req.isAuthenticated() || !req.user) {
+    return res.sendStatus(401);
+  }
+
+  try {
+    const user = req.user;
+    let activeTeamId = user.team;
+
+    if (metadataReadiness().state !== 'disabled') {
+      const headerTeam = getRequestedTeamHeader(req);
+      const isAdminRoute = req.baseUrl.startsWith('/security');
+
+      if (headerTeam && !isAdminRoute) {
+        if (!(await isActiveMember(headerTeam, user._id))) {
+          return res.status(403).json({
+            message: 'Forbidden: user is not a member of the requested team',
+          });
+        }
+        activeTeamId = headerTeam;
+      } else {
+        const sessionTeam = req.session?.activeTeamId;
+        if (sessionTeam && (await isActiveMember(sessionTeam, user._id))) {
+          activeTeamId = sessionTeam;
+        } else {
+          const fallback = await resolveDefaultOrFirstTeam(user);
+          if (!fallback) {
+            return res.status(403).json({
+              message: 'User is not a member of any active team',
+            });
+          }
+          activeTeamId = fallback;
+          if (req.session && sessionTeam && sessionTeam !== fallback) {
+            req.session.activeTeamId = fallback;
+          }
+        }
+      }
+    }
+
+    req.user = { ...user, team: activeTeamId };
     setBusinessContext({
-      teamId: req.user?.team?.toString(),
-      userId: req.user?._id?.toString(),
-      email: req.user?.email,
+      teamId: activeTeamId?.toString(),
+      userId: user._id?.toString(),
+      email: user.email,
       ...getStaticFeatureFlags(),
     });
 
     return nextWithQueryAttribution(req, next);
+  } catch (err) {
+    return next(err);
   }
-  res.sendStatus(401);
 }
 
 export function getNonNullUserWithTeam(req: Request) {

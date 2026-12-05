@@ -17,7 +17,10 @@ import {
 import { MetadataUnavailableError } from '@/metadata/errors';
 import { KvLockService } from '@/metadata/lock';
 import { createRepositories, type Repositories } from '@/metadata/repos';
-import { assertSchemaVersion } from '@/metadata/schemaVersion';
+import {
+  assertSchemaVersion,
+  runPendingMigrations,
+} from '@/metadata/schemaVersion';
 import type {
   LockService,
   MetaAlertQueries,
@@ -64,6 +67,7 @@ export class CouchbaseMetadataStore implements MetadataStore {
 
   readonly teams: Repositories['teams'];
   readonly users: Repositories['users'];
+  readonly memberships: Repositories['memberships'];
   readonly teamInvites: Repositories['teamInvites'];
   readonly connections: Repositories['connections'];
   readonly sources: Repositories['sources'];
@@ -100,6 +104,7 @@ export class CouchbaseMetadataStore implements MetadataStore {
     });
     this.teams = repos.teams;
     this.users = repos.users;
+    this.memberships = repos.memberships;
     this.teamInvites = repos.teamInvites;
     this.connections = repos.connections;
     this.sources = repos.sources;
@@ -206,8 +211,12 @@ export class CouchbaseMetadataStore implements MetadataStore {
         this.schedule();
         return;
       }
-      // Provisioning may have just written the marker; check it again.
+      // Provisioning may have just written the marker; run any forward migrations.
       await assertSchemaVersion(this.kv);
+      await runPendingMigrations(this, {
+        appVersion: this.deps.appVersion,
+        logger: this.log,
+      });
       await (this.deps.probe ?? probeTransactions)(this.cluster, this.cfg);
       this.state = { ready: true, state: 'ready' };
       this.log.info({ bucket: this.cfg.bucket }, 'Metadata store ready');

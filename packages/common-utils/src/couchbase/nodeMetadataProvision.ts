@@ -202,16 +202,22 @@ export async function ensureSchemaMarker(
     o.log(`exists schema version ${METADATA_SCHEMA_VERSION}`);
     return METADATA_SCHEMA_VERSION;
   }
+  if (stored != null && stored.schemaVersion < METADATA_SCHEMA_VERSION) {
+    // Preserve an older schemaVersion so the API migration runner transforms
+    // existing documents before advancing meta::schema to METADATA_SCHEMA_VERSION.
+    o.log(
+      `preserved schema version ${stored.schemaVersion} for migration to ${METADATA_SCHEMA_VERSION}`,
+    );
+    return stored.schemaVersion;
+  }
   const doc: MetadataSchemaDoc = {
     schemaVersion: METADATA_SCHEMA_VERSION,
     appVersion: o.appVersion,
-    provisionedAt: stored?.provisionedAt ?? now,
+    provisionedAt: now,
     updatedAt: now,
   };
   await coll.upsert(METADATA_SCHEMA_KEY, doc);
-  o.log(
-    `${stored ? 'updated' : 'created'} schema version ${METADATA_SCHEMA_VERSION}`,
-  );
+  o.log(`created schema version ${METADATA_SCHEMA_VERSION}`);
   return METADATA_SCHEMA_VERSION;
 }
 

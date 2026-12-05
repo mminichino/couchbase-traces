@@ -35,7 +35,13 @@ export function findUserById(id: string) {
  * Registers a user: UserExistsError for a taken email, scrypt instead of pbkdf2 (D4).
  */
 export function registerUser(
-  input: { email: string; name?: string; team: string },
+  input: {
+    email: string;
+    name?: string;
+    team: string;
+    isSuperuser?: boolean;
+    roleIds?: string[];
+  },
   password: string,
 ) {
   return users().register(input, password);

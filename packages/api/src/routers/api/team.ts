@@ -33,6 +33,7 @@ import {
   findUserByEmail,
   findUsersByTeam,
 } from '@/controllers/user';
+import { DuplicateKeyError, getMetadataStore } from '@/metadata';
 import { getNonNullUserWithTeam } from '@/middleware/auth';
 import orgApiKeysRouter from '@/routers/api/orgApiKeys';
 import { sendJson } from '@/utils/serialization';
@@ -103,8 +104,17 @@ router.patch(
         throw new Error(`User ${req.user?._id} not associated with a team`);
       }
       const { name } = req.body;
-      const team = await setTeamName(teamId, name);
-      res.json({ name: team?.name });
+      try {
+        const team = await setTeamName(teamId, name);
+        res.json({ name: team?.name });
+      } catch (err) {
+        if (err instanceof DuplicateKeyError) {
+          return res
+            .status(409)
+            .json({ message: 'A team with that name already exists' });
+        }
+        throw err;
+      }
     } catch (e) {
       next(e);
     }
@@ -159,7 +169,10 @@ router.post(
       }
 
       const toUser = await findUserByEmail(toEmail);
-      if (toUser) {
+      if (
+        toUser &&
+        (await getMetadataStore().memberships.isMember(teamId, toUser._id))
+      ) {
         return res.status(400).json({
           message:
             'User already exists. Please contact Couchbase Traces team for support',

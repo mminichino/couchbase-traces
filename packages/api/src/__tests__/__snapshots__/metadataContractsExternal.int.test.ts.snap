@@ -406,7 +406,7 @@ exports[`metadata wire contracts: external API v2 and MCP GET /api/v2/team 1`] =
 {
   "data": {
     "id": "<id:1>",
-    "name": "fake@example.com's Team",
+    "name": "Admin",
   },
 }
 `;
