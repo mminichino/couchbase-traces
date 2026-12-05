@@ -56,9 +56,10 @@ export function prepareDocumentForWrite(
   indexAlias: string,
   nowMs: number = Date.now(),
   freshObject = false,
+  precomputed?: { tsField: string; ttlMs: number },
 ): { doc: Record<string, unknown>; expiry?: Date } {
   const doc = freshObject ? { ...rawDoc } : structuredClone(rawDoc);
-  const tsField = primaryTimestampField(source);
+  const tsField = precomputed?.tsField ?? primaryTimestampField(source);
   const format = source.timestampFormat ?? 'iso8601';
 
   let rawTs = Object.hasOwn(doc, tsField)
@@ -117,7 +118,9 @@ export function prepareDocumentForWrite(
     }
   }
 
-  const ttlMs = resolveTtlMs(process.env, ttlEnvForSourceKind(source.kind));
+  const ttlMs =
+    precomputed?.ttlMs ??
+    resolveTtlMs(process.env, ttlEnvForSourceKind(source.kind));
   // If historical backfill timestamp is older than now, anchor TTL to at least
   // `min(ttlMs, 24h)` from `nowMs` if `eventTimeMs + ttlMs <= nowMs`, so a newly
   // written backfill document does not expire before a subsequent GET.
