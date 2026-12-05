@@ -246,6 +246,7 @@ describe('Phase A3: Query authorization, server-rendered query-config, EXPLAIN g
         search: 'read',
         rawQuery: 'read',
         sources: 'read',
+        alerts: 'all',
       }),
       subFeatures: {
         searchExportData: false,
@@ -745,6 +746,79 @@ describe('Phase A3: Query authorization, server-rendered query-config, EXPLAIN g
         threshold: 5,
         thresholdType: AlertThresholdType.ABOVE,
         channel: { type: 'webhook', webhookId: webhook._id },
+      })
+      .expect(200);
+
+    // Unseeded/deleted source ID on a SavedSearch: denied for scopedViewer, allowed for wildcard teamAdmin
+    const unseededSourceSearch = await store.savedSearches.create(team._id, {
+      name: 'Dangling Source Search',
+      select: 'Body',
+      where: 'error',
+      whereLanguage: 'lucene',
+      source: '000000000000000000000099',
+      tags: [],
+    });
+    await request(app)
+      .post('/alerts')
+      .send({
+        source: AlertSource.SAVED_SEARCH,
+        savedSearchId: unseededSourceSearch._id,
+        interval: '5m',
+        threshold: 5,
+        thresholdType: AlertThresholdType.ABOVE,
+        channel: { type: 'webhook', webhookId: webhook._id },
+      })
+      .expect(403);
+
+    state.user = teamAdmin;
+    await request(app)
+      .post('/alerts')
+      .send({
+        source: AlertSource.SAVED_SEARCH,
+        savedSearchId: unseededSourceSearch._id,
+        interval: '5m',
+        threshold: 5,
+        thresholdType: AlertThresholdType.ABOVE,
+        channel: { type: 'webhook', webhookId: webhook._id },
+      })
+      .expect(200);
+
+    // Raw SQL inline alert referencing denied keyspace is refused for scopedAnalyst, allowed on logs_prod
+    const rawAlertTpl = (table: string) =>
+      `SELECT ts, COUNT(*) AS cnt FROM \`otel\`.\`default\`.\`${table}\` WHERE STR_TO_MILLIS(Timestamp) >= $startDateMilliseconds AND STR_TO_MILLIS(Timestamp) < $endDateMilliseconds GROUP BY MILLIS_TO_UTC(FLOOR(STR_TO_MILLIS(Timestamp) / ($intervalSeconds * 1000)) * ($intervalSeconds * 1000)) AS ts ORDER BY ts`;
+
+    state.user = scopedAnalyst;
+    await request(app)
+      .post('/alerts')
+      .send({
+        source: AlertSource.INLINE,
+        interval: '5m',
+        threshold: 5,
+        thresholdType: AlertThresholdType.ABOVE,
+        channel: { type: 'webhook', webhookId: webhook._id },
+        chartConfig: {
+          configType: 'sql',
+          displayType: DisplayType.Line,
+          connection: conn._id,
+          sqlTemplate: rawAlertTpl('traces_secret'),
+        },
+      })
+      .expect(403);
+
+    await request(app)
+      .post('/alerts')
+      .send({
+        source: AlertSource.INLINE,
+        interval: '5m',
+        threshold: 5,
+        thresholdType: AlertThresholdType.ABOVE,
+        channel: { type: 'webhook', webhookId: webhook._id },
+        chartConfig: {
+          configType: 'sql',
+          displayType: DisplayType.Line,
+          connection: conn._id,
+          sqlTemplate: rawAlertTpl('logs_prod'),
+        },
       })
       .expect(200);
 

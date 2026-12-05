@@ -31,7 +31,7 @@ const EXPLAIN_CACHE_MAX_ENTRIES = 2000;
 const EXPLAIN_CACHE_TTL_MS = 5 * 60 * 1000;
 const EXPLAIN_TIMEOUT_MS = 10_000;
 
-const CLUSTER_MONITOR_SYSTEM_KEYSPACES = new Set([
+export const CLUSTER_MONITOR_SYSTEM_KEYSPACES = new Set([
   '#system:completed_requests',
   '#system:active_requests',
   '#system:vitals',

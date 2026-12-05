@@ -321,15 +321,16 @@ test.describe('Heatmap modes', { tag: ['@full-stack', '@dashboard'] }, () => {
 
     const queries: string[] = [];
     page.on('request', request => {
-      if (request.url().includes('/couchbase/query')) {
+      if (request.url().includes('/couchbase/query-config')) {
         queries.push(request.postData() ?? '');
       }
     });
     // Past 1h: auto heatmap granularity (245 buckets) is 15 seconds; the live
     // refresh interval (60 buckets) is 1 minute.
-    const expectQueriesAt = async (interval: string) => {
-      await expect.poll(() => queries.join('\n')).toContain(interval);
-      expect(queries.join('\n')).not.toContain(sqlppBucketWidth('1 minute'));
+    const expectQueriesAt = async (granularity: string) => {
+      const expected = `"granularity":${JSON.stringify(granularity)}`;
+      await expect.poll(() => queries.join('\n')).toContain(expected);
+      expect(queries.join('\n')).not.toContain('"granularity":"1 minute"');
     };
     const assertTileRenders = async (index: number) => {
       const heatmap = dashboardPage.getTileHeatmap(index);
@@ -342,12 +343,12 @@ test.describe('Heatmap modes', { tag: ['@full-stack', '@dashboard'] }, () => {
     await test.step('Both tiles render in live mode', async () => {
       // An explicit dashboard granularity makes turning live on re-query.
       await page.goto(`/dashboards/${dashboardId}?granularity=5+minute`);
-      await expectQueriesAt(sqlppBucketWidth('5 minute'));
+      await expectQueriesAt('5 minute');
       await assertTileRenders(0);
       await assertTileRenders(1);
       queries.length = 0;
       await dashboardPage.toggleLiveMode();
-      await expectQueriesAt(sqlppBucketWidth('15 second'));
+      await expectQueriesAt('15 second');
       await assertTileRenders(0);
       await assertTileRenders(1);
     });
@@ -366,7 +367,7 @@ test.describe('Heatmap modes', { tag: ['@full-stack', '@dashboard'] }, () => {
       );
       await expect(heatmap.canvas.first()).toBeVisible({ timeout: 20000 });
       await expect(heatmap.notEnoughDataText).toHaveCount(0);
-      await expectQueriesAt(sqlppBucketWidth('15 second'));
+      await expectQueriesAt('15 second');
       await dashboardPage.closeFullscreen();
     });
   });
