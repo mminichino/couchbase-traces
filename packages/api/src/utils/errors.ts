@@ -46,6 +46,12 @@ export class Api400Error extends BaseError {
   }
 }
 
+export class Api403Error extends BaseError {
+  constructor(name: string) {
+    super(name, StatusCode.FORBIDDEN, true, 'Forbidden');
+  }
+}
+
 export class Api404Error extends BaseError {
   constructor(name: string) {
     super(name, StatusCode.NOT_FOUND, true, 'Not Found');

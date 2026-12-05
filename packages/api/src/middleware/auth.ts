@@ -1,4 +1,5 @@
 import { withQueryAttribution } from '@couchbase-traces/common-utils/dist/dataLayer/node';
+import type { EffectivePrivileges } from '@couchbase-traces/common-utils/dist/rbac';
 import type { Connection } from '@couchbase-traces/common-utils/dist/types';
 import type { NextFunction, Request, Response } from 'express';
 import { serializeError } from 'serialize-error';
@@ -8,6 +9,7 @@ import { touchOrgApiKeyLastUsed } from '@/controllers/orgApiKey';
 import { findUserByAccessKey, ORG_API_KEY_PREFIX } from '@/controllers/user';
 import { getMetadataStore, metadataReadiness } from '@/metadata';
 import type { IUser } from '@/metadata/schemas/user';
+import { resolveRequestEffectivePrivileges } from '@/rbac/resolve';
 import {
   getActiveTraceId,
   getCounter,
@@ -25,6 +27,7 @@ declare global {
     interface User extends IUser {}
     interface Request {
       _cbt_connection?: Connection;
+      effectivePrivileges?: EffectivePrivileges;
     }
   }
 }
@@ -84,24 +87,20 @@ function getRequestedTeamHeader(req: Request): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
-async function isActiveMember(
-  teamId: string,
-  userId: string,
-): Promise<boolean> {
+async function isAccessibleTeam(teamId: string, user: IUser): Promise<boolean> {
   const store = getMetadataStore();
-  const [team, member] = await Promise.all([
-    store.teams.getById(teamId),
-    store.memberships.isMember(teamId, userId),
-  ]);
-  return team != null && member;
+  const team = await store.teams.getById(teamId);
+  if (!team || team.deletingAt) return false;
+  return store.memberships.isMember(teamId, user._id);
 }
 
 async function resolveDefaultOrFirstTeam(user: IUser): Promise<string | null> {
+  const store = getMetadataStore();
   const defaultTeam = user.defaultTeam ?? user.team;
-  if (defaultTeam && (await isActiveMember(defaultTeam, user._id))) {
+  if (defaultTeam && (await isAccessibleTeam(defaultTeam, user))) {
     return defaultTeam;
   }
-  const accessible = await getMetadataStore().teams.listForUser(user._id);
+  const accessible = await store.teams.listForUser(user._id);
   return accessible[0]?._id ?? null;
 }
 
@@ -117,7 +116,7 @@ export async function validateUserAccessKey(
 
   try {
     const user = await findUserByAccessKey(key);
-    if (!user) {
+    if (!user || user.isDisabled) {
       if (key.startsWith(ORG_API_KEY_PREFIX)) {
         orgApiKeyAuthFailures.add(1);
       }
@@ -140,27 +139,30 @@ export async function validateUserAccessKey(
           orgApiKeyAuthFailures.add(1);
           return res.sendStatus(401);
         }
-      } else if (headerTeam) {
-        if (!(await isActiveMember(headerTeam, user._id))) {
-          return res.status(403).json({
-            message: 'Forbidden: user is not a member of the requested team',
-          });
-        }
-        activeTeamId = headerTeam;
       } else {
-        const resolved = await resolveDefaultOrFirstTeam(user);
-        if (!resolved) {
-          return res.status(403).json({
-            message: 'User is not a member of any active team',
-          });
+        if (headerTeam) {
+          if (!(await isAccessibleTeam(headerTeam, user))) {
+            return res.status(403).json({
+              message: 'Forbidden: user is not a member of the requested team',
+            });
+          }
+          activeTeamId = headerTeam;
+        } else {
+          const resolved = await resolveDefaultOrFirstTeam(user);
+          if (!resolved) {
+            return res.status(403).json({
+              message: 'User is not a member of any active team',
+            });
+          }
+          activeTeamId = resolved;
         }
-        activeTeamId = resolved;
       }
     } else if (headerTeam) {
       activeTeamId = headerTeam;
     }
 
     req.user = { ...user, team: activeTeamId };
+    await resolveRequestEffectivePrivileges(req);
     if (user.isVirtual) {
       touchOrgApiKeyLastUsed(req.user);
     }
@@ -201,6 +203,8 @@ const LOCAL_APP_USER: IUser = {
   team: '_local_team_',
   defaultTeam: '_local_team_',
   isSuperuser: true,
+  isDisabled: false,
+  roleIds: ['superuser'],
   name: '',
   accessKey: '',
   isVirtual: false,
@@ -218,6 +222,7 @@ export async function isUserAuthenticated(
   if (config.IS_LOCAL_APP_MODE) {
     logger.warn('Skipping authentication in local app mode');
     req.user = LOCAL_APP_USER;
+    await resolveRequestEffectivePrivileges(req);
     setBusinessContext({
       teamId: '_local_team_',
       userId: '_local_user_',
@@ -227,7 +232,7 @@ export async function isUserAuthenticated(
     return nextWithQueryAttribution(req, next);
   }
 
-  if (!req.isAuthenticated() || !req.user) {
+  if (!req.isAuthenticated() || !req.user || req.user.isDisabled) {
     return res.sendStatus(401);
   }
 
@@ -236,11 +241,20 @@ export async function isUserAuthenticated(
     let activeTeamId = user.team;
 
     if (metadataReadiness().state !== 'disabled') {
+      const memberships = await getMetadataStore().memberships.listByUser(
+        user._id,
+      );
+      if (memberships.length === 0) {
+        return res.status(403).json({
+          message: 'User is not a member of any active team',
+        });
+      }
+
       const headerTeam = getRequestedTeamHeader(req);
       const isAdminRoute = req.baseUrl.startsWith('/security');
 
       if (headerTeam && !isAdminRoute) {
-        if (!(await isActiveMember(headerTeam, user._id))) {
+        if (!(await isAccessibleTeam(headerTeam, user))) {
           return res.status(403).json({
             message: 'Forbidden: user is not a member of the requested team',
           });
@@ -248,7 +262,7 @@ export async function isUserAuthenticated(
         activeTeamId = headerTeam;
       } else {
         const sessionTeam = req.session?.activeTeamId;
-        if (sessionTeam && (await isActiveMember(sessionTeam, user._id))) {
+        if (sessionTeam && (await isAccessibleTeam(sessionTeam, user))) {
           activeTeamId = sessionTeam;
         } else {
           const fallback = await resolveDefaultOrFirstTeam(user);
@@ -266,6 +280,7 @@ export async function isUserAuthenticated(
     }
 
     req.user = { ...user, team: activeTeamId };
+    await resolveRequestEffectivePrivileges(req);
     setBusinessContext({
       teamId: activeTeamId?.toString(),
       userId: user._id?.toString(),

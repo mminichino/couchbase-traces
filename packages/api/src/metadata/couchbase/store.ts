@@ -68,6 +68,8 @@ export class CouchbaseMetadataStore implements MetadataStore {
   readonly teams: Repositories['teams'];
   readonly users: Repositories['users'];
   readonly memberships: Repositories['memberships'];
+  readonly roles: Repositories['roles'];
+  readonly auditLogs: Repositories['auditLogs'];
   readonly teamInvites: Repositories['teamInvites'];
   readonly connections: Repositories['connections'];
   readonly sources: Repositories['sources'];
@@ -105,6 +107,8 @@ export class CouchbaseMetadataStore implements MetadataStore {
     this.teams = repos.teams;
     this.users = repos.users;
     this.memberships = repos.memberships;
+    this.roles = repos.roles;
+    this.auditLogs = repos.auditLogs;
     this.teamInvites = repos.teamInvites;
     this.connections = repos.connections;
     this.sources = repos.sources;

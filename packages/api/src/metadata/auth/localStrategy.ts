@@ -35,6 +35,9 @@ export async function authenticate(
     return { user: false, message: AUTH_ERRORS.incorrect };
   }
   if (found.isVirtual) return { user: false, virtual: true };
+  if (found.isDisabled) {
+    return { user: false, message: 'Account is disabled' };
+  }
   const { hash, ...user } = found;
   if (!(await verifyPassword(password, hash))) {
     return { user: false, message: AUTH_ERRORS.incorrect };

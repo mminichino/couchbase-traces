@@ -41,6 +41,7 @@ export async function seedTeam(input: TeamSeed): Promise<ITeam> {
   const doc = TeamDocSchema.parse({
     hookId: uuidv4(),
     apiKey: uuidv4(),
+    roleIds: input.isAdminTeam ? ['superuser'] : ['admin'],
     createdAt: at,
     updatedAt: at,
     ...input,

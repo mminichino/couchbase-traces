@@ -16,9 +16,17 @@ import {
   formatOrgApiKeys,
   listOrgApiKeys,
   revokeOrgApiKey,
-  updateOrgApiKeyDescription,
+  updateOrgApiKey,
 } from '@/controllers/orgApiKey';
+import { getMetadataStore } from '@/metadata';
 import { getNonNullUserWithTeam } from '@/middleware/auth';
+import {
+  assertCanGrantRoles,
+  recordAuditFromRequest,
+  requireFeature,
+  resolveRequestEffectivePrivileges,
+} from '@/rbac';
+import { Api403Error } from '@/utils/errors';
 import { getCounter } from '@/utils/instrumentation';
 import { idSchema } from '@/utils/zod';
 
@@ -40,6 +48,7 @@ router.use((req, res, next) => {
 
 router.get(
   '/',
+  requireFeature('apiKeys', 'read'),
   async (req, res: express.Response<OrgApiKeysApiResponse>, next) => {
     try {
       const keys = await listOrgApiKeys(getNonNullUserWithTeam(req).teamId);
@@ -52,15 +61,47 @@ router.get(
 
 router.post(
   '/',
+  requireFeature('apiKeys', 'all'),
   processRequest({ body: CreateOrgApiKeyRequestSchema }),
-  async (req, res: express.Response<CreateOrgApiKeyApiResponse>, next) => {
+  async (req, res, next) => {
     try {
       const { teamId, userId } = getNonNullUserWithTeam(req);
-      const { doc, key } = await createOrgApiKey(teamId, userId, req.body);
+      const roleIds = req.body.roleIds ?? ['admin'];
+
+      const store = getMetadataStore();
+      const { roles, missingIds } = await store.roles.resolveMany(roleIds);
+      if (missingIds.length > 0) {
+        return res.status(400).json({
+          message: `Unknown role(s): ${missingIds.join(', ')}`,
+        });
+      }
+
+      const eff = await resolveRequestEffectivePrivileges(req);
+      if (eff) {
+        assertCanGrantRoles(eff, roles);
+      }
+
+      const { doc, key } = await createOrgApiKey(teamId, userId, {
+        ...req.body,
+        roleIds,
+      });
       const [formatted] = await formatOrgApiKeys([doc]);
       orgApiKeyOperations.add(1, { operation: 'create' });
-      res.json({ ...formatted, key });
+
+      await recordAuditFromRequest(req, {
+        action: 'org_key.create',
+        targetType: 'org_api_key',
+        targetId: doc._id,
+        teamId: String(teamId),
+        details: { description: doc.name, roleIds },
+      });
+
+      const payload: CreateOrgApiKeyApiResponse = { ...formatted, key };
+      return res.json(payload);
     } catch (e) {
+      if (e instanceof Api403Error) {
+        return res.status(403).json({ message: e.message });
+      }
       next(e);
     }
   },
@@ -68,24 +109,57 @@ router.post(
 
 router.patch(
   '/:id',
+  requireFeature('apiKeys', 'all'),
   processRequest({
     params: z.object({ id: idSchema }),
     body: UpdateOrgApiKeyRequestSchema,
   }),
-  async (req, res: express.Response<OrgApiKeyApiResponse>, next) => {
+  async (req, res, next) => {
     try {
-      const doc = await updateOrgApiKeyDescription(
-        getNonNullUserWithTeam(req).teamId,
-        req.params.id,
-        req.body.description,
-      );
+      const { teamId } = getNonNullUserWithTeam(req);
+      if (req.body.roleIds !== undefined) {
+        const store = getMetadataStore();
+        const { roles, missingIds } = await store.roles.resolveMany(
+          req.body.roleIds,
+        );
+        if (missingIds.length > 0) {
+          return res.status(400).json({
+            message: `Unknown role(s): ${missingIds.join(', ')}`,
+          });
+        }
+        const eff = await resolveRequestEffectivePrivileges(req);
+        if (eff) {
+          assertCanGrantRoles(eff, roles);
+        }
+      }
+
+      const doc = await updateOrgApiKey(teamId, req.params.id, {
+        description: req.body.description,
+        roleIds: req.body.roleIds,
+      });
       if (doc == null) {
         return res.sendStatus(404);
       }
       orgApiKeyOperations.add(1, { operation: 'update' });
+
+      await recordAuditFromRequest(req, {
+        action: 'org_key.update',
+        targetType: 'org_api_key',
+        targetId: req.params.id,
+        teamId: String(teamId),
+        details: {
+          description: req.body.description,
+          roleIds: req.body.roleIds,
+        },
+      });
+
       const [formatted] = await formatOrgApiKeys([doc]);
-      res.json(formatted);
+      const payload: OrgApiKeyApiResponse = formatted;
+      return res.json(payload);
     } catch (e) {
+      if (e instanceof Api403Error) {
+        return res.status(403).json({ message: e.message });
+      }
       next(e);
     }
   },
@@ -93,17 +167,25 @@ router.patch(
 
 router.delete(
   '/:id',
+  requireFeature('apiKeys', 'all'),
   validateRequest({ params: z.object({ id: idSchema }) }),
   async (req, res, next) => {
     try {
-      const doc = await revokeOrgApiKey(
-        getNonNullUserWithTeam(req).teamId,
-        req.params.id,
-      );
+      const { teamId } = getNonNullUserWithTeam(req);
+      const doc = await revokeOrgApiKey(teamId, req.params.id);
       if (doc == null) {
         return res.sendStatus(404);
       }
       orgApiKeyOperations.add(1, { operation: 'revoke' });
+
+      await recordAuditFromRequest(req, {
+        action: 'org_key.revoke',
+        targetType: 'org_api_key',
+        targetId: req.params.id,
+        teamId: String(teamId),
+        details: { description: doc.name },
+      });
+
       res.sendStatus(204);
     } catch (e) {
       next(e);

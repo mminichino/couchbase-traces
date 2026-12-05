@@ -15,8 +15,8 @@ passport.deserializeUser(function (id: string, done) {
   Promise.resolve()
     .then(() => findUserById(id))
     .then(user => {
-      // A session can never belong to a service account.
-      if (user == null || user.isVirtual) {
+      // A session can never belong to a service account or a disabled account.
+      if (user == null || user.isVirtual || user.isDisabled) {
         // The session outlived the user, e.g. the account was deleted. That is
         // not a server fault, and reporting it as one turned every request
         // still carrying the cookie into a 500, public routes included, so the

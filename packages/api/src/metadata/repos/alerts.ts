@@ -140,17 +140,18 @@ export class AlertRepository extends TeamDocs<AlertDoc, IAlert> {
     if (existing) {
       const owner =
         !existing.createdBy && o.userId ? { createdBy: o.userId } : {};
+      const runAsPatch = o.userId ? { runAs: o.userId } : {};
       const updated = await this.update(
         team,
         existing._id,
-        { ...fields, ...owner },
+        { ...fields, ...owner, ...runAsPatch },
         o,
       );
       if (updated) return updated;
     }
     return this.create(team, {
       ...fields,
-      ...(o.userId && { createdBy: o.userId }),
+      ...(o.userId && { createdBy: o.userId, runAs: o.userId }),
     });
   }
 

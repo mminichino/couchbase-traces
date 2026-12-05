@@ -1,5 +1,6 @@
 import { AlertHistoryRepository } from '@/metadata/repos/alertHistories';
 import { AlertRepository } from '@/metadata/repos/alerts';
+import { AuditLogRepository } from '@/metadata/repos/auditLogs';
 import { ConnectionRepository } from '@/metadata/repos/connections';
 import { DashboardRepository } from '@/metadata/repos/dashboards';
 import type { RepoDeps } from '@/metadata/repos/docs';
@@ -7,6 +8,7 @@ import { FavoriteRepository } from '@/metadata/repos/favorites';
 import { MembershipRepository } from '@/metadata/repos/memberships';
 import { PinnedFilterRepository } from '@/metadata/repos/pinnedFilters';
 import { PresetDashboardFilterRepository } from '@/metadata/repos/presetDashboardFilters';
+import { RoleRepository } from '@/metadata/repos/roles';
 import { SavedSearchRepository } from '@/metadata/repos/savedSearches';
 import { SourceRepository } from '@/metadata/repos/sources';
 import { TagRepository } from '@/metadata/repos/tags';
@@ -18,12 +20,14 @@ import { WebhookRepository } from '@/metadata/repos/webhooks';
 /**
  * The entity repositories switched so far (C1: identity, C2: connections and
  * sources, C3: saved searches, dashboards, favorites, pinned and preset
- * filters, webhooks, tags, C4: alerts and their history).
+ * filters, webhooks, tags, C4: alerts and their history, A2: roles and audit logs).
  */
 export type Repositories = {
   teams: TeamRepository;
   users: UserRepository;
   memberships: MembershipRepository;
+  roles: RoleRepository;
+  auditLogs: AuditLogRepository;
   teamInvites: TeamInviteRepository;
   connections: ConnectionRepository;
   sources: SourceRepository;
@@ -43,6 +47,8 @@ export function createRepositories(deps: RepoDeps): Repositories {
     teams: new TeamRepository(deps),
     users: new UserRepository(deps),
     memberships: new MembershipRepository(deps),
+    roles: new RoleRepository(deps),
+    auditLogs: new AuditLogRepository(deps),
     teamInvites: new TeamInviteRepository(deps),
     connections: new ConnectionRepository(deps),
     sources: new SourceRepository(deps),

@@ -76,6 +76,8 @@ export const APP_COLLECTIONS = [
   'teams',
   'users',
   'memberships',
+  'roles',
+  'audit_logs',
   'team_invites',
   'connections',
   'sources',

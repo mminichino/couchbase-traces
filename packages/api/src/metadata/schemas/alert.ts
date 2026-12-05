@@ -94,6 +94,7 @@ export interface IAlert {
   thresholdMax?: number;
   thresholdType: AlertThresholdType;
   createdBy?: Id;
+  runAs?: Id | null;
 
   // Message template (handlebars)
   name?: string | null;
@@ -160,6 +161,7 @@ export const AlertDocSchema = z.object({
   state: z.nativeEnum(AlertState).default(AlertState.OK),
   source: z.nativeEnum(AlertSource).default(AlertSource.SAVED_SEARCH),
   createdBy: z.string().nullish(),
+  runAs: z.string().nullish(),
   name: z.string().nullish(),
   message: z.string().nullish(),
   note: z.string().nullish(),

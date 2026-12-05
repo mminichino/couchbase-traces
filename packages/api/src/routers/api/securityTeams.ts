@@ -1,3 +1,4 @@
+import { canManageSecurity } from '@couchbase-traces/common-utils/dist/rbac';
 import {
   CreateTeamApiBodySchema,
   RenameTeamApiBodySchema,
@@ -11,7 +12,8 @@ import { validateRequest } from 'zod-express-middleware';
 import {
   createTeam,
   getAllTeams,
-  isUserAdmin,
+  getTeam,
+  getTeamsForUser,
   setTeamName,
   toTeamSummary,
 } from '@/controllers/team';
@@ -25,6 +27,13 @@ import {
   getTeamDeleteStatus,
   initiateTeamCascadeDelete,
 } from '@/metadata/teamDelete';
+import {
+  recordAuditFromRequest,
+  requireAuthenticated,
+  requireManageSecurity,
+  requireManageTeamOrSecurity,
+  resolveRequestEffectivePrivileges,
+} from '@/rbac';
 import securityTeamMembersRouter from '@/routers/api/securityTeamMembers';
 import { setupTeamDefaults } from '@/setupDefaults';
 import logger from '@/utils/logger';
@@ -37,25 +46,15 @@ const createBodySchema = CreateTeamApiBodySchema.extend({
   memberUserIds: z.array(idSchema).optional(),
 });
 
-const requireAdmin: express.RequestHandler = async (req, res, next) => {
+router.get('/', requireAuthenticated(), async (req, res, next) => {
   try {
-    if (!(await isUserAdmin(req.user))) {
-      return res.status(403).json({
-        message: 'Forbidden: Admin team membership required',
-      });
-    }
-    next();
-  } catch (err) {
-    next(err);
-  }
-};
-
-router.use(requireAdmin);
-
-router.get('/', async (_req, res, next) => {
-  try {
+    const eff = await resolveRequestEffectivePrivileges(req);
     const store = getMetadataStore();
-    const teams = await getAllTeams();
+    const teams = canManageSecurity(eff)
+      ? await getAllTeams()
+      : req.user
+        ? await getTeamsForUser(req.user._id)
+        : [];
     const data = await Promise.all(
       teams.map(async t =>
         toTeamSummary(t, await store.users.countPeople(t._id)),
@@ -67,7 +66,7 @@ router.get('/', async (_req, res, next) => {
   }
 });
 
-router.get('/users', async (_req, res, next) => {
+router.get('/users', requireManageSecurity(), async (_req, res, next) => {
   try {
     const people = await getMetadataStore().users.listAllPeople();
     return sendJson(res, {
@@ -80,15 +79,27 @@ router.get('/users', async (_req, res, next) => {
 
 router.post(
   '/',
+  requireManageSecurity(),
   validateRequest({ body: createBodySchema }),
   async (req, res, next) => {
     try {
-      const { name, seedDefaults, memberUserIds } = req.body;
+      const store = getMetadataStore();
+      const { name, seedDefaults, memberUserIds, roleIds } = req.body;
+      if (roleIds && roleIds.length > 0) {
+        const resolved = await store.roles.resolveMany(roleIds);
+        if (resolved.missingIds.length > 0) {
+          return res.status(400).json({
+            message: `Unknown role(s): ${resolved.missingIds.join(', ')}`,
+          });
+        }
+      }
+
       let team;
       try {
         team = await createTeam({
           name,
           collectorAuthenticationEnforced: true,
+          roleIds,
         });
       } catch (err) {
         if (err instanceof DuplicateKeyError) {
@@ -99,7 +110,6 @@ router.post(
         throw err;
       }
 
-      const store = getMetadataStore();
       let memberCount = 0;
       if (memberUserIds && memberUserIds.length > 0) {
         for (const uid of new Set(memberUserIds)) {
@@ -122,6 +132,14 @@ router.post(
         }
       }
 
+      await recordAuditFromRequest(req, {
+        action: 'team.create',
+        teamId: team._id,
+        targetType: 'team',
+        targetId: team._id,
+        details: { name: team.name, roleIds: team.roleIds, memberCount },
+      });
+
       return res.status(201).json(toTeamSummary(team, memberCount));
     } catch (err) {
       next(err);
@@ -131,25 +149,74 @@ router.post(
 
 router.patch(
   '/:id',
+  requireManageTeamOrSecurity(),
   validateRequest({
     params: z.object({ id: idSchema }),
     body: RenameTeamApiBodySchema,
   }),
   async (req, res, next) => {
     try {
-      let updated;
-      try {
-        updated = await setTeamName(req.params.id, req.body.name);
-      } catch (err) {
-        if (err instanceof DuplicateKeyError) {
-          return res
-            .status(409)
-            .json({ message: 'A team with that name already exists' });
-        }
-        throw err;
+      const eff = await resolveRequestEffectivePrivileges(req);
+      const isSecurityAdmin = canManageSecurity(eff);
+      if (!isSecurityAdmin && req.user?.team !== req.params.id) {
+        return res
+          .status(403)
+          .json({ message: 'Forbidden: cannot modify another team' });
       }
+      if (req.body.roleIds !== undefined && !isSecurityAdmin) {
+        return res.status(403).json({
+          message: 'Forbidden: manageSecurity required to change team roles',
+        });
+      }
+
+      const store = getMetadataStore();
+      let updated = await getTeam(req.params.id);
       if (!updated) return res.sendStatus(404);
-      const count = await getMetadataStore().users.countPeople(updated._id);
+
+      if (req.body.roleIds !== undefined) {
+        const resolved = await store.roles.resolveMany(req.body.roleIds);
+        if (resolved.missingIds.length > 0) {
+          return res.status(400).json({
+            message: `Unknown role(s): ${resolved.missingIds.join(', ')}`,
+          });
+        }
+        try {
+          updated = await store.teams.setRoles(req.params.id, req.body.roleIds);
+        } catch (err) {
+          if (err instanceof AdminTeamProtectedError) {
+            return res.status(409).json({ message: err.message });
+          }
+          throw err;
+        }
+        if (!updated) return res.sendStatus(404);
+      }
+
+      if (req.body.name !== undefined) {
+        try {
+          updated = await setTeamName(req.params.id, req.body.name);
+        } catch (err) {
+          if (err instanceof DuplicateKeyError) {
+            return res
+              .status(409)
+              .json({ message: 'A team with that name already exists' });
+          }
+          throw err;
+        }
+        if (!updated) return res.sendStatus(404);
+      }
+
+      await recordAuditFromRequest(req, {
+        action: 'team.update',
+        teamId: updated._id,
+        targetType: 'team',
+        targetId: updated._id,
+        details: {
+          name: req.body.name,
+          roleIds: req.body.roleIds,
+        },
+      });
+
+      const count = await store.users.countPeople(updated._id);
       return sendJson(res, toTeamSummary(updated, count));
     } catch (err) {
       next(err);
@@ -159,10 +226,12 @@ router.patch(
 
 router.delete(
   '/:id',
+  requireManageSecurity(),
   validateRequest({ params: z.object({ id: idSchema }) }),
   async (req, res, next) => {
     try {
       const store = getMetadataStore();
+      const existing = await getTeam(req.params.id);
       let outcome;
       try {
         outcome = await initiateTeamCascadeDelete(store, req.params.id, {
@@ -183,6 +252,14 @@ router.delete(
         return res.sendStatus(404);
       }
 
+      await recordAuditFromRequest(req, {
+        action: 'team.delete',
+        teamId: req.params.id,
+        targetType: 'team',
+        targetId: req.params.id,
+        details: { name: existing?.name },
+      });
+
       return res.status(202).json({
         teamId: req.params.id,
         state: 'running',
@@ -195,6 +272,7 @@ router.delete(
 
 router.get(
   '/:id/delete-status',
+  requireManageSecurity(),
   validateRequest({ params: z.object({ id: idSchema }) }),
   async (req, res, next) => {
     try {

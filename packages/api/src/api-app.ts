@@ -105,6 +105,13 @@ app.use('/alerts', isUserAuthenticated, routers.alertsRouter);
 app.use('/dashboards', isUserAuthenticated, routers.dashboardRouter);
 app.use('/me', isUserAuthenticated, routers.meRouter);
 app.use('/security/teams', isUserAuthenticated, routers.securityTeamsRouter);
+app.use('/security/users', isUserAuthenticated, routers.securityUsersRouter);
+app.use('/security/roles', isUserAuthenticated, routers.securityRolesRouter);
+app.use(
+  '/security/audit-logs',
+  isUserAuthenticated,
+  routers.securityAuditLogsRouter,
+);
 app.use('/team', isUserAuthenticated, routers.teamRouter);
 app.use('/webhooks', isUserAuthenticated, routers.webhooksRouter);
 app.use('/connections', isUserAuthenticated, connectionsRouter);

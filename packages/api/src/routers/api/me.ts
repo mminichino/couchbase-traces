@@ -26,6 +26,10 @@ import {
   setOnboardingDismissed,
 } from '@/controllers/user';
 import { getMetadataStore } from '@/metadata';
+import {
+  recordAuditFromRequest,
+  resolveRequestEffectivePrivileges,
+} from '@/rbac';
 import { Api404Error } from '@/utils/errors';
 import { sendJson } from '@/utils/serialization';
 
@@ -48,19 +52,24 @@ router.get('/', async (req, res: express.Response<MeApiResponse>, next) => {
       isSuperuser,
     } = req.user;
 
-    const [team, accessibleTeams] = await Promise.all([
+    const [team, accessibleTeams, effectivePrivileges] = await Promise.all([
       getTeam(teamId),
       getTeamsForUser(id),
+      resolveRequestEffectivePrivileges(req),
     ]);
     if (team == null) {
       throw new Api404Error(`Team not found for user ${id}`);
     }
 
     const teams = accessibleTeams.map(t => toTeamSummary(t));
+    const superuser = Boolean(
+      effectivePrivileges?.superuser ??
+        (config.IS_LOCAL_APP_MODE ||
+          Boolean(isSuperuser) ||
+          accessibleTeams.some(t => t.isAdminTeam)),
+    );
     const isAdminUser =
-      config.IS_LOCAL_APP_MODE ||
-      Boolean(isSuperuser) ||
-      accessibleTeams.some(t => t.isAdminTeam);
+      superuser || Boolean(effectivePrivileges?.teamAdmin.manageSecurity);
 
     return sendJson(res, {
       accessKey,
@@ -72,6 +81,8 @@ router.get('/', async (req, res: express.Response<MeApiResponse>, next) => {
       team,
       teams,
       isAdminUser,
+      isSuperuser: superuser,
+      ...(effectivePrivileges ? { effectivePrivileges } : {}),
       aiAssistantEnabled: !!(AI_API_KEY || ANTHROPIC_API_KEY),
     });
   } catch (e) {
@@ -112,6 +123,14 @@ router.post(
         req.session.save(err => (err ? reject(err) : resolve()));
       });
 
+      await recordAuditFromRequest(req, {
+        action: 'me.switch_team',
+        targetType: 'team',
+        targetId: targetTeam._id,
+        teamId: targetTeam._id,
+        details: { teamName: targetTeam.name },
+      });
+
       return sendJson(res, {
         team: toTeamSummary(targetTeam),
       });
@@ -134,6 +153,12 @@ router.patch('/accessKey', async (req, res: RotateAccessKeyExpRes, next) => {
     if (user?.accessKey == null) {
       throw new Error(`Failed to rotate access key for user ${userId}`);
     }
+
+    await recordAuditFromRequest(req, {
+      action: 'me.rotate_access_key',
+      targetType: 'user',
+      targetId: userId,
+    });
 
     return sendJson(res, { newAccessKey: user.accessKey });
   } catch (e) {
