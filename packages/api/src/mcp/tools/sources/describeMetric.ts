@@ -9,6 +9,7 @@ import {
   filterColumnMetaByType,
   JSDataType,
 } from '@couchbase-traces/common-utils/dist/query';
+import type { SecurityContext } from '@couchbase-traces/common-utils/dist/rbac';
 import { z } from 'zod';
 
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
@@ -35,6 +36,7 @@ import {
   metricKindTable,
   metricRows,
   resolveMetricConnectionClient,
+  resolveMetricSecurityContext,
   resolveReadableMetricSource,
 } from './metricTable';
 
@@ -160,6 +162,7 @@ async function fetchUnitAndDescription({
   hasUnit,
   hasDescription,
   signal,
+  securityContext,
 }: {
   dataClient: DataClient;
   table: MetricKindTable;
@@ -170,6 +173,7 @@ async function fetchUnitAndDescription({
   hasUnit: boolean;
   hasDescription: boolean;
   signal: AbortSignal;
+  securityContext?: SecurityContext;
 }): Promise<{ unit?: string; description?: string }> {
   if (!hasUnit && !hasDescription) return {};
 
@@ -183,6 +187,7 @@ async function fetchUnitAndDescription({
     start: startDate,
     end: endDate,
     sampleSize: METRIC_ATTR_KEYS_SAMPLE_SIZE,
+    securityContext,
   });
   try {
     const rows = await metricRows<{
@@ -234,6 +239,7 @@ async function fetchAttributeKeys({
   startDate,
   endDate,
   signal,
+  securityContext,
 }: {
   dataClient: DataClient;
   table: MetricKindTable;
@@ -243,6 +249,7 @@ async function fetchAttributeKeys({
   startDate: Date;
   endDate: Date;
   signal: AbortSignal;
+  securityContext?: SecurityContext;
 }): Promise<FetchResult<Record<string, string[]>>> {
   const mapColumns =
     filterColumnMetaByType(columns.columns, [JSDataType.Map])?.filter(
@@ -263,7 +270,9 @@ async function fetchAttributeKeys({
       sampleSize: METRIC_ATTR_KEYS_SAMPLE_SIZE,
       start: startDate,
       end: endDate,
+      securityContext,
     });
+    if (!q.statement) return { ok: true, data: {} };
     const rows = await metricRows<Record<string, unknown>>(
       dataClient,
       q,
@@ -319,6 +328,7 @@ async function sampleAttributeValues({
   startDate,
   endDate,
   signal,
+  securityContext,
 }: {
   dataClient: DataClient;
   table: MetricKindTable;
@@ -329,6 +339,7 @@ async function sampleAttributeValues({
   startDate: Date;
   endDate: Date;
   signal: AbortSignal;
+  securityContext?: SecurityContext;
 }): Promise<FetchResult<SampleAttributeValuesData>> {
   const flatKeyExprs: { display: string; mapColumn: string; key: string }[] =
     [];
@@ -364,7 +375,9 @@ async function sampleAttributeValues({
       sampleSize: METRIC_ATTR_KEYS_SAMPLE_SIZE,
       start: startDate,
       end: endDate,
+      securityContext,
     });
+    if (!q.statement) return { ok: true, data: { values: {}, meta } };
     const rows = await metricRows<Record<string, unknown>>(
       dataClient,
       q,
@@ -427,6 +440,12 @@ async function describeMetricImpl(
   );
   if ('isError' in clientOrErr) return clientOrErr;
   const { dataClient, metadata } = clientOrErr;
+  let securityContext: SecurityContext | undefined;
+  try {
+    securityContext = await resolveMetricSecurityContext(source, dataClient);
+  } catch (err) {
+    return mcpUserError(err instanceof Error ? err.message : 'Forbidden');
+  }
   const databaseName = source.from.databaseName;
 
   // Validate the requested kind has a populated table on this source.
@@ -445,7 +464,12 @@ async function describeMetricImpl(
   const table = metricKindTable(source, tableName);
   let columns: Awaited<ReturnType<typeof metricKindColumns>>;
   try {
-    columns = await metricKindColumns(metadata, connectionId, table);
+    columns = await metricKindColumns(
+      metadata,
+      connectionId,
+      table,
+      securityContext?.fieldPolicy,
+    );
   } catch (e) {
     logger.warn(
       { kind, error: e instanceof Error ? e.message : String(e) },
@@ -471,6 +495,7 @@ async function describeMetricImpl(
       hasUnit,
       hasDescription,
       signal,
+      securityContext,
     }),
     fetchAttributeKeys({
       dataClient,
@@ -481,6 +506,7 @@ async function describeMetricImpl(
       startDate,
       endDate,
       signal,
+      securityContext,
     }),
   ]);
 
@@ -516,6 +542,7 @@ async function describeMetricImpl(
       startDate,
       endDate,
       signal,
+      securityContext,
     });
     if (valuesResult.ok) {
       kindDetail.attributeValues = valuesResult.data.values;

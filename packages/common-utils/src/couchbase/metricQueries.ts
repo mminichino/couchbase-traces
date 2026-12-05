@@ -6,12 +6,28 @@
  * parameters, keyspaces go through `keyspace()`, and the time window uses the
  * source's timestamp columns as the trace tools do.
  */
-import { keyspace, quoteIdent, type SqlPP, sqlpp } from '@/couchbase/sqlpp';
+import { CouchbaseQueryError } from '@/couchbase/errors';
+import {
+  concatSqlPP,
+  keyspace,
+  quoteIdent,
+  type SqlPP,
+  sqlpp,
+} from '@/couchbase/sqlpp';
 import { type TimeFormat, tsMillisExpr } from '@/couchbase/time';
 import {
   eventTimestampExpr,
   timestampColumnsFilter,
 } from '@/couchbase/timestampColumns';
+import {
+  getMapAccessMode,
+  isFieldQueryAllowed,
+  renderMapComprehensionSql,
+} from '@/rbac/fieldPolicy';
+import {
+  isRestrictedSecurityContext,
+  type SecurityContext,
+} from '@/rbac/securityContext';
 
 /** One metric kind's collection plus the source's timestamp fields. */
 export type MetricKindTable = {
@@ -26,14 +42,21 @@ type Window = { start: Date; end: Date };
 
 const raw = (s: string) => ({ Raw: s });
 
-function fromKeyspace(t: MetricKindTable) {
-  return raw(
-    keyspace({
-      bucket: t.databaseName,
-      scope: t.scopeName || 'default',
-      collection: t.tableName,
-    }),
-  );
+function fromKeyspace(t: MetricKindTable, restricted = false) {
+  const ks = keyspace({
+    bucket: t.databaseName,
+    scope: t.scopeName || 'default',
+    collection: t.tableName,
+  });
+  return raw(restricted ? `${ks} AS d` : ks);
+}
+
+function rowWhereSuffix(sec?: SecurityContext, indent = '  '): SqlPP {
+  const pred = sec?.rowPredicate;
+  if (pred && pred.statement.trim()) {
+    return sqlpp`${raw(`\n${indent}AND (`)}${pred}${raw(')')}`;
+  }
+  return sqlpp``;
 }
 
 function inWindow(t: MetricKindTable, w: Window): SqlPP {
@@ -66,8 +89,22 @@ export function metricNamesPageQuery(
     namePattern?: string;
     afterName?: string;
     limit: number;
+    securityContext?: SecurityContext;
   } & Window,
 ): SqlPP {
+  const restricted = isRestrictedSecurityContext(args.securityContext);
+  const policy = args.securityContext?.fieldPolicy;
+  if (
+    policy &&
+    !policy.unrestricted &&
+    !isFieldQueryAllowed(policy, 'MetricName')
+  ) {
+    throw new CouchbaseQueryError(
+      'PERMISSION_DENIED',
+      'Access denied to field "MetricName"',
+      'MetricName',
+    );
+  }
   const after =
     args.afterName !== undefined ? raw(' AND MetricName > $after') : raw('');
   const pattern = args.namePattern
@@ -76,9 +113,9 @@ export function metricNamesPageQuery(
   return withNamed(
     sqlpp`
 SELECT MetricName
-FROM ${fromKeyspace(args.table)}
+FROM ${fromKeyspace(args.table, restricted)}
 WHERE ${inWindow(args.table, args)}
-  AND MetricName IS VALUED${after}${pattern}
+  AND MetricName IS VALUED${after}${pattern}${rowWhereSuffix(args.securityContext)}
 GROUP BY MetricName
 ORDER BY MetricName ASC
 LIMIT $limit`,
@@ -102,11 +139,24 @@ export function metricUnitsQuery(
     hasUnit: boolean;
     hasDescription: boolean;
     sampleSize?: number;
+    securityContext?: SecurityContext;
   } & Window,
 ): SqlPP {
+  const restricted = isRestrictedSecurityContext(args.securityContext);
+  const policy = args.securityContext?.fieldPolicy;
+  const allowUnit =
+    args.hasUnit &&
+    (!policy ||
+      policy.unrestricted ||
+      isFieldQueryAllowed(policy, 'MetricUnit'));
+  const allowDesc =
+    args.hasDescription &&
+    (!policy ||
+      policy.unrestricted ||
+      isFieldQueryAllowed(policy, 'MetricDescription'));
   const cols = [
-    ...(args.hasUnit ? ['MetricUnit'] : []),
-    ...(args.hasDescription ? ['MetricDescription'] : []),
+    ...(allowUnit ? ['MetricUnit'] : []),
+    ...(allowDesc ? ['MetricDescription'] : []),
   ];
   const inner = ['MetricName', `${eventMillis(args.table)} AS __ts`, ...cols]
     .map(c => (c.includes(' AS ') ? c : quoteIdent(c)))
@@ -123,9 +173,9 @@ export function metricUnitsQuery(
 SELECT ${raw(outer)}
 FROM (
   SELECT ${raw(inner)}
-  FROM ${fromKeyspace(args.table)}
+  FROM ${fromKeyspace(args.table, restricted)}
   WHERE MetricName IN $names
-    AND ${inWindow(args.table, args)}${sample}
+    AND ${inWindow(args.table, args)}${rowWhereSuffix(args.securityContext, '    ')}${sample}
 ) AS s
 GROUP BY s.\`MetricName\``,
     {
@@ -147,9 +197,22 @@ export function metricAttributeKeysQuery(
     metricName: string;
     mapColumns: string[];
     sampleSize: number;
+    securityContext?: SecurityContext;
   } & Window,
 ): SqlPP {
-  const inner = args.mapColumns.map(quoteIdent).join(', ');
+  const restricted = isRestrictedSecurityContext(args.securityContext);
+  const policy = args.securityContext?.fieldPolicy;
+  const innerParts: SqlPP[] = args.mapColumns.map(c => {
+    if (!policy || policy.unrestricted) return sqlpp`${raw(quoteIdent(c))}`;
+    const mode = getMapAccessMode(policy, c);
+    if (mode === 'none') return sqlpp`${raw(`NULL AS ${quoteIdent(c)}`)}`;
+    if (mode === 'full') return sqlpp`${raw(quoteIdent(c))}`;
+    const comp = renderMapComprehensionSql(policy, c, 'd');
+    return comp
+      ? sqlpp`${comp} ${raw(`AS ${quoteIdent(c)}`)}`
+      : sqlpp`${raw(`NULL AS ${quoteIdent(c)}`)}`;
+  });
+  const inner = concatSqlPP(', ', innerParts);
   const outer = args.mapColumns
     .map(c => {
       const col = `s.${quoteIdent(c)}`;
@@ -160,10 +223,10 @@ export function metricAttributeKeysQuery(
     sqlpp`
 SELECT ${raw(outer)}
 FROM (
-  SELECT ${raw(inner)}
-  FROM ${fromKeyspace(args.table)}
+  SELECT ${inner}
+  FROM ${fromKeyspace(args.table, restricted)}
   WHERE MetricName = $metric
-    AND ${inWindow(args.table, args)}
+    AND ${inWindow(args.table, args)}${rowWhereSuffix(args.securityContext, '    ')}
   LIMIT $sample
 ) AS s`,
     { metric: args.metricName, sample: args.sampleSize },
@@ -182,9 +245,25 @@ export function metricAttributeValuesQuery(
     metricName: string;
     keys: { mapColumn: string; key: string }[];
     sampleSize: number;
+    securityContext?: SecurityContext;
   } & Window,
 ): SqlPP {
+  const restricted = isRestrictedSecurityContext(args.securityContext);
+  const policy = args.securityContext?.fieldPolicy;
   const mapColumns = [...new Set(args.keys.map(k => k.mapColumn))];
+  if (policy && !policy.unrestricted) {
+    const mapSet = new Set(mapColumns);
+    for (const { mapColumn, key } of args.keys) {
+      const path = `${mapColumn}.${key}`;
+      if (!isFieldQueryAllowed(policy, path, mapSet)) {
+        throw new CouchbaseQueryError(
+          'PERMISSION_DENIED',
+          `Access denied to field "${path}"`,
+          path,
+        );
+      }
+    }
+  }
   const inner = mapColumns.map(quoteIdent).join(', ');
   const outer = args.keys
     .map(({ mapColumn, key }, i) => {
@@ -197,9 +276,9 @@ export function metricAttributeValuesQuery(
 SELECT ${raw(outer)}
 FROM (
   SELECT ${raw(inner)}
-  FROM ${fromKeyspace(args.table)}
+  FROM ${fromKeyspace(args.table, restricted)}
   WHERE MetricName = $metric
-    AND ${inWindow(args.table, args)}
+    AND ${inWindow(args.table, args)}${rowWhereSuffix(args.securityContext, '    ')}
   LIMIT $sample
 ) AS s`,
     { metric: args.metricName, sample: args.sampleSize },

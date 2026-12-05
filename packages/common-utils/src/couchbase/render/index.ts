@@ -5,15 +5,25 @@ import {
   isNonEmptyWhereExpr,
 } from '@/core/chartConfig';
 import { resolvePercentileAggFn } from '@/core/utils';
-import { CouchbaseUnsupportedError } from '@/couchbase/errors';
+import {
+  CouchbaseQueryError,
+  CouchbaseUnsupportedError,
+} from '@/couchbase/errors';
 import { concatSqlPP, sqlpp } from '@/couchbase/sqlpp';
 import { isBuilderChartConfig, isRawSqlChartConfig } from '@/guards';
+import { isRestrictedSecurityContext } from '@/rbac/securityContext';
+import { assertSqlExpressionFieldsAllowed } from '@/rbac/sqlClausePolicy';
 import type {
   BuilderChartConfigWithOptDateRange,
   QuerySettings,
 } from '@/types';
 import { substituteChartConfigVariables } from '@/variables';
 
+import {
+  isStructuralCorrelationSqlWhere,
+  loadColumnsAndMapSet,
+  validateBuilderClausesFieldSecurity,
+} from './fieldSecurity';
 import { renderFromCouchbase, renderFromWithRowIdCouchbase } from './from';
 import { renderHavingCouchbase } from './having';
 import { renderLimitCouchbase } from './limit';
@@ -30,7 +40,14 @@ import {
 } from './select';
 import { renderSeriesLimitCteCouchbase } from './seriesLimit';
 import { renderWhereCouchbase } from './where';
-import { renderLetCouchbase, renderWithCouchbase } from './with';
+import {
+  letAliasNames,
+  renderLetCouchbase,
+  type RenderSecurityOptions,
+  renderWithCouchbase,
+} from './with';
+
+export type { RenderSecurityOptions };
 
 export type SqlppQuery = {
   sql: string;
@@ -41,12 +58,19 @@ export async function renderChartConfigCouchbase(
   rawChartConfig: ChartConfigWithOptDateRangeEx,
   metadata: unknown,
   querySettings: QuerySettings | undefined,
+  renderOptions?: RenderSecurityOptions,
 ): Promise<SqlppQuery> {
-  // Read before builder/raw narrowing: guards return the public chart types,
-  // which omit InternalChartFields such as isRenderingRawSqlTemplate.
   const isRenderingRawSqlTemplate = rawChartConfig.isRenderingRawSqlTemplate;
+  const securityContext = renderOptions?.securityContext;
 
   if (isRawSqlChartConfig(rawChartConfig)) {
+    if (isRestrictedSecurityContext(securityContext)) {
+      throw new CouchbaseQueryError(
+        'PERMISSION_DENIED',
+        'Raw SQL queries are not allowed on sources with row or field restrictions',
+        rawChartConfig.sqlTemplate,
+      );
+    }
     return renderRawSqlChartConfigCouchbase(rawChartConfig, metadata);
   }
   if (!isBuilderChartConfig(rawChartConfig)) {
@@ -65,6 +89,31 @@ export async function renderChartConfigCouchbase(
       }
     : variableSubstituted;
 
+  const enforceUserSqlWhereLockout =
+    isRestrictedSecurityContext(securityContext) &&
+    renderOptions?.forbidUserSqlWhere !== false;
+  if (enforceUserSqlWhereLockout) {
+    if (
+      isNonEmptyWhereExpr(substituted.where) &&
+      (substituted.whereLanguage ?? 'sql') === 'sql' &&
+      !isStructuralCorrelationSqlWhere(substituted.where, securityContext!)
+    ) {
+      throw new CouchbaseQueryError(
+        'PERMISSION_DENIED',
+        'SQL filter mode is not allowed on sources with row or field restrictions',
+        substituted.where,
+      );
+    }
+    for (const f of substituted.filters ?? []) {
+      if (f.type === 'sql' && isNonEmptyWhereExpr(f.condition)) {
+        assertSqlExpressionFieldsAllowed(
+          f.condition,
+          securityContext!.fieldPolicy,
+        );
+      }
+    }
+  }
+
   if (
     isMetricChartConfig(substituted) &&
     Array.isArray(substituted.select) &&
@@ -76,6 +125,7 @@ export async function renderChartConfigCouchbase(
       metadata,
       querySettings,
       renderChartConfigCouchbase,
+      renderOptions,
     );
   }
 
@@ -90,16 +140,39 @@ export async function renderChartConfigCouchbase(
     isRenderingRawSqlTemplate,
   };
 
+  const metaRef = couchbaseMetadataRef(metadata);
+  const mapColumns =
+    securityContext && !securityContext.fieldPolicy.unrestricted
+      ? (await loadColumnsAndMapSet(chartConfig, metaRef)).mapColumns
+      : undefined;
+
+  // Validate LET aliases BEFORE trusting their names in downstream clauses.
+  const letClause = renderLetCouchbase(chartConfig, {
+    securityContext,
+    mapColumns,
+  });
+  const allowedAliases = new Set<string>(letAliasNames(chartConfig));
+
   const ctx = {
-    metadata: couchbaseMetadataRef(metadata),
+    metadata: metaRef,
     timeBucket: renderTimeBucketPartsCouchbase(chartConfig),
+    securityContext,
+    mapColumns,
+    allowedAliases,
+    forbidUserSqlWhere: isMetricChartConfig(substituted)
+      ? false
+      : (renderOptions?.forbidUserSqlWhere ??
+        isRestrictedSecurityContext(securityContext)),
   };
+
+  validateBuilderClausesFieldSecurity(chartConfig, ctx);
 
   const withClause = await renderWithCouchbase(
     chartConfig,
     metadata,
     querySettings,
     renderChartConfigCouchbase,
+    renderOptions,
   );
   const select = await renderSelectCouchbase(chartConfig, ctx);
   const pureRowId =
@@ -111,9 +184,6 @@ export async function renderChartConfigCouchbase(
     pureRowId != null
       ? renderFromWithRowIdCouchbase(chartConfig, pureRowId)
       : renderFromCouchbase(chartConfig);
-  // Expression aliases bind after FROM so WHERE, GROUP BY, the select and the
-  // series-limit CTE (which reuses this FROM) all see them.
-  const letClause = renderLetCouchbase(chartConfig);
   const from = letClause ? sqlpp`${fromTerm} LET ${letClause}` : fromTerm;
   let where =
     pureRowId != null
@@ -158,7 +228,6 @@ export async function renderChartConfigCouchbase(
   };
 }
 
-// Re-exports for callers and tests
 export { getStableSampleExpressionCouchbase } from './eventDeltas';
 export {
   parseRowIdWhere,

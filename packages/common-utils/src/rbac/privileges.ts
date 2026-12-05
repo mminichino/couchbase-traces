@@ -71,21 +71,36 @@ export const RowFilterSpecSchema = z.object({
 });
 export type RowFilterSpec = z.infer<typeof RowFilterSpecSchema>;
 
-export const SourceGrantSchema = z.object({
-  sourcePatterns: z
-    .array(
-      z
-        .string()
-        .min(1)
-        .max(128)
-        .regex(/^[a-zA-Z0-9*._ -]+$/, 'Invalid source pattern characters'),
-    )
-    .min(1)
-    .max(100),
-  privileges: z.array(DataPrivilegeSchema).min(1),
-  rowFilter: RowFilterSpecSchema.nullish(),
-  fieldGrant: FieldGrantSchema.nullish(),
-});
+export const SourceGrantSchema = z
+  .object({
+    sourcePatterns: z
+      .array(
+        z
+          .string()
+          .min(1)
+          .max(128)
+          .regex(/^[a-zA-Z0-9*._ -]+$/, 'Invalid source pattern characters'),
+      )
+      .min(1)
+      .max(100),
+    privileges: z.array(DataPrivilegeSchema).min(1),
+    rowFilter: RowFilterSpecSchema.nullish(),
+    fieldGrant: FieldGrantSchema.nullish(),
+  })
+  .superRefine((grant, ctx) => {
+    const isRestricted = grant.rowFilter != null || grant.fieldGrant != null;
+    if (!isRestricted) return;
+    const disallowed = grant.privileges.filter(
+      p => p !== 'read' && p !== 'createDoc',
+    );
+    if (disallowed.length > 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['privileges'],
+        message: `Restricted source grants (with row filter or field grant) may only grant 'read' or 'createDoc' (found: ${disallowed.join(', ')})`,
+      });
+    }
+  });
 export type SourceGrant = z.infer<typeof SourceGrantSchema>;
 
 export const FeaturesMapSchema = z.object({
@@ -122,6 +137,19 @@ export const RoleDefinitionSchema = z.object({
 });
 export type RoleDefinition = z.infer<typeof RoleDefinitionSchema>;
 
+export const PrincipalContextSchema = z.object({
+  userId: z.string(),
+  email: z.string(),
+  name: z.string(),
+  isSuperuser: z.boolean(),
+  activeTeamId: z.string(),
+  memberTeamIds: z.array(z.string()),
+  attributes: z
+    .record(z.string(), z.union([z.string(), z.array(z.string())]))
+    .optional(),
+});
+export type PrincipalContext = z.infer<typeof PrincipalContextSchema>;
+
 export const EffectivePrivilegesSchema = z.object({
   superuser: z.boolean(),
   roleIds: z.array(z.string()),
@@ -130,15 +158,6 @@ export const EffectivePrivilegesSchema = z.object({
   teamAdmin: TeamAdminSchema,
   sourceGrants: z.array(SourceGrantSchema),
   systemKeyspaces: z.boolean(),
+  principal: PrincipalContextSchema.optional(),
 });
 export type EffectivePrivileges = z.infer<typeof EffectivePrivilegesSchema>;
-
-export interface PrincipalContext {
-  userId: string;
-  email: string;
-  name: string;
-  isSuperuser: boolean;
-  activeTeamId: string;
-  memberTeamIds: string[];
-  attributes?: Record<string, string | string[]>;
-}

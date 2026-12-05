@@ -17,7 +17,7 @@
  */
 import { SQLPP_RESERVED_WORDS } from './reservedWords';
 
-type Token =
+export type Token =
   | { kind: 'ident'; text: string; quoted: boolean }
   | { kind: 'param' | 'string' | 'number'; text: string }
   | { kind: 'punct'; text: string };

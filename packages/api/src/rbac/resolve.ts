@@ -80,20 +80,33 @@ export async function resolveUserPrivilegesInTeam(
   if (!team || team.deletingAt) return null;
 
   const superuser = await isGlobalSuperuser(user, store);
-  const membership = await store.memberships.get(teamId, userId);
+  const allMemberships = await store.memberships.listByUser(user._id);
+  const membership = allMemberships.find(m => m.teamId === teamId) ?? null;
 
   if (!superuser && !membership) {
     return null;
   }
 
-  const [teamResolved, membershipResolved] = await Promise.all([
+  const [teamResolved, membershipResolved, memberTeamDocs] = await Promise.all([
     store.roles.resolveMany(team.roleIds),
     membership
       ? store.roles.resolveMany(membership.roleIds)
       : { roles: [] as RoleDefinition[], missingIds: [] as string[] },
+    Promise.all(allMemberships.map(m => store.teams.getById(m.teamId))),
   ]);
   const teamRoles = teamResolved.roles;
   const membershipRoles = membershipResolved.roles;
+  const activeTeams = memberTeamDocs.filter((t): t is NonNullable<typeof t> =>
+    Boolean(t && !t.deletingAt),
+  );
+  const memberTeamTokens = [
+    ...new Set([
+      ...activeTeams.map(t => t.name),
+      ...activeTeams.map(t => t._id),
+      team.name,
+      teamId,
+    ]),
+  ].filter(Boolean);
 
   const principal: PrincipalContext = {
     userId: user._id,
@@ -101,7 +114,7 @@ export async function resolveUserPrivilegesInTeam(
     name: user.name ?? '',
     isSuperuser: superuser,
     activeTeamId: teamId,
-    memberTeamIds: [teamId],
+    memberTeamIds: memberTeamTokens,
     attributes: user.attributes,
   };
 
@@ -137,13 +150,17 @@ export async function resolveOrgKeyPrivileges(
     }
   }
 
+  const teamDoc = await store.teams.getById(teamId);
+  const teamTokens = [teamDoc?.name ?? '', teamId].filter(Boolean);
+
   const principal: PrincipalContext = {
     userId: orgKeyUser._id,
     email: orgKeyUser.email,
     name: orgKeyUser.name ?? '',
     isSuperuser: false,
     activeTeamId: teamId,
-    memberTeamIds: [teamId],
+    memberTeamIds: [...new Set(teamTokens)],
+    attributes: orgKeyUser.attributes,
   };
 
   return resolveEffectivePrivileges({

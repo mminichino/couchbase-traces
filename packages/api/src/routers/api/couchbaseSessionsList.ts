@@ -4,7 +4,12 @@ import { assertSafeRawStatement } from '@couchbase-traces/common-utils/dist/couc
 import { assembleSessionsListQueryCouchbase } from '@couchbase-traces/common-utils/dist/couchbase/sessionsList';
 import { disjointSqlParamsTuple } from '@couchbase-traces/common-utils/dist/couchbase/sqlpp';
 import { getMetadata } from '@couchbase-traces/common-utils/dist/dataLayer';
-import { hasFeature } from '@couchbase-traces/common-utils/dist/rbac';
+import {
+  assertSqlExpressionFieldsAllowed,
+  hasFeature,
+  isFieldQueryAllowed,
+  type SecurityContext,
+} from '@couchbase-traces/common-utils/dist/rbac';
 import type { BuilderChartConfigWithDateRange } from '@couchbase-traces/common-utils/dist/types';
 import express from 'express';
 import { performance } from 'perf_hooks';
@@ -13,6 +18,7 @@ import { z } from 'zod';
 import { DataClient } from '@/query';
 import {
   chartConfigNeedsRawExplain,
+  compileSourceSecurityContext,
   denyQueryAccess,
   hasSourcePrivilege,
   rehydrateChartConfigDates,
@@ -53,6 +59,51 @@ const sessionsListBodySchema = z.object({
   queryId: z.string().max(64).optional(),
   attribution: z.record(z.unknown()).optional(),
 });
+
+const OPTIONAL_SESSION_SUMMARY_ALIASES = new Set([
+  'serviceName',
+  'userEmail',
+  'userName',
+  'teamId',
+  'teamName',
+  'interactionCount',
+  'errorCount',
+  'recordingCount',
+]);
+
+function redactDisallowedSessionSummarySelects(
+  cfg: BuilderChartConfigWithDateRange,
+  sec: SecurityContext,
+): BuilderChartConfigWithDateRange {
+  const policy = sec.fieldPolicy;
+  if (policy.unrestricted || !Array.isArray(cfg.select)) return cfg;
+  const nextSelect = cfg.select.map(item => {
+    const alias = item.alias ?? '';
+    if (!OPTIONAL_SESSION_SUMMARY_ALIASES.has(alias)) return item;
+    if (item.aggCondition) {
+      const colonIdx = item.aggCondition.indexOf(':');
+      const luceneField =
+        colonIdx > 0 ? item.aggCondition.slice(0, colonIdx).trim() : '';
+      if (luceneField && !isFieldQueryAllowed(policy, luceneField)) {
+        return { valueExpression: '0', alias };
+      }
+      return item;
+    }
+    if (item.valueExpression) {
+      try {
+        assertSqlExpressionFieldsAllowed(item.valueExpression, policy);
+        return item;
+      } catch {
+        return {
+          valueExpression: item.aggFn === 'count' ? '0' : "''",
+          alias,
+        };
+      }
+    }
+    return item;
+  });
+  return { ...cfg, select: nextSelect };
+}
 
 const router = express.Router();
 
@@ -117,21 +168,60 @@ router.post('/sessions-list', async (req, res, next) => {
     });
 
     const metadata = getMetadata(new DataClient({}));
+    const [traceSec, sessionSec] = await Promise.all([
+      compileSourceSecurityContext({
+        eff,
+        source: traceSource,
+        unrestrictedMetadata: metadata,
+      }),
+      compileSourceSecurityContext({
+        eff,
+        source: sessionSource,
+        unrestrictedMetadata: metadata,
+      }),
+    ]);
+    const secBySourceId = new Map<string, SecurityContext>([
+      [String(traceSource._id), traceSec],
+      [String(sessionSource._id), sessionSec],
+    ]);
+
     const renderRequiredPart = async (
       rawCfg: BuilderChartConfigWithDateRange,
       sourceId: string,
     ) => {
-      const cfg = rehydrateChartConfigDates({
-        ...rawCfg,
-        source: sourceId,
-      });
+      const sec = secBySourceId.get(String(sourceId)) ?? traceSec;
+      const cfg = redactDisallowedSessionSummarySelects(
+        rehydrateChartConfigDates({
+          ...rawCfg,
+          source: sourceId,
+        }),
+        sec,
+      );
       const check = verifyBuilderSources({ config: cfg, eff, teamSources });
       if (check.errorReason) {
         return denyQueryAccess({ reason: check.errorReason, authCtx });
       }
-      return withInternalMetadataBypass(() =>
-        renderChartConfig(cfg, metadata, undefined),
-      );
+      try {
+        return await withInternalMetadataBypass(() =>
+          renderChartConfig(cfg, metadata, undefined, {
+            securityContext: sec,
+          }),
+        );
+      } catch (err) {
+        if (
+          err instanceof CouchbaseQueryError &&
+          err.code === 'PERMISSION_DENIED'
+        ) {
+          return denyQueryAccess({
+            reason: err.message,
+            statement: err.query,
+            authCtx,
+            targetType: 'source',
+            targetId: sourceId,
+          });
+        }
+        throw err;
+      }
     };
     const renderPart = async (
       rawCfg: BuilderChartConfigWithDateRange | undefined,

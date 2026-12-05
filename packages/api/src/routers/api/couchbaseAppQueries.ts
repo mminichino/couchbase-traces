@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { DataClient } from '@/query';
 import {
   authorizeRawSqlpp,
+  compileSourceSecurityContext,
   denyQueryAccess,
   hasSourcePrivilege,
   runCachedExplain,
@@ -113,18 +114,41 @@ router.post('/service-map', async (req, res, next) => {
       id: String(source._id),
       connection: String(source.connection),
     };
-    const query = await withInternalMetadataBypass(() =>
-      getServiceMapQueryCouchbase({
-        source: traceSource,
-        dateRange: body.dateRange,
-        traceId: body.traceId,
-        metadata,
-        samplingFactor: body.traceId ? 1 : body.samplingFactor,
-        where: body.where,
-        whereLanguage: body.whereLanguage,
-        serviceNames: body.serviceNames,
-      }),
-    );
+    const securityContext = await compileSourceSecurityContext({
+      eff,
+      source: traceSource,
+      unrestrictedMetadata: metadata,
+    });
+    let query: { sql: string; params: Record<string, unknown> };
+    try {
+      query = await withInternalMetadataBypass(() =>
+        getServiceMapQueryCouchbase({
+          source: traceSource,
+          dateRange: body.dateRange,
+          traceId: body.traceId,
+          metadata,
+          samplingFactor: body.traceId ? 1 : body.samplingFactor,
+          where: body.where,
+          whereLanguage: body.whereLanguage,
+          serviceNames: body.serviceNames,
+          renderOptions: { securityContext },
+        }),
+      );
+    } catch (err) {
+      if (
+        err instanceof CouchbaseQueryError &&
+        err.code === 'PERMISSION_DENIED'
+      ) {
+        return await denyQueryAccess({
+          reason: err.message,
+          statement: err.query,
+          authCtx,
+          targetType: 'source',
+          targetId: body.sourceId,
+        });
+      }
+      throw err;
+    }
 
     if (needsRaw) {
       await authorizeRawSqlpp({

@@ -70,7 +70,7 @@ export function registerTraceBreakdown({
         input,
       );
       if ('isError' in ctx) return ctx;
-      const { startDate, endDate, source, dataClient } = ctx;
+      const { startDate, endDate, source, dataClient, securityContext } = ctx;
 
       // Child spans can start slightly before or end slightly after the
       // parent sampling window, so their window is 60s wider on each side.
@@ -97,6 +97,7 @@ export function registerTraceBreakdown({
           divisor,
           maxParentTraces: input.maxParentTraces,
           topN: input.topN,
+          securityContext,
         });
       } catch (e) {
         // Building fails only on the source's own expressions (an unsupported

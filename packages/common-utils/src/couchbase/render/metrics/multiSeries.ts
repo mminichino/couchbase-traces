@@ -12,11 +12,16 @@ import {
 import { GROUP_ALIAS } from '@/core/histogram';
 import { CouchbaseUnsupportedError } from '@/couchbase/errors';
 import {
+  loadColumnsAndMapSet,
+  validateBuilderClausesFieldSecurity,
+} from '@/couchbase/render/fieldSecurity';
+import {
   groupByItemName,
   groupByItems,
   groupByOutputRef,
 } from '@/couchbase/render/groupBy';
 import { couchbaseMetadataRef } from '@/couchbase/render/metadata';
+import type { RenderSecurityOptions } from '@/couchbase/render/with';
 import { disjointSqlParams, quoteIdent } from '@/couchbase/sqlpp';
 import type {
   BuilderChartConfigWithOptDateRange,
@@ -67,6 +72,7 @@ type RenderChartFn = (
   config: ChartConfigWithOptDateRange,
   metadata: unknown,
   querySettings: QuerySettings | undefined,
+  renderOptions?: RenderSecurityOptions,
 ) => Promise<{ sql: string; params: Record<string, unknown> }>;
 
 /**
@@ -78,11 +84,35 @@ export async function renderMultiSeriesMetricChartConfigCouchbase(
   metadata: unknown,
   querySettings: QuerySettings | undefined,
   renderChart: RenderChartFn,
+  renderOptions?: RenderSecurityOptions,
 ): Promise<{ sql: string; params: Record<string, unknown>; dialect: 'sqlpp' }> {
   const chartConfig = setChartSelectsAlias(rawChartConfig);
   const select = chartConfig.select;
   if (!Array.isArray(select) || select.length === 0) {
     throw new CouchbaseUnsupportedError('metrics: multiSeries select');
+  }
+
+  const metaRef = couchbaseMetadataRef(metadata);
+  if (
+    renderOptions?.securityContext &&
+    !renderOptions.securityContext.fieldPolicy.unrestricted
+  ) {
+    const firstTable =
+      select[0]?.metricType && chartConfig.metricTables?.[select[0].metricType]
+        ? chartConfig.metricTables[select[0].metricType]!
+        : chartConfig.from.tableName;
+    const { mapColumns } = await loadColumnsAndMapSet(
+      {
+        connection: chartConfig.connection,
+        from: { ...chartConfig.from, tableName: firstTable },
+      },
+      metaRef,
+    );
+    validateBuilderClausesFieldSecurity(chartConfig, {
+      metadata: metaRef,
+      securityContext: renderOptions.securityContext,
+      mapColumns,
+    });
   }
 
   const formulas = chartConfig.formulas ?? [];
@@ -152,6 +182,7 @@ export async function renderMultiSeriesMetricChartConfigCouchbase(
           branchConfig,
           metadata,
           querySettings,
+          renderOptions,
         );
         return {
           sql: rendered.sql,
@@ -274,7 +305,10 @@ export async function renderMultiSeriesMetricChartConfigCouchbase(
     packedGroups: includeGroupBy && !hasScalarGroups,
     paddedGroups: hasScalarGroups && anyHistogram,
     hasGranularity,
-    ctx: { metadata: couchbaseMetadataRef(metadata) },
+    ctx: {
+      metadata: metaRef,
+      securityContext: renderOptions?.securityContext,
+    },
   });
 
   return {

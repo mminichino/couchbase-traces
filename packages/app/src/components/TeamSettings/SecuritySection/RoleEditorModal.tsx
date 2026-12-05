@@ -1,10 +1,7 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   buildFeaturesMap,
   type CreateRoleBody,
-  DATA_PRIVILEGES,
-  type DataPrivilege,
-  DataPrivilegeSchema,
   FEATURE_KEYS,
   type FeatureKey,
   type FeatureLevel,
@@ -15,13 +12,11 @@ import {
   type SourceGrant,
 } from '@couchbase-traces/common-utils/dist/rbac';
 import {
-  ActionIcon,
   Button,
   Checkbox,
   Divider,
   Group,
   Modal,
-  MultiSelect,
   ScrollArea,
   SegmentedControl,
   Stack,
@@ -30,7 +25,19 @@ import {
   Textarea,
   TextInput,
 } from '@mantine/core';
-import { IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconEye, IconPlus } from '@tabler/icons-react';
+
+import { useSources } from '@/source';
+
+import {
+  createEmptyGrantDraft,
+  draftToSourceGrant,
+  type GrantDraft,
+  sourceGrantToDraft,
+  validateGrantDraft,
+} from './grantDraft';
+import { RolePreviewDrawer } from './RolePreviewDrawer';
+import { SourceGrantRowEditor } from './SourceGrantRowEditor';
 
 const FEATURE_LABELS: Readonly<Record<FeatureKey, string>> = {
   search: 'Search & saved searches',
@@ -57,8 +64,6 @@ const LEVEL_OPTIONS = [
   { value: 'all', label: 'All' },
 ];
 
-const PRIVILEGE_OPTIONS = DATA_PRIVILEGES.map(p => ({ value: p, label: p }));
-
 function setFeatureOnMap(
   prev: FeaturesMap,
   key: FeatureKey,
@@ -75,12 +80,6 @@ export type RoleModalState =
 
 type OpenRoleModalState = Exclude<RoleModalState, { mode: 'closed' }>;
 
-interface GrantDraft {
-  keyId: string;
-  patternsText: string;
-  privileges: DataPrivilege[];
-}
-
 function RoleEditorForm({
   state,
   isSaving,
@@ -95,6 +94,8 @@ function RoleEditorForm({
   const readOnly = state.mode === 'view';
   const source = state.mode === 'create' ? state.seed : state.role;
   const nextGrantCounterRef = useRef(source ? source.sourceGrants.length : 1);
+  const { data: sourcesData } = useSources();
+  const sources = sourcesData ?? [];
 
   const [name, setName] = useState(() =>
     source
@@ -129,25 +130,31 @@ function RoleEditorForm({
   );
   const [grants, setGrants] = useState<GrantDraft[]>(() =>
     source
-      ? source.sourceGrants.map((g, idx) => ({
-          keyId: `grant-${idx}`,
-          patternsText: g.sourcePatterns.join(', '),
-          privileges: [...g.privileges],
-        }))
-      : [{ keyId: 'grant-0', patternsText: '*', privileges: ['read'] }],
+      ? source.sourceGrants.map((g, idx) =>
+          sourceGrantToDraft(g, `grant-${idx}`),
+        )
+      : [createEmptyGrantDraft('grant-0')],
+  );
+  const [previewState, setPreviewState] = useState<{
+    opened: boolean;
+    sourceId?: string;
+  }>({ opened: false });
+
+  const builtGrants = useMemo(
+    () =>
+      grants
+        .map(draftToSourceGrant)
+        .filter((g): g is SourceGrant => g !== null),
+    [grants],
+  );
+
+  const hasInvalidGrants = useMemo(
+    () => grants.some(g => validateGrantDraft(g) !== null),
+    [grants],
   );
 
   const handleSubmit = () => {
-    const sourceGrants: SourceGrant[] = grants
-      .map(g => ({
-        sourcePatterns: g.patternsText
-          .split(',')
-          .map(s => s.trim())
-          .filter(Boolean),
-        privileges: g.privileges,
-      }))
-      .filter(g => g.sourcePatterns.length > 0 && g.privileges.length > 0);
-
+    if (hasInvalidGrants) return;
     onSave(
       {
         name: name.trim(),
@@ -162,7 +169,7 @@ function RoleEditorForm({
           manageTeam,
           manageSecurity,
         },
-        sourceGrants,
+        sourceGrants: builtGrants,
         systemKeyspaces,
       },
       state.mode === 'edit' ? state.role.id : undefined,
@@ -170,179 +177,167 @@ function RoleEditorForm({
   };
 
   return (
-    <Stack gap="md">
-      <TextInput
-        data-testid="role-name-input"
-        label="Role name"
-        value={name}
-        maxLength={64}
-        disabled={readOnly}
-        onChange={e => setName(e.currentTarget.value)}
-      />
-      <Textarea
-        label="Description"
-        value={description}
-        maxLength={512}
-        rows={2}
-        disabled={readOnly}
-        onChange={e => setDescription(e.currentTarget.value)}
-      />
+    <>
+      <Stack gap="md">
+        <TextInput
+          data-testid="role-name-input"
+          label="Role name"
+          value={name}
+          maxLength={64}
+          disabled={readOnly}
+          onChange={e => setName(e.currentTarget.value)}
+        />
+        <Textarea
+          label="Description"
+          value={description}
+          maxLength={512}
+          rows={2}
+          disabled={readOnly}
+          onChange={e => setDescription(e.currentTarget.value)}
+        />
 
-      <Divider label="Administration & exports" labelPosition="left" />
-      <Group gap="lg">
-        <Checkbox
-          label="Manage team settings"
-          checked={manageTeam}
-          disabled={readOnly}
-          onChange={e => setManageTeam(e.currentTarget.checked)}
-        />
-        <Checkbox
-          label="Manage security"
-          checked={manageSecurity}
-          disabled={readOnly}
-          onChange={e => setManageSecurity(e.currentTarget.checked)}
-        />
-        <Switch
-          label="System keyspaces"
-          checked={systemKeyspaces}
-          disabled={readOnly}
-          onChange={e => setSystemKeyspaces(e.currentTarget.checked)}
-        />
-      </Group>
-      <Group gap="lg">
-        <Checkbox
-          label="Export search data"
-          checked={searchExportData}
-          disabled={readOnly}
-          onChange={e => setSearchExportData(e.currentTarget.checked)}
-        />
-        <Checkbox
-          label="Export dashboard data"
-          checked={dashboardsExportData}
-          disabled={readOnly}
-          onChange={e => setDashboardsExportData(e.currentTarget.checked)}
-        />
-        <Checkbox
-          label="Export dashboard PDF"
-          checked={dashboardsExportPdf}
-          disabled={readOnly}
-          onChange={e => setDashboardsExportPdf(e.currentTarget.checked)}
-        />
-      </Group>
+        <Divider label="Administration & exports" labelPosition="left" />
+        <Group gap="lg">
+          <Checkbox
+            label="Manage team settings"
+            checked={manageTeam}
+            disabled={readOnly}
+            onChange={e => setManageTeam(e.currentTarget.checked)}
+          />
+          <Checkbox
+            label="Manage security"
+            checked={manageSecurity}
+            disabled={readOnly}
+            onChange={e => setManageSecurity(e.currentTarget.checked)}
+          />
+          <Switch
+            label="System keyspaces"
+            checked={systemKeyspaces}
+            disabled={readOnly}
+            onChange={e => setSystemKeyspaces(e.currentTarget.checked)}
+          />
+        </Group>
+        <Group gap="lg">
+          <Checkbox
+            label="Export search data"
+            checked={searchExportData}
+            disabled={readOnly}
+            onChange={e => setSearchExportData(e.currentTarget.checked)}
+          />
+          <Checkbox
+            label="Export dashboard data"
+            checked={dashboardsExportData}
+            disabled={readOnly}
+            onChange={e => setDashboardsExportData(e.currentTarget.checked)}
+          />
+          <Checkbox
+            label="Export dashboard PDF"
+            checked={dashboardsExportPdf}
+            disabled={readOnly}
+            onChange={e => setDashboardsExportPdf(e.currentTarget.checked)}
+          />
+        </Group>
 
-      <Divider label="Feature privileges" labelPosition="left" />
-      <Stack gap="xs">
-        {FEATURE_KEYS.map(key => (
-          <Group key={key} justify="space-between" wrap="nowrap">
-            <Text size="sm">{FEATURE_LABELS[key]}</Text>
-            <SegmentedControl
-              size="xs"
-              data={LEVEL_OPTIONS}
-              disabled={readOnly}
-              value={getFeatureLevel(features, key)}
-              onChange={v =>
-                setFeatures(prev =>
-                  setFeatureOnMap(prev, key, FeatureLevelSchema.parse(v)),
-                )
-              }
-            />
-          </Group>
-        ))}
-      </Stack>
-
-      <Divider label="Data source grants" labelPosition="left" />
-      <Stack gap="xs">
-        {grants.map((grant, idx) => (
-          <Group key={grant.keyId} align="flex-end" gap="xs" wrap="nowrap">
-            <TextInput
-              style={{ flex: 1 }}
-              label={
-                idx === 0 ? 'Source patterns (comma-separated)' : undefined
-              }
-              placeholder="*, logs-*"
-              value={grant.patternsText}
-              disabled={readOnly}
-              onChange={e => {
-                const val = e.currentTarget.value;
-                setGrants(prev =>
-                  prev.map(item =>
-                    item.keyId === grant.keyId
-                      ? { ...item, patternsText: val }
-                      : item,
-                  ),
-                );
-              }}
-            />
-            <MultiSelect
-              style={{ flex: 1 }}
-              label={idx === 0 ? 'Privileges' : undefined}
-              data={PRIVILEGE_OPTIONS}
-              value={grant.privileges}
-              disabled={readOnly}
-              onChange={vals => {
-                const parsed = vals.map(v => DataPrivilegeSchema.parse(v));
-                setGrants(prev =>
-                  prev.map(item =>
-                    item.keyId === grant.keyId
-                      ? { ...item, privileges: parsed }
-                      : item,
-                  ),
-                );
-              }}
-            />
-            {!readOnly && (
-              <ActionIcon
-                variant="danger"
-                aria-label="Remove grant"
-                onClick={() =>
-                  setGrants(prev =>
-                    prev.filter(item => item.keyId !== grant.keyId),
+        <Divider label="Feature privileges" labelPosition="left" />
+        <Stack gap="xs">
+          {FEATURE_KEYS.map(key => (
+            <Group key={key} justify="space-between" wrap="nowrap">
+              <Text size="sm">{FEATURE_LABELS[key]}</Text>
+              <SegmentedControl
+                size="xs"
+                data={LEVEL_OPTIONS}
+                disabled={readOnly}
+                value={getFeatureLevel(features, key)}
+                onChange={v =>
+                  setFeatures(prev =>
+                    setFeatureOnMap(prev, key, FeatureLevelSchema.parse(v)),
                   )
                 }
+              />
+            </Group>
+          ))}
+        </Stack>
+
+        <Divider label="Data source grants" labelPosition="left" />
+        <Stack gap="xs">
+          {grants.map(grant => (
+            <SourceGrantRowEditor
+              key={grant.keyId}
+              draft={grant}
+              readOnly={readOnly}
+              sources={sources}
+              onChange={next =>
+                setGrants(prev =>
+                  prev.map(item => (item.keyId === grant.keyId ? next : item)),
+                )
+              }
+              onRemove={() =>
+                setGrants(prev =>
+                  prev.filter(item => item.keyId !== grant.keyId),
+                )
+              }
+              onOpenPreview={sourceId =>
+                setPreviewState({ opened: true, sourceId })
+              }
+            />
+          ))}
+          <Group justify="space-between">
+            {!readOnly ? (
+              <Button
+                size="compact-xs"
+                variant="secondary"
+                leftSection={<IconPlus size={14} />}
+                onClick={() => {
+                  const nextId = `grant-${nextGrantCounterRef.current}`;
+                  nextGrantCounterRef.current += 1;
+                  setGrants(prev => [...prev, createEmptyGrantDraft(nextId)]);
+                }}
               >
-                <IconTrash size={15} />
-              </ActionIcon>
+                Add data grant
+              </Button>
+            ) : (
+              <span />
+            )}
+            {sources.length > 0 && builtGrants.length > 0 && (
+              <Button
+                data-testid="open-role-preview-button"
+                size="compact-xs"
+                variant="subtle"
+                leftSection={<IconEye size={14} />}
+                onClick={() => setPreviewState({ opened: true })}
+              >
+                Preview effective role access
+              </Button>
             )}
           </Group>
-        ))}
-        {!readOnly && (
-          <Group>
+        </Stack>
+
+        <Group justify="flex-end">
+          <Button variant="secondary" onClick={onClose}>
+            {readOnly ? 'Close' : 'Cancel'}
+          </Button>
+          {!readOnly && (
             <Button
-              size="compact-xs"
-              variant="secondary"
-              leftSection={<IconPlus size={14} />}
-              onClick={() => {
-                const nextId = `grant-${nextGrantCounterRef.current}`;
-                nextGrantCounterRef.current += 1;
-                setGrants(prev => [
-                  ...prev,
-                  { keyId: nextId, patternsText: '*', privileges: ['read'] },
-                ]);
-              }}
+              data-testid="role-save-button"
+              variant="primary"
+              disabled={!name.trim() || hasInvalidGrants}
+              loading={isSaving}
+              onClick={handleSubmit}
             >
-              Add data grant
+              Save role
             </Button>
-          </Group>
-        )}
+          )}
+        </Group>
       </Stack>
 
-      <Group justify="flex-end">
-        <Button variant="secondary" onClick={onClose}>
-          {readOnly ? 'Close' : 'Cancel'}
-        </Button>
-        {!readOnly && (
-          <Button
-            data-testid="role-save-button"
-            variant="primary"
-            disabled={!name.trim()}
-            loading={isSaving}
-            onClick={handleSubmit}
-          >
-            Save role
-          </Button>
-        )}
-      </Group>
-    </Stack>
+      <RolePreviewDrawer
+        opened={previewState.opened}
+        initialSourceId={previewState.sourceId}
+        sourceGrants={builtGrants}
+        sources={sources}
+        onClose={() => setPreviewState({ opened: false })}
+      />
+    </>
   );
 }
 

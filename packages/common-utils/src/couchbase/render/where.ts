@@ -1,5 +1,8 @@
 import { isNonEmptyWhereExpr } from '@/core/chartConfig';
-import { CouchbaseUnsupportedError } from '@/couchbase/errors';
+import {
+  CouchbaseQueryError,
+  CouchbaseUnsupportedError,
+} from '@/couchbase/errors';
 import {
   rewriteMapSubscripts,
   rewriteSqlFragment,
@@ -8,12 +11,18 @@ import type { SerializerMetadata } from '@/couchbase/serializer';
 import { CouchbaseSearchBuilder } from '@/couchbase/serializer';
 import { type SqlPP, sqlpp } from '@/couchbase/sqlpp';
 import { timeRangePredicate, toIso30 } from '@/couchbase/time';
+import {
+  isRestrictedSecurityContext,
+  type SecurityContext,
+} from '@/rbac/securityContext';
+import { assertSqlExpressionFieldsAllowed } from '@/rbac/sqlClausePolicy';
 import type {
   BuilderChartConfigWithOptDateRange,
   Filter,
   SqlAstFilter,
 } from '@/types';
 
+import { isStructuralCorrelationSqlWhere } from './fieldSecurity';
 import { getFirstTimestampColumn, timestampFormatOf } from './select';
 import { letAliasNames } from './with';
 
@@ -22,6 +31,10 @@ const ALIAS = 'd';
 export type RenderFilterContext = {
   metadata: SerializerMetadata;
   timeBucket?: { expr: SqlPP; aliased: SqlPP };
+  securityContext?: SecurityContext;
+  mapColumns?: ReadonlySet<string>;
+  allowedAliases?: ReadonlySet<string>;
+  forbidUserSqlWhere?: boolean;
 };
 
 function joinAnd(parts: SqlPP[]): SqlPP | undefined {
@@ -57,6 +70,16 @@ export async function compileWhereExpressionCouchbase({
   if (language === 'promql')
     throw new CouchbaseUnsupportedError('charts: promql');
   if (language === 'sql') {
+    if (isRestrictedSecurityContext(ctx.securityContext)) {
+      assertSqlExpressionFieldsAllowed(
+        condition,
+        ctx.securityContext!.fieldPolicy,
+        {
+          mapColumns: ctx.mapColumns,
+          allowedAliases: ctx.allowedAliases,
+        },
+      );
+    }
     // SQL++ needs `IN ['a']`; keep `IN (SELECT …)` intact.
     return sqlpp`(${{ Raw: rewriteSqlFragment(condition) }})`;
   }
@@ -86,6 +109,7 @@ export async function compileWhereExpressionCouchbase({
             field: `${ALIAS}.${getFirstTimestampColumn(chartConfig)}`,
           }
         : undefined,
+    fieldPolicy: ctx.securityContext?.fieldPolicy,
   }).build();
 }
 
@@ -144,6 +168,10 @@ export async function renderWhereCouchbase(
   const timePart = timeFilterForConfig(chartConfig);
   if (timePart) parts.push(timePart);
 
+  if (ctx.securityContext?.rowPredicate) {
+    parts.push(sqlpp`(${ctx.securityContext.rowPredicate})`);
+  }
+
   const aggConditionsInWhere =
     typeof chartConfig.select !== 'string' &&
     Array.isArray(chartConfig.select) &&
@@ -152,12 +180,25 @@ export async function renderWhereCouchbase(
     );
 
   if (isNonEmptyWhereExpr(chartConfig.where)) {
+    const whereLang = chartConfig.whereLanguage ?? 'sql';
+    if (
+      whereLang === 'sql' &&
+      ctx.forbidUserSqlWhere &&
+      isRestrictedSecurityContext(ctx.securityContext) &&
+      !isStructuralCorrelationSqlWhere(chartConfig.where, ctx.securityContext!)
+    ) {
+      throw new CouchbaseQueryError(
+        'PERMISSION_DENIED',
+        'SQL filter mode is not allowed on sources with row or field restrictions',
+        chartConfig.where,
+      );
+    }
     // Upstream renderWhere: `whereLanguage ?? 'sql'` (D28). An unset
     // aggConditionLanguage is left alone: upstream reads it as Lucene in the
     // -If copy and SQL here, and this port keeps both copies Lucene.
     const compiled = await compileFilter(
       chartConfig.where,
-      chartConfig.whereLanguage ?? 'sql',
+      whereLang,
       chartConfig,
       ctx,
     );
@@ -191,6 +232,18 @@ export async function renderWhereCouchbase(
   const filterParts: SqlPP[] = [];
   for (const filter of chartConfig.filters ?? []) {
     if (filter.type === 'sql_ast') {
+      if (isRestrictedSecurityContext(ctx.securityContext)) {
+        assertSqlExpressionFieldsAllowed(
+          filter.left,
+          ctx.securityContext!.fieldPolicy,
+          { mapColumns: ctx.mapColumns, allowedAliases: ctx.allowedAliases },
+        );
+        assertSqlExpressionFieldsAllowed(
+          filter.right,
+          ctx.securityContext!.fieldPolicy,
+          { mapColumns: ctx.mapColumns, allowedAliases: ctx.allowedAliases },
+        );
+      }
       filterParts.push(renderSqlAstFilterCouchbase(filter));
     } else if (filter.type === 'lucene' || filter.type === 'sql') {
       const compiled = await compileFilter(

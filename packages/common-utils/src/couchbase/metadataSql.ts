@@ -25,12 +25,34 @@ export function metricNames(
   to: Date,
   limit: number,
   namePattern?: string,
+  extraWhere?: SqlPP,
 ): SqlPP {
   const range = timeRangePredicate(tsExpr, format, from, to);
+  const hasExtra = extraWhere != null && extraWhere.statement.trim() !== '';
+  const letClause = hasExtra ? sqlpp` LET d = m` : sqlpp``;
+  const extra = hasExtra ? sqlpp` AND (${extraWhere})` : sqlpp``;
   const pattern = namePattern
     ? sqlpp` AND LOWER(m.\`MetricName\`) LIKE ${{ Param: `%${namePattern.toLowerCase().replace(/[\\%_]/g, c => `\\${c}`)}%` }} ESCAPE "\\\\"`
     : sqlpp``;
-  return sqlpp`SELECT DISTINCT RAW m.\`MetricName\` FROM ${{ Keyspace: ks }} AS m WHERE ${range} AND m.\`MetricName\` IS NOT MISSING${pattern} LIMIT ${{ Param: limit }}`;
+  return sqlpp`SELECT DISTINCT RAW m.\`MetricName\` FROM ${{ Keyspace: ks }} AS m${letClause} WHERE ${range}${extra} AND m.\`MetricName\` IS NOT MISSING${pattern} LIMIT ${{ Param: limit }}`;
+}
+
+function sampledDocWhere(args: {
+  tsExpr: string;
+  format: TimeFormat;
+  from: Date;
+  to: Date;
+  extraWhere?: SqlPP;
+}): SqlPP {
+  const range = timeRangePredicate(
+    `d.${quoteIdent(args.tsExpr)}`,
+    args.format,
+    args.from,
+    args.to,
+  );
+  return args.extraWhere != null && args.extraWhere.statement.trim() !== ''
+    ? sqlpp`${range} AND (${args.extraWhere})`
+    : range;
 }
 
 export function mapKeys(
@@ -42,10 +64,11 @@ export function mapKeys(
   to: Date,
   sample: number,
   max: number,
+  extraWhere?: SqlPP,
 ): SqlPP {
-  const range = timeRangePredicate(`d.${quoteIdent(tsExpr)}`, format, from, to);
+  const where = sampledDocWhere({ tsExpr, format, from, to, extraWhere });
   const map = `d.${quoteIdent(mapName)}`;
-  return sqlpp`SELECT DISTINCT RAW k FROM (SELECT ${{ Raw: map }} AS m FROM ${{ Keyspace: ks }} AS d WHERE ${range} ORDER BY d.${{ Identifier: tsExpr }} DESC LIMIT ${{ Param: sample }}) AS s UNNEST OBJECT_NAMES(s.m) AS k LIMIT ${{ Param: max }}`;
+  return sqlpp`SELECT DISTINCT RAW k FROM (SELECT ${{ Raw: map }} AS m FROM ${{ Keyspace: ks }} AS d WHERE ${where} ORDER BY d.${{ Identifier: tsExpr }} DESC LIMIT ${{ Param: sample }}) AS s UNNEST OBJECT_NAMES(s.m) AS k LIMIT ${{ Param: max }}`;
 }
 
 export function sampledValues(
@@ -59,16 +82,12 @@ export function sampledValues(
   max: number,
   extraWhere?: SqlPP,
 ): SqlPP {
-  const range = timeRangePredicate(`d.${quoteIdent(tsExpr)}`, format, from, to);
-  const extra =
-    extraWhere != null && extraWhere.statement.trim() !== ''
-      ? sqlpp` AND (${extraWhere})`
-      : sqlpp``;
+  const where = sampledDocWhere({ tsExpr, format, from, to, extraWhere });
   const sampleLimit =
     sample > 0
       ? sqlpp` ORDER BY d.${{ Identifier: tsExpr }} DESC LIMIT ${{ Param: sample }}`
       : sqlpp``;
-  return sqlpp`SELECT v AS \`value\`, COUNT(*) AS \`count\` FROM (SELECT ${{ Raw: valueExpr }} AS v FROM ${{ Keyspace: ks }} AS d WHERE ${range}${extra} AND ${{ Raw: valueExpr }} IS VALUED${sampleLimit}) AS s GROUP BY v ORDER BY \`count\` DESC LIMIT ${{ Param: max }}`;
+  return sqlpp`SELECT v AS \`value\`, COUNT(*) AS \`count\` FROM (SELECT ${{ Raw: valueExpr }} AS v FROM ${{ Keyspace: ks }} AS d WHERE ${where} AND ${{ Raw: valueExpr }} IS VALUED${sampleLimit}) AS s GROUP BY v ORDER BY \`count\` DESC LIMIT ${{ Param: max }}`;
 }
 
 export function validateStatement(ks: Keyspace, expression: string): SqlPP {

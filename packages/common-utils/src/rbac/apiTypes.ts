@@ -2,7 +2,9 @@ import { z } from 'zod';
 
 import {
   FeaturesMapSchema,
+  FieldGrantSchema,
   RoleDefinitionSchema,
+  RowFilterSpecSchema,
   SourceGrantSchema,
   SubFeaturesSchema,
   TeamAdminSchema,
@@ -150,3 +152,36 @@ export const AuditLogQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).max(5000).default(0),
 });
 export type AuditLogQuery = z.infer<typeof AuditLogQuerySchema>;
+
+export const RolePreviewPrincipalSchema = z.object({
+  email: z.string().max(256).optional(),
+  name: z.string().max(128).optional(),
+  teams: z.array(z.string().max(128)).max(100).optional(),
+  attributes: z
+    .record(z.string(), z.union([z.string(), z.array(z.string())]))
+    .optional(),
+});
+export type RolePreviewPrincipal = z.infer<typeof RolePreviewPrincipalSchema>;
+
+export const RolePreviewBodySchema = z.object({
+  sourceId: z.string().min(1),
+  rowFilter: RowFilterSpecSchema.nullish(),
+  fieldGrant: FieldGrantSchema.nullish(),
+  sourceGrants: z.array(SourceGrantSchema).max(100).optional(),
+  previewPrincipal: RolePreviewPrincipalSchema.optional(),
+  dryRun: z.boolean().optional().default(false),
+  limit: z.coerce.number().int().min(1).max(20).default(5),
+});
+export type RolePreviewBody = z.infer<typeof RolePreviewBodySchema>;
+
+export const RolePreviewResponseSchema = z.object({
+  valid: z.boolean(),
+  error: z.string().optional(),
+  unrestrictedRows: z.boolean().optional(),
+  unrestrictedFields: z.boolean().optional(),
+  renderedSql: z.string().optional(),
+  visibleColumns: z.array(z.string()).optional(),
+  alwaysAllowedFields: z.array(z.string()).optional(),
+  sampleRows: z.array(z.record(z.string(), z.unknown())).optional(),
+});
+export type RolePreviewResponse = z.infer<typeof RolePreviewResponseSchema>;

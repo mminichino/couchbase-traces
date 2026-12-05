@@ -13,9 +13,25 @@ import { unwrapRawRow } from '@/couchbase/rawRow';
 import { type FilterState, filterStateToPredicate } from '@/filters';
 import { columnTypeToJSType, JSDataType } from '@/query/columnTypes';
 import type { ColumnMeta } from '@/query/types';
+import {
+  applyFieldPolicyToDocument,
+  type FieldPolicy,
+  getMapAccessMode,
+  grantAllowsLeafField,
+  isFieldQueryAllowed,
+} from '@/rbac/fieldPolicy';
+import {
+  isRestrictedSecurityContext,
+  type SecurityContext,
+} from '@/rbac/securityContext';
+import { assertSqlExpressionFieldsAllowed } from '@/rbac/sqlClausePolicy';
 import type { Filter, UseTextIndex } from '@/types';
 
-import { isAccessDeniedError, isEmptyInferError } from './errors';
+import {
+  CouchbaseQueryError,
+  isAccessDeniedError,
+  isEmptyInferError,
+} from './errors';
 import { facetKeyValuePath } from './facetKey';
 import { type InferredField, inferredToColumnType, parseInfer } from './infer';
 import { rewriteSqlFragment } from './mapAccess';
@@ -53,6 +69,15 @@ function asRemoteMetadataClient(
     return client;
   }
   return null;
+}
+
+function hasMetadataCacheScope(
+  client: DataClient,
+): client is DataClient & { metadataCacheScope: () => string } {
+  return (
+    'metadataCacheScope' in client &&
+    typeof client.metadataCacheScope === 'function'
+  );
 }
 
 function isRecord(val: unknown): val is Record<string, unknown> {
@@ -134,15 +159,70 @@ function withDeclaredStringType(
   return inferred;
 }
 
+function filterInferredFields(
+  fields: InferredField[],
+  sec: SecurityContext | undefined,
+): InferredField[] {
+  if (!sec || (sec.unrestrictedRows && sec.unrestrictedFields)) {
+    return fields;
+  }
+  const policy: FieldPolicy = sec.fieldPolicy;
+  return fields
+    .filter(f => {
+      if (policy.unrestricted) return true;
+      const cleanPath = f.path.filter(seg => seg !== '[]');
+      if (cleanPath.length === 0) return false;
+      if (cleanPath.length === 1) {
+        const root = cleanPath[0]!;
+        return (
+          policy.alwaysAllowed.has(root) ||
+          isFieldQueryAllowed(policy, root) ||
+          getMapAccessMode(policy, root) !== 'none'
+        );
+      }
+      const joined = cleanPath.join('.');
+      return (
+        policy.alwaysAllowed.has(joined) ||
+        policy.grants.some(g => grantAllowsLeafField(g, joined))
+      );
+    })
+    .map(f => (sec.unrestrictedRows ? f : { ...f, samples: [] }));
+}
+
+export type MetadataSecurityResolver =
+  | SecurityContext
+  | ((
+      tc: Tc,
+    ) => Promise<SecurityContext | undefined> | SecurityContext | undefined);
+
 export class Metadata {
+  private readonly resolvingSecurityKeys = new Set<string>();
+
   constructor(
     private readonly client: DataClient,
     private readonly cache: MetadataCache,
     private readonly opts?: {
       sampleSize?: number;
       defaultLookback?: [Date, Date];
+      securityContext?: MetadataSecurityResolver;
     },
   ) {}
+
+  private async securityOf(args: Tc): Promise<SecurityContext | undefined> {
+    const resolver = this.opts?.securityContext;
+    if (!resolver) return undefined;
+    if (typeof resolver !== 'function') return resolver;
+    const guardKey = `${args.connectionId}:${args.databaseName}:${args.scopeName ?? 'default'}:${args.tableName}`;
+    if (this.resolvingSecurityKeys.has(guardKey)) {
+      return undefined;
+    }
+    this.resolvingSecurityKeys.add(guardKey);
+    try {
+      return await resolver(args);
+    } finally {
+      this.resolvingSecurityKeys.delete(guardKey);
+    }
+  }
 
   getQuerySettings(): Record<string, unknown> {
     return this.cache.get('cb:settings') ?? {};
@@ -154,13 +234,14 @@ export class Metadata {
   }
 
   async getColumns(args: Tc): Promise<ColumnMeta[]> {
-    const key = this.key(args, 'columns');
+    const sec = await this.securityOf(args);
+    const key = this.key(args, 'columns', sec);
     let fetched = false;
     const columns = await this.cache.getOrFetch(
       key,
       async () => {
         fetched = true;
-        const fields = await this.inferFields(args);
+        const fields = await this.inferFields(args, sec);
         const declared = declaredColumnTypes(args.tableName);
         return fields
           .filter(f => f.path.length === 1)
@@ -204,6 +285,12 @@ export class Metadata {
     if (remote) {
       return toStringArray(await remote.metadataRequest('mapKeys', args));
     }
+    const sec = await this.securityOf(args);
+    if (sec && !sec.fieldPolicy.unrestricted) {
+      if (getMapAccessMode(sec.fieldPolicy, args.column) === 'none') {
+        return [];
+      }
+    }
     const max = args.maxKeys ?? 1000;
     const { from, to, ts, format } = await this.time(args);
     const q = mapKeys(
@@ -215,9 +302,20 @@ export class Metadata {
       to,
       this.rowSample(),
       max,
+      sec?.rowPredicate ?? undefined,
     );
     const rows = await this.rows(args, q);
-    return rows.map(row => String(raw(row))).filter(Boolean);
+    const discovered = rows.map(row => String(raw(row))).filter(Boolean);
+    if (sec && !sec.fieldPolicy.unrestricted) {
+      return discovered.filter(key => {
+        const subPath = `${args.column}.${key}`;
+        return (
+          sec.fieldPolicy.alwaysAllowed.has(subPath) ||
+          sec.fieldPolicy.grants.some(g => grantAllowsLeafField(g, subPath))
+        );
+      });
+    }
+    return discovered;
   }
 
   async getMapValues(
@@ -233,10 +331,22 @@ export class Metadata {
     if (remote) {
       return toStringArray(await remote.metadataRequest('mapValues', args));
     }
+    const sec = await this.securityOf(args);
+    if (sec && !sec.fieldPolicy.unrestricted) {
+      const targetPath = args.key ? `${args.column}.${args.key}` : args.column;
+      if (!isFieldQueryAllowed(sec.fieldPolicy, targetPath)) {
+        throw new CouchbaseQueryError(
+          'PERMISSION_DENIED',
+          `Access denied to field "${targetPath}"`,
+          targetPath,
+        );
+      }
+    }
     const values = await this.valueCounts(
       args,
       mapValueExpr(args.column, args.key),
       args.maxValues ?? 20,
+      sec?.rowPredicate ?? undefined,
     );
     return values.map(v => v.value);
   }
@@ -353,13 +463,21 @@ export class Metadata {
       );
     }
     const tc = tcFrom(args.chartConfig);
-    const baseWhere = await this.userWhere(args.chartConfig);
+    const sec = await this.securityOf(tc);
+    if (sec && !sec.fieldPolicy.unrestricted) {
+      for (const key of args.keys) {
+        assertSqlExpressionFieldsAllowed(key, sec.fieldPolicy);
+      }
+      for (const cond of args.keyConditions ?? []) {
+        if (!cond) continue;
+        for (const condKey of Object.keys(cond)) {
+          assertSqlExpressionFieldsAllowed(condKey, sec.fieldPolicy);
+        }
+      }
+    }
+    const baseWhere = await this.userWhere(args.chartConfig, sec);
     const out: KeyValues[] = [];
     for (const [i, key] of args.keys.entries()) {
-      // A non-path key is a user-typed dashboard filter expression
-      // (`toString(ServiceName)`), which upstream sends as raw SQL; render it
-      // as the chart renderer renders that filter. If it does not run, the
-      // key gets no values rather than failing every facet.
       const path = facetKeyValuePath(key);
       const valuePath = path ?? rewriteSqlFragment(key);
       const facet = args.keyConditions?.at(i);
@@ -368,6 +486,12 @@ export class Metadata {
           ? filterStateToPredicate(facet, k => qualifyValue(k))
           : undefined;
       let extraWhere = baseWhere;
+      if (sec?.rowPredicate) {
+        extraWhere =
+          extraWhere != null
+            ? sqlpp`(${extraWhere}) AND (${sec.rowPredicate})`
+            : sec.rowPredicate;
+      }
       if (facetPred) {
         const facetSql = sqlpp`${{ Raw: facetPred }}`;
         extraWhere =
@@ -389,6 +513,12 @@ export class Metadata {
           args.disableRowLimit === true,
         );
       } catch (err) {
+        if (
+          err instanceof CouchbaseQueryError &&
+          err.code === 'PERMISSION_DENIED'
+        ) {
+          throw err;
+        }
         if (path != null) throw err;
         values = [];
       }
@@ -450,6 +580,10 @@ export class Metadata {
       return new Map(entries);
     }
     const tc = tcFrom(args.chartConfig);
+    const sec = await this.securityOf(tc);
+    if (sec && !sec.fieldPolicy.unrestricted) {
+      assertSqlExpressionFieldsAllowed(args.key, sec.fieldPolicy);
+    }
     const values = await this.valueCounts(
       {
         ...tc,
@@ -458,6 +592,7 @@ export class Metadata {
       },
       qualifyValue(args.key),
       args.limit ?? 100,
+      sec?.rowPredicate ?? undefined,
     );
     const total = values.reduce((sum, row) => sum + row.count, 0) || 1;
     return new Map(values.map(row => [row.value, (row.count / total) * 100]));
@@ -488,6 +623,18 @@ export class Metadata {
       }
       return { names: [], truncated: false };
     }
+    const sec = await this.securityOf(args);
+    if (
+      sec &&
+      !sec.fieldPolicy.unrestricted &&
+      !isFieldQueryAllowed(sec.fieldPolicy, 'MetricName')
+    ) {
+      throw new CouchbaseQueryError(
+        'PERMISSION_DENIED',
+        'Access denied to field "MetricName"',
+        'MetricName',
+      );
+    }
     const limit = args.limit ?? 500;
     const q = metricNames(
       keyspaceOf(args),
@@ -497,6 +644,7 @@ export class Metadata {
       args.dateRange[1],
       limit + 1,
       args.namePattern,
+      sec?.rowPredicate ?? undefined,
     );
     const names = (await this.rows(args, q))
       .map(row => String(raw(row)))
@@ -631,6 +779,17 @@ export class Metadata {
           : 'Invalid expression';
       return { ok: false, error: errMsg };
     }
+    const sec = await this.securityOf(args);
+    if (sec && !sec.fieldPolicy.unrestricted) {
+      try {
+        assertSqlExpressionFieldsAllowed(args.expression, sec.fieldPolicy);
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        };
+      }
+    }
     try {
       await this.rows(
         args,
@@ -654,23 +813,28 @@ export class Metadata {
   }
 
   async inferFieldsForServer(args: Tc): Promise<InferredField[]> {
-    return this.inferFields(args);
+    const sec = await this.securityOf(args);
+    return this.inferFields(args, sec);
   }
 
-  private async inferFields(args: Tc): Promise<InferredField[]> {
+  private async inferFields(
+    args: Tc,
+    secArg?: SecurityContext,
+  ): Promise<InferredField[]> {
     const remote = asRemoteMetadataClient(this.client);
     if (remote) {
       return toInferredFields(
         await remote.metadataRequest('inferFields', args),
       );
     }
+    const sec = secArg ?? (await this.securityOf(args));
     try {
       const rows = await this.rows(
         args,
         inferStatement(keyspaceOf(args), this.inferSample()),
       );
       const fields = parseInfer(rows.map(raw));
-      if (fields.length > 0) return fields;
+      if (fields.length > 0) return filterInferredFields(fields, sec);
     } catch (err) {
       // An empty collection (7014) has no schema yet: not an error, as with
       // upstream DESCRIBE TABLE on an empty table.
@@ -682,18 +846,27 @@ export class Metadata {
     // INFER can return nothing (empty collection, denied, or documents written
     // after it sampled). Fall back to field names from a few real documents so
     // ad hoc key pickers still work; an empty collection yields no fields.
-    return this.inferFieldsFromSample(args);
+    const fallback = await this.inferFieldsFromSample(args, sec);
+    return filterInferredFields(fallback, sec);
   }
 
-  private async inferFieldsFromSample(args: Tc): Promise<InferredField[]> {
+  private async inferFieldsFromSample(
+    args: Tc,
+    sec?: SecurityContext,
+  ): Promise<InferredField[]> {
     const ks = keyspaceOf(args);
-    const q = sqlpp`SELECT d FROM ${{ Keyspace: ks }} AS d LIMIT ${{ Param: 5 }}`;
+    const q = sec?.rowPredicate
+      ? sqlpp`SELECT d FROM ${{ Keyspace: ks }} AS d WHERE (${sec.rowPredicate}) LIMIT ${{ Param: 5 }}`
+      : sqlpp`SELECT d FROM ${{ Keyspace: ks }} AS d LIMIT ${{ Param: 5 }}`;
     try {
       const rows = await this.rows(args, q);
       const props = new Map<string, { type: string; samples: unknown[] }>();
       for (const row of rows) {
-        const doc = sampleDoc(row);
-        if (doc == null) continue;
+        const rawDoc = sampleDoc(row);
+        if (rawDoc == null) continue;
+        const doc = sec
+          ? applyFieldPolicyToDocument(rawDoc, sec.fieldPolicy)
+          : rawDoc;
         for (const [name, value] of Object.entries(doc)) {
           if (name.startsWith('_')) continue;
           const type =
@@ -752,22 +925,25 @@ export class Metadata {
    * already applies the date window). Used so filter-variable and ad hoc
    * suggestion queries honor `$__filter` / Lucene / SQL dropdown clauses.
    */
-  private async userWhere(chartConfig: {
-    connection: string;
-    from: {
-      databaseName: string;
-      tableName: string;
-      scopeName?: string;
-    };
-    timestampValueExpression?: string;
-    where?: string;
-    whereLanguage?: 'sql' | 'lucene';
-    filters?: Filter[];
-    filtersLogicalOperator?: 'AND' | 'OR';
-    implicitColumnExpression?: string;
-    bodyExpression?: string;
-    useTextIndexForImplicitColumn?: UseTextIndex;
-  }): Promise<SqlPP | undefined> {
+  private async userWhere(
+    chartConfig: {
+      connection: string;
+      from: {
+        databaseName: string;
+        tableName: string;
+        scopeName?: string;
+      };
+      timestampValueExpression?: string;
+      where?: string;
+      whereLanguage?: 'sql' | 'lucene';
+      filters?: Filter[];
+      filtersLogicalOperator?: 'AND' | 'OR';
+      implicitColumnExpression?: string;
+      bodyExpression?: string;
+      useTextIndexForImplicitColumn?: UseTextIndex;
+    },
+    sec?: SecurityContext,
+  ): Promise<SqlPP | undefined> {
     const hasWhere = isNonEmptyWhereExpr(chartConfig.where);
     const hasFilters = (chartConfig.filters?.length ?? 0) > 0;
     if (!hasWhere && !hasFilters) return undefined;
@@ -806,7 +982,17 @@ export class Metadata {
         useTextIndexForImplicitColumn:
           chartConfig.useTextIndexForImplicitColumn,
       },
-      { metadata: this },
+      {
+        metadata: this,
+        securityContext: sec
+          ? {
+              ...sec,
+              // rowPredicate is attached separately by getKeyValues so we don't duplicate it
+              rowPredicate: null,
+            }
+          : undefined,
+        forbidUserSqlWhere: isRestrictedSecurityContext(sec),
+      },
     );
     if (rendered == null) return undefined;
     // Empty $__filter expansions become `(1=1 /** … */)`; treat as no-op so
@@ -861,9 +1047,15 @@ export class Metadata {
     return json.data;
   }
 
-  private key(args: Tc, suffix: string): string {
+  private key(args: Tc, suffix: string, sec?: SecurityContext): string {
     const ks = keyspaceOf(args);
-    return `cb:${args.connectionId}:${ks.bucket}.${ks.scope}.${ks.collection}:${suffix}`;
+    const remoteScope = hasMetadataCacheScope(this.client)
+      ? this.client.metadataCacheScope()
+      : '';
+    const scopePart = remoteScope ? `:${remoteScope}` : '';
+    const secPart =
+      sec && isRestrictedSecurityContext(sec) ? `:${sec.cacheKeyHash}` : '';
+    return `cb:${args.connectionId}:${ks.bucket}.${ks.scope}.${ks.collection}:${suffix}${scopePart}${secPart}`;
   }
 }
 

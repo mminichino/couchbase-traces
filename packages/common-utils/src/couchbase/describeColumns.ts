@@ -2,6 +2,7 @@ import { CouchbaseQueryError } from '@/couchbase/errors';
 import { declaredColumns } from '@/couchbase/otelSchema';
 import type { Keyspace } from '@/couchbase/types';
 import type { ColumnMeta } from '@/query/types';
+import { type FieldPolicy, filterColumnsByPolicy } from '@/rbac/fieldPolicy';
 
 type ColumnSource = {
   getColumns(args: {
@@ -33,6 +34,7 @@ export async function describeColumns(
     databaseName: string;
     scopeName?: string;
     tableName: string;
+    fieldPolicy?: FieldPolicy;
   },
 ): Promise<{ columns: ColumnMeta[]; origin: ColumnOrigin }> {
   let columns: ColumnMeta[];
@@ -44,7 +46,14 @@ export async function describeColumns(
     }
     throw e;
   }
-  if (columns.length > 0) return { columns, origin: 'inferred' };
+  if (columns.length > 0) {
+    return {
+      columns: args.fieldPolicy
+        ? filterColumnsByPolicy(columns, args.fieldPolicy)
+        : columns,
+      origin: 'inferred',
+    };
+  }
 
   const scope = args.scopeName || 'default';
   const spaces = await metadata.listKeyspaces({
@@ -58,7 +67,11 @@ export async function describeColumns(
   );
   if (!exists) return { columns: [], origin: 'missing' };
   const declared = declaredColumns(args.tableName);
-  return declared
-    ? { columns: declared, origin: 'declared' }
-    : { columns: [], origin: 'empty' };
+  if (!declared) return { columns: [], origin: 'empty' };
+  return {
+    columns: args.fieldPolicy
+      ? filterColumnsByPolicy(declared, args.fieldPolicy)
+      : declared,
+    origin: 'declared',
+  };
 }

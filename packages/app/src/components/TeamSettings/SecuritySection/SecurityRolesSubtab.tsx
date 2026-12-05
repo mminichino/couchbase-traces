@@ -152,11 +152,16 @@ export function SecurityRolesSubtab({ active }: { active: boolean }) {
                     </Text>
                   </Table.Td>
                   <Table.Td>
-                    <Badge
-                      size="sm"
-                      text={role.builtIn ? 'Built-in' : 'Custom'}
-                      state={role.builtIn ? 'info' : 'neutral'}
-                    />
+                    <Group gap={6} wrap="nowrap">
+                      <Badge
+                        size="sm"
+                        text={role.builtIn ? 'Built-in' : 'Custom'}
+                        state={role.builtIn ? 'info' : 'neutral'}
+                      />
+                      {role.sourceGrants.some(
+                        g => g.rowFilter != null || g.fieldGrant != null,
+                      ) && <Badge size="sm" text="RLS / FLS" state="warning" />}
+                    </Group>
                   </Table.Td>
                   <Table.Td style={{ textAlign: 'right' }}>
                     <Group justify="flex-end" gap="xs">
