@@ -108,6 +108,8 @@ import ResourceTerraformPopover from '@/components/Iac/ResourceTerraformPopover'
 import { InlineNameInput } from '@/components/InlineNameInput/InlineNameInput';
 import { InputControlled } from '@/components/InputControlled';
 import OnboardingModal from '@/components/OnboardingModal';
+import { toReportFilters } from '@/components/Reports/dashboardExportHelper';
+import { SearchExportMenu } from '@/components/Reports/SearchExportMenu';
 import {
   isCustomSearchGroupBy,
   resolveSearchGroupBy,
@@ -1100,7 +1102,7 @@ function DBSearchPageContent() {
     savedSearch ? `${savedSearch.name} Search` : 'Search',
   );
 
-  const { can } = usePrivileges();
+  const { can, hasSubFeature } = usePrivileges();
   const { data: sources } = useSourcesForSlice('search');
   const isSourceAllowedForSearch = useIsSourceAllowedForSlice('search');
   const [lastSelectedSourceId, setLastSelectedSourceId] = useLocalStorage(
@@ -2593,6 +2595,25 @@ function DBSearchPageContent() {
                 </Group>
               </Button>
             )}
+            {!IS_LOCAL_MODE &&
+              searchedSource != null &&
+              can('search', 'read') &&
+              hasSubFeature('searchExportData') && (
+                <SearchExportMenu
+                  sourceId={searchedSource.id}
+                  savedSearchId={savedSearchId ?? undefined}
+                  savedSearchName={savedSearch?.name}
+                  select={searchedConfig.select ?? ''}
+                  where={searchedConfig.where ?? ''}
+                  whereLanguage={
+                    searchedConfig.whereLanguage === 'sql' ? 'sql' : 'lucene'
+                  }
+                  orderBy={searchedConfig.orderBy ?? ''}
+                  filters={toReportFilters(chartConfig?.filters)}
+                  dateRange={searchedTimeRange}
+                  columns={displayedColumns}
+                />
+              )}
             {isCompact && (
               <Button
                 variant="subtle"

@@ -49,6 +49,11 @@ export const swaggerOptions = {
         description:
           'Endpoints for querying raw data from log and trace sources',
       },
+      {
+        name: 'Reports',
+        description:
+          'Endpoints for creating and downloading data export and report jobs',
+      },
     ],
     components: {
       securitySchemes: {

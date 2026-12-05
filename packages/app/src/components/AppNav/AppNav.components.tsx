@@ -20,6 +20,7 @@ import {
   IconChevronDown,
   IconChevronRight,
   IconChevronUp,
+  IconFileAnalytics,
   IconKeyboard,
   IconLogout,
   IconSettings,
@@ -179,6 +180,14 @@ export const AppNavUserMenu = ({
             </Menu.Item>
           </>
         )}
+        <Menu.Item
+          data-testid="reports-menu-item"
+          href="/reports"
+          component={Link}
+          leftSection={<IconFileAnalytics size={16} />}
+        >
+          Reports
+        </Menu.Item>
         <Menu.Item
           data-testid="user-preferences-menu-item"
           leftSection={<IconUserCog size={16} />}

@@ -138,6 +138,34 @@ export class MemoryKv implements MetaKv {
     return true;
   }
 
+  async upsertBinary(
+    c: MetaCollection,
+    key: string,
+    value: Buffer,
+    o: ExpiryOptions = {},
+  ): Promise<Cas> {
+    const entry = this.live(c, key);
+    const cas: Cas = {};
+    this.data.set(this.k(c, key), {
+      value: Buffer.from(value),
+      cas,
+      expiry: o.preserveExpiry && entry ? entry.expiry : o.expiry,
+    });
+    return cas;
+  }
+
+  async getBinary(c: MetaCollection, key: string): Promise<Buffer | null> {
+    const entry = this.live(c, key);
+    if (!entry) return null;
+    if (Buffer.isBuffer(entry.value)) {
+      return Buffer.from(entry.value);
+    }
+    if (entry.value instanceof Uint8Array) {
+      return Buffer.from(entry.value);
+    }
+    return null;
+  }
+
   /** Test helper: every live key in a collection. */
   keys(c: MetaCollection): string[] {
     const prefix = `${c}\u0000`;

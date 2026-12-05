@@ -279,6 +279,15 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
   'POST /uploads/jobs/:id/cancel': priv.feature('fileUpload', 'all'),
   'GET /uploads/jobs/:id/errors.csv': priv.feature('fileUpload', 'read'),
 
+  // Reporting & data exports (/reports)
+  'GET /reports/config': priv.authenticated(),
+  'POST /reports/stream': priv.anyFeature(['search', 'dashboards'], 'read'),
+  'POST /reports': priv.anyFeature(['search', 'dashboards'], 'read'),
+  'GET /reports': priv.authenticated(),
+  'GET /reports/:id': priv.authenticated(),
+  'GET /reports/:id/download': priv.authenticated(),
+  'DELETE /reports/:id': priv.authenticated(),
+
   // External API v2 (/api/v2)
   'GET /api/v2': priv.authenticated(),
   'GET /api/v2/alerts': priv.feature('alerts', 'read'),
@@ -309,6 +318,10 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
   'PUT /api/v2/saved-searches/:id': priv.feature('search', 'all'),
   'DELETE /api/v2/saved-searches/:id': priv.feature('search', 'all'),
   'POST /api/v2/search': priv.feature('search', 'read'),
+  'POST /api/v2/reports': priv.anyFeature(['search', 'dashboards'], 'read'),
+  'GET /api/v2/reports/:id': priv.authenticated(),
+  'GET /api/v2/reports/:id/download': priv.authenticated(),
+  'DELETE /api/v2/reports/:id': priv.authenticated(),
   'GET /api/v2/webhooks': priv.feature('webhooks', 'read'),
   'POST /api/v2/webhooks/validate': priv.feature('webhooks', 'read'),
   'POST /api/v2/webhooks': priv.feature('webhooks', 'all'),

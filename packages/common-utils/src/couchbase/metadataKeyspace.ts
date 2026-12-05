@@ -5,7 +5,7 @@
 import { keyspace, quoteIdent } from './sqlpp';
 
 /** Raise when a release makes a non-additive document change (plan §2.6). */
-export const METADATA_SCHEMA_VERSION = 4;
+export const METADATA_SCHEMA_VERSION = 5;
 
 export const METADATA_DEFAULTS = {
   bucket: 'cbt_meta',
@@ -41,6 +41,8 @@ export const METADATA_COLLECTIONS = [
   { name: 'preset_dashboard_filters', maxTTL: 0 },
   { name: 'data_tasks', maxTTL: ONE_DAY_S },
   { name: 'upload_jobs', maxTTL: SEVEN_DAYS_S },
+  { name: 'report_jobs', maxTTL: SEVEN_DAYS_S },
+  { name: 'report_chunks', maxTTL: SEVEN_DAYS_S },
   { name: 'unique_keys', maxTTL: 0 },
   { name: 'sessions', maxTTL: 0 },
   { name: 'system', maxTTL: 0 },
@@ -222,6 +224,21 @@ export const METADATA_INDEXES: readonly MetadataIndexSpec[] = [
     name: 'ix_upload_jobs_team',
     collection: 'upload_jobs',
     keys: [f('team'), `${f('createdAt')} DESC`],
+  },
+  {
+    name: 'ix_report_jobs_team',
+    collection: 'report_jobs',
+    keys: [f('team'), `${f('createdAt')} DESC`],
+  },
+  {
+    name: 'ix_report_jobs_status',
+    collection: 'report_jobs',
+    keys: [f('status'), `${f('createdAt')} ASC`],
+  },
+  {
+    name: 'ix_report_chunks_job',
+    collection: 'report_chunks',
+    keys: [f('jobId'), `${f('seq')} ASC`],
   },
 ];
 
