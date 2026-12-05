@@ -19,10 +19,12 @@ import api from '@/api';
 import { useBrandDisplayName } from '@/brand';
 import { Badge } from '@/components/Badge/Badge';
 import { Separator } from '@/components/Separator/Separator';
+import { usePrivileges } from '@/usePrivileges';
 
 export default function TeamMembersSection() {
   const brandName = useBrandDisplayName();
-  const hasAdminAccess = true;
+  const { canManageSecurity } = usePrivileges();
+  const hasAdminAccess = canManageSecurity;
 
   const {
     data: members,
@@ -34,7 +36,7 @@ export default function TeamMembersSection() {
     data: invitations,
     isLoading: isLoadingInvitations,
     refetch: refetchInvitations,
-  } = api.useTeamInvitations();
+  } = api.useTeamInvitations({ enabled: hasAdminAccess });
 
   const onSubmitTeamInviteForm = ({ email }: { email: string }) => {
     sendTeamInviteAction(email);
@@ -176,14 +178,16 @@ export default function TeamMembersSection() {
         <Card.Section withBorder py="sm" px="lg">
           <Group align="center" justify="space-between">
             <div className="fs-7">Team Members</div>
-            <Button
-              data-testid="invite-member-button"
-              variant="primary"
-              leftSection={<IconUserPlus size={16} />}
-              onClick={() => setTeamInviteModalShow(true)}
-            >
-              Invite Team Member
-            </Button>
+            {hasAdminAccess && (
+              <Button
+                data-testid="invite-member-button"
+                variant="primary"
+                leftSection={<IconUserPlus size={16} />}
+                onClick={() => setTeamInviteModalShow(true)}
+              >
+                Invite Team Member
+              </Button>
+            )}
           </Group>
         </Card.Section>
         <Card.Section>

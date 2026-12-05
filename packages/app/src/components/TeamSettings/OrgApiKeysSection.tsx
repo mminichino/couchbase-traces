@@ -82,6 +82,16 @@ function OrgApiKeyRow({
         />
       </Table.Td>
       <Table.Td>
+        <Group gap={4}>
+          {(apiKey.roleIds && apiKey.roleIds.length > 0
+            ? apiKey.roleIds
+            : ['admin']
+          ).map(r => (
+            <Badge key={r} size="sm" text={r} state="neutral" />
+          ))}
+        </Group>
+      </Table.Td>
+      <Table.Td>
         {apiKey.createdBy
           ? apiKey.createdBy.name || apiKey.createdBy.email
           : 'Deleted user'}
@@ -141,6 +151,7 @@ export default function OrgApiKeysSection() {
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Description</Table.Th>
+                <Table.Th>Roles</Table.Th>
                 <Table.Th>Created by</Table.Th>
                 <Table.Th>Created</Table.Th>
                 <Table.Th>Last used</Table.Th>

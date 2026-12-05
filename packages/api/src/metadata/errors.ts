@@ -26,10 +26,26 @@ export class NotFoundError extends MetadataError {}
 /** A write was refused because the input breaks a stored-schema rule. */
 export class ValidationError extends MetadataError {}
 
-/** Deleting the built-in Admin team is forbidden. */
+/** Deleting or removing superuser from the built-in Admin team is forbidden. */
 export class AdminTeamProtectedError extends MetadataError {
-  constructor() {
-    super('The Admin team cannot be deleted');
+  constructor(message = 'The Admin team cannot be deleted') {
+    super(message);
+  }
+}
+
+/** Mutating or deleting one of the four built-in roles is forbidden. */
+export class BuiltInRoleImmutableError extends MetadataError {
+  constructor(roleId: string) {
+    super(`Built-in role "${roleId}" is immutable`);
+  }
+}
+
+/** Removing, disabling, or demoting the last active superuser is forbidden. */
+export class LastSuperuserProtectedError extends MetadataError {
+  constructor(
+    message = 'Cannot remove, disable, or demote the last active superuser',
+  ) {
+    super(message);
   }
 }
 

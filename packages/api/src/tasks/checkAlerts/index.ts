@@ -36,6 +36,10 @@ import {
   sqlExprToAliasMap,
 } from '@couchbase-traces/common-utils/dist/query';
 import {
+  hasFeature,
+  resolveSourceAccess,
+} from '@couchbase-traces/common-utils/dist/rbac';
+import {
   ALERT_NOTIFICATION_TARGETS_LIMIT,
   AlertErrorType,
   AlertNotificationTargetTiming,
@@ -56,7 +60,7 @@ import { performance } from 'perf_hooks';
 import { serializeError } from 'serialize-error';
 
 import { ALERT_HISTORY_QUERY_CONCURRENCY } from '@/controllers/alertHistory';
-import { getMetadataStore } from '@/metadata';
+import { getMetadataStore, metadataReadiness } from '@/metadata';
 import { AlertState, IAlert, IAlertError } from '@/metadata/schemas/alert';
 import {
   AggregatedAlertHistory,
@@ -69,6 +73,7 @@ import type { IDashboard } from '@/metadata/schemas/dashboard';
 import type { ISavedSearch } from '@/metadata/schemas/savedSearch';
 import { ISource } from '@/metadata/schemas/source';
 import type { IWebhook } from '@/metadata/schemas/webhook';
+import { resolvePrincipalPrivilegesInTeam } from '@/rbac/resolve';
 import {
   isClientTimeoutOrAbortError,
   isQueryTimeoutError,
@@ -201,6 +206,32 @@ class InvalidAlertError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'InvalidAlertError';
+  }
+}
+
+async function assertAlertRunAsAuthorized(
+  alert: IAlert,
+  source: ISource | undefined,
+): Promise<void> {
+  if (!alert.runAs || metadataReadiness().state === 'disabled') {
+    return;
+  }
+  const eff = await resolvePrincipalPrivilegesInTeam(alert.runAs, alert.team);
+  if (!eff || !hasFeature(eff, 'alerts', 'read')) {
+    throw new InvalidAlertError(
+      'Alert evaluation halted: the run-as principal no longer has alerts access in this team.',
+    );
+  }
+  if (source) {
+    const sourceAccess = resolveSourceAccess(eff, {
+      id: source.id,
+      name: source.name,
+    });
+    if (!sourceAccess.privileges.has('read')) {
+      throw new InvalidAlertError(
+        `Alert evaluation halted: the run-as principal no longer has read access to source "${source.name}".`,
+      );
+    }
   }
 }
 
@@ -1144,6 +1175,8 @@ export const processAlert = async (
       );
       return;
     }
+
+    await assertAlertRunAsAuthorized(alert, source);
 
     const dateRange = getAlertEvaluationDateRange(
       details,

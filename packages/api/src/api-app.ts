@@ -10,6 +10,7 @@ import { MetadataSessionStore } from './metadata/sessionStore';
 import { isUserAuthenticated } from './middleware/auth';
 import defaultCors from './middleware/cors';
 import { appErrorHandler } from './middleware/error';
+import { attachRoutePrivileges, HTTP_ROUTE_PRIVILEGES } from './rbac';
 import routers from './routers/api';
 import connectionsRouter from './routers/api/connections';
 import couchbaseRouter from './routers/api/couchbase';
@@ -105,6 +106,13 @@ app.use('/alerts', isUserAuthenticated, routers.alertsRouter);
 app.use('/dashboards', isUserAuthenticated, routers.dashboardRouter);
 app.use('/me', isUserAuthenticated, routers.meRouter);
 app.use('/security/teams', isUserAuthenticated, routers.securityTeamsRouter);
+app.use('/security/users', isUserAuthenticated, routers.securityUsersRouter);
+app.use('/security/roles', isUserAuthenticated, routers.securityRolesRouter);
+app.use(
+  '/security/audit-logs',
+  isUserAuthenticated,
+  routers.securityAuditLogsRouter,
+);
 app.use('/team', isUserAuthenticated, routers.teamRouter);
 app.use('/webhooks', isUserAuthenticated, routers.webhooksRouter);
 app.use('/connections', isUserAuthenticated, connectionsRouter);
@@ -135,6 +143,8 @@ if (
 }
 
 app.use('/api/v2', externalRoutersV2);
+
+attachRoutePrivileges(app, HTTP_ROUTE_PRIVILEGES);
 
 // error handling
 app.use(appErrorHandler);

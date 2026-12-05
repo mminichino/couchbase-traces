@@ -19,12 +19,14 @@ describe('metaKeyspace definitions', () => {
     }
   });
 
-  it('expires invites and alert history after 30 days only', () => {
+  it('expires invites and alert history after 30 days and audit logs after 90 days', () => {
     const ttl = Object.fromEntries(
       METADATA_COLLECTIONS.map(c => [c.name, c.maxTTL]),
     );
     expect(ttl.team_invites).toBe(2592000);
     expect(ttl.alert_history).toBe(2592000);
+    expect(ttl.audit_logs).toBe(7776000);
+    expect(ttl.roles).toBe(0);
     expect(ttl.sessions).toBe(0);
     expect(ttl.users).toBe(0);
   });

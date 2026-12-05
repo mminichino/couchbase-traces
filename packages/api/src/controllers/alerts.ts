@@ -247,10 +247,19 @@ export const validateAlertInput = async (
 
 // Exported for unit testing the channel-mirroring invariant (see
 // controllers/__tests__/alerts.test.ts) -- otherwise only used internally.
+async function resolveRunAsUserId(
+  userId: string | undefined,
+): Promise<string | undefined> {
+  if (!userId) return undefined;
+  const user = await getMetadataStore().users.getById(userId);
+  return user ? userId : undefined;
+}
+
 export const makeAlert = (
   alert: AlertInput,
   userId?: string,
   refs: AlertRefs = {},
+  runAs?: string,
 ): AlertFields => {
   // Preserve existing DB value when scheduleStartAt is omitted from updates
   // (undefined), while still allowing explicit clears via null.
@@ -301,6 +310,7 @@ export const makeAlert = (
     }),
     thresholdType: alert.thresholdType,
     ...(userId && { createdBy: userId }),
+    ...(runAs && { runAs }),
 
     // Message template
     // Coerce undefined to null so the field is cleared on update.
@@ -336,9 +346,10 @@ export const createAlert = async (
   userId: string,
   refs: AlertRefs = {},
 ) => {
+  const runAs = await resolveRunAsUserId(userId);
   const alert = await getMetadataStore().alerts.create(
     teamId,
-    makeAlert(alertInput, userId, refs),
+    makeAlert(alertInput, userId, refs, runAs),
   );
   recordOnboardingTaskCompletion(userId, 'alert');
   return alert;
@@ -351,10 +362,14 @@ export const updateAlert = async (
   refs: AlertRefs = {},
   userId?: string,
 ) => {
+  const runAs = await resolveRunAsUserId(userId);
   const alert = await getMetadataStore().alerts.update(
     teamId,
     id,
-    makeAlert(alertInput, undefined, refs),
+    {
+      ...makeAlert(alertInput, undefined, refs),
+      ...(runAs && { runAs }),
+    },
     clearsThresholdMax(alertInput),
   );
   // Editing an alert also completes "set up an alert", not just creating one.
@@ -392,6 +407,7 @@ export const createOrUpdateDashboardAlerts = async (
 ) => {
   const dashboardId: Id = dashboard._id;
   const alerts = getMetadataStore().alerts;
+  const runAs = await resolveRunAsUserId(userId);
   const result = await Promise.all(
     Object.entries(alertsByTile).map(async ([tileId, alert]) => {
       const alertInput = {
@@ -404,7 +420,7 @@ export const createOrUpdateDashboardAlerts = async (
         teamId,
         { dashboard: dashboardId, tileId },
         makeAlert(alertInput, undefined, { dashboard }),
-        { userId, ...clearsThresholdMax(alertInput) },
+        { userId, runAs, ...clearsThresholdMax(alertInput) },
       );
     }),
   );

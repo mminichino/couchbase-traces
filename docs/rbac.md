@@ -1,0 +1,92 @@
+# Role-based access control and security administration
+
+Couchbase Traces enforces role-based access control (RBAC) across every API
+surface (web API, External API v2, MCP server, and OpAMP) and reflects effective
+privileges in the web UI.
+
+## Built-in roles
+
+Four immutable built-in roles are available in every installation:
+
+| Role        | Summary                                                                                                                                                              |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `superuser` | Full access to all features, teams, data sources, system keyspaces, and the **Security** administration area (`manageSecurity`). Assigned to the `Admin` team.       |
+| `admin`     | Team administrator (`manageTeam`): full access to team features (`sources`, `connections`, `dashboards`, `search`, `alerts`, `webhooks`, `apiKeys`, `mcp`, `iac`).   |
+| `editor`    | Create and edit saved searches, dashboards, alerts, and webhooks; read sources, connections, traces, sessions, charts, and MCP; export sub-features enabled.         |
+| `viewer`    | Read-only access to search, charts, dashboards, alerts, traces, sessions, sources, and personal API keys.                                                            |
+
+## Custom roles
+
+Superusers can create, clone, edit, and delete custom roles in **Team Settings
+→ Security → Roles** (or via `/api/security/roles`). Each custom role defines:
+
+- **Feature privileges**: `none`, `read`, or `all` for `search`, `charts`,
+  `dashboards`, `traces`, `sessions`, `presetViews`, `alerts`, `webhooks`,
+  `sources`, `apiKeys`, `ai`, `mcp`, `clusterMonitor`, `iac`, `fileUpload`, and
+  `rawQuery`.
+- **Sub-features**: granular export toggles (`searchExportData`,
+  `dashboardsExportData`, `dashboardsExportPdf`).
+- **Team & security flags**: `manageTeam` (team name, ingestion API key,
+  collector auth, query settings) and `manageSecurity` (users, teams, roles,
+  memberships).
+- **Data grants**: source name/glob patterns mapped to data privileges (`read`,
+  `write`, `delete`, `manage`) plus optional `systemKeyspaces` access.
+
+## Effective privilege resolution
+
+Within an active team, a user's effective privileges are computed as the union of:
+
+1. The active team's default `roleIds`.
+2. The user's membership `roleIds` in that team.
+3. If the user holds `superuser` in **any** team (for example, membership in the
+   `Admin` team), `superuser` applies across all teams.
+
+In local mode (`IS_LOCAL_MODE`), requests resolve to `superuser`.
+
+## Privilege escalation guards
+
+- Built-in roles (`superuser`, `admin`, `editor`, `viewer`) cannot be modified
+  or deleted.
+- The `Admin` team cannot be deleted and always retains `superuser`.
+- The last active superuser cannot be disabled, deleted, or removed from the
+  `Admin` team (`409 Conflict`), and users cannot disable or delete their own
+  account (`400 Bad Request`).
+- Delegated administrators can only assign or create roles whose privileges are a
+  subset of their own effective privileges.
+
+## Organization API keys
+
+Virtual organization API keys (`POST /api/team/org-keys`) carry explicit
+`roleIds` constrained to a subset of the creator's privileges at creation time.
+At request time, an organization API key's effective privileges are the
+**intersection** of its assigned roles and the creator's current effective
+privileges in that team, preventing stale privilege retention if the creator's
+access is later reduced or revoked.
+
+## Alerts run-as
+
+Each alert records `runAsUserId` when created or edited. Background alert checks
+(`checkAlerts`) resolve that user's current effective privileges in the alert's
+team before executing queries. If the `runAs` user is disabled, removed from the
+team, or loses `alerts:read` / `search:read`, the alert transitions to an error
+state (`INVALID_ALERT`) rather than silently running with elevated privileges.
+
+## Security administration and audit log
+
+Users with `manageSecurity` see the **Security** tab in Team Settings:
+
+- **Users**: list users, create local users with initial team and role
+  assignments, reset passwords, disable or re-enable accounts, and delete users.
+- **Teams**: create, rename, and delete teams; configure team-level default
+  roles; manage team members, invitations, and per-member roles.
+- **Roles**: inspect built-in roles and create, clone, edit, or delete custom
+  roles.
+- **Audit log** (superusers): filterable trail of authentication events, user
+  lifecycle changes, team and membership updates, role changes, and API key
+  operations.
+
+Audit events are emitted both as structured application logs (`"cbt.audit": true`)
+and as documents in `cbt_meta.app.audit_logs` with automatic TTL expiration
+controlled by `CBT_AUDIT_RETENTION_DAYS` (default `90`). Sensitive fields
+(passwords, tokens, API keys, secrets, hashes) are automatically redacted before
+persistence.

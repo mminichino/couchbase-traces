@@ -13,6 +13,7 @@ import {
 } from '@/controllers/user';
 import { getMetadataStore } from '@/metadata';
 import type { IUser, UserDisplay } from '@/metadata/schemas/user';
+import { resolveUserPrivilegesInTeam } from '@/rbac/resolve';
 import { getCounter } from '@/utils/instrumentation';
 import logger from '@/utils/logger';
 
@@ -42,8 +43,19 @@ function expiresAtFor(expiry: OrgApiKeyExpiry, now: number): Date | null {
 export async function createOrgApiKey(
   teamId: IdLike,
   createdBy: IdLike,
-  { description, expiry }: CreateOrgApiKeyRequest,
+  { description, expiry, roleIds }: CreateOrgApiKeyRequest,
 ) {
+  let effectiveRoleIds = roleIds;
+  if (effectiveRoleIds === undefined) {
+    const creatorEff = await resolveUserPrivilegesInTeam(
+      createdBy.toString(),
+      teamId.toString(),
+    );
+    effectiveRoleIds =
+      creatorEff && creatorEff.roleIds.length > 0
+        ? creatorEff.roleIds
+        : ['admin'];
+  }
   const key = `${ORG_API_KEY_PREFIX}${crypto.randomBytes(32).toString('base64url')}`;
   // `.invalid` is reserved, so the email can never reach a real inbox.
   const doc = await createVirtualUser({
@@ -53,6 +65,7 @@ export async function createOrgApiKey(
     accessKey: hashOrgApiKey(key),
     expiresAt: expiresAtFor(expiry, Date.now()),
     createdBy: createdBy.toString(),
+    roleIds: effectiveRoleIds,
   });
   return { doc, key };
 }
@@ -67,6 +80,17 @@ export function updateOrgApiKeyDescription(
   description: string,
 ) {
   return users().setOrgKeyName(teamId.toString(), id, description);
+}
+
+export function updateOrgApiKey(
+  teamId: IdLike,
+  id: string,
+  patch: { description?: string; roleIds?: string[] },
+) {
+  return users().setOrgKeyMeta(teamId.toString(), id, {
+    ...(patch.description !== undefined ? { name: patch.description } : {}),
+    ...(patch.roleIds !== undefined ? { roleIds: patch.roleIds } : {}),
+  });
 }
 
 // Marks rather than deletes, so anything the account created keeps its author.
@@ -117,6 +141,7 @@ export function formatOrgApiKey(
   return {
     id: doc._id,
     description: doc.name ?? '',
+    roleIds: doc.roleIds ?? [],
     createdAt: doc.createdAt.toISOString(),
     expiresAt: doc.expiresAt?.toISOString() ?? null,
     lastUsedAt: doc.lastUsedAt?.toISOString() ?? null,

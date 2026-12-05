@@ -1,3 +1,4 @@
+import { canManageSecurity } from '@couchbase-traces/common-utils/dist/rbac';
 import { AddTeamMemberApiBodySchema } from '@couchbase-traces/common-utils/dist/types';
 import express from 'express';
 import pick from 'lodash/pick';
@@ -16,7 +17,15 @@ import {
   findUserById,
   findUsersByTeam,
 } from '@/controllers/user';
-import { getMetadataStore } from '@/metadata';
+import { getMetadataStore, LastSuperuserProtectedError } from '@/metadata';
+import {
+  assertCanModifyMembership,
+  ensureValidRoleIds,
+  recordAuditFromRequest,
+  requireManageSecurity,
+  requireManageTeamOrSecurity,
+  resolveRequestEffectivePrivileges,
+} from '@/rbac';
 import { sendJson } from '@/utils/serialization';
 import { idSchema } from '@/utils/zod';
 
@@ -29,20 +38,37 @@ const addMemberBodySchema = AddTeamMemberApiBodySchema.and(
   }),
 );
 
+const updateMemberRolesSchema = z.object({
+  roleIds: z.array(z.string().trim().min(1).max(64)).max(20),
+});
+
 router.get(
   '/members',
+  requireManageTeamOrSecurity(),
   validateRequest({ params: z.object({ id: idSchema }) }),
   async (req, res, next) => {
     try {
+      const eff = await resolveRequestEffectivePrivileges(req);
+      if (!canManageSecurity(eff) && req.user?.team !== req.params.id) {
+        return res
+          .status(403)
+          .json({ message: 'Forbidden: cannot inspect another team' });
+      }
       const team = await getTeam(req.params.id);
       if (!team) return res.sendStatus(404);
-      const [members, invites] = await Promise.all([
+      const store = getMetadataStore();
+      const [members, memberships, invites] = await Promise.all([
         findUsersByTeam(team._id),
+        store.memberships.listByTeam(team._id),
         listTeamInvites(team._id),
       ]);
+      const roleIdsByUser = new Map(
+        memberships.map(m => [m.userId, m.roleIds]),
+      );
       return sendJson(res, {
         members: members.map(u => ({
           ...pick(u, ['_id', 'email', 'name', 'hasPasswordAuth']),
+          roleIds: roleIdsByUser.get(u._id) ?? [],
           isCurrentUser: u._id === req.user?._id,
         })),
         invitations: invites.map(ti => ({
@@ -61,6 +87,7 @@ router.get(
 
 router.post(
   '/members',
+  requireManageSecurity(),
   validateRequest({
     params: z.object({ id: idSchema }),
     body: addMemberBodySchema,
@@ -70,15 +97,25 @@ router.post(
       const team = await getTeam(req.params.id);
       if (!team) return res.sendStatus(404);
       const store = getMetadataStore();
-      const { userId, email, name, addExistingDirectly } = req.body;
+      const { userId, email, name, addExistingDirectly, roleIds } = req.body;
+
+      await ensureValidRoleIds(roleIds, store);
 
       if (userId) {
         const user = await findUserById(userId);
         if (!user || user.isVirtual) return res.sendStatus(404);
-        await store.memberships.add({ teamId: team._id, userId: user._id });
-        if (team.isAdminTeam && !user.isSuperuser) {
-          await store.users.setSuperuser(user._id, true);
-        }
+        await store.memberships.add({
+          teamId: team._id,
+          userId: user._id,
+          roleIds,
+        });
+        await recordAuditFromRequest(req, {
+          action: 'membership.add',
+          teamId: team._id,
+          targetType: 'user',
+          targetId: user._id,
+          details: { email: user.email, roleIds: roleIds ?? [] },
+        });
         return sendJson(res, {
           added: true,
           user: pick(user, ['_id', 'email', 'name']),
@@ -97,10 +134,15 @@ router.post(
           await store.memberships.add({
             teamId: team._id,
             userId: existing._id,
+            roleIds,
           });
-          if (team.isAdminTeam && !existing.isSuperuser) {
-            await store.users.setSuperuser(existing._id, true);
-          }
+          await recordAuditFromRequest(req, {
+            action: 'membership.add',
+            teamId: team._id,
+            targetType: 'user',
+            targetId: existing._id,
+            details: { email: existing.email, roleIds: roleIds ?? [] },
+          });
           return sendJson(res, {
             added: true,
             user: pick(existing, ['_id', 'email', 'name']),
@@ -111,6 +153,13 @@ router.post(
       const invite = await getOrCreateTeamInvite(team._id, {
         email: normalizedEmail,
         name,
+      });
+      await recordAuditFromRequest(req, {
+        action: 'invitation.create',
+        teamId: team._id,
+        targetType: 'invitation',
+        targetId: invite._id,
+        details: { email: invite.email },
       });
       return sendJson(res, {
         added: false,
@@ -125,8 +174,62 @@ router.post(
   },
 );
 
+router.patch(
+  '/members/:userId',
+  requireManageSecurity(),
+  validateRequest({
+    params: z.object({ id: idSchema, userId: idSchema }),
+    body: updateMemberRolesSchema,
+  }),
+  async (req, res, next) => {
+    try {
+      const team = await getTeam(req.params.id);
+      if (!team) return res.sendStatus(404);
+      const store = getMetadataStore();
+
+      await ensureValidRoleIds(req.body.roleIds, store);
+
+      await assertCanModifyMembership(
+        {
+          teamId: team._id,
+          userId: req.params.userId,
+          nextRoleIds: req.body.roleIds,
+        },
+        store,
+      );
+
+      const updated = await store.memberships.setRoles(
+        team._id,
+        req.params.userId,
+        req.body.roleIds,
+      );
+      if (!updated) return res.sendStatus(404);
+
+      await recordAuditFromRequest(req, {
+        action: 'membership.update',
+        teamId: team._id,
+        targetType: 'user',
+        targetId: req.params.userId,
+        details: { roleIds: updated.roleIds },
+      });
+
+      return sendJson(res, {
+        teamId: updated.teamId,
+        userId: updated.userId,
+        roleIds: updated.roleIds,
+      });
+    } catch (err) {
+      if (err instanceof LastSuperuserProtectedError) {
+        return res.status(409).json({ message: err.message });
+      }
+      next(err);
+    }
+  },
+);
+
 router.delete(
   '/members/:userId',
+  requireManageSecurity(),
   validateRequest({
     params: z.object({ id: idSchema, userId: idSchema }),
   }),
@@ -138,6 +241,15 @@ router.delete(
       if (!actorId) return res.sendStatus(401);
 
       const store = getMetadataStore();
+      await assertCanModifyMembership(
+        {
+          teamId: team._id,
+          userId: req.params.userId,
+          nextRoleIds: null,
+        },
+        store,
+      );
+
       if (!team.isAdminTeam) {
         const count = await store.users.countPeople(team._id);
         if (count === 1) {
@@ -153,6 +265,12 @@ router.delete(
               await store.users.setDefaultTeam(u._id, remaining[0].teamId);
             }
           }
+          await recordAuditFromRequest(req, {
+            action: 'membership.remove',
+            teamId: team._id,
+            targetType: 'user',
+            targetId: req.params.userId,
+          });
           return sendJson(res, { message: 'Member removed' });
         }
       }
@@ -168,8 +286,19 @@ router.delete(
           .status(400)
           .json({ message: 'Cannot remove the last member of the Admin team' });
       }
+
+      await recordAuditFromRequest(req, {
+        action: 'membership.remove',
+        teamId: team._id,
+        targetType: 'user',
+        targetId: req.params.userId,
+      });
+
       return sendJson(res, { message: 'Member removed' });
     } catch (err) {
+      if (err instanceof LastSuperuserProtectedError) {
+        return res.status(409).json({ message: err.message });
+      }
       next(err);
     }
   },
@@ -177,6 +306,7 @@ router.delete(
 
 router.delete(
   '/invitations/:inviteId',
+  requireManageSecurity(),
   validateRequest({
     params: z.object({ id: idSchema, inviteId: idSchema }),
   }),
@@ -187,6 +317,12 @@ router.delete(
         req.params.inviteId,
       );
       if (!deleted) return res.sendStatus(404);
+      await recordAuditFromRequest(req, {
+        action: 'invitation.delete',
+        teamId: req.params.id,
+        targetType: 'invitation',
+        targetId: req.params.inviteId,
+      });
       return sendJson(res, { message: 'Invitation deleted' });
     } catch (err) {
       next(err);

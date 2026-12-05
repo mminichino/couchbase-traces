@@ -58,6 +58,7 @@ import {
 import { useFavorites } from '@/favorites';
 import { withAppNav } from '@/layout';
 import { useConfirm } from '@/useConfirm';
+import { usePrivileges } from '@/usePrivileges';
 
 function getDashboardAlerts(tiles: Dashboard['tiles']) {
   return tiles.map(t => t.config.alert).filter(a => a != null);
@@ -113,6 +114,8 @@ export default function DashboardsListPage() {
   const confirm = useConfirm();
   const createDashboard = useCreateDashboard();
   const deleteDashboard = useDeleteDashboard();
+  const { can } = usePrivileges();
+  const canEditDashboards = can('dashboards', 'all');
   const [search, setSearch] = useState('');
   const [tagFilter, setTagFilter] = useQueryState(
     'tag',
@@ -234,51 +237,55 @@ export default function DashboardsListPage() {
         title="Dashboards"
         actions={
           <Group gap="xs" align="center">
-            <Button
-              component={Link}
-              href="/dashboards/import"
-              variant="secondary"
-              leftSection={<IconUpload size={16} />}
-              data-testid="import-dashboard-button"
-            >
-              Import
-            </Button>
-            <Menu position="bottom-end" withinPortal>
-              <Menu.Target>
-                <Button
-                  variant="primary"
-                  leftSection={<IconPlus size={16} />}
-                  rightSection={<IconChevronDown size={14} />}
-                  loading={createDashboard.isPending}
-                  data-testid="new-dashboard-button"
-                >
-                  New Dashboard
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Item
-                  leftSection={<IconDeviceFloppy size={14} />}
-                  onClick={handleCreate}
-                  data-testid="create-dashboard-button"
-                >
-                  Saved Dashboard
-                  <Text size="xs" c="dimmed">
-                    Persisted for your team
-                  </Text>
-                </Menu.Item>
-                <Menu.Item
-                  component={Link}
-                  href="/dashboards"
-                  leftSection={<IconPlus size={14} />}
-                  data-testid="temp-dashboard-button"
-                >
-                  Temporary Dashboard
-                  <Text size="xs" c="dimmed">
-                    Lives in your browser only
-                  </Text>
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
+            {canEditDashboards && (
+              <Button
+                component={Link}
+                href="/dashboards/import"
+                variant="secondary"
+                leftSection={<IconUpload size={16} />}
+                data-testid="import-dashboard-button"
+              >
+                Import
+              </Button>
+            )}
+            {canEditDashboards && (
+              <Menu position="bottom-end" withinPortal>
+                <Menu.Target>
+                  <Button
+                    variant="primary"
+                    leftSection={<IconPlus size={16} />}
+                    rightSection={<IconChevronDown size={14} />}
+                    loading={createDashboard.isPending}
+                    data-testid="new-dashboard-button"
+                  >
+                    New Dashboard
+                  </Button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Item
+                    leftSection={<IconDeviceFloppy size={14} />}
+                    onClick={handleCreate}
+                    data-testid="create-dashboard-button"
+                  >
+                    Saved Dashboard
+                    <Text size="xs" c="dimmed">
+                      Persisted for your team
+                    </Text>
+                  </Menu.Item>
+                  <Menu.Item
+                    component={Link}
+                    href="/dashboards"
+                    leftSection={<IconPlus size={14} />}
+                    data-testid="temp-dashboard-button"
+                  >
+                    Temporary Dashboard
+                    <Text size="xs" c="dimmed">
+                      Lives in your browser only
+                    </Text>
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
+            )}
           </Group>
         }
       />
@@ -345,26 +352,28 @@ export default function DashboardsListPage() {
               icon={<IconLayoutGrid size={32} />}
               title={emptyStateTitle(tab, !!(search || tagFilter.length))}
             >
-              <Group>
-                <Button
-                  component={Link}
-                  href="/dashboards/import"
-                  variant="secondary"
-                  leftSection={<IconUpload size={16} />}
-                  data-testid="empty-import-dashboard-button"
-                >
-                  Import
-                </Button>
-                <Button
-                  variant="primary"
-                  leftSection={<IconPlus size={16} />}
-                  onClick={handleCreate}
-                  loading={createDashboard.isPending}
-                  data-testid="empty-create-dashboard-button"
-                >
-                  New Dashboard
-                </Button>
-              </Group>
+              {canEditDashboards && (
+                <Group>
+                  <Button
+                    component={Link}
+                    href="/dashboards/import"
+                    variant="secondary"
+                    leftSection={<IconUpload size={16} />}
+                    data-testid="empty-import-dashboard-button"
+                  >
+                    Import
+                  </Button>
+                  <Button
+                    variant="primary"
+                    leftSection={<IconPlus size={16} />}
+                    onClick={handleCreate}
+                    loading={createDashboard.isPending}
+                    data-testid="empty-create-dashboard-button"
+                  >
+                    New Dashboard
+                  </Button>
+                </Group>
+              )}
             </EmptyState>
           </Flex>
         ) : viewMode === 'list' ? (
@@ -389,7 +398,7 @@ export default function DashboardsListPage() {
                     name={d.name}
                     href={`/dashboards/${d.id}`}
                     tags={d.tags}
-                    onDelete={handleDelete}
+                    onDelete={canEditDashboards ? handleDelete : undefined}
                     createdBy={d.createdBy?.name || d.createdBy?.email}
                     updatedAt={d.updatedAt}
                     updatedBy={d.updatedBy?.name || d.updatedBy?.email}
@@ -422,7 +431,9 @@ export default function DashboardsListPage() {
                 href={`/dashboards/${d.id}`}
                 tags={d.tags}
                 description={`${d.tiles.length} ${d.tiles.length === 1 ? 'tile' : 'tiles'}`}
-                onDelete={() => handleDelete(d.id)}
+                onDelete={
+                  canEditDashboards ? () => handleDelete(d.id) : undefined
+                }
                 statusIcon={
                   <AlertStatusIcon alerts={getDashboardAlerts(d.tiles)} />
                 }

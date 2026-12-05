@@ -1,3 +1,4 @@
+import type { EffectivePrivileges } from '@couchbase-traces/common-utils/dist/rbac';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type {
   CallToolResult,
@@ -11,6 +12,11 @@ import type { McpClientInfo } from '@/mcp/utils/mcpClient';
 export type McpContext = {
   teamId: string;
   userId: string;
+  /**
+   * Caller's resolved RBAC privileges in `teamId`. When omitted in unit tests
+   * that construct `createServer` directly, defaults to `SUPERUSER_EFFECTIVE_PRIVILEGES`.
+   */
+  effectivePrivileges?: EffectivePrivileges;
   /**
    * Identity of the calling MCP client application, parsed from User-Agent.
    */

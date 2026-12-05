@@ -7,8 +7,11 @@ import { ConnectionForm } from '@/components/ConnectionForm';
 import { Separator } from '@/components/Separator/Separator';
 import { IS_LOCAL_MODE } from '@/config';
 import { useConnections } from '@/connection';
+import { usePrivileges } from '@/usePrivileges';
 
 export default function ConnectionsSection() {
+  const { can } = usePrivileges();
+  const canEditSources = can('sources', 'all');
   const { data: connections } = useConnections();
   const [editedConnectionId, setEditedConnectionId] = useState<string | null>(
     null,
@@ -42,27 +45,29 @@ export default function ConnectionsSection() {
                     </>
                   ) : null}
                 </Stack>
-                {editedConnectionId !== connection.id ? (
-                  isCouchbaseConnection(connection) ? (
+                {canEditSources ? (
+                  editedConnectionId !== connection.id ? (
+                    isCouchbaseConnection(connection) ? (
+                      <Button
+                        variant="subtle"
+                        onClick={() => setEditedConnectionId(connection.id)}
+                        size="sm"
+                      >
+                        <IconPencil size={14} className="me-2" /> Edit
+                      </Button>
+                    ) : null
+                  ) : (
                     <Button
                       variant="subtle"
-                      onClick={() => setEditedConnectionId(connection.id)}
+                      onClick={() => setEditedConnectionId(null)}
                       size="sm"
                     >
-                      <IconPencil size={14} className="me-2" /> Edit
+                      <IconX size={14} className="me-2" /> Cancel
                     </Button>
-                  ) : null
-                ) : (
-                  <Button
-                    variant="subtle"
-                    onClick={() => setEditedConnectionId(null)}
-                    size="sm"
-                  >
-                    <IconX size={14} className="me-2" /> Cancel
-                  </Button>
-                )}
+                  )
+                ) : null}
               </Flex>
-              {editedConnectionId === connection.id && (
+              {canEditSources && editedConnectionId === connection.id && (
                 <ConnectionForm
                   connection={connection}
                   isNew={false}
@@ -77,7 +82,8 @@ export default function ConnectionsSection() {
             </Box>
           ))}
         </Stack>
-        {!isCreatingConnection &&
+        {canEditSources &&
+          !isCreatingConnection &&
           (IS_LOCAL_MODE ? (connections?.length ?? 0) < 1 : true) && (
             <Button
               data-testid="add-connection-button"

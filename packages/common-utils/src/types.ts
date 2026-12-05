@@ -2,6 +2,7 @@ import objectHash from 'object-hash';
 import { z } from 'zod';
 
 import { isValidCouchbaseConnStr } from './couchbase/connstr';
+import { EffectivePrivilegesSchema } from './rbac/privileges';
 
 // Basic Enums
 export enum MetricsDataType {
@@ -3163,6 +3164,7 @@ export const TeamMemberSchema = z.object({
   hasPasswordAuth: z.boolean(),
   isCurrentUser: z.boolean(),
   groupName: z.string().optional(),
+  roleIds: z.array(z.string()).optional(),
 });
 
 export type TeamMember = z.infer<typeof TeamMemberSchema>;
@@ -3181,6 +3183,7 @@ export const TeamInvitationSchema = z.object({
   email: z.string(),
   name: z.string().optional(),
   url: z.string(),
+  roleIds: z.array(z.string()).optional(),
 });
 
 export type TeamInvitation = z.infer<typeof TeamInvitationSchema>;
@@ -3282,6 +3285,8 @@ export const MeApiResponseSchema = z.object({
   }).merge(TeamQuerySettingsSchema),
   teams: z.array(TeamSummarySchema).optional(),
   isAdminUser: z.boolean().optional(),
+  isSuperuser: z.boolean().optional(),
+  effectivePrivileges: EffectivePrivilegesSchema.optional(),
   aiAssistantEnabled: z.boolean(),
 });
 
@@ -3298,13 +3303,19 @@ export type SwitchActiveTeamApiBody = z.infer<
 export const CreateTeamApiBodySchema = z.object({
   name: z.string().trim().min(1).max(100),
   seedDefaults: z.boolean().optional(),
+  roleIds: z.array(z.string().min(1)).optional(),
 });
 
 export type CreateTeamApiBody = z.infer<typeof CreateTeamApiBodySchema>;
 
-export const RenameTeamApiBodySchema = z.object({
-  name: z.string().trim().min(1).max(100),
-});
+export const RenameTeamApiBodySchema = z
+  .object({
+    name: z.string().trim().min(1).max(100).optional(),
+    roleIds: z.array(z.string().min(1)).optional(),
+  })
+  .refine(data => data.name !== undefined || data.roleIds !== undefined, {
+    message: 'Either name or roleIds must be provided',
+  });
 
 export type RenameTeamApiBody = z.infer<typeof RenameTeamApiBodySchema>;
 
@@ -3312,6 +3323,7 @@ export const AddTeamMemberApiBodySchema = z
   .object({
     userId: z.string().min(1).optional(),
     email: z.string().trim().email().optional(),
+    roleIds: z.array(z.string().min(1)).optional(),
   })
   .refine(data => Boolean(data.userId || data.email), {
     message: 'Either userId or email is required',
@@ -3371,14 +3383,23 @@ const OrgApiKeyDescriptionSchema = z.string().trim().min(1).max(100);
 export const CreateOrgApiKeyRequestSchema = z.object({
   description: OrgApiKeyDescriptionSchema,
   expiry: OrgApiKeyExpirySchema,
+  roleIds: z.array(z.string().min(1)).min(1).optional(),
 });
 export type CreateOrgApiKeyRequest = z.infer<
   typeof CreateOrgApiKeyRequestSchema
 >;
 
-export const UpdateOrgApiKeyRequestSchema = z.object({
-  description: OrgApiKeyDescriptionSchema,
-});
+export const UpdateOrgApiKeyRequestSchema = z
+  .object({
+    description: OrgApiKeyDescriptionSchema.optional(),
+    roleIds: z.array(z.string().min(1)).min(1).optional(),
+  })
+  .refine(
+    body => body.description !== undefined || body.roleIds !== undefined,
+    {
+      message: 'Either description or roleIds is required',
+    },
+  );
 export type UpdateOrgApiKeyRequest = z.infer<
   typeof UpdateOrgApiKeyRequestSchema
 >;
@@ -3386,6 +3407,7 @@ export type UpdateOrgApiKeyRequest = z.infer<
 export const OrgApiKeyApiResponseSchema = z.object({
   id: z.string(),
   description: z.string(),
+  roleIds: z.array(z.string()).default([]),
   createdAt: z.string(),
   expiresAt: z.string().nullable(),
   lastUsedAt: z.string().nullable(),

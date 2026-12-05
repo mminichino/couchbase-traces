@@ -75,13 +75,13 @@ export async function createTeam({
   name,
   collectorAuthenticationEnforced = true,
   isAdminTeam = false,
-  roleIds = [],
+  roleIds,
 }: TeamInput) {
   return teams().create({
     name,
     collectorAuthenticationEnforced,
     isAdminTeam,
-    roleIds,
+    roleIds: roleIds ?? (isAdminTeam ? ['superuser'] : ['admin']),
   });
 }
 

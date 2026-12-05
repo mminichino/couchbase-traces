@@ -122,7 +122,7 @@ export class TeamRepository {
         input.collectorAuthenticationEnforced ?? false,
       isMetricsSeriesTableEnabled: false,
       isAdminTeam: input.isAdminTeam ?? false,
-      roleIds: input.roleIds ?? [],
+      roleIds: input.roleIds ?? (input.isAdminTeam ? ['superuser'] : ['admin']),
       createdAt: at,
       updatedAt: at,
     };
@@ -312,6 +312,18 @@ export class TeamRepository {
 
   setName(id: Id, name: string): Promise<ITeam | null> {
     return this.rename(id, name);
+  }
+
+  setRoles(id: Id, roleIds: string[]): Promise<ITeam | null> {
+    return this.update(id, cur => {
+      const deduped = [...new Set(roleIds)];
+      if (cur.isAdminTeam && !deduped.includes('superuser')) {
+        throw new AdminTeamProtectedError(
+          'The Admin team must retain the superuser role',
+        );
+      }
+      return { ...cur, roleIds: deduped };
+    });
   }
 
   /** null removes a setting (Mongo `$unset`), undefined leaves it alone. */

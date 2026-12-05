@@ -5,7 +5,7 @@
 import { keyspace, quoteIdent } from './sqlpp';
 
 /** Raise when a release makes a non-additive document change (plan §2.6). */
-export const METADATA_SCHEMA_VERSION = 2;
+export const METADATA_SCHEMA_VERSION = 3;
 
 export const METADATA_DEFAULTS = {
   bucket: 'cbt_meta',
@@ -18,11 +18,14 @@ export const METADATA_DEFAULTS = {
 export const METADATA_SCHEMA_KEY = 'meta::schema';
 
 const THIRTY_DAYS_S = 30 * 24 * 60 * 60;
+const NINETY_DAYS_S = 90 * 24 * 60 * 60;
 
 export const METADATA_COLLECTIONS = [
   { name: 'teams', maxTTL: 0 },
   { name: 'users', maxTTL: 0 },
   { name: 'memberships', maxTTL: 0 },
+  { name: 'roles', maxTTL: 0 },
+  { name: 'audit_logs', maxTTL: NINETY_DAYS_S },
   { name: 'team_invites', maxTTL: THIRTY_DAYS_S },
   { name: 'connections', maxTTL: 0 },
   { name: 'sources', maxTTL: 0 },
@@ -78,6 +81,21 @@ export const METADATA_INDEXES: readonly MetadataIndexSpec[] = [
     name: 'ix_memberships_team',
     collection: 'memberships',
     keys: [f('teamId'), f('userId')],
+  },
+  {
+    name: 'ix_roles_name',
+    collection: 'roles',
+    keys: [f('name')],
+  },
+  {
+    name: 'ix_audit_team_ts',
+    collection: 'audit_logs',
+    keys: [f('teamId'), `${f('timestamp')} DESC`],
+  },
+  {
+    name: 'ix_audit_ts',
+    collection: 'audit_logs',
+    keys: [`${f('timestamp')} DESC`, f('action')],
   },
   {
     name: 'ix_invites_team',

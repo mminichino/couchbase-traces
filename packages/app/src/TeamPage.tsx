@@ -22,7 +22,6 @@ import {
   IconPlug,
   IconShieldLock,
   IconUsers,
-  IconUsersGroup,
 } from '@tabler/icons-react';
 
 import { PageHeader } from './components/PageHeader';
@@ -33,14 +32,15 @@ import IntegrationsSection from './components/TeamSettings/IntegrationsSection';
 import McpServerSection from './components/TeamSettings/McpServerSection';
 import OrgApiKeysSection from './components/TeamSettings/OrgApiKeysSection';
 import SecurityPoliciesSection from './components/TeamSettings/SecurityPoliciesSection';
+import SecuritySection from './components/TeamSettings/SecuritySection/SecuritySection';
 import SourcesSection from './components/TeamSettings/SourcesSection';
 import TeamMembersSection from './components/TeamSettings/TeamMembersSection';
 import TeamQueryConfigSection from './components/TeamSettings/TeamQueryConfigSection';
-import TeamsManagementSection from './components/TeamSettings/TeamsManagementSection';
 import api from './api';
 import { usePageTitle } from './brand';
 import { IS_IAC_EXPORT_ENABLED, IS_LOCAL_MODE } from './config';
 import { APP_CONTENT_SCROLL_CONTAINER_ID, withAppNav } from './layout';
+import { usePrivileges } from './usePrivileges';
 
 type TeamTab = {
   value: string;
@@ -78,13 +78,13 @@ function TeamTabContent({
 export default function TeamPage() {
   const title = usePageTitle('My Team');
   const router = useRouter();
-  const { data: meData } = api.useMe();
+  const { can, canManageTeam, canManageSecurity } = usePrivileges();
   const { data: team, refetch: refetchTeam, isLoading } = api.useTeam();
   const setTeamName = api.useSetTeamName();
   const allowedAuthMethods = team?.allowedAuthMethods ?? [];
   const hasAllowedAuthMethods = allowedAuthMethods.length > 0;
 
-  const hasAdminAccess = true;
+  const hasAdminAccess = canManageTeam;
   const [isEditingTeamName, setIsEditingTeamName] = useState(false);
   const form = useForm<{ name: string }>({
     defaultValues: { name: team?.name },
@@ -116,21 +116,25 @@ export default function TeamPage() {
   );
 
   const tabs: TeamTab[] = [
-    {
-      value: 'data',
-      label: 'Data',
-      icon: <IconDatabase size={16} />,
-      sections: [
-        {
-          id: 'team-data-sources',
-          content: () => <SourcesSection />,
-        },
-        {
-          id: 'team-data-connections',
-          content: () => <ConnectionsSection />,
-        },
-      ],
-    },
+    ...(can('sources', 'read')
+      ? [
+          {
+            value: 'data',
+            label: 'Data',
+            icon: <IconDatabase size={16} />,
+            sections: [
+              {
+                id: 'team-data-sources',
+                content: () => <SourcesSection />,
+              },
+              {
+                id: 'team-data-connections',
+                content: () => <ConnectionsSection />,
+              },
+            ],
+          },
+        ]
+      : []),
     {
       value: 'team',
       label: 'Members',
@@ -142,17 +146,17 @@ export default function TeamPage() {
         },
       ],
     },
-    ...(meData?.isAdminUser && !IS_LOCAL_MODE
+    ...(canManageSecurity && !IS_LOCAL_MODE
       ? [
           {
-            value: 'teams',
-            label: 'Teams',
-            icon: <IconUsersGroup size={16} />,
+            value: 'security',
+            label: 'Security',
+            icon: <IconShieldLock size={16} />,
             sections: [
               {
-                id: 'security-teams',
+                id: 'security-admin',
                 content: (active: boolean) => (
-                  <TeamsManagementSection active={active} />
+                  <SecuritySection active={active} />
                 ),
               },
             ],
@@ -188,7 +192,7 @@ export default function TeamPage() {
           content: () => <ApiKeysSection />,
         },
         // Org keys are stored by the API, which local mode doesn't run.
-        ...(IS_LOCAL_MODE
+        ...(IS_LOCAL_MODE || !can('apiKeys', 'all')
           ? []
           : [
               {
@@ -196,11 +200,15 @@ export default function TeamPage() {
                 content: () => <OrgApiKeysSection />,
               },
             ]),
-        {
-          id: 'team-api-agents-mcp-server',
-          content: () => <McpServerSection />,
-        },
-        ...(IS_IAC_EXPORT_ENABLED
+        ...(can('mcp', 'read')
+          ? [
+              {
+                id: 'team-api-agents-mcp-server',
+                content: () => <McpServerSection />,
+              },
+            ]
+          : []),
+        ...(IS_IAC_EXPORT_ENABLED && can('iac', 'read')
           ? [
               {
                 id: 'team-api-agents-iac',
@@ -212,32 +220,41 @@ export default function TeamPage() {
           : []),
       ],
     },
-    {
-      value: 'integrations',
-      label: 'Integrations',
-      icon: <IconPlug size={16} />,
-      sections: [
-        {
-          id: 'team-integrations-webhooks',
-          content: () => <IntegrationsSection />,
-        },
-      ],
-    },
-    {
-      value: 'advanced',
-      label: 'Query Settings',
-      icon: <IconAdjustmentsHorizontal size={16} />,
-      sections: [
-        {
-          id: 'team-advanced-query-settings',
-          content: () => <TeamQueryConfigSection />,
-        },
-      ],
-    },
+    ...(can('webhooks', 'read')
+      ? [
+          {
+            value: 'integrations',
+            label: 'Integrations',
+            icon: <IconPlug size={16} />,
+            sections: [
+              {
+                id: 'team-integrations-webhooks',
+                content: () => <IntegrationsSection />,
+              },
+            ],
+          },
+        ]
+      : []),
+    ...(canManageTeam
+      ? [
+          {
+            value: 'advanced',
+            label: 'Query Settings',
+            icon: <IconAdjustmentsHorizontal size={16} />,
+            sections: [
+              {
+                id: 'team-advanced-query-settings',
+                content: () => <TeamQueryConfigSection />,
+              },
+            ],
+          },
+        ]
+      : []),
   ];
 
-  const queryTab =
+  const rawQueryTab =
     typeof router.query.tab === 'string' ? router.query.tab : null;
+  const queryTab = rawQueryTab === 'teams' ? 'security' : rawQueryTab;
   const activeTab = tabs.some(tab => tab.value === queryTab)
     ? queryTab
     : tabs[0]?.value;

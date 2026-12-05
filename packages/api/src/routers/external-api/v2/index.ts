@@ -3,6 +3,7 @@ import omit from 'lodash/omit';
 
 import { EXTERNAL_API_RATE_LIMIT_MAX } from '@/config';
 import { validateUserAccessKey } from '@/middleware/auth';
+import { requireAuthenticated } from '@/rbac';
 import alertsRouter from '@/routers/external-api/v2/alerts';
 import chartsRouter from '@/routers/external-api/v2/charts';
 import connectionsRouter from '@/routers/external-api/v2/connections';
@@ -24,7 +25,7 @@ const defaultRateLimiter = rateLimiter({
   keyGenerator: rateLimiterKeyGenerator,
 });
 
-router.get('/', validateUserAccessKey, (req, res) => {
+router.get('/', validateUserAccessKey, requireAuthenticated(), (req, res) => {
   const user = req.user;
   res.json({
     version: 'v2',

@@ -50,12 +50,14 @@ function toUser(id: Id, d: UserDoc): UserWithSecret {
     team: defaultTeam,
     defaultTeam,
     isSuperuser: d.isSuperuser ?? false,
+    isDisabled: d.isDisabled ?? false,
+    roleIds: d.roleIds ?? [],
     createdAt: toDate(d.createdAt),
     updatedAt: toDate(d.updatedAt),
     expiresAt: toDate(d.expiresAt),
     lastUsedAt: toDate(d.lastUsedAt),
     revokedAt: toDate(d.revokedAt),
-    hasPasswordAuth: true,
+    hasPasswordAuth: Boolean(d.hash ?? true),
   };
 }
 
@@ -109,6 +111,8 @@ export class UserRepository {
       accessKey: uuidv4(),
       isVirtual,
       isSuperuser: fields.isSuperuser ?? false,
+      isDisabled: fields.isDisabled ?? false,
+      roleIds: fields.roleIds ?? [],
       defaultTeam: isVirtual ? undefined : (fields.defaultTeam ?? fields.team),
       onboardingData: { completedTasks: [], isDismissed: false },
       createdAt: at,
@@ -170,6 +174,7 @@ export class UserRepository {
       name: input.name,
       team: input.teamId,
       isVirtual: true,
+      roleIds: input.roleIds ?? [],
       ...(input.accessKey ? { accessKey: input.accessKey } : {}),
       ...(input.expiresAt !== undefined
         ? { expiresAt: input.expiresAt && iso(input.expiresAt) }
@@ -210,6 +215,7 @@ export class UserRepository {
     if (id == null || !isValidId(id)) return null;
     const doc = await getDoc(this.kv, UserDocSchema, 'users', id);
     if (doc?.accessKey !== stored) return null;
+    if (doc.isDisabled) return null;
     if (orgKey) {
       if (!isOrgKey(doc)) return null;
       if (doc.expiresAt != null && new Date(doc.expiresAt) <= now) return null;
@@ -317,6 +323,27 @@ export class UserRepository {
     );
   }
 
+  setDisabled(id: Id, isDisabled: boolean): Promise<IUser | null> {
+    return this.update(id, cur =>
+      cur.isVirtual ? null : { ...cur, isDisabled },
+    );
+  }
+
+  setName(id: Id, name: string): Promise<IUser | null> {
+    return this.update(id, cur =>
+      cur.isVirtual ? null : { ...cur, name: name.trim() },
+    );
+  }
+
+  setAttributes(
+    id: Id,
+    attributes: Record<string, string | string[]>,
+  ): Promise<IUser | null> {
+    return this.update(id, cur =>
+      cur.isVirtual ? null : { ...cur, attributes },
+    );
+  }
+
   async rotateAccessKey(id: Id): Promise<IUser | null> {
     const accessKey = uuidv4();
     await claimUnique(this.kv, ACCESS_KEY, [accessKey], id);
@@ -394,6 +421,20 @@ export class UserRepository {
 
   setOrgKeyName(teamId: Id, id: Id, name: string): Promise<IUser | null> {
     return this.updateOrgKey(teamId, id, cur => ({ ...cur, name }));
+  }
+
+  setOrgKeyMeta(
+    teamId: Id,
+    id: Id,
+    patch: { name?: string; roleIds?: string[] },
+  ): Promise<IUser | null> {
+    return this.updateOrgKey(teamId, id, cur => ({
+      ...cur,
+      ...(patch.name !== undefined ? { name: patch.name } : {}),
+      ...(patch.roleIds !== undefined
+        ? { roleIds: [...new Set(patch.roleIds)] }
+        : {}),
+    }));
   }
 
   revokeOrgKey(teamId: Id, id: Id, at: Date): Promise<IUser | null> {

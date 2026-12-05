@@ -131,7 +131,7 @@ export class AlertRepository extends TeamDocs<AlertDoc, IAlert> {
     team: Id,
     ref: { dashboard: Id; tileId: string },
     fields: AlertFields,
-    o: { userId?: Id; clearThresholdMax?: boolean } = {},
+    o: { userId?: Id; runAs?: Id; clearThresholdMax?: boolean } = {},
   ): Promise<IAlert> {
     const [existing] = await this.list(team, {
       ...ref,
@@ -140,10 +140,11 @@ export class AlertRepository extends TeamDocs<AlertDoc, IAlert> {
     if (existing) {
       const owner =
         !existing.createdBy && o.userId ? { createdBy: o.userId } : {};
+      const runAsPatch = o.runAs ? { runAs: o.runAs } : {};
       const updated = await this.update(
         team,
         existing._id,
-        { ...fields, ...owner },
+        { ...fields, ...owner, ...runAsPatch },
         o,
       );
       if (updated) return updated;
@@ -151,6 +152,7 @@ export class AlertRepository extends TeamDocs<AlertDoc, IAlert> {
     return this.create(team, {
       ...fields,
       ...(o.userId && { createdBy: o.userId }),
+      ...(o.runAs && { runAs: o.runAs }),
     });
   }
 

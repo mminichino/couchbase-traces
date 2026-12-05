@@ -1,3 +1,4 @@
+import { SUPERUSER_EFFECTIVE_PRIVILEGES } from '@couchbase-traces/common-utils/dist/rbac';
 import type {
   McpServer,
   ToolCallback,
@@ -5,29 +6,48 @@ import type {
 import type { AnyZodObject } from 'zod';
 
 import type { McpContext, RegisterToolFn } from '@/mcp/tools/types';
+import {
+  evaluateRoutePrivilegeSpec,
+  MCP_TOOL_PRIVILEGES,
+  type RoutePrivilegeSpec,
+} from '@/rbac';
 
+import { mcpUserError } from './errors';
 import { withToolTracing } from './tracing';
+
+const MCP_TOOL_PRIVILEGE_MAP: ReadonlyMap<string, RoutePrivilegeSpec> = new Map(
+  Object.entries(MCP_TOOL_PRIVILEGES),
+);
 
 /**
  * Creates a `registerTool` function bound to a specific server and context.
- * The returned function automatically wraps every handler with
- * `withToolTracing`, so individual tool files don't need to import or call
- * tracing utilities.
+ * Automatically wraps every handler with RBAC tool-level privilege enforcement
+ * (`MCP_TOOL_PRIVILEGES`) and `withToolTracing`.
  */
 export function createRegisterTool(
   server: McpServer,
   context: McpContext,
 ): RegisterToolFn {
   return (name, config, handler) => {
-    // Wrap with tracing, then register.  The explicit InputArgs generic
-    // binds the SDK's own type parameter to AnyZodObject so TypeScript
-    // resolves ToolCallback via the AnySchema branch of BaseToolCallback.
-    // This lets it accept our traced callback without a type assertion —
-    // both sides reduce to (args: SchemaOutput<AnyZodObject>, extra) => ….
+    const guardedHandler: typeof handler = async args => {
+      const spec = MCP_TOOL_PRIVILEGE_MAP.get(name);
+      if (!spec) {
+        return mcpUserError(
+          `Tool "${name}" is not declared in MCP_TOOL_PRIVILEGES`,
+        );
+      }
+      const eff = context.effectivePrivileges ?? SUPERUSER_EFFECTIVE_PRIVILEGES;
+      const decision = evaluateRoutePrivilegeSpec(eff, spec);
+      if (!decision.allowed) {
+        return mcpUserError(decision.reason ?? 'Forbidden');
+      }
+      return handler(args);
+    };
+
     const traced: ToolCallback<AnyZodObject> = withToolTracing(
       name,
       context,
-      handler,
+      guardedHandler,
     );
     // Directory listings read the display name from annotations.title, not
     // the top-level title, so mirror it there.

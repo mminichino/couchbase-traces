@@ -6,6 +6,7 @@ import {
   Divider,
   Group,
   Modal,
+  MultiSelect,
   Select,
   Stack,
   Table,
@@ -25,6 +26,10 @@ import {
   useSecurityUsers,
 } from '@/teamSwitcher';
 import { useConfirm } from '@/useConfirm';
+import {
+  useSecurityRoles,
+  useUpdateSecurityMemberRoles,
+} from '@/usePrivileges';
 
 import { readTeamErrorMessage } from './TeamsManagementSection';
 
@@ -39,9 +44,16 @@ export function TeamMembersModal({ team, onClose }: TeamMembersModalProps) {
 
   const { data: teamData, isLoading } = useSecurityTeamMembers(teamId);
   const { data: allUsers } = useSecurityUsers(Boolean(teamId));
+  const { data: rolesResp } = useSecurityRoles(Boolean(teamId));
   const addMember = useAddSecurityTeamMember();
   const removeMember = useRemoveSecurityTeamMember();
+  const updateMemberRoles = useUpdateSecurityMemberRoles();
   const deleteInvite = useDeleteSecurityTeamInvite();
+
+  const roleOptions = (rolesResp?.data ?? []).map(r => ({
+    value: r.id,
+    label: r.name,
+  }));
 
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -223,6 +235,33 @@ export function TeamMembersModal({ team, onClose }: TeamMembersModalProps) {
                     <Text size="xs" c="dimmed">
                       {member.email}
                     </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    {teamId && (
+                      <MultiSelect
+                        size="xs"
+                        maw={220}
+                        placeholder="Team default"
+                        data={roleOptions}
+                        value={member.roleIds ?? []}
+                        onChange={roleIds =>
+                          updateMemberRoles.mutate(
+                            { teamId, userId: member._id, roleIds },
+                            {
+                              onError: async err => {
+                                notifications.show({
+                                  color: 'red',
+                                  message: await readTeamErrorMessage(
+                                    err,
+                                    'Failed to update member roles',
+                                  ),
+                                });
+                              },
+                            },
+                          )
+                        }
+                      />
+                    )}
                   </Table.Td>
                   <Table.Td style={{ textAlign: 'right' }}>
                     {!(team?.isAdminTeam && members.length <= 1) && (

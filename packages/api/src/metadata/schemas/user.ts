@@ -23,6 +23,11 @@ export const UserDocSchema = z.object({
   team: z.string(),
   defaultTeam: z.string().optional(),
   isSuperuser: z.boolean().default(false),
+  isDisabled: z.boolean().default(false),
+  roleIds: z.array(z.string()).default([]),
+  attributes: z
+    .record(z.string(), z.union([z.string(), z.array(z.string())]))
+    .optional(),
   accessKey: z.string(),
   isVirtual: z.boolean().default(false),
   expiresAt: IsoDate.nullish(),
@@ -54,9 +59,12 @@ export interface IUser {
   lastUsedAt?: Date | null;
   revokedAt?: Date | null;
   createdBy?: Id;
+  roleIds: string[];
+  attributes?: Record<string, string | string[]>;
   team: Id;
   defaultTeam: Id;
   isSuperuser: boolean;
+  isDisabled: boolean;
   hasPasswordAuth: boolean;
 }
 
@@ -72,4 +80,5 @@ export type VirtualUserInput = {
   accessKey?: string;
   expiresAt?: Date | null;
   createdBy?: Id;
+  roleIds?: string[];
 };
