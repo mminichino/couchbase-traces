@@ -22,6 +22,7 @@ import {
   IconPlug,
   IconShieldLock,
   IconUsers,
+  IconUsersGroup,
 } from '@tabler/icons-react';
 
 import { PageHeader } from './components/PageHeader';
@@ -35,6 +36,7 @@ import SecurityPoliciesSection from './components/TeamSettings/SecurityPoliciesS
 import SourcesSection from './components/TeamSettings/SourcesSection';
 import TeamMembersSection from './components/TeamSettings/TeamMembersSection';
 import TeamQueryConfigSection from './components/TeamSettings/TeamQueryConfigSection';
+import TeamsManagementSection from './components/TeamSettings/TeamsManagementSection';
 import api from './api';
 import { usePageTitle } from './brand';
 import { IS_IAC_EXPORT_ENABLED, IS_LOCAL_MODE } from './config';
@@ -76,6 +78,7 @@ function TeamTabContent({
 export default function TeamPage() {
   const title = usePageTitle('My Team');
   const router = useRouter();
+  const { data: meData } = api.useMe();
   const { data: team, refetch: refetchTeam, isLoading } = api.useTeam();
   const setTeamName = api.useSetTeamName();
   const allowedAuthMethods = team?.allowedAuthMethods ?? [];
@@ -139,6 +142,23 @@ export default function TeamPage() {
         },
       ],
     },
+    ...(meData?.isAdminUser && !IS_LOCAL_MODE
+      ? [
+          {
+            value: 'teams',
+            label: 'Teams',
+            icon: <IconUsersGroup size={16} />,
+            sections: [
+              {
+                id: 'security-teams',
+                content: (active: boolean) => (
+                  <TeamsManagementSection active={active} />
+                ),
+              },
+            ],
+          },
+        ]
+      : []),
     ...(hasAllowedAuthMethods
       ? [
           {

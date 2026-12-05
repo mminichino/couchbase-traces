@@ -369,6 +369,14 @@ async function loadAlert(
 
   if (config.IS_LOCAL_APP_MODE) {
     alert.team = LOCAL_APP_TEAM.id;
+  } else {
+    const rawTeam = await getMetadataStore().kv.get<{ deletingAt?: string }>(
+      'teams',
+      alert.team.toString(),
+    );
+    if (rawTeam?.value?.deletingAt) {
+      return;
+    }
   }
 
   let conn: IConnection | undefined;

@@ -1,8 +1,9 @@
 import { v4 as uuidv4 } from 'uuid';
 
 import { getMetadataStore } from '@/metadata';
-import { type Id, newId } from '@/metadata/ids';
+import { type Id, isValidId, newId } from '@/metadata/ids';
 import { iso } from '@/metadata/schemas/common';
+import { membershipKey } from '@/metadata/schemas/membership';
 import type { ITeam, TeamDoc } from '@/metadata/schemas/team';
 import { TeamDocSchema } from '@/metadata/schemas/team';
 import type { IUser, UserDoc } from '@/metadata/schemas/user';
@@ -69,6 +70,7 @@ export async function seedUser(input: UserSeed): Promise<IUser> {
   const store = getMetadataStore();
   const id = newId();
   const at = iso(new Date());
+  const teamStr = input.team.toString();
   const doc = UserDocSchema.parse({
     accessKey: uuidv4(),
     createdAt: at,
@@ -76,11 +78,20 @@ export async function seedUser(input: UserSeed): Promise<IUser> {
     ...input,
     ...dates(input),
     email: input.email.toLowerCase(),
-    team: input.team.toString(),
+    team: teamStr,
+    ...(input.isVirtual ? {} : { defaultTeam: input.defaultTeam ?? teamStr }),
   });
   await claimUnique(store.kv, 'user_email', [doc.email], id);
   await claimUnique(store.kv, 'user_access_key', [doc.accessKey], id);
   await store.kv.insert('users', id, doc);
+  if (!doc.isVirtual && isValidId(teamStr)) {
+    await store.kv.upsert('memberships', membershipKey(teamStr, id), {
+      teamId: teamStr,
+      userId: id,
+      roleIds: [],
+      createdAt: at,
+    });
+  }
   return (await store.users.getById(id))!;
 }
 

@@ -10,14 +10,19 @@ import {
 } from '@/metadata/auth/password';
 import { DuplicateKeyError } from '@/metadata/errors';
 import { type Id, isValidId, newId } from '@/metadata/ids';
-import { reassignAlertsInTx } from '@/metadata/repos/alertTx';
 import {
   getDoc,
   mutateDoc,
   parseRows,
   type RepoDeps,
 } from '@/metadata/repos/docs';
+import { removeMemberInTx } from '@/metadata/repos/memberTx';
 import { iso, toDate } from '@/metadata/schemas/common';
+import {
+  type MembershipDoc,
+  MembershipDocSchema,
+  membershipKey,
+} from '@/metadata/schemas/membership';
 import {
   type IUser,
   type UserDisplay,
@@ -38,16 +43,18 @@ const EMAIL = 'user_email';
 const ACCESS_KEY = 'user_access_key';
 
 function toUser(id: Id, d: UserDoc): UserWithSecret {
+  const defaultTeam = d.isVirtual ? d.team : (d.defaultTeam ?? d.team);
   return {
     ...d,
     _id: id,
-    team: d.team,
+    team: defaultTeam,
+    defaultTeam,
+    isSuperuser: d.isSuperuser ?? false,
     createdAt: toDate(d.createdAt),
     updatedAt: toDate(d.updatedAt),
     expiresAt: toDate(d.expiresAt),
     lastUsedAt: toDate(d.lastUsedAt),
     revokedAt: toDate(d.revokedAt),
-    // Always true; kept for the wire shape.
     hasPasswordAuth: true,
   };
 }
@@ -74,16 +81,13 @@ export class UserRepository {
   private readonly userExists = async (id: string) =>
     (await this.kv.get('users', id)) != null;
 
-  /** Claims the email and access key, then writes the doc; undone on failure. */
   private async insert(id: Id, doc: UserDoc): Promise<void> {
     try {
       await claimUnique(this.kv, EMAIL, [doc.email], id, {
         ownerExists: this.userExists,
       });
     } catch (err) {
-      if (err instanceof DuplicateKeyError) {
-        throw new UserExistsError();
-      }
+      if (err instanceof DuplicateKeyError) throw new UserExistsError();
       throw err;
     }
     try {
@@ -100,9 +104,12 @@ export class UserRepository {
     fields: Pick<UserDoc, 'email' | 'team'> & Partial<UserDoc>,
   ): UserDoc {
     const at = iso(this.now());
+    const isVirtual = fields.isVirtual ?? false;
     return {
       accessKey: uuidv4(),
-      isVirtual: false,
+      isVirtual,
+      isSuperuser: fields.isSuperuser ?? false,
+      defaultTeam: isVirtual ? undefined : (fields.defaultTeam ?? fields.team),
       onboardingData: { completedTasks: [], isDismissed: false },
       createdAt: at,
       updatedAt: at,
@@ -111,17 +118,48 @@ export class UserRepository {
     };
   }
 
-  /** Registers a user: legacy error names, scrypt hash (D4). */
+  /** Registers a human user and creates their membership in `input.team`. */
   async register(
-    input: { email: string; name?: string; team: Id },
+    input: {
+      email: string;
+      name?: string;
+      team: Id;
+      isSuperuser?: boolean;
+      roleIds?: string[];
+    },
     password: string,
   ): Promise<IUser> {
     if (!password) throw new Error(AUTH_ERRORS.missingPassword);
     if (!input.email) throw new Error(AUTH_ERRORS.missingUsername);
     const hash = await hashPassword(password);
     const id = newId(this.now());
-    const doc = this.newDoc({ ...input, hash });
+    const doc = this.newDoc({
+      email: input.email,
+      ...(input.name ? { name: input.name } : {}),
+      team: input.team,
+      defaultTeam: input.team,
+      isSuperuser: input.isSuperuser ?? false,
+      hash,
+    });
     await this.insert(id, doc);
+    if (isValidId(input.team)) {
+      const mDoc: MembershipDoc = {
+        teamId: input.team,
+        userId: id,
+        roleIds: input.roleIds ?? [],
+        createdAt: doc.createdAt,
+      };
+      try {
+        await this.kv.upsert(
+          'memberships',
+          membershipKey(input.team, id),
+          mDoc,
+        );
+      } catch (err) {
+        await this.remove(id);
+        throw err;
+      }
+    }
     return withoutSecret(toUser(id, doc));
   }
 
@@ -133,7 +171,6 @@ export class UserRepository {
       team: input.teamId,
       isVirtual: true,
       ...(input.accessKey ? { accessKey: input.accessKey } : {}),
-      // null (never expires) is stored as null.
       ...(input.expiresAt !== undefined
         ? { expiresAt: input.expiresAt && iso(input.expiresAt) }
         : {}),
@@ -166,10 +203,6 @@ export class UserRepository {
     return u ? withoutSecret(u) : null;
   }
 
-  /**
-   * Org keys are stored hashed; only the prefixed plaintext reaches a service
-   * account, so presenting the stored hash itself never authenticates.
-   */
   async getByAccessKey(key: string, now = this.now()): Promise<IUser | null> {
     const orgKey = key.startsWith(ORG_API_KEY_PREFIX);
     const stored = orgKey ? hashOrgApiKey(key) : key;
@@ -187,8 +220,41 @@ export class UserRepository {
   }
 
   async listByTeam(teamId: Id): Promise<IUser[]> {
+    if (!isValidId(teamId)) return [];
+    const mRows = await this.deps.find.find<unknown>('memberships', {
+      where: { teamId },
+      orderBy: [{ field: 'userId', dir: 'asc' }],
+    });
+    const userIds = [
+      ...new Set(
+        mRows.flatMap(r => {
+          const parsed = MembershipDocSchema.safeParse(r.value);
+          return parsed.success && isValidId(parsed.data.userId)
+            ? [parsed.data.userId]
+            : [];
+        }),
+      ),
+    ];
+    if (userIds.length === 0) return [];
+    const docs = await this.kv.getMany<unknown>('users', userIds);
+    const out: IUser[] = [];
+    for (const [id, raw] of docs) {
+      const parsed = UserDocSchema.safeParse(raw);
+      if (!parsed.success || parsed.data.isVirtual) continue;
+      out.push(withoutSecret(toUser(id, parsed.data)));
+    }
+    return out.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  }
+
+  async countPeople(teamId: Id): Promise<number> {
+    return (await this.listByTeam(teamId)).length;
+  }
+
+  /** Lists all non-virtual human users across the installation (Admin use). */
+  async listAllPeople(): Promise<IUser[]> {
     const rows = await this.deps.find.find<unknown>('users', {
-      where: { team: teamId, isVirtual: false },
+      present: ['team'],
+      notTrue: ['isVirtual'],
       orderBy: [{ field: 'createdAt', dir: 'asc' }],
     });
     return parseRows(UserDocSchema, 'users', rows, (k, d) =>
@@ -196,13 +262,6 @@ export class UserRepository {
     );
   }
 
-  countPeople(teamId: Id): Promise<number> {
-    return this.deps.find.count('users', {
-      where: { team: teamId, isVirtual: false },
-    });
-  }
-
-  /** Active org keys, newest first. */
   async listOrgKeys(teamId: Id): Promise<IUser[]> {
     const rows = await this.deps.find.find<unknown>('users', {
       where: { team: teamId, isVirtual: true },
@@ -232,7 +291,6 @@ export class UserRepository {
     return out;
   }
 
-  /** Returns the new doc, or null when `fn` skips (returns null) or id is gone. */
   private async update(
     id: Id,
     fn: (cur: UserDoc) => UserDoc | null,
@@ -247,10 +305,18 @@ export class UserRepository {
     return res && !skipped ? withoutSecret(toUser(id, res.after)) : null;
   }
 
-  /**
-   * One key per user and no grace period: getByAccessKey reads uncached on
-   * every bearer request, so the old key stops working when this returns.
-   */
+  setDefaultTeam(id: Id, teamId: Id): Promise<IUser | null> {
+    return this.update(id, cur =>
+      cur.isVirtual ? null : { ...cur, team: teamId, defaultTeam: teamId },
+    );
+  }
+
+  setSuperuser(id: Id, isSuperuser: boolean): Promise<IUser | null> {
+    return this.update(id, cur =>
+      cur.isVirtual ? null : { ...cur, isSuperuser },
+    );
+  }
+
   async rotateAccessKey(id: Id): Promise<IUser | null> {
     const accessKey = uuidv4();
     await claimUnique(this.kv, ACCESS_KEY, [accessKey], id);
@@ -273,7 +339,6 @@ export class UserRepository {
     return this.update(id, cur => ({ ...cur, hash }));
   }
 
-  /** Lazy rehash after a login on old parameters; skipped if hash changed. */
   async replacePasswordHash(id: Id, from: string, to: string): Promise<void> {
     await this.update(id, cur =>
       cur.hash === from ? { ...cur, hash: to } : null,
@@ -299,7 +364,6 @@ export class UserRepository {
     }));
   }
 
-  /** Skips the write once recorded (hot paths) and for virtual users. */
   async recordOnboardingTask(id: Id, task: OnboardingTaskId): Promise<void> {
     await this.update(id, cur =>
       cur.isVirtual || cur.onboardingData.completedTasks.includes(task)
@@ -314,7 +378,6 @@ export class UserRepository {
     );
   }
 
-  /** Writes only when the stored value is older than `staleBefore`. */
   async touchLastUsed(id: Id, at: Date, staleBefore: Date): Promise<void> {
     await this.update(id, cur =>
       cur.lastUsedAt != null && new Date(cur.lastUsedAt) >= staleBefore
@@ -340,45 +403,34 @@ export class UserRepository {
     }));
   }
 
-  /**
-   * Deletes a non-virtual member of `teamId`, hands the alerts they created to
-   * `heir`, and frees their claims. One transaction: the member count, the
-   * delete, and the reassignment commit together, and the team document is
-   * rewritten unchanged so two removals racing past the "last person" check
-   * conflict and the loser re-reads the count.
-   */
   async removeMember(
     teamId: Id,
     id: Id,
     heir: Id,
   ): Promise<'deleted' | 'not_found' | 'last_member'> {
-    if (!isValidId(id)) return 'not_found';
-    const outcome = await this.deps.tx.run(async tx => {
-      const raw = await tx.get<unknown>('users', id);
-      const doc = raw == null ? null : UserDocSchema.parse(raw);
-      if (!doc || doc.team !== teamId || doc.isVirtual) return null;
-      const team = await tx.get<unknown>('teams', teamId);
-      if (team != null) await tx.replace('teams', teamId, team);
-      const people = await tx.find('users', {
-        where: { team: teamId, isVirtual: false },
-        limit: 2,
-      });
-      if (people.length <= 1) return 'last_member' as const;
-      await tx.remove('users', id);
-      await reassignAlertsInTx(tx, teamId, id, heir, this.now());
-      return doc;
+    const outcome = await removeMemberInTx(this.deps.tx, {
+      teamId,
+      userId: id,
+      heir,
+      now: this.now(),
     });
-    if (outcome == null) return 'not_found';
-    if (outcome === 'last_member') return outcome;
-    await releaseUnique(this.kv, ACCESS_KEY, [outcome.accessKey], id);
-    await releaseUnique(this.kv, EMAIL, [outcome.email], id);
+    if (outcome === 'not_found' || outcome === 'last_member') return outcome;
+    if (outcome.kind === 'deleted_user') {
+      await releaseUnique(this.kv, ACCESS_KEY, [outcome.user.accessKey], id);
+      await releaseUnique(this.kv, EMAIL, [outcome.user.email], id);
+    }
     return 'deleted';
   }
 
-  /** Tests and failed registrations only. */
   async remove(id: Id): Promise<boolean> {
     const doc = await getDoc(this.kv, UserDocSchema, 'users', id);
     if (!doc) return false;
+    const mRows = await this.deps.find.find<unknown>('memberships', {
+      where: { userId: id },
+    });
+    for (const r of mRows) {
+      await this.kv.remove('memberships', r.key);
+    }
     await this.kv.remove('users', id);
     await releaseUnique(this.kv, ACCESS_KEY, [doc.accessKey], id);
     await releaseUnique(this.kv, EMAIL, [doc.email], id);

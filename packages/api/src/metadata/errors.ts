@@ -26,6 +26,13 @@ export class NotFoundError extends MetadataError {}
 /** A write was refused because the input breaks a stored-schema rule. */
 export class ValidationError extends MetadataError {}
 
+/** Deleting the built-in Admin team is forbidden. */
+export class AdminTeamProtectedError extends MetadataError {
+  constructor() {
+    super('The Admin team cannot be deleted');
+  }
+}
+
 /** The document changed since it was read (CAS mismatch). */
 export class CasConflictError extends MetadataError {}
 

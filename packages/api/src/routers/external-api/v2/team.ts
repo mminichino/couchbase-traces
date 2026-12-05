@@ -13,6 +13,7 @@ import {
   findUserByEmail,
   findUsersByTeam,
 } from '@/controllers/user';
+import { getMetadataStore } from '@/metadata';
 import { idSchema } from '@/utils/zod';
 
 const router = express.Router();
@@ -129,7 +130,13 @@ router.post(
       const normalizedEmail = email.toLowerCase();
 
       const existingUser = await findUserByEmail(normalizedEmail);
-      if (existingUser) {
+      if (
+        existingUser &&
+        (await getMetadataStore().memberships.isMember(
+          teamId,
+          existingUser._id,
+        ))
+      ) {
         return res.status(400).json({
           message:
             'User already exists. Please contact Couchbase Traces team for support',

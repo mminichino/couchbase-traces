@@ -7,17 +7,25 @@ import {
   CompleteOnboardingTaskApiBodySchema,
   DismissOnboardingApiBodySchema,
   OnboardingDataSchema,
+  SwitchActiveTeamApiBodySchema,
 } from '@couchbase-traces/common-utils/dist/types';
 import express from 'express';
 import { validateRequest } from 'zod-express-middleware';
 
+import * as config from '@/config';
 import { AI_API_KEY, ANTHROPIC_API_KEY } from '@/config';
-import { getTeam } from '@/controllers/team';
+import {
+  getTeam,
+  getTeamsForUser,
+  LOCAL_APP_TEAM,
+  toTeamSummary,
+} from '@/controllers/team';
 import {
   completeOnboardingTask,
   rotateUserAccessKey,
   setOnboardingDismissed,
 } from '@/controllers/user';
+import { getMetadataStore } from '@/metadata';
 import { Api404Error } from '@/utils/errors';
 import { sendJson } from '@/utils/serialization';
 
@@ -37,23 +45,33 @@ router.get('/', async (req, res: express.Response<MeApiResponse>, next) => {
       name,
       onboardingData,
       team: teamId,
+      isSuperuser,
     } = req.user;
 
-    const team = await getTeam(teamId);
+    const [team, accessibleTeams] = await Promise.all([
+      getTeam(teamId),
+      getTeamsForUser(id),
+    ]);
     if (team == null) {
       throw new Api404Error(`Team not found for user ${id}`);
     }
+
+    const teams = accessibleTeams.map(t => toTeamSummary(t));
+    const isAdminUser =
+      config.IS_LOCAL_APP_MODE ||
+      Boolean(isSuperuser) ||
+      accessibleTeams.some(t => t.isAdminTeam);
 
     return sendJson(res, {
       accessKey,
       createdAt,
       email,
       id,
-      // Registration always sets a name; only seeded test users lack one.
       name: name ?? '',
-      // Defaults for users predating the field.
       onboardingData: OnboardingDataSchema.parse(onboardingData ?? {}),
       team,
+      teams,
+      isAdminUser,
       aiAssistantEnabled: !!(AI_API_KEY || ANTHROPIC_API_KEY),
     });
   } catch (e) {
@@ -61,15 +79,50 @@ router.get('/', async (req, res: express.Response<MeApiResponse>, next) => {
   }
 });
 
+router.post(
+  '/active-team',
+  validateRequest({ body: SwitchActiveTeamApiBodySchema }),
+  async (req, res, next) => {
+    try {
+      const userId = req.user?._id;
+      if (userId == null) {
+        throw new Api404Error('Request without user found');
+      }
+
+      if (config.IS_LOCAL_APP_MODE) {
+        return sendJson(res, {
+          team: toTeamSummary(LOCAL_APP_TEAM),
+        });
+      }
+
+      const { teamId } = req.body;
+      const [targetTeam, isMember] = await Promise.all([
+        getTeam(teamId),
+        getMetadataStore().memberships.isMember(teamId, userId),
+      ]);
+
+      if (!targetTeam || !isMember) {
+        return res.status(403).json({
+          message: 'Forbidden: you are not a member of the requested team',
+        });
+      }
+
+      req.session.activeTeamId = targetTeam._id;
+      await new Promise<void>((resolve, reject) => {
+        req.session.save(err => (err ? reject(err) : resolve()));
+      });
+
+      return sendJson(res, {
+        team: toTeamSummary(targetTeam),
+      });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
 type RotateAccessKeyExpRes = express.Response<RotateAccessKeyApiResponse>;
 
-// Rotating your own personal access key. The user id comes from the session
-// (isUserAuthenticated, applied at mount time in api-app.ts) and never from the
-// request, so this route can only ever rotate the caller's own key.
-//
-// Deliberately NOT mirrored onto the bearer-authed external API v2: `GET /api/v2`
-// echoes the caller's accessKey back, so a leaked key that could also rotate
-// would let an attacker lock the legitimate owner out of their own tooling.
 router.patch('/accessKey', async (req, res: RotateAccessKeyExpRes, next) => {
   try {
     const userId = req.user?._id;
@@ -90,8 +143,6 @@ router.patch('/accessKey', async (req, res: RotateAccessKeyExpRes, next) => {
 
 type OnboardingExpRes = express.Response<OnboardingDataApiResponse>;
 
-// User id comes from the session, never the request, so a caller can only
-// mutate their own onboarding state.
 router.post(
   '/onboarding/task',
   validateRequest({ body: CompleteOnboardingTaskApiBodySchema }),

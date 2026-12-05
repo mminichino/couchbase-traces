@@ -1,13 +1,12 @@
 import { authenticate } from '@/metadata/auth/localStrategy';
 import { AUTH_ERRORS, UserExistsError } from '@/metadata/auth/password';
-import { DuplicateKeyError } from '@/metadata/errors';
+import { AdminTeamProtectedError, DuplicateKeyError } from '@/metadata/errors';
 import { isValidId } from '@/metadata/ids';
 import { INVITE_CLAIM_WAIT_MS } from '@/metadata/repos/teamInvites';
 import { hashOrgApiKey } from '@/metadata/repos/users';
 import { createMemoryStore } from '@/metadata/testing/memoryStore';
 import { claimUnique } from '@/metadata/unique';
 
-// scrypt at N=32768 is ~100ms per hash; a few per test is fine.
 jest.setTimeout(30_000);
 
 const PASSWORD = 'TacoCat!2#4X';
@@ -24,26 +23,67 @@ function setup() {
 }
 
 describe('TeamRepository', () => {
-  it('creates the single team and refuses a second', async () => {
+  it('creates one initial Admin team and allows additional workspace teams', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
-    expect(isValidId(team._id)).toBe(true);
-    expect(team).toMatchObject({
-      name: 'A',
+    const admin = await store.teams.createInitialAdmin({ name: 'Admin' });
+    expect(isValidId(admin._id)).toBe(true);
+    expect(admin).toMatchObject({
+      name: 'Admin',
+      isAdminTeam: true,
+      roleIds: ['superuser'],
       allowedAuthMethods: [],
       collectorAuthenticationEnforced: false,
       isMetricsSeriesTableEnabled: false,
     });
-    await expect(store.teams.createFirst({ name: 'B' })).rejects.toBeInstanceOf(
-      DuplicateKeyError,
-    );
+    await expect(
+      store.teams.createInitialAdmin({ name: 'Second Admin' }),
+    ).rejects.toBeInstanceOf(DuplicateKeyError);
+
+    const workspace = await store.teams.create({ name: 'Platform' });
+    expect(workspace.isAdminTeam).toBe(false);
     expect(await store.teams.exists()).toBe(true);
-    expect((await store.teams.getOnly())?._id).toBe(team._id);
+    expect((await store.teams.getAdminTeam())?._id).toBe(admin._id);
+    expect((await store.teams.listAll()).map(t => t.name)).toEqual([
+      'Admin',
+      'Platform',
+    ]);
+  });
+
+  it('enforces case-insensitive team name uniqueness and supports rename', async () => {
+    const { store } = setup();
+    const a = await store.teams.create({ name: 'Analytics' });
+    await expect(
+      store.teams.create({ name: 'analytics' }),
+    ).rejects.toBeInstanceOf(DuplicateKeyError);
+
+    const renamed = await store.teams.rename(a._id, 'Core Analytics');
+    expect(renamed?.name).toBe('Core Analytics');
+    // Old name is released after rename.
+    const reused = await store.teams.create({ name: 'Analytics' });
+    expect(reused._id).not.toBe(a._id);
+  });
+
+  it('protects Admin team from deletion unless explicit rollback is set', async () => {
+    const { store } = setup();
+    const admin = await store.teams.createInitialAdmin({ name: 'Admin' });
+    await expect(store.teams.markDeleting(admin._id)).rejects.toBeInstanceOf(
+      AdminTeamProtectedError,
+    );
+    await expect(store.teams.remove(admin._id)).rejects.toBeInstanceOf(
+      AdminTeamProtectedError,
+    );
+    expect(
+      await store.teams.remove(admin._id, { allowAdminRollback: true }),
+    ).toBe(true);
+    expect(await store.teams.exists()).toBe(false);
+    await expect(
+      store.teams.createInitialAdmin({ name: 'Admin' }),
+    ).resolves.toBeTruthy();
   });
 
   it('looks up by api key and rotates it', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     expect((await store.teams.getByApiKey(team.apiKey))?._id).toBe(team._id);
     const rotated = await store.teams.rotateApiKey(team._id);
     expect(rotated?.apiKey).not.toBe(team.apiKey);
@@ -55,7 +95,7 @@ describe('TeamRepository', () => {
 
   it('sets and unsets query settings', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     const set = await store.teams.updateQuerySettings(team._id, {
       searchRowLimit: 500,
     });
@@ -71,14 +111,6 @@ describe('TeamRepository', () => {
     expect(await store.teams.getById('nope')).toBeNull();
     expect(await store.teams.getById('0'.repeat(24))).toBeNull();
   });
-
-  it('frees the singleton when the team is removed', async () => {
-    const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
-    await store.teams.remove(team._id);
-    expect(await store.teams.exists()).toBe(false);
-    await expect(store.teams.createFirst({ name: 'B' })).resolves.toBeTruthy();
-  });
 });
 
 describe('UserRepository', () => {
@@ -88,13 +120,15 @@ describe('UserRepository', () => {
     email = 'Fake@Example.com',
   ) => store.users.register({ email, team }, PASSWORD);
 
-  it('registers with a lowercased email and no secret on the result', async () => {
+  it('registers with a lowercased email, membership doc, and no secret on result', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     const user = await register(store, team._id);
     expect(user.email).toBe('fake@example.com');
+    expect(user.defaultTeam).toBe(team._id);
     expect(user).not.toHaveProperty('hash');
     expect(user.hasPasswordAuth).toBe(true);
+    expect(await store.memberships.isMember(team._id, user._id)).toBe(true);
     expect((await store.users.getByEmail('FAKE@example.com'))?._id).toBe(
       user._id,
     );
@@ -102,7 +136,7 @@ describe('UserRepository', () => {
 
   it('keeps the legacy auth errors', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     await register(store, team._id);
     await expect(register(store, team._id)).rejects.toBeInstanceOf(
       UserExistsError,
@@ -117,7 +151,7 @@ describe('UserRepository', () => {
 
   it('authenticates with the same messages', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     const user = await register(store, team._id);
     expect(
       (await authenticate(store.users, 'fake@example.com', PASSWORD)).user,
@@ -133,7 +167,7 @@ describe('UserRepository', () => {
 
   it('never authenticates a virtual user', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     const virtual = await store.users.createVirtual({
       teamId: team._id,
       name: 'sa',
@@ -146,7 +180,7 @@ describe('UserRepository', () => {
 
   it('resolves access keys: people by uuid, org keys by prefix + hash', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     const user = await register(store, team._id);
     expect((await store.users.getByAccessKey(user.accessKey))?._id).toBe(
       user._id,
@@ -171,7 +205,7 @@ describe('UserRepository', () => {
 
   it('rotates the personal access key with no grace period', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     const user = await register(store, team._id);
     const rotated = await store.users.rotateAccessKey(user._id);
     expect(await store.users.getByAccessKey(user.accessKey)).toBeNull();
@@ -182,7 +216,7 @@ describe('UserRepository', () => {
 
   it('lists members, org keys, and displays', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     const user = await register(store, team._id);
     await store.users.createVirtual({
       teamId: team._id,
@@ -204,14 +238,13 @@ describe('UserRepository', () => {
     ]);
     const displays = await store.users.getDisplay([user._id, null, 'bad']);
     expect([...displays.values()]).toEqual([
-      // The user has no name, so the field is omitted (populate parity).
       { _id: user._id, email: 'fake@example.com' },
     ]);
   });
 
   it('records onboarding tasks once and skips virtual users', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     const user = await register(store, team._id);
     await store.users.recordOnboardingTask(user._id, 'dashboard');
     await store.users.recordOnboardingTask(user._id, 'dashboard');
@@ -231,7 +264,7 @@ describe('UserRepository', () => {
 
   it('writes lastUsedAt only when stale', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     const sa = await store.users.createVirtual({
       teamId: team._id,
       name: 'sa',
@@ -243,25 +276,41 @@ describe('UserRepository', () => {
     expect((await store.users.getById(sa._id))?.lastUsedAt).toEqual(t0);
   });
 
-  it('removes a member, freeing the email, and refuses the last person', async () => {
+  it('removes a member, freeing the email when sole team, and preserves multi-team users', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
-    const first = await register(store, team._id);
-    const second = await register(store, team._id, 'second@example.com');
+    const teamA = await store.teams.create({ name: 'A' });
+    const teamB = await store.teams.create({ name: 'B' });
+    const first = await register(store, teamA._id);
+    const second = await register(store, teamA._id, 'second@example.com');
+    const multi = await register(store, teamA._id, 'multi@example.com');
+    await store.memberships.add({ teamId: teamB._id, userId: multi._id });
+    await store.memberships.add({ teamId: teamB._id, userId: first._id });
+
     const other = '0'.repeat(24);
     expect(await store.users.removeMember(other, second._id, first._id)).toBe(
       'not_found',
     );
+
+    // Removing `multi` from teamA preserves `multi` in teamB and re-homes defaultTeam.
     expect(
-      await store.users.removeMember(team._id, second._id, first._id),
+      await store.users.removeMember(teamA._id, multi._id, first._id),
+    ).toBe('deleted');
+    expect(await store.memberships.isMember(teamA._id, multi._id)).toBe(false);
+    expect(await store.memberships.isMember(teamB._id, multi._id)).toBe(true);
+    expect((await store.users.getById(multi._id))?.defaultTeam).toBe(teamB._id);
+
+    // Removing `second` (sole membership) deletes user and frees email.
+    expect(
+      await store.users.removeMember(teamA._id, second._id, first._id),
     ).toBe('deleted');
     expect(await store.users.getByEmail(second.email)).toBeNull();
     expect(
-      await store.users.removeMember(team._id, second._id, first._id),
+      await store.users.removeMember(teamA._id, second._id, first._id),
     ).toBe('not_found');
-    expect(await store.users.removeMember(team._id, first._id, first._id)).toBe(
-      'last_member',
-    );
+
+    expect(
+      await store.users.removeMember(teamA._id, first._id, first._id),
+    ).toBe('last_member');
     expect(await store.users.getById(first._id)).not.toBeNull();
   });
 });
@@ -269,7 +318,7 @@ describe('UserRepository', () => {
 describe('TeamInviteRepository', () => {
   it('creates one invite per team and email, case-insensitively', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     const a = await store.teamInvites.getOrCreate(team._id, {
       email: 'X@Y.z',
       name: 'X',
@@ -283,7 +332,7 @@ describe('TeamInviteRepository', () => {
 
   it('expires invites after 30 days', async () => {
     const { store, advance } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     const invite = await store.teamInvites.getOrCreate(team._id, {
       email: 'x@y.z',
     });
@@ -297,7 +346,7 @@ describe('TeamInviteRepository', () => {
 
   it('scopes delete to the team and consume is idempotent', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     const invite = await store.teamInvites.getOrCreate(team._id, {
       email: 'x@y.z',
     });
@@ -316,7 +365,6 @@ describe('TeamInviteRepository', () => {
 describe('TeamInviteRepository concurrent creates (D13)', () => {
   const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-  /** Delays every team_invites insert, widening the claim-to-insert gap. */
   function delayInviteInserts(
     store: ReturnType<typeof setup>['store'],
     ms: (n: number) => number,
@@ -333,7 +381,7 @@ describe('TeamInviteRepository concurrent creates (D13)', () => {
 
   it('returns the winner’s invite to every concurrent caller', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
+    const team = await store.teams.create({ name: 'A' });
     delayInviteInserts(store, () => 50);
 
     const results = await Promise.allSettled(
@@ -350,8 +398,7 @@ describe('TeamInviteRepository concurrent creates (D13)', () => {
 
   it('takes over a claim whose invite never appears', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
-    // A crash between the member claim and the invite insert.
+    const team = await store.teams.create({ name: 'A' });
     await claimUnique(
       store.kv,
       'invite_member',
@@ -373,8 +420,7 @@ describe('TeamInviteRepository concurrent creates (D13)', () => {
 
   it('a winner stalled past the bound yields to the caller that took over', async () => {
     const { store } = setup();
-    const team = await store.teams.createFirst({ name: 'A' });
-    // The first insert stalls longer than a loser waits; later ones do not.
+    const team = await store.teams.create({ name: 'A' });
     delayInviteInserts(store, n => (n === 0 ? INVITE_CLAIM_WAIT_MS + 300 : 0));
 
     const slow = store.teamInvites.getOrCreate(team._id, { email: 's@x.io' });

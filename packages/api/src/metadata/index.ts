@@ -75,6 +75,7 @@ export async function startMetadataStore(
 export const APP_COLLECTIONS = [
   'teams',
   'users',
+  'memberships',
   'team_invites',
   'connections',
   'sources',

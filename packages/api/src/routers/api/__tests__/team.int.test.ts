@@ -42,7 +42,7 @@ describe('team router', () => {
       {
         "allowedAuthMethods": [],
         "isMetricsSeriesTableEnabled": false,
-        "name": "fake@example.com's Team",
+        "name": "Admin",
       }
     `);
   });

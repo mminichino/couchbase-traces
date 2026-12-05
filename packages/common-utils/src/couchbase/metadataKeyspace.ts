@@ -5,7 +5,7 @@
 import { keyspace, quoteIdent } from './sqlpp';
 
 /** Raise when a release makes a non-additive document change (plan §2.6). */
-export const METADATA_SCHEMA_VERSION = 1;
+export const METADATA_SCHEMA_VERSION = 2;
 
 export const METADATA_DEFAULTS = {
   bucket: 'cbt_meta',
@@ -22,6 +22,7 @@ const THIRTY_DAYS_S = 30 * 24 * 60 * 60;
 export const METADATA_COLLECTIONS = [
   { name: 'teams', maxTTL: 0 },
   { name: 'users', maxTTL: 0 },
+  { name: 'memberships', maxTTL: 0 },
   { name: 'team_invites', maxTTL: THIRTY_DAYS_S },
   { name: 'connections', maxTTL: 0 },
   { name: 'sources', maxTTL: 0 },
@@ -67,6 +68,16 @@ export const METADATA_INDEXES: readonly MetadataIndexSpec[] = [
     collection: 'users',
     keys: [f('team'), f('createdBy')],
     where: `${f('isVirtual')} = true`,
+  },
+  {
+    name: 'ix_memberships_user',
+    collection: 'memberships',
+    keys: [f('userId'), f('teamId')],
+  },
+  {
+    name: 'ix_memberships_team',
+    collection: 'memberships',
+    keys: [f('teamId'), f('userId')],
   },
   {
     name: 'ix_invites_team',

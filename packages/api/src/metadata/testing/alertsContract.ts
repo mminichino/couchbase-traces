@@ -245,7 +245,7 @@ export function describeAlertRepos(
       });
 
       it('removes a member and hands their alerts over atomically', async () => {
-        const team = await store.teams.createFirst({ name: 'T' });
+        const team = await store.teams.create({ name: 'T' });
         const [a, b] = await Promise.all(
           ['a', 'b'].map(n =>
             store.users.register(

@@ -225,7 +225,10 @@ function seededWebhookName(tag: string): string {
 
 async function purge(tag: string) {
   const store = getMetadataStore();
-  const team = await store.teams.getOnly();
+  const team =
+    (await store.teams.getAdminTeam()) ??
+    (await store.teams.listAll())[0] ??
+    null;
   if (team == null) {
     throw new Error('No team found — nothing to purge.');
   }
@@ -270,13 +273,16 @@ async function purge(tag: string) {
 }
 
 async function seed(count: number, tag: string) {
-  const team = await getMetadataStore().teams.getOnly();
+  const store = getMetadataStore();
+  const team =
+    (await store.teams.getAdminTeam()) ??
+    (await store.teams.listAll())[0] ??
+    null;
   if (team == null) {
     throw new Error(
       'No team found — register an account in the dev app first, then re-run.',
     );
   }
-  const store = getMetadataStore();
 
   const source = (await store.sources.list(team._id)).find(
     s => s.kind === 'log',

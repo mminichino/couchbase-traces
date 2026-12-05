@@ -1,5 +1,11 @@
 // seed: packages/app/tests/e2e/features/dashboard.spec.ts
 
+import { DashboardsListPage } from '../page-objects/DashboardsListPage';
+import {
+  cleanupMultiTeamArtifacts,
+  getE2ETestPassword,
+  MultiTeamPage,
+} from '../page-objects/MultiTeamPage';
 import { TeamPage } from '../page-objects/TeamPage';
 import { getApiUrl } from '../utils/api-helpers';
 import { expect, test } from '../utils/base-test';
@@ -404,5 +410,183 @@ test.describe('Team Settings Page', { tag: ['@team', '@full-stack'] }, () => {
       ).toBeVisible();
       await expect(teamPage.connections.getByText('Username:')).toBeVisible();
     });
+  });
+
+  test('should create a team, invite a user, switch active team, and enforce dashboard and source isolation', async ({
+    browser,
+    page,
+  }) => {
+    test.setTimeout(120000);
+    const apiUrl = getApiUrl();
+    const ts = Date.now();
+    const secondTeamName = `E2E Team ${ts}`;
+    const adminDashboardName = `E2E Admin Dashboard ${ts}`;
+    const inviteeEmail = `e2e-multi-${ts}@example.com`;
+    const e2ePassword = getE2ETestPassword();
+
+    // Read current E2E user email and Admin team ID without mutating the shared storageState session.
+    const meRes = await page.request.get(`${apiUrl}/me`);
+    expect(meRes.ok()).toBe(true);
+    const meBody = await meRes.json();
+    const adminEmail: string = meBody.email;
+    const adminTeamId: string = meBody.team.id;
+    const adminTeamName: string = meBody.team.name;
+
+    const adminSourcesRes = await page.request.get(`${apiUrl}/sources`);
+    expect(adminSourcesRes.ok()).toBe(true);
+    const adminSources: Array<{ name: string }> = await adminSourcesRes.json();
+    expect(adminSources.length).toBeGreaterThan(0);
+
+    // Isolated browser context with its own connect.sid so switching activeTeamId
+    // never disturbs parallel E2E workers using the shared storageState cookie.
+    const adminContext = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    });
+    const inviteeContext = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    });
+    const adminPage = await adminContext.newPage();
+    const inviteePage = await inviteeContext.newPage();
+
+    let createdDashboardId: string | undefined;
+    let createdTeamId: string | undefined;
+    let teamDeleted = false;
+
+    try {
+      await test.step('Sign in isolated admin session and seed an Admin-only dashboard', async () => {
+        const loginRes = await adminPage.request.post(
+          `${apiUrl}/login/password`,
+          {
+            data: { email: adminEmail, password: e2ePassword },
+            failOnStatusCode: false,
+          },
+        );
+        expect(loginRes.status()).toBeLessThan(400);
+
+        const dashRes = await adminPage.request.post(`${apiUrl}/dashboards`, {
+          data: {
+            name: adminDashboardName,
+            tiles: [],
+            tags: ['e2e-isolation'],
+          },
+        });
+        expect(dashRes.ok()).toBe(true);
+        createdDashboardId = (await dashRes.json()).id;
+      });
+
+      const isoTeamPage = new TeamPage(adminPage);
+      const multiTeam = new MultiTeamPage(adminPage);
+      const dashboardsList = new DashboardsListPage(adminPage);
+
+      await test.step('Create a second team and verify Admin team delete protection', async () => {
+        await isoTeamPage.goto();
+        await multiTeam.openTeamsTab();
+        await expect(multiTeam.getTeamRow(adminTeamId)).toBeVisible();
+        await expect(multiTeam.getDeleteTeamButton(adminTeamId)).toBeHidden();
+
+        await multiTeam.createTeam(secondTeamName);
+
+        const teamsRes = await adminPage.request.get(
+          `${apiUrl}/security/teams`,
+        );
+        expect(teamsRes.ok()).toBe(true);
+        const teamsBody = await teamsRes.json();
+        const found = teamsBody.data.find(
+          (t: { name: string }) => t.name === secondTeamName,
+        );
+        expect(found).toBeDefined();
+        createdTeamId = found.id;
+
+        await expect(multiTeam.getTeamRow(createdTeamId!)).toBeVisible();
+        await expect(multiTeam.getTeamNameInput(createdTeamId!)).toHaveValue(
+          secondTeamName,
+        );
+      });
+
+      let invitePath = '';
+      await test.step('Invite a second user to the new team', async () => {
+        await multiTeam.inviteMemberInTeamModal(createdTeamId!, inviteeEmail);
+        await expect(
+          adminPage.getByRole('dialog').getByText(inviteeEmail),
+        ).toBeVisible();
+
+        const membersRes = await adminPage.request.get(
+          `${apiUrl}/security/teams/${createdTeamId}/members`,
+        );
+        expect(membersRes.ok()).toBe(true);
+        const membersBody = await membersRes.json();
+        const inv = membersBody.invitations.find(
+          (i: { email: string }) => i.email === inviteeEmail,
+        );
+        expect(inv).toBeDefined();
+        const parsedUrl = new URL(inv.url);
+        invitePath = `${parsedUrl.pathname}${parsedUrl.search}`;
+        await multiTeam.closeActiveModal();
+      });
+
+      await test.step('Switch active team in nav and verify dashboard & source isolation', async () => {
+        await multiTeam.switchTeamFromNav(createdTeamId!, secondTeamName);
+
+        await dashboardsList.goto();
+        await expect(
+          dashboardsList.getDashboardCard(adminDashboardName),
+        ).toBeHidden();
+        await expect(dashboardsList.getEmptyState()).toBeVisible();
+
+        await isoTeamPage.goto();
+        await isoTeamPage.openDataTab();
+        await expect(
+          isoTeamPage.sources.getByText(adminSources[0].name, { exact: true }),
+        ).toBeHidden();
+      });
+
+      await test.step('Accept invitation as second user and verify scoped membership', async () => {
+        await inviteePage.goto(invitePath);
+        await expect(
+          inviteePage.getByTestId('join-team-heading'),
+        ).toContainText(secondTeamName);
+        await inviteePage.getByLabel('Password').fill(e2ePassword);
+        await inviteePage.locator('[data-test-id="submit"]').click();
+        await inviteePage.waitForURL(
+          url => !url.pathname.includes('/join-team'),
+        );
+
+        const inviteeMulti = new MultiTeamPage(inviteePage);
+        await expect(inviteeMulti.activeTeamName).toHaveText(secondTeamName);
+
+        const inviteeDashboards = new DashboardsListPage(inviteePage);
+        await inviteeDashboards.goto();
+        await expect(
+          inviteeDashboards.getDashboardCard(adminDashboardName),
+        ).toBeHidden();
+      });
+
+      await test.step('Switch back to Admin, verify dashboard returns, and delete second team', async () => {
+        await multiTeam.switchTeamFromNav(adminTeamId, adminTeamName);
+
+        await dashboardsList.goto();
+        await expect(
+          dashboardsList.getDashboardCard(adminDashboardName),
+        ).toBeVisible();
+
+        await isoTeamPage.goto();
+        await multiTeam.openTeamsTab();
+        await multiTeam.deleteTeamByConfirmation(
+          createdTeamId!,
+          secondTeamName,
+        );
+        await expect(multiTeam.getTeamRow(createdTeamId!)).toBeHidden();
+        teamDeleted = true;
+      });
+    } finally {
+      await cleanupMultiTeamArtifacts(page, apiUrl, {
+        dashboardId: createdDashboardId,
+        teamId: createdTeamId,
+        teamName: secondTeamName,
+        teamDeleted,
+      });
+      await inviteeContext.close();
+      await adminContext.close();
+    }
   });
 });

@@ -32,6 +32,7 @@ import { useFavorites } from '@/favorites';
 import InstallInstructionModal from '@/InstallInstructionsModal';
 import OnboardingChecklist from '@/OnboardingChecklist';
 import { useSavedSearches } from '@/savedSearch';
+import { useSwitchTeam } from '@/teamSwitcher';
 import { setAttributes, setUser } from '@/telemetry/browser';
 import { getTimeZoneShortName } from '@/timeZone';
 import { useDisplayTimeZone } from '@/useDisplayTimeZone';
@@ -44,6 +45,7 @@ import {
   AppNavUserMenu,
 } from './AppNav.components';
 import { AppNavFeedback } from './AppNavFeedback';
+import { AppNavTeamSwitcher } from './AppNavTeamSwitcher';
 
 import styles from './AppNav.module.scss';
 
@@ -173,6 +175,7 @@ export default function AppNav({ fixed = false }: { fixed?: boolean }) {
   const { pathname, query } = router;
 
   const { data: meData } = api.useMe();
+  const switchTeam = useSwitchTeam();
 
   const [isPreferCollapsed, setIsPreferCollapsed] = useLocalStorage<boolean>({
     key: 'isNavCollapsed',
@@ -437,6 +440,12 @@ export default function AppNav({ fixed = false }: { fixed?: boolean }) {
               </svg>
             </button>
           </div>
+          <AppNavTeamSwitcher
+            activeTeamId={meData?.team?.id}
+            activeTeamName={meData?.team?.name}
+            teams={meData?.teams}
+            isAdminUser={meData?.isAdminUser}
+          />
         </div>
         <ScrollArea
           type="scroll"
@@ -567,6 +576,9 @@ export default function AppNav({ fixed = false }: { fixed?: boolean }) {
           <AppNavUserMenu
             userName={meData?.name}
             teamName={meData?.team?.name}
+            activeTeamId={meData?.team?.id}
+            teams={meData?.teams}
+            onSwitchTeam={teamId => switchTeam.mutate({ teamId })}
             onClickUserPreferences={openUserPreferences}
             logoutUrl={IS_LOCAL_MODE ? null : `/api/logout`}
           />

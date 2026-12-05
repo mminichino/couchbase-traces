@@ -21,6 +21,8 @@ export const UserDocSchema = z.object({
   email: z.string(),
   name: z.string().optional(),
   team: z.string(),
+  defaultTeam: z.string().optional(),
+  isSuperuser: z.boolean().default(false),
   accessKey: z.string(),
   isVirtual: z.boolean().default(false),
   expiresAt: IsoDate.nullish(),
@@ -53,6 +55,8 @@ export interface IUser {
   revokedAt?: Date | null;
   createdBy?: Id;
   team: Id;
+  defaultTeam: Id;
+  isSuperuser: boolean;
   hasPasswordAuth: boolean;
 }
 

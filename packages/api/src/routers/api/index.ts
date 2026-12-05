@@ -3,6 +3,7 @@ import alertsRouter from './alerts';
 import dashboardRouter from './dashboards';
 import meRouter from './me';
 import rootRouter from './root';
+import securityTeamsRouter from './securityTeams';
 import teamRouter from './team';
 import webhooksRouter from './webhooks';
 
@@ -12,6 +13,7 @@ export default {
   dashboardRouter,
   meRouter,
   rootRouter,
+  securityTeamsRouter,
   teamRouter,
   webhooksRouter,
 };

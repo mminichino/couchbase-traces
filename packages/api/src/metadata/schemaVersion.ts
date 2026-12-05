@@ -4,9 +4,11 @@ import {
   METADATA_SCHEMA_VERSION,
   type MetadataSchemaDoc,
 } from '@couchbase-traces/common-utils/dist/couchbase/metadataKeyspace';
+import { v4 as uuidv4 } from 'uuid';
 
 import { SchemaVersionError } from '@/metadata/errors';
-import type { MetaKv } from '@/metadata/types';
+import { migrateV1ToV2MultiTeam } from '@/metadata/migrations/v2MultiTeam';
+import type { MetadataStore, MetaKv } from '@/metadata/types';
 
 export { METADATA_SCHEMA_VERSION };
 
@@ -46,4 +48,51 @@ export async function writeSchemaVersion(
     updatedAt: now.toISOString(),
   };
   await kv.upsert('system', METADATA_SCHEMA_KEY, doc);
+}
+
+/**
+ * Runs forward schema migrations when `meta::schema` is older than
+ * `METADATA_SCHEMA_VERSION`, coordinated under a cluster lease so multi-pod
+ * upgrades do not step on each other.
+ */
+export async function runPendingMigrations(
+  store: MetadataStore,
+  o: {
+    now?: () => Date;
+    appVersion?: string;
+    logger?: { info: (obj: object, msg: string) => void };
+  } = {},
+): Promise<number> {
+  const now = o.now ?? (() => new Date());
+  const stored = await assertSchemaVersion(store.kv);
+  if (stored === METADATA_SCHEMA_VERSION) return METADATA_SCHEMA_VERSION;
+  if (stored === null) {
+    await writeSchemaVersion(store.kv, now(), o.appVersion);
+    return METADATA_SCHEMA_VERSION;
+  }
+
+  const owner = `mig-${uuidv4()}`;
+  const deadline = Date.now() + 30_000;
+  let lease = await store.locks.acquire('schema_migration', 60_000, owner);
+  while (!lease && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 250));
+    const rechecked = await assertSchemaVersion(store.kv);
+    if (rechecked === METADATA_SCHEMA_VERSION) return METADATA_SCHEMA_VERSION;
+    lease = await store.locks.acquire('schema_migration', 60_000, owner);
+  }
+
+  try {
+    const current = (await assertSchemaVersion(store.kv)) ?? 1;
+    if (current < 2) {
+      const stats = await migrateV1ToV2MultiTeam(store, now);
+      o.logger?.info(
+        stats,
+        'Completed metadata migration v1 -> v2 (multi-team workspaces)',
+      );
+    }
+    await writeSchemaVersion(store.kv, now(), o.appVersion);
+    return METADATA_SCHEMA_VERSION;
+  } finally {
+    if (lease) await store.locks.release(lease);
+  }
 }

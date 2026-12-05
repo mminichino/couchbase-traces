@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import cx from 'classnames';
+import type { TeamSummary } from '@couchbase-traces/common-utils/dist/types';
 import {
   Avatar,
   Group,
@@ -49,6 +50,9 @@ export const AppNavContext = React.createContext<{
 type AppNavUserMenuProps = {
   userName?: string;
   teamName?: string;
+  activeTeamId?: string;
+  teams?: TeamSummary[];
+  onSwitchTeam?: (teamId: string) => void;
   logoutUrl?: string | null;
   onClickUserPreferences?: () => void;
 };
@@ -63,9 +67,14 @@ const getUserInitials = (userName: string) => {
   return nameParts.map(name => name.charAt(0).toUpperCase()).join('');
 };
 
+const EMPTY_TEAMS: TeamSummary[] = [];
+
 export const AppNavUserMenu = ({
   userName = 'User',
   teamName,
+  activeTeamId,
+  teams = EMPTY_TEAMS,
+  onSwitchTeam,
   logoutUrl,
   onClickUserPreferences,
 }: AppNavUserMenuProps) => {
@@ -128,14 +137,47 @@ export const AppNavUserMenu = ({
         {IS_LOCAL_MODE ? (
           <Menu.Label fz="xs">Local mode</Menu.Label>
         ) : (
-          <Menu.Item
-            data-testid="team-settings-menu-item"
-            href="/team"
-            component={Link}
-            leftSection={<IconSettings size={16} />}
-          >
-            Team settings
-          </Menu.Item>
+          <>
+            {teams.length > 1 && onSwitchTeam && (
+              <>
+                <Menu.Label fz="xs">Switch team</Menu.Label>
+                {teams.map(team => {
+                  const isActive = team.id === activeTeamId;
+                  return (
+                    <Menu.Item
+                      key={team.id}
+                      data-testid={`user-menu-team-${team.id}`}
+                      leftSection={
+                        isActive ? (
+                          <IconCheck size={15} />
+                        ) : (
+                          <span
+                            style={{ width: 15, display: 'inline-block' }}
+                          />
+                        )
+                      }
+                      onClick={() => {
+                        if (!isActive) {
+                          onSwitchTeam(team.id);
+                        }
+                      }}
+                    >
+                      {team.name}
+                    </Menu.Item>
+                  );
+                })}
+                <Menu.Divider />
+              </>
+            )}
+            <Menu.Item
+              data-testid="team-settings-menu-item"
+              href="/team"
+              component={Link}
+              leftSection={<IconSettings size={16} />}
+            >
+              Team settings
+            </Menu.Item>
+          </>
         )}
         <Menu.Item
           data-testid="user-preferences-menu-item"

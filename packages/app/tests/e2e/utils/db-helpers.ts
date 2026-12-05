@@ -18,6 +18,7 @@ const META_SCOPE = 'app';
 const RESET_COLLECTIONS = [
   'teams',
   'users',
+  'memberships',
   'team_invites',
   'connections',
   'sources',
