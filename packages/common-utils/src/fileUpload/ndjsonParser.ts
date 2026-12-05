@@ -10,21 +10,34 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
   return Boolean(v && typeof v === 'object' && !Array.isArray(v));
 }
 
+function stripLeadingBomOnce(
+  chunk: string,
+  alreadySeen: boolean,
+): { text: string; seen: true } {
+  return {
+    text: !alreadySeen && chunk.startsWith('\uFEFF') ? chunk.slice(1) : chunk,
+    seen: true,
+  };
+}
+
 export class StreamingNdjsonParser {
-  private buffer = '';
-  private currentLine = 1;
-  private sawFirstChunk = false;
+  private buffer: string;
+  private currentLine: number;
+  private sawFirstChunk: boolean;
+
+  constructor() {
+    this.buffer = '';
+    this.currentLine = 1;
+    this.sawFirstChunk = false;
+  }
 
   push(chunk: string): {
     items: ParsedRecordItem[];
     errors: UploadRowError[];
   } {
-    let text = chunk;
-    if (!this.sawFirstChunk) {
-      this.sawFirstChunk = true;
-      if (text.startsWith('\uFEFF')) text = text.slice(1);
-    }
-    this.buffer += text;
+    const normalized = stripLeadingBomOnce(chunk, this.sawFirstChunk);
+    this.sawFirstChunk = normalized.seen;
+    this.buffer += normalized.text;
 
     const items: ParsedRecordItem[] = [];
     const errors: UploadRowError[] = [];
@@ -83,25 +96,35 @@ export class StreamingNdjsonParser {
 }
 
 export class StreamingJsonArrayParser {
-  private started = false;
-  private ended = false;
-  private inString = false;
-  private escaped = false;
-  private depth = 0;
-  private currentObj = '';
-  private currentLine = 1;
-  private objStartLine = 1;
-  private sawFirstChunk = false;
+  private started: boolean;
+  private ended: boolean;
+  private inString: boolean;
+  private escaped: boolean;
+  private depth: number;
+  private currentObj: string;
+  private currentLine: number;
+  private objStartLine: number;
+  private sawFirstChunk: boolean;
+
+  constructor() {
+    this.started = false;
+    this.ended = false;
+    this.inString = false;
+    this.escaped = false;
+    this.depth = 0;
+    this.currentObj = '';
+    this.currentLine = 1;
+    this.objStartLine = 1;
+    this.sawFirstChunk = false;
+  }
 
   push(chunk: string): {
     items: ParsedRecordItem[];
     errors: UploadRowError[];
   } {
-    let text = chunk;
-    if (!this.sawFirstChunk) {
-      this.sawFirstChunk = true;
-      if (text.startsWith('\uFEFF')) text = text.slice(1);
-    }
+    const normalized = stripLeadingBomOnce(chunk, this.sawFirstChunk);
+    this.sawFirstChunk = normalized.seen;
+    const { text } = normalized;
 
     const items: ParsedRecordItem[] = [];
     const errors: UploadRowError[] = [];

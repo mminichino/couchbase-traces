@@ -36,7 +36,8 @@ async function deleteCollectionWhere(
     | 'saved_searches'
     | 'pinned_filters'
     | 'preset_dashboard_filters'
-    | 'data_tasks',
+    | 'data_tasks'
+    | 'upload_jobs',
   teamId: Id,
 ): Promise<number> {
   let total = 0;
@@ -254,6 +255,9 @@ export async function runTeamCascadeDelete(
     deletedCounts.data_tasks =
       (deletedCounts.data_tasks ?? 0) +
       (await deleteCollectionWhere(store, 'data_tasks', teamId));
+    deletedCounts.upload_jobs =
+      (deletedCounts.upload_jobs ?? 0) +
+      (await deleteCollectionWhere(store, 'upload_jobs', teamId));
 
     // 9. Remove the team document itself.
     await store.teams.remove(teamId);

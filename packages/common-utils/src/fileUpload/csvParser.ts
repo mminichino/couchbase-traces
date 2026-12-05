@@ -33,18 +33,26 @@ export function isPlainDecimalString(raw: string): boolean {
 export class StreamingCsvParser {
   private readonly delim: string;
   private readonly quote: string;
-  private inQuotes = false;
-  private fieldStart = true;
-  private currentField = '';
-  private currentRow: string[] = [];
-  private currentRowStartLine = 1;
-  private currentLine = 1;
-  private pendingCr = false;
-  private sawFirstChunk = false;
+  private inQuotes: boolean;
+  private fieldStart: boolean;
+  private currentField: string;
+  private currentRow: string[];
+  private currentRowStartLine: number;
+  private currentLine: number;
+  private pendingCr: boolean;
+  private sawFirstChunk: boolean;
 
   constructor(opts: CsvReaderOptions) {
     this.delim = opts.delimiter || ',';
     this.quote = opts.quoteChar ?? '"';
+    this.inQuotes = false;
+    this.fieldStart = true;
+    this.currentField = '';
+    this.currentRow = [];
+    this.currentRowStartLine = 1;
+    this.currentLine = 1;
+    this.pendingCr = false;
+    this.sawFirstChunk = false;
   }
 
   push(chunk: string): { rows: CsvRow[]; errors: UploadRowError[] } {

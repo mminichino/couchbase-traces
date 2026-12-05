@@ -1,10 +1,11 @@
 import type { UploadFormat } from './types';
 
 export class SpoofedOrBinaryFileError extends Error {
-  readonly code = 'UNSUPPORTED_CONTENT';
+  readonly code: 'UNSUPPORTED_CONTENT';
 
   constructor(message: string) {
     super(message);
+    this.code = 'UNSUPPORTED_CONTENT';
     this.name = 'SpoofedOrBinaryFileError';
   }
 }

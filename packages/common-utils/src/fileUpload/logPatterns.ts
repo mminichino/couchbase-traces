@@ -418,10 +418,10 @@ export class StreamingLogParser {
   private readonly customRegex: RegExp | null;
   private readonly builtInSpec: LogPatternSpec | null;
   private readonly multilineStartRegex: RegExp | null;
-  private lineBuffer = '';
-  private currentLine = 1;
-  private pendingEntry: { startLine: number; text: string } | null = null;
-  private sawFirstChunk = false;
+  private lineBuffer: string;
+  private currentLine: number;
+  private pendingEntry: { startLine: number; text: string } | null;
+  private sawFirstChunk: boolean;
 
   constructor(opts: {
     patternId: BuiltInLogPatternId;
@@ -441,6 +441,10 @@ export class StreamingLogParser {
           'multiline start regex',
         )
       : null;
+    this.lineBuffer = '';
+    this.currentLine = 1;
+    this.pendingEntry = null;
+    this.sawFirstChunk = false;
   }
 
   push(chunk: string): {
