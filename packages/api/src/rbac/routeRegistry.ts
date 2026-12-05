@@ -267,6 +267,18 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
   // Infrastructure-as-Code (/iac)
   'GET /iac/import-manifest': priv.feature('iac', 'read'),
 
+  // File upload (/uploads)
+  'GET /uploads/config': priv.feature('fileUpload', 'read'),
+  'POST /uploads/sessions': priv.feature('fileUpload', 'all'),
+  'POST /uploads/sessions/:id/chunks': priv.feature('fileUpload', 'all'),
+  'POST /uploads/sessions/:id/analyze': priv.feature('fileUpload', 'all'),
+  'POST /uploads/validate-target': priv.feature('fileUpload', 'all'),
+  'POST /uploads/import': priv.feature('fileUpload', 'all'),
+  'GET /uploads/jobs': priv.feature('fileUpload', 'read'),
+  'GET /uploads/jobs/:id': priv.feature('fileUpload', 'read'),
+  'POST /uploads/jobs/:id/cancel': priv.feature('fileUpload', 'all'),
+  'GET /uploads/jobs/:id/errors.csv': priv.feature('fileUpload', 'read'),
+
   // External API v2 (/api/v2)
   'GET /api/v2': priv.authenticated(),
   'GET /api/v2/alerts': priv.feature('alerts', 'read'),

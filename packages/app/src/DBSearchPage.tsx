@@ -84,6 +84,7 @@ import {
   IconPlus,
   IconStack2,
   IconTags,
+  IconUpload,
   IconX,
 } from '@tabler/icons-react';
 import { keepPreviousData, useIsFetching } from '@tanstack/react-query';
@@ -150,6 +151,7 @@ import {
   useNewTimeQuery,
 } from '@/timeQuery';
 import { TimeZoneOverrideProvider } from '@/timeZoneOverride';
+import { usePrivileges } from '@/usePrivileges';
 import {
   formatDurationMs,
   orderByAfterRemovingSelectItem,
@@ -1098,6 +1100,7 @@ function DBSearchPageContent() {
     savedSearch ? `${savedSearch.name} Search` : 'Search',
   );
 
+  const { can } = usePrivileges();
   const { data: sources } = useSourcesForSlice('search');
   const isSourceAllowedForSearch = useIsSourceAllowedForSlice('search');
   const [lastSelectedSourceId, setLastSelectedSourceId] = useLocalStorage(
@@ -2726,7 +2729,20 @@ function DBSearchPageContent() {
             icon={<IconStack2 size={32} />}
             title="No data to display"
             description="Select a source and click the play button to query data."
-          />
+          >
+            {can('fileUpload', 'all') && !IS_LOCAL_MODE && (
+              <Button
+                component={Link}
+                href="/upload"
+                variant="secondary"
+                size="xs"
+                leftSection={<IconUpload size={14} />}
+                data-testid="search-empty-upload-btn"
+              >
+                Upload file
+              </Button>
+            )}
+          </EmptyState>
         ) : (
           <>
             <ResponsiveSidePanel

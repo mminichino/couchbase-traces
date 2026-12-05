@@ -12,6 +12,10 @@ import { LOCAL_APP_TEAM } from '@/controllers/team';
 import dataApiApp from '@/dataApi/app';
 import { getDataApiConfig } from '@/dataApi/config';
 import {
+  startUploadMaintenance,
+  stopUploadMaintenance,
+} from '@/fileUpload/maintenance';
+import {
   assertMetadataConfig,
   closeMetadataStore,
   startMetadataStore,
@@ -44,6 +48,7 @@ export default class Server {
 
   protected async shutdown(_signal?: string) {
     let hasError = false;
+    stopUploadMaintenance();
     logger.info('Closing all db clients...');
     const [couchbaseCloseResult, metadataCloseResult] =
       await Promise.allSettled([clusterCache.closeAll(), closeMetadataStore()]);
@@ -161,6 +166,7 @@ export default class Server {
     // but permanently unable to serve; rejects on bad config (including
     // missing CBT_METADATA_USER / CBT_METADATA_PASSWORD) or a newer schema.
     await startMetadataStore({ logger, appVersion: config.CODE_VERSION });
+    await startUploadMaintenance();
 
     // Initialize default connections and sources for local app mode
     if (config.IS_LOCAL_APP_MODE) {

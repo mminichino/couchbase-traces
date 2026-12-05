@@ -136,9 +136,18 @@ export default [
     },
   },
   {
+    // Upload staging paths are constrained to `getUploadConfig().tempDir` via
+    // `safeJoin` + strict `[a-f0-9]{16,32}` session/job ID validation.
+    files: ['src/fileUpload/tempStorage.ts', 'src/fileUpload/jobRunner.ts'],
+    rules: {
+      'security/detect-non-literal-fs-filename': 'off',
+    },
+  },
+  {
     files: ['src/**/__tests__/**/*.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
     rules: {
       '@typescript-eslint/ban-ts-comment': 'off',
+      'security/detect-non-literal-fs-filename': 'off',
     },
   },
 ];

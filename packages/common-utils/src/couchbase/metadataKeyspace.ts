@@ -18,6 +18,7 @@ export const METADATA_DEFAULTS = {
 export const METADATA_SCHEMA_KEY = 'meta::schema';
 
 const ONE_DAY_S = 24 * 60 * 60;
+const SEVEN_DAYS_S = 7 * 24 * 60 * 60;
 const THIRTY_DAYS_S = 30 * 24 * 60 * 60;
 const NINETY_DAYS_S = 90 * 24 * 60 * 60;
 
@@ -39,6 +40,7 @@ export const METADATA_COLLECTIONS = [
   { name: 'pinned_filters', maxTTL: 0 },
   { name: 'preset_dashboard_filters', maxTTL: 0 },
   { name: 'data_tasks', maxTTL: ONE_DAY_S },
+  { name: 'upload_jobs', maxTTL: SEVEN_DAYS_S },
   { name: 'unique_keys', maxTTL: 0 },
   { name: 'sessions', maxTTL: 0 },
   { name: 'system', maxTTL: 0 },
@@ -214,6 +216,11 @@ export const METADATA_INDEXES: readonly MetadataIndexSpec[] = [
   {
     name: 'ix_data_tasks_team',
     collection: 'data_tasks',
+    keys: [f('team'), `${f('createdAt')} DESC`],
+  },
+  {
+    name: 'ix_upload_jobs_team',
+    collection: 'upload_jobs',
     keys: [f('team'), `${f('createdAt')} DESC`],
   },
 ];

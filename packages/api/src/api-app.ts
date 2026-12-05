@@ -7,10 +7,14 @@ import onHeaders from 'on-headers';
 
 import * as config from './config';
 import { createDataApiRouter } from './dataApi/router';
+import uploadsRouter from './fileUpload/router';
 import mcpRouter from './mcp/app';
 import { getMetadataStore } from './metadata';
 import { MetadataSessionStore } from './metadata/sessionStore';
-import { isUserAuthenticated } from './middleware/auth';
+import {
+  isUserAuthenticated,
+  isUserOrAccessKeyAuthenticated,
+} from './middleware/auth';
 import defaultCors from './middleware/cors';
 import { appErrorHandler } from './middleware/error';
 import { attachRoutePrivileges, HTTP_ROUTE_PRIVILEGES } from './rbac';
@@ -139,6 +143,7 @@ app.use('/pinned-filters', isUserAuthenticated, pinnedFiltersRouter);
 app.use('/couchbase/cluster', isUserAuthenticated, couchbaseClusterRouter);
 app.use('/couchbase', isUserAuthenticated, couchbaseRouter);
 app.use('/iac', isUserAuthenticated, iacRouter);
+app.use('/uploads', isUserOrAccessKeyAuthenticated, uploadsRouter);
 // ---------------------------------------------------------------------
 
 // TODO: Separate external API routers from internal routers

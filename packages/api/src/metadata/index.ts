@@ -90,6 +90,7 @@ export const APP_COLLECTIONS = [
   'pinned_filters',
   'preset_dashboard_filters',
   'data_tasks',
+  'upload_jobs',
   'unique_keys',
   'sessions',
 ] as const satisfies readonly MetaCollection[];

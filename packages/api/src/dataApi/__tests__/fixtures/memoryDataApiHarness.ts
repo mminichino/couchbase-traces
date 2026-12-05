@@ -202,6 +202,22 @@ export function createMemoryCouchbaseCollection() {
         async createCollection(spec: { name: string; scopeName: string }) {
           createdCollections.push(`${spec.scopeName}.${spec.name}`);
         },
+        async getAllScopes() {
+          const extra = createdCollections.map(entry => {
+            const [, name] = entry.split('.', 2);
+            return { name: name ?? entry };
+          });
+          return [
+            {
+              name: 'default',
+              collections: [
+                { name: 'otel_logs' },
+                { name: 'otel_traces' },
+                ...extra,
+              ],
+            },
+          ];
+        },
       }),
       scope: () => ({
         collection: () => collection,
