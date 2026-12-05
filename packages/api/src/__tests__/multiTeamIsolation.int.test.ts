@@ -47,6 +47,7 @@ async function seedIdenticalTeamObjects(
   agent: SuperAgentTest,
   teamId: string,
   inviteEmail: string,
+  securityAdminAgent: SuperAgentTest = agent,
 ): Promise<SeededTeamObjects> {
   const connRes = await agent
     .post('/connections')
@@ -148,8 +149,8 @@ async function seedIdenticalTeamObjects(
     })
     .expect(200);
 
-  await agent
-    .post('/team/invitation')
+  await securityAdminAgent
+    .post(`/security/teams/${teamId}/members`)
     .send({ email: inviteEmail, name: 'Pending Member' })
     .expect(200);
   const invList = await agent.get('/team/invitations').expect(200);
@@ -258,6 +259,7 @@ describe('Phase A1: multi-team isolation across internal API, external v2, MCP, 
       agentB,
       teamBId,
       'pending-b@example.com',
+      adminAgent,
     );
 
     // --- 1. Internal API isolation: agentB cannot list, read, update, or delete Team A objects ---
@@ -366,7 +368,11 @@ describe('Phase A1: multi-team isolation across internal API, external v2, MCP, 
     expect(bInvites.body.data.map((i: { _id: string }) => i._id)).toEqual([
       objectsB.inviteId,
     ]);
-    await agentB.delete(`/team/invitation/${objectsA.inviteId}`).expect(404);
+    await agentB
+      .post('/team/invitation')
+      .send({ email: 'denied@payments.example.com', name: 'Denied' })
+      .expect(403);
+    await agentB.delete(`/team/invitation/${objectsA.inviteId}`).expect(403);
     expect(await store.teamInvites.getById(objectsA.inviteId)).not.toBeNull();
 
     const bKeys = await agentB.get('/team/api-keys').expect(200);
@@ -386,6 +392,10 @@ describe('Phase A1: multi-team isolation across internal API, external v2, MCP, 
       .post('/me/active-team')
       .send({ teamId: teamBId })
       .expect(200);
+    await adminAgent
+      .delete(`/team/invitation/${objectsA.inviteId}`)
+      .expect(404);
+    expect(await store.teamInvites.getById(objectsA.inviteId)).not.toBeNull();
     const switchedDashboards = await adminAgent.get('/dashboards').expect(200);
     expect(switchedDashboards.body.map((d: { id: string }) => d.id)).toEqual([
       objectsB.dashboardId,
