@@ -67,12 +67,17 @@ router.post(
   async (req, res, next) => {
     try {
       const { teamId, userId } = getNonNullUserWithTeam(req);
-      const roleIds = req.body.roleIds ?? ['admin'];
+      const eff = await resolveRequestEffectivePrivileges(req);
+      const roleIds =
+        req.body.roleIds && req.body.roleIds.length > 0
+          ? req.body.roleIds
+          : eff && eff.roleIds.length > 0
+            ? eff.roleIds
+            : ['admin'];
 
       const store = getMetadataStore();
       const roles = await ensureValidRoleIds(roleIds, store);
 
-      const eff = await resolveRequestEffectivePrivileges(req);
       if (eff) {
         assertCanGrantRoles(eff, roles);
       }

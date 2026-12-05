@@ -129,7 +129,7 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
   'PATCH /me/onboarding/dismiss': priv.authenticated(),
 
   // Security administration: teams & memberships (/security/teams)
-  'GET /security/teams': priv.authenticated(),
+  'GET /security/teams': priv.manageSecurity(),
   'GET /security/teams/users': priv.manageSecurity(),
   'POST /security/teams': priv.manageSecurity(),
   'PATCH /security/teams/:id': priv.manageTeamOrSecurity(),

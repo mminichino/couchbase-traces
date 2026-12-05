@@ -248,20 +248,20 @@ export default function DashboardsListPage() {
                 Import
               </Button>
             )}
-            <Menu position="bottom-end" withinPortal>
-              <Menu.Target>
-                <Button
-                  variant="primary"
-                  leftSection={<IconPlus size={16} />}
-                  rightSection={<IconChevronDown size={14} />}
-                  loading={createDashboard.isPending}
-                  data-testid="new-dashboard-button"
-                >
-                  New Dashboard
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown>
-                {canEditDashboards && (
+            {canEditDashboards && (
+              <Menu position="bottom-end" withinPortal>
+                <Menu.Target>
+                  <Button
+                    variant="primary"
+                    leftSection={<IconPlus size={16} />}
+                    rightSection={<IconChevronDown size={14} />}
+                    loading={createDashboard.isPending}
+                    data-testid="new-dashboard-button"
+                  >
+                    New Dashboard
+                  </Button>
+                </Menu.Target>
+                <Menu.Dropdown>
                   <Menu.Item
                     leftSection={<IconDeviceFloppy size={14} />}
                     onClick={handleCreate}
@@ -272,20 +272,20 @@ export default function DashboardsListPage() {
                       Persisted for your team
                     </Text>
                   </Menu.Item>
-                )}
-                <Menu.Item
-                  component={Link}
-                  href="/dashboards"
-                  leftSection={<IconPlus size={14} />}
-                  data-testid="temp-dashboard-button"
-                >
-                  Temporary Dashboard
-                  <Text size="xs" c="dimmed">
-                    Lives in your browser only
-                  </Text>
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
+                  <Menu.Item
+                    component={Link}
+                    href="/dashboards"
+                    leftSection={<IconPlus size={14} />}
+                    data-testid="temp-dashboard-button"
+                  >
+                    Temporary Dashboard
+                    <Text size="xs" c="dimmed">
+                      Lives in your browser only
+                    </Text>
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
+            )}
           </Group>
         }
       />

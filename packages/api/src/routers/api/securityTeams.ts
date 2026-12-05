@@ -13,7 +13,6 @@ import {
   createTeam,
   getAllTeams,
   getTeam,
-  getTeamsForUser,
   setTeamName,
   toTeamSummary,
 } from '@/controllers/team';
@@ -30,7 +29,6 @@ import {
 import {
   ensureValidRoleIds,
   recordAuditFromRequest,
-  requireAuthenticated,
   requireManageSecurity,
   requireManageTeamOrSecurity,
   resolveRequestEffectivePrivileges,
@@ -47,15 +45,10 @@ const createBodySchema = CreateTeamApiBodySchema.extend({
   memberUserIds: z.array(idSchema).optional(),
 });
 
-router.get('/', requireAuthenticated(), async (req, res, next) => {
+router.get('/', requireManageSecurity(), async (_req, res, next) => {
   try {
-    const eff = await resolveRequestEffectivePrivileges(req);
     const store = getMetadataStore();
-    const teams = canManageSecurity(eff)
-      ? await getAllTeams()
-      : req.user
-        ? await getTeamsForUser(req.user._id)
-        : [];
+    const teams = await getAllTeams();
     const data = await Promise.all(
       teams.map(async t =>
         toTeamSummary(t, await store.users.countPeople(t._id)),

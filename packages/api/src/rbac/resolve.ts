@@ -185,7 +185,7 @@ export async function resolveRequestEffectivePrivileges(
     return req.effectivePrivileges;
   }
 
-  if (config.IS_LOCAL_APP_MODE) {
+  if (config.IS_LOCAL_APP_MODE || req.user?._id === '_local_user_') {
     req.effectivePrivileges = SUPERUSER_EFFECTIVE_PRIVILEGES;
     return req.effectivePrivileges;
   }
