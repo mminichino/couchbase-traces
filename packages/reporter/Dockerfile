@@ -25,7 +25,8 @@ RUN yarn workspace @couchbase-traces/otel-node build
 COPY packages/reporter packages/reporter
 RUN yarn workspace @couchbase-traces/reporter build
 RUN --mount=type=cache,target=/root/.yarn/berry/cache,id=yarn-cache,sharing=locked \
-    rm -rf node_modules && yarn workspaces focus @couchbase-traces/reporter --production
+    rm -rf node_modules && yarn workspaces focus @couchbase-traces/reporter --production && \
+    rm -rf node_modules/couchbase node_modules/@couchbase*
 
 FROM node:${NODE_VERSION}-bookworm-slim AS prod
 WORKDIR /app

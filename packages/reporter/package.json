@@ -11,8 +11,7 @@
     "@couchbase-traces/common-utils": "workspace:*",
     "@couchbase-traces/otel-node": "workspace:*",
     "@opentelemetry/api": "~1.9.1",
-    "playwright-core": "1.57.0",
-    "zod": "3.25"
+    "playwright-core": "1.57.0"
   },
   "devDependencies": {
     "@types/jest": "^29.5.14",

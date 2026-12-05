@@ -40,3 +40,13 @@ services:
         CODE_VERSION: local
     image: couchbase-traces-app:local
     pull_policy: never
+
+  reporter:
+    build:
+      context: .
+      dockerfile: packages/reporter/Dockerfile
+      target: prod
+      args:
+        CODE_VERSION: local
+    image: couchbase-traces-reporter:local
+    pull_policy: never

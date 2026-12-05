@@ -2881,7 +2881,6 @@ __metadata:
     tsx: "npm:^4.20.6"
     typescript: "npm:^6.0.3"
     typescript-eslint: "npm:^8.46.0"
-    zod: "npm:3.25"
   languageName: unknown
   linkType: soft
 
