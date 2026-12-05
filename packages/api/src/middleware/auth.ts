@@ -322,6 +322,17 @@ export async function isUserAuthenticated(
   }
 }
 
+export async function isUserOrAccessKeyAuthenticated(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  if (getAccessKeyFromRequest(req)) {
+    return validateUserAccessKey(req, res, next);
+  }
+  return isUserAuthenticated(req, res, next);
+}
+
 export function getNonNullUserWithTeam(req: Request) {
   const user = req.user;
 

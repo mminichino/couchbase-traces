@@ -15,6 +15,7 @@ import {
   IconSettings,
   IconSitemap,
   IconTable,
+  IconUpload,
 } from '@tabler/icons-react';
 
 import api from '@/api';
@@ -62,7 +63,7 @@ type NavLinkConfig = {
   label: string;
   href: string;
   icon: React.ReactNode;
-  feature: 'charts' | 'alerts' | 'sessions' | 'traces';
+  feature: 'charts' | 'alerts' | 'sessions' | 'traces' | 'fileUpload';
   isBeta?: boolean;
   cloudOnly?: boolean; // Only show when not in local mode
 };
@@ -100,6 +101,14 @@ const NAV_LINKS: NavLinkConfig[] = [
     icon: <IconSitemap size={16} />,
     feature: 'traces',
     isBeta: true,
+  },
+  {
+    id: 'upload',
+    label: 'Upload file',
+    href: '/upload',
+    icon: <IconUpload size={16} />,
+    feature: 'fileUpload',
+    cloudOnly: true,
   },
 ];
 

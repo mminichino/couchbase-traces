@@ -15,6 +15,7 @@ import { SourceRepository } from '@/metadata/repos/sources';
 import { TagRepository } from '@/metadata/repos/tags';
 import { TeamInviteRepository } from '@/metadata/repos/teamInvites';
 import { TeamRepository } from '@/metadata/repos/teams';
+import { UploadJobRepository } from '@/metadata/repos/uploadJobs';
 import { UserRepository } from '@/metadata/repos/users';
 import { WebhookRepository } from '@/metadata/repos/webhooks';
 
@@ -42,6 +43,7 @@ export type Repositories = {
   alerts: AlertRepository;
   alertHistory: AlertHistoryRepository;
   dataTasks: DataTaskRepository;
+  uploadJobs: UploadJobRepository;
 };
 
 export function createRepositories(deps: RepoDeps): Repositories {
@@ -64,5 +66,6 @@ export function createRepositories(deps: RepoDeps): Repositories {
     alerts: new AlertRepository(deps),
     alertHistory: new AlertHistoryRepository(deps),
     dataTasks: new DataTaskRepository(deps),
+    uploadJobs: new UploadJobRepository(deps),
   };
 }

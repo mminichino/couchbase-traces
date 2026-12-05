@@ -101,6 +101,14 @@ export default [
     },
   },
   {
+    files: ['src/fileUpload/logPatterns.ts'],
+    rules: {
+      // Custom user log patterns are bounded to 1024 chars and rejected by
+      // `hasNestedQuantifiers` before `new RegExp(...)` is invoked.
+      'security/detect-non-literal-regexp': 'off',
+    },
+  },
+  {
     // Disable unsafe type assertion rule for test files (mocking requires type assertions)
     files: ['src/**/*.test.ts', 'src/**/__tests__/**/*.ts'],
     rules: {

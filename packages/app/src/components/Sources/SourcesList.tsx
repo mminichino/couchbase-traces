@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
 import {
@@ -23,6 +24,7 @@ import {
   IconRefresh,
   IconServer,
   IconStack,
+  IconUpload,
 } from '@tabler/icons-react';
 
 import { Badge } from '@/components/Badge/Badge';
@@ -62,6 +64,7 @@ export function SourcesList({
 }: SourcesListProps) {
   const { can } = usePrivileges();
   const canEditSources = can('sources', 'all');
+  const canUploadFiles = can('fileUpload', 'all');
   const {
     data: connections,
     isLoading: isLoadingConnections,
@@ -277,24 +280,41 @@ export function SourcesList({
           </>
         )}
 
-        {canEditSources && !IS_LOCAL_MODE && !isCreatingSource && (
-          <Flex
-            justify="flex-end"
-            pt={sources && sources.length > 0 ? 'md' : 0}
-          >
-            <Button
-              variant="secondary"
-              size={buttonSize}
-              leftSection={<IconPlus size={14} />}
-              onClick={() => {
-                setIsCreatingSource(true);
-                onAddSource?.();
-              }}
+        {(canEditSources || canUploadFiles) &&
+          !IS_LOCAL_MODE &&
+          !isCreatingSource && (
+            <Group
+              justify="flex-end"
+              gap="xs"
+              pt={sources && sources.length > 0 ? 'md' : 0}
             >
-              Add source
-            </Button>
-          </Flex>
-        )}
+              {canUploadFiles && (
+                <Button
+                  component={Link}
+                  href="/upload"
+                  variant="secondary"
+                  size={buttonSize}
+                  leftSection={<IconUpload size={14} />}
+                  data-testid="sources-upload-file-btn"
+                >
+                  Upload file
+                </Button>
+              )}
+              {canEditSources && (
+                <Button
+                  variant="secondary"
+                  size={buttonSize}
+                  leftSection={<IconPlus size={14} />}
+                  onClick={() => {
+                    setIsCreatingSource(true);
+                    onAddSource?.();
+                  }}
+                >
+                  Add source
+                </Button>
+              )}
+            </Group>
+          )}
       </Stack>
     </Wrapper>
   );
