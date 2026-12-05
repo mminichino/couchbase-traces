@@ -1,3 +1,4 @@
+import { getMetadata } from '@couchbase-traces/common-utils/dist/dataLayer';
 import {
   DataClient,
   type DataClientOptions,
@@ -47,28 +48,9 @@ export const useDataClient = (options: DataClientOptions = {}): DataClient => {
   });
 };
 
-async function queryNameColumnMeta(
-  client: ReturnType<typeof getDataClient>,
-  query: string,
-  connectionId: string,
-  query_params?: Record<string, unknown>,
-): Promise<ResponseJSON<ColumnMeta>> {
-  const json = await client
-    .query({
-      query,
-      ...(query_params ? { query_params } : {}),
-      connectionId,
-    })
-    .then(res => res.json<ResponseJSON<{ name: string }>>());
-  const rows: Array<{ name: string } | string> = Array.isArray(json)
-    ? (json as unknown as Array<string | { name: string }>)
-    : (json.data as unknown as Array<string | { name: string }>);
+function namesToColumnMetaResponse(names: string[]): ResponseJSON<ColumnMeta> {
   return {
-    ...(Array.isArray(json) ? {} : json),
-    data: rows.map(row => ({
-      name: String(typeof row === 'string' ? row : row.name),
-      type: 'String',
-    })),
+    data: names.map(name => ({ name, type: 'String' })),
     meta: [{ name: 'name', type: 'String' }],
   } as ResponseJSON<ColumnMeta>;
 }
@@ -82,13 +64,15 @@ export function useDatabasesDirect(
   });
   return useQuery<ResponseJSON<ColumnMeta>, Error>({
     queryKey: [`direct_datasources/databases`, connectionId],
-    // Bucket rows of system:keyspaces are the ones without a scope.
-    queryFn: () =>
-      queryNameColumnMeta(
-        client,
-        'SELECT k.name AS name FROM system:keyspaces k WHERE k.`scope` IS MISSING',
+    queryFn: async () => {
+      const keyspaces = await getMetadata(client).listKeyspaces({
         connectionId,
-      ),
+      });
+      const buckets = Array.from(
+        new Set(keyspaces.map(k => k.bucket).filter(Boolean)),
+      ).sort();
+      return namesToColumnMetaResponse(buckets);
+    },
     staleTime: 1000 * 60 * 5,
     ...options,
   });
@@ -103,15 +87,20 @@ export function useTablesDirect(
   });
   return useQuery<ResponseJSON<ColumnMeta>, Error>({
     queryKey: [`direct_datasources/databases/${database}/tables`, connectionId],
-    // Collection rows are the ones with a scope; `namespace` is the pool
-    // name (`default`), not a row kind.
-    queryFn: () =>
-      queryNameColumnMeta(
-        client,
-        'SELECT c.name AS name FROM system:keyspaces c WHERE c.`bucket` = $bucket AND c.`scope` IS VALUED',
+    queryFn: async () => {
+      const keyspaces = await getMetadata(client).listKeyspaces({
         connectionId,
-        { bucket: database },
-      ),
+      });
+      const collections = Array.from(
+        new Set(
+          keyspaces
+            .filter(k => k.bucket === database)
+            .map(k => k.collection)
+            .filter(Boolean),
+        ),
+      ).sort();
+      return namesToColumnMetaResponse(collections);
+    },
     staleTime: 1000 * 60 * 5,
     ...options,
   });

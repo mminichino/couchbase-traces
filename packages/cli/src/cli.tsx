@@ -872,21 +872,21 @@ Examples:
       return;
     }
 
-    const dataClient = client.createDataClient();
+    const metadata = client.createMetadata();
 
-    // Fetch schemas for non-metric sources (in parallel)
+    // Fetch schemas for non-metric sources (in parallel) via typed metadata API
     const schemaEntries = await Promise.all(
       sources.map(async (s): Promise<[string, string | null]> => {
         if (s.kind === 'metric') return [s.id, null];
         try {
-          const resultSet = await dataClient.query({
-            query: `SHOW CREATE TABLE ${s.from.databaseName}.${s.from.tableName}`,
-            format: 'JSON',
+          const cols = await metadata.getColumns({
+            databaseName: s.from.databaseName,
+            ...(s.from.scopeName ? { scopeName: s.from.scopeName } : {}),
+            tableName: s.from.tableName,
             connectionId: s.connection,
           });
-          const json = await resultSet.json<{ statement: string }>();
-          const row = (json.data as { statement: string }[])?.[0];
-          return [s.id, row?.statement?.trimEnd() ?? null];
+          if (!cols.length) return [s.id, null];
+          return [s.id, cols.map(c => `${c.name} ${c.type}`).join(', ')];
         } catch {
           return [s.id, null];
         }

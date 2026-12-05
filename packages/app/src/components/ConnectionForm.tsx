@@ -1,11 +1,20 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { omit } from 'lodash';
 import { useForm, useWatch } from 'react-hook-form';
 import {
   Connection,
   isCouchbaseConnection,
 } from '@couchbase-traces/common-utils/dist/types';
-import { Box, Button, Flex, Group, Stack, Text, Tooltip } from '@mantine/core';
+import {
+  Alert,
+  Box,
+  Button,
+  Flex,
+  Group,
+  Stack,
+  Text,
+  Tooltip,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 
 import {
@@ -17,84 +26,15 @@ import {
   PasswordInputControlled,
 } from '@/components/InputControlled';
 import {
-  testConnectionByKind,
+  TestConnectionState,
+  useConnectionCredentialScope,
   useCreateConnection,
   useDeleteConnection,
+  useTestConnection,
   useUpdateConnection,
 } from '@/connection';
 
 import ConfirmDeleteMenu from './ConfirmDeleteMenu';
-
-enum TestConnectionState {
-  Loading = 'loading',
-  Valid = 'valid',
-  Invalid = 'invalid',
-}
-
-function useTestConnection({
-  getValues,
-  connectionId,
-  isNew,
-}: {
-  getValues: () => ConnectionFormValues;
-  connectionId: string;
-  isNew: boolean;
-}) {
-  const [testConnectionState, setTestConnectionState] =
-    useState<TestConnectionState | null>(null);
-
-  const handleTestConnection = useCallback(async () => {
-    const values = getValues();
-    const { username } = values;
-    const password = values.password ?? '';
-    const host = values.host.trim();
-
-    if (testConnectionState) {
-      return;
-    }
-
-    setTestConnectionState(TestConnectionState.Loading);
-
-    try {
-      const result = await testConnectionByKind({
-        kind: 'couchbase',
-        host,
-        username,
-        password: password || undefined,
-        wanProfile: values.wanProfile,
-        tlsCaCertificate: values.tlsCaCertificate || undefined,
-        connectionId: isNew ? undefined : connectionId,
-      });
-      if (result.success) {
-        setTestConnectionState(TestConnectionState.Valid);
-      } else {
-        setTestConnectionState(TestConnectionState.Invalid);
-        notifications.show({
-          color: 'red',
-          message: result.error || 'Connection test failed',
-          autoClose: 5000,
-        });
-      }
-    } catch (error: any) {
-      const body = await error.response?.json();
-      setTestConnectionState(TestConnectionState.Invalid);
-      notifications.show({
-        color: 'red',
-        message: body?.error ?? 'Failed to test connection',
-        autoClose: 5000,
-      });
-    }
-
-    setTimeout(() => {
-      setTestConnectionState(null);
-    }, 2000);
-  }, [getValues, testConnectionState, connectionId, isNew]);
-
-  return {
-    testConnectionState,
-    handleTestConnection,
-  };
-}
 
 export function ConnectionForm({
   connection,
@@ -209,11 +149,19 @@ export function ConnectionForm({
 
   const [showUpdatePassword, setShowUpdatePassword] = useState(false);
 
-  const { testConnectionState, handleTestConnection } = useTestConnection({
-    getValues,
-    connectionId: connection.id,
-    isNew,
-  });
+  const { testConnectionState, testedScopeWarning, handleTestConnection } =
+    useTestConnection({
+      getValues,
+      connectionId: connection.id,
+      isNew,
+    });
+  const { data: savedCredentialScope } = useConnectionCredentialScope(
+    isNew ? undefined : connection.id,
+  );
+  const activeScopeWarning =
+    testedScopeWarning !== undefined
+      ? testedScopeWarning || undefined
+      : (savedCredentialScope?.scopeWarning ?? undefined);
 
   const passwordField = (
     <>
@@ -283,6 +231,15 @@ export function ConnectionForm({
           isNew={isNew}
           passwordField={passwordField}
         />
+        {activeScopeWarning && (
+          <Alert
+            color="yellow"
+            data-testid="connection-scope-warning"
+            title="Over-privileged credentials"
+          >
+            {activeScopeWarning}
+          </Alert>
+        )}
         <Group justify="space-between">
           <Tooltip
             label="Enter a connection string to test the connection."

@@ -6,6 +6,7 @@ import type { McpErrorResult } from '@/mcp/utils/errors';
 import { mcpUserError } from '@/mcp/utils/errors';
 import type { ISource } from '@/metadata/schemas/source';
 import type { DataClient } from '@/query';
+import { assertContextSourceReadable } from '@/rbac';
 
 import { requireMcpDataClient } from './shared';
 
@@ -33,6 +34,11 @@ export async function resolveTraceToolContext(
     return mcpUserError(
       `Source not found: ${input.sourceId}. Call cbt_list_sources to find available source IDs.`,
     );
+  }
+  try {
+    await assertContextSourceReadable(source);
+  } catch (err) {
+    return mcpUserError(err instanceof Error ? err.message : 'Forbidden');
   }
   if (source.kind !== SourceKind.Trace) {
     return mcpUserError(

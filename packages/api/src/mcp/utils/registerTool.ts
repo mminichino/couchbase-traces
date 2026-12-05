@@ -10,6 +10,7 @@ import {
   evaluateRoutePrivilegeSpec,
   MCP_TOOL_PRIVILEGES,
   type RoutePrivilegeSpec,
+  withQueryAuthContext,
 } from '@/rbac';
 
 import { mcpUserError } from './errors';
@@ -41,7 +42,15 @@ export function createRegisterTool(
       if (!decision.allowed) {
         return mcpUserError(decision.reason ?? 'Forbidden');
       }
-      return handler(args);
+      return withQueryAuthContext(
+        {
+          teamId: context.teamId,
+          effectivePrivileges: eff,
+          actorId: context.userId ?? null,
+          actorType: 'org_key',
+        },
+        () => handler(args),
+      );
     };
 
     const traced: ToolCallback<AnyZodObject> = withToolTracing(

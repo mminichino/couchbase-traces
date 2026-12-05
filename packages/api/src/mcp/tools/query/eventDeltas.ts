@@ -19,6 +19,10 @@ import type { ToolRegistrar } from '@/mcp/tools/types';
 import { mcpUserError } from '@/mcp/utils/errors';
 import { assertMcpSliceForConnection } from '@/mcp/utils/mcpSlice';
 import { DataClient } from '@/query';
+import {
+  assertContextSourceReadable,
+  withInternalMetadataBypass,
+} from '@/rbac';
 import { trimToolResponse } from '@/utils/trimToolResponse';
 
 import { PREFER_BUILDER_OVER_SQL_NUDGE } from './builderCatalog';
@@ -246,6 +250,11 @@ export function registerEventDeltas({ context, registerTool }: ToolRegistrar) {
           `Source not found: ${input.sourceId}. Call cbt_list_sources to find available source IDs.`,
         );
       }
+      try {
+        await assertContextSourceReadable(source);
+      } catch (err) {
+        return mcpUserError(err instanceof Error ? err.message : 'Forbidden');
+      }
       if (source.kind !== SourceKind.Trace && source.kind !== SourceKind.Log) {
         return mcpUserError(
           `Source ${input.sourceId} is kind="${source.kind}". cbt_event_deltas requires a trace or log source.`,
@@ -355,28 +364,30 @@ export function registerEventDeltas({ context, registerTool }: ToolRegistrar) {
       let baselineRows: Record<string, any>[];
       const abortController = new AbortController();
       try {
-        const [targetRes, baselineRes] = await Promise.all([
-          dataClient.query({
-            query: targetSql.sql,
-            query_params: targetSql.params,
-            format: 'JSON',
-            connectionId: source.connection.toString(),
-            abort_signal: abortController.signal,
-          }),
-          dataClient.query({
-            query: baselineSql.sql,
-            query_params: baselineSql.params,
-            format: 'JSON',
-            connectionId: source.connection.toString(),
-            abort_signal: abortController.signal,
-          }),
-        ]);
-        const targetJson = (await (
-          targetRes as { json: () => Promise<{ data: any[] }> }
-        ).json()) ?? { data: [] };
-        const baselineJson = (await (
-          baselineRes as { json: () => Promise<{ data: any[] }> }
-        ).json()) ?? { data: [] };
+        const [targetRes, baselineRes] = await withInternalMetadataBypass(() =>
+          Promise.all([
+            dataClient.query({
+              query: targetSql.sql,
+              query_params: targetSql.params,
+              format: 'JSON',
+              connectionId: source.connection.toString(),
+              abort_signal: abortController.signal,
+            }),
+            dataClient.query({
+              query: baselineSql.sql,
+              query_params: baselineSql.params,
+              format: 'JSON',
+              connectionId: source.connection.toString(),
+              abort_signal: abortController.signal,
+            }),
+          ]),
+        );
+        const targetJson = (await targetRes.json<
+          Record<string, unknown>
+        >()) ?? { data: [] };
+        const baselineJson = (await baselineRes.json<
+          Record<string, unknown>
+        >()) ?? { data: [] };
         targetRows = targetJson.data ?? [];
         baselineRows = baselineJson.data ?? [];
       } catch (e) {

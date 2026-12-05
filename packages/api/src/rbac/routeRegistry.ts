@@ -185,6 +185,9 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
   'POST /connections': priv.feature('sources', 'all'),
   'PUT /connections/:id': priv.feature('sources', 'all'),
   'DELETE /connections/:id': priv.feature('sources', 'all'),
+  'GET /connections/:id/keyspaces': priv.feature('sources', 'all'),
+  'GET /connections/:id/version': priv.authenticated(),
+  'GET /connections/:id/credential-scope': priv.feature('sources', 'all'),
 
   // Sources (/sources)
   'GET /sources': priv.feature('sources', 'read'),
@@ -221,10 +224,11 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
     'read',
   ),
 
-  // Couchbase data plane (/couchbase — raw query tightens to rawQuery in Phase A3)
+  // Couchbase data plane (/couchbase)
   'POST /couchbase/test': priv.feature('sources', 'all'),
   'POST /couchbase/test-source': priv.feature('sources', 'all'),
-  'POST /couchbase/query': priv.anyFeature(
+  'POST /couchbase/query': priv.feature('rawQuery', 'read'),
+  'POST /couchbase/query-config': priv.anyFeature(
     [
       'search',
       'charts',
@@ -232,10 +236,30 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
       'traces',
       'sessions',
       'presetViews',
+      'alerts',
       'rawQuery',
     ],
     'read',
   ),
+  'POST /couchbase/metadata': priv.anyFeature(
+    [
+      'search',
+      'charts',
+      'dashboards',
+      'traces',
+      'sessions',
+      'presetViews',
+      'sources',
+      'alerts',
+      'rawQuery',
+    ],
+    'read',
+  ),
+  'POST /couchbase/service-map': priv.anyFeature(
+    ['traces', 'presetViews'],
+    'read',
+  ),
+  'POST /couchbase/sessions-list': priv.feature('sessions', 'read'),
 
   // Infrastructure-as-Code (/iac)
   'GET /iac/import-manifest': priv.feature('iac', 'read'),

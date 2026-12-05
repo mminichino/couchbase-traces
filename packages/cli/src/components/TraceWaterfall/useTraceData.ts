@@ -3,12 +3,13 @@ import { useState, useEffect, useRef } from 'react';
 import type { Metadata } from '@couchbase-traces/common-utils/dist/core/metadata';
 
 import type { CliDataClient, SourceResponse } from '@/api/client';
+import { buildTraceSpansQuery } from '@/api/eventQuery';
 import {
-  buildTraceSpansQuery,
-  buildTraceLogsQuery,
-  buildTraceRowDetailQuery,
-} from '@/api/eventQuery';
-import { deriveDateRange } from '@/shared/traceConfig';
+  buildTraceLogsConfig,
+  buildTraceRowDetailConfig,
+  buildTraceSpansConfig,
+  deriveDateRange,
+} from '@/shared/traceConfig';
 
 import type { SpanRow, TaggedSpanRow, SpanNode } from './types';
 
@@ -78,7 +79,12 @@ export function useTraceData({
 
     (async () => {
       try {
-        // Build and execute trace spans query via renderChartConfig
+        // Build and execute trace spans query via queryConfig
+        const traceConfig = buildTraceSpansConfig({
+          source,
+          traceId,
+          dateRange,
+        });
         const traceSql = await buildTraceSpansQuery(
           { source, traceId, dateRange },
           metadata,
@@ -88,11 +94,10 @@ export function useTraceData({
           setLastTraceSql(traceSql);
         }
 
-        const traceResultSet = await dataClient.query({
-          query: traceSql.sql,
-          query_params: traceSql.params,
+        const traceResultSet = await dataClient.queryConfig({
+          config: traceConfig,
+          querySettings: source.querySettings,
           format: 'JSON',
-          connectionId: source.connection,
         });
         const traceJson = await traceResultSet.json<SpanRow>();
         const spans = ((traceJson.data ?? []) as SpanRow[]).map(r => ({
@@ -103,15 +108,15 @@ export function useTraceData({
         // Fetch correlated log events (if log source exists)
         let logs: TaggedSpanRow[] = [];
         if (logSource) {
-          const logSql = await buildTraceLogsQuery(
-            { source: logSource, traceId, dateRange },
-            metadata,
-          );
-          const logResultSet = await dataClient.query({
-            query: logSql.sql,
-            query_params: logSql.params,
+          const logConfig = buildTraceLogsConfig({
+            source: logSource,
+            traceId,
+            dateRange,
+          });
+          const logResultSet = await dataClient.queryConfig({
+            config: logConfig,
+            querySettings: logSource.querySettings,
             format: 'JSON',
-            connectionId: logSource.connection,
           });
           const logJson = await logResultSet.json<SpanRow>();
           logs = ((logJson.data ?? []) as SpanRow[]).map(r => ({
@@ -181,20 +186,16 @@ export function useTraceData({
 
     (async () => {
       try {
-        const sqlExpr = await buildTraceRowDetailQuery(
-          {
-            source: rowSource,
-            traceId,
-            spanId: spanId ?? undefined,
-            timestamp,
-          },
-          metadata,
-        );
-        const resultSet = await dataClient.query({
-          query: sqlExpr.sql,
-          query_params: sqlExpr.params,
+        const detailConfig = buildTraceRowDetailConfig({
+          source: rowSource,
+          traceId,
+          spanId: spanId ?? undefined,
+          timestamp,
+        });
+        const resultSet = await dataClient.queryConfig({
+          config: detailConfig,
+          querySettings: rowSource.querySettings,
           format: 'JSON',
-          connectionId: rowSource.connection,
         });
         const json = await resultSet.json<Record<string, unknown>>();
         const row = (json.data as Record<string, unknown>[])?.[0];

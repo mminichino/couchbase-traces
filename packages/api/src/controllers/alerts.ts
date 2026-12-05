@@ -9,7 +9,10 @@ import {
   isPromqlSavedChartConfig,
   isRawSqlSavedChartConfig,
 } from '@couchbase-traces/common-utils/dist/guards';
-import { isRangeThresholdType } from '@couchbase-traces/common-utils/dist/types';
+import {
+  isRangeThresholdType,
+  type SavedChartConfig,
+} from '@couchbase-traces/common-utils/dist/types';
 import { groupBy } from 'lodash';
 import { z } from 'zod';
 
@@ -25,6 +28,7 @@ import {
   IAlert,
 } from '@/metadata/schemas/alert';
 import type { IDashboard } from '@/metadata/schemas/dashboard';
+import { assertAlertInputAuthorized } from '@/rbac/authorizeAlertInput';
 import { type AlertRefs, deriveAlertDisplayFields } from '@/utils/alerts';
 import { Api400Error } from '@/utils/errors';
 import { idSchema, internalAlertSchema } from '@/utils/zod';
@@ -76,6 +80,10 @@ export const validateAlertInput = async (
   >,
 ) => {
   const refs: AlertRefs = {};
+  let loadedTileConfig: SavedChartConfig | undefined;
+  let loadedSavedSearch:
+    | { source: string; where?: string; whereLanguage?: 'lucene' | 'sql' }
+    | undefined;
 
   if (alertInput.source === AlertSource.TILE) {
     validateId(alertInput.dashboardId, 'Invalid dashboard ID');
@@ -95,6 +103,7 @@ export const validateAlertInput = async (
     if (tile == null) {
       throw new Api400Error('Tile not found');
     }
+    loadedTileConfig = tile.config;
 
     // The alert checker cannot evaluate these tiles, so the alert would never run.
     if (tile.config != null && !savedChartConfigSupportsAlerts(tile.config)) {
@@ -131,6 +140,7 @@ export const validateAlertInput = async (
       throw new Api400Error('Saved search not found');
     }
     refs.savedSearch = savedSearch;
+    loadedSavedSearch = savedSearch;
   }
 
   if (alertInput.source === AlertSource.INLINE) {
@@ -240,6 +250,16 @@ export const validateAlertInput = async (
   );
   if (found.size !== uniqueIds.length) {
     throw new Api400Error('Webhook not found');
+  }
+
+  if (alertInput.source) {
+    await assertAlertInputAuthorized({
+      teamId: teamId.toString(),
+      sourceKind: alertInput.source,
+      tileConfig: loadedTileConfig,
+      savedSearch: loadedSavedSearch,
+      chartConfig: alertInput.chartConfig,
+    });
   }
 
   return refs;
@@ -410,6 +430,11 @@ export const createOrUpdateDashboardAlerts = async (
   const runAs = await resolveRunAsUserId(userId);
   const result = await Promise.all(
     Object.entries(alertsByTile).map(async ([tileId, alert]) => {
+      await assertAlertInputAuthorized({
+        teamId: teamId.toString(),
+        sourceKind: AlertSource.TILE,
+        tileConfig: dashboard.tiles.find(t => t.id === tileId)?.config,
+      });
       const alertInput = {
         ...alert,
         source: AlertSource.TILE,

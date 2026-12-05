@@ -13,8 +13,8 @@ import {
 
 import type { CliDataClient, SourceResponse } from '@/api/client';
 import {
-  buildPatternSampleQuery,
-  buildTotalCountQuery,
+  buildPatternSampleConfig,
+  buildTotalCountConfig,
 } from '@/api/eventQuery';
 import { getEventBody } from '@/shared/source';
 
@@ -101,8 +101,8 @@ export function usePatternData({
 
     try {
       // Fire both queries in parallel
-      const [sampleSql, countSql] = await Promise.all([
-        buildPatternSampleQuery(
+      const [sampleConfig, countConfig] = await Promise.all([
+        buildPatternSampleConfig(
           {
             source,
             searchQuery: submittedQuery,
@@ -112,24 +112,22 @@ export function usePatternData({
           },
           metadata,
         ),
-        buildTotalCountQuery(
+        buildTotalCountConfig(
           { source, searchQuery: submittedQuery, startTime, endTime },
           metadata,
         ),
       ]);
 
       const [sampleResult, countResult] = await Promise.all([
-        dataClient.query({
-          query: sampleSql.sql,
-          query_params: sampleSql.params,
+        dataClient.queryConfig({
+          config: sampleConfig,
+          querySettings: source.querySettings,
           format: 'JSON',
-          connectionId: source.connection,
         }),
-        dataClient.query({
-          query: countSql.sql,
-          query_params: countSql.params,
+        dataClient.queryConfig({
+          config: countConfig,
+          querySettings: source.querySettings,
           format: 'JSON',
-          connectionId: source.connection,
         }),
       ]);
 

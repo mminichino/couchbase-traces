@@ -12,14 +12,22 @@ import { DEFAULT_MAX_BUFFERED_BYTES, fromFrames } from './resultset';
 import { buildClientContextId } from './settings';
 import type {
   CouchbaseFormat,
+  CouchbaseQueryConfigInputs,
+  CouchbaseQueryConfigRequestBody,
   CouchbaseQueryInputs,
   CouchbaseQueryRequestBody,
   CouchbaseResultSet,
   DataClient,
   Frame,
+  RemoteMetadataClient,
+  RemoteMetadataOp,
 } from './types';
 
 export const COUCHBASE_QUERY_PATH = '/api/couchbase/query';
+export const COUCHBASE_QUERY_CONFIG_PATH = '/api/couchbase/query-config';
+export const COUCHBASE_METADATA_PATH = '/api/couchbase/metadata';
+export const COUCHBASE_SERVICE_MAP_PATH = '/api/couchbase/service-map';
+export const COUCHBASE_SESSIONS_LIST_PATH = '/api/couchbase/sessions-list';
 
 /** Drops `undefined` values and sends `bigint` as a decimal string. */
 export function normalizeParameters(
@@ -59,7 +67,6 @@ export function buildQueryRequestBody(
 }
 
 function parseFrame(line: string): Frame {
-  // Frames are written by our own API route.
   const frame: Frame = JSON.parse(line);
   return frame;
 }
@@ -111,7 +118,30 @@ function combineSignals(signals: (AbortSignal | undefined)[]): AbortSignal {
   return controller.signal;
 }
 
-export class CouchbaseClient implements DataClient {
+async function throwHttpError(
+  res: Response,
+  statement: string,
+): Promise<never> {
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    body = undefined;
+  }
+  const err: unknown =
+    body != null && typeof body === 'object'
+      ? (Reflect.get(body, 'error') ?? Reflect.get(body, 'message'))
+      : undefined;
+  if (isSerializedQueryError(err)) throw deserialize(err, statement);
+  const code = res.status === 403 ? 'PERMISSION_DENIED' : 'INTERNAL';
+  throw new CouchbaseQueryError(
+    code,
+    typeof err === 'string' ? err : res.statusText || `HTTP ${res.status}`,
+    statement,
+  );
+}
+
+export class CouchbaseClient implements DataClient, RemoteMetadataClient {
   readonly requestTimeoutMs: number = 3600000;
   private readonly attribution?: QueryAttribution;
   private readonly fetchImpl: typeof fetch;
@@ -127,9 +157,7 @@ export class CouchbaseClient implements DataClient {
       requestTimeout?: number;
       attribution?: QueryAttribution;
       fetchImpl?: typeof fetch;
-      /** Origin of the app API; defaults to window.origin + path under /api */
       baseUrl?: string;
-      /** Extra headers (e.g. session cookie for the CLI). */
       headers?: () => Record<string, string> | Promise<Record<string, string>>;
       maxBufferedBytes?: number;
     } = {},
@@ -144,16 +172,88 @@ export class CouchbaseClient implements DataClient {
     this.maxBufferedBytes = opts.maxBufferedBytes ?? DEFAULT_MAX_BUFFERED_BYTES;
   }
 
-  private url(): string {
+  resolveApiUrl(apiPath: string): string {
     const origin =
       this.baseUrl ??
       (typeof window !== 'undefined' ? window.origin : undefined) ??
       '';
-    // When baseUrl is the API root (…/api), append /couchbase/query only.
     if (origin.endsWith('/api') || origin.endsWith('/api/')) {
-      return `${origin.replace(/\/+$/, '')}/couchbase/query`;
+      const stripped = apiPath.startsWith('/api/') ? apiPath.slice(4) : apiPath;
+      return `${origin.replace(/\/+$/, '')}${stripped}`;
     }
-    return `${origin}${COUCHBASE_QUERY_PATH}`;
+    return `${origin}${apiPath}`;
+  }
+
+  private async streamEndpoint<F extends CouchbaseFormat>(args: {
+    apiPath: string;
+    payload: unknown;
+    statement: string;
+    format: CouchbaseFormat;
+    queryId: string;
+    abortSignal?: AbortSignal;
+  }): Promise<CouchbaseResultSet<F>> {
+    const timeoutSignal =
+      this.requestTimeoutMs > 0
+        ? AbortSignal.timeout(this.requestTimeoutMs)
+        : undefined;
+    const signal = combineSignals([args.abortSignal, timeoutSignal]);
+    const abortError = () =>
+      timeoutSignal?.aborted && !args.abortSignal?.aborted
+        ? new CouchbaseQueryError(
+            'TIMEOUT',
+            `Request timed out after ${this.requestTimeoutMs} ms`,
+            args.statement,
+          )
+        : new CouchbaseQueryError(
+            'CANCELED',
+            'Query was canceled',
+            args.statement,
+          );
+
+    const extraHeaders =
+      this.headers != null ? await Promise.resolve(this.headers()) : {};
+    let res: Response;
+    try {
+      res = await this.fetchImpl(this.resolveApiUrl(args.apiPath), {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...extraHeaders },
+        body: JSON.stringify(args.payload),
+        signal,
+      });
+    } catch (e) {
+      if (signal.aborted) throw abortError();
+      throw new CouchbaseQueryError(
+        'SERVICE_UNAVAILABLE',
+        e instanceof Error ? e.message : String(e),
+        args.statement,
+        { cause: e },
+      );
+    }
+
+    if (!res.ok) await throwHttpError(res, args.statement);
+
+    const responseBody = res.body;
+    async function* frames(): AsyncGenerator<Frame> {
+      try {
+        if (responseBody == null) {
+          const text = await res.text();
+          for (const line of text.split('\n')) {
+            if (line.trim() !== '') yield parseFrame(line);
+          }
+          return;
+        }
+        yield* readNdjsonFrames(responseBody);
+      } catch (e) {
+        if (signal.aborted) throw abortError();
+        throw e;
+      }
+    }
+
+    return fromFrames<F>(frames(), args.format, args.queryId, {
+      maxBufferedBytes: this.maxBufferedBytes,
+      statement: args.statement,
+    });
   }
 
   async query<F extends CouchbaseFormat>(
@@ -173,83 +273,177 @@ export class CouchbaseClient implements DataClient {
       inputs.attribution,
     );
     const queryId = buildClientContextId(inputs.queryId, attribution);
-    const timeoutSignal = AbortSignal.timeout(this.requestTimeoutMs);
-    const signal = combineSignals([inputs.abort_signal, timeoutSignal]);
+    return this.streamEndpoint({
+      apiPath: COUCHBASE_QUERY_PATH,
+      payload: buildQueryRequestBody(inputs, queryId, attribution),
+      statement,
+      format,
+      queryId,
+      abortSignal: inputs.abort_signal,
+    });
+  }
 
-    const abortError = () =>
-      timeoutSignal.aborted && !inputs.abort_signal?.aborted
-        ? new CouchbaseQueryError(
-            'TIMEOUT',
-            `Request timed out after ${this.requestTimeoutMs} ms`,
-            statement,
-          )
-        : new CouchbaseQueryError('CANCELED', 'Query was canceled', statement);
+  async queryConfig<F extends CouchbaseFormat = 'JSON'>(
+    inputs: CouchbaseQueryConfigInputs<F>,
+  ): Promise<CouchbaseResultSet<F>> {
+    if (!inputs.config?.connection) {
+      throw new CouchbaseQueryError(
+        'CONNECTION_NOT_FOUND',
+        'A connection id is required for Couchbase queries',
+        '',
+      );
+    }
+    const format: CouchbaseFormat = inputs.format ?? 'JSON';
+    const attribution = mergeQueryAttribution(this.attribution, {
+      source: inputs.config.source,
+      ...inputs.attribution,
+    });
+    const queryId = buildClientContextId(inputs.queryId, attribution);
+    const payload: CouchbaseQueryConfigRequestBody = {
+      config: inputs.config,
+      querySettings: inputs.querySettings,
+      explain: inputs.explain,
+      format,
+      columns: inputs.columns,
+      columnTypes: inputs.columnTypes,
+      timeoutMs: inputs.timeoutMs,
+      scanConsistency: inputs.scanConsistency,
+      queryId,
+      attribution,
+    };
+    return this.streamEndpoint({
+      apiPath: COUCHBASE_QUERY_CONFIG_PATH,
+      payload,
+      statement: '',
+      format,
+      queryId,
+      abortSignal: inputs.abort_signal,
+    });
+  }
 
+  async queryServiceMap(inputs: {
+    sourceId: string;
+    dateRange: [Date, Date];
+    traceId?: string;
+    samplingFactor: number;
+    where?: string;
+    whereLanguage?: 'sql' | 'lucene';
+    serviceNames?: string[];
+    abort_signal?: AbortSignal;
+    attribution?: QueryAttribution;
+  }): Promise<CouchbaseResultSet<'JSON'>> {
+    const attribution = mergeQueryAttribution(this.attribution, {
+      source: inputs.sourceId,
+      ...inputs.attribution,
+    });
+    const queryId = buildClientContextId(undefined, attribution);
+    return this.streamEndpoint({
+      apiPath: COUCHBASE_SERVICE_MAP_PATH,
+      payload: {
+        sourceId: inputs.sourceId,
+        dateRange: inputs.dateRange,
+        traceId: inputs.traceId,
+        samplingFactor: inputs.samplingFactor,
+        where: inputs.where,
+        whereLanguage: inputs.whereLanguage,
+        serviceNames: inputs.serviceNames,
+        queryId,
+        attribution,
+      },
+      statement: '',
+      format: 'JSON',
+      queryId,
+      abortSignal: inputs.abort_signal,
+    });
+  }
+
+  async querySessionsList(inputs: {
+    traceSourceId: string;
+    sessionSourceId: string;
+    hasWhere: boolean;
+    spans: unknown;
+    recordings?: unknown;
+    sessionIdsWithRecordings?: unknown;
+    otelSessionIdsWithRecordings?: unknown;
+    sessionIdsWithUserActivity?: unknown;
+    abort_signal?: AbortSignal;
+    attribution?: QueryAttribution;
+  }): Promise<CouchbaseResultSet<'JSON'>> {
+    const attribution = mergeQueryAttribution(this.attribution, {
+      source: inputs.sessionSourceId,
+      ...inputs.attribution,
+    });
+    const queryId = buildClientContextId(undefined, attribution);
+    return this.streamEndpoint({
+      apiPath: COUCHBASE_SESSIONS_LIST_PATH,
+      payload: {
+        traceSourceId: inputs.traceSourceId,
+        sessionSourceId: inputs.sessionSourceId,
+        hasWhere: inputs.hasWhere,
+        spans: inputs.spans,
+        recordings: inputs.recordings,
+        sessionIdsWithRecordings: inputs.sessionIdsWithRecordings,
+        otelSessionIdsWithRecordings: inputs.otelSessionIdsWithRecordings,
+        sessionIdsWithUserActivity: inputs.sessionIdsWithUserActivity,
+        queryId,
+        attribution,
+      },
+      statement: '',
+      format: 'JSON',
+      queryId,
+      abortSignal: inputs.abort_signal,
+    });
+  }
+
+  async requestJson(
+    apiPath: string,
+    init: {
+      method?: 'GET' | 'POST';
+      body?: unknown;
+      signal?: AbortSignal;
+    } = {},
+  ): Promise<unknown> {
+    const timeoutSignal =
+      this.requestTimeoutMs > 0
+        ? AbortSignal.timeout(this.requestTimeoutMs)
+        : undefined;
+    const signal = combineSignals([init.signal, timeoutSignal]);
     const extraHeaders =
       this.headers != null ? await Promise.resolve(this.headers()) : {};
-    let res: Response;
-    try {
-      res = await this.fetchImpl(this.url(), {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          ...extraHeaders,
-        },
-        body: JSON.stringify(
-          buildQueryRequestBody(inputs, queryId, attribution),
-        ),
-        signal,
-      });
-    } catch (e) {
-      if (signal.aborted) throw abortError();
-      throw new CouchbaseQueryError(
-        'SERVICE_UNAVAILABLE',
-        e instanceof Error ? e.message : String(e),
-        statement,
-        { cause: e },
+    const res = await this.fetchImpl(this.resolveApiUrl(apiPath), {
+      method: init.method ?? 'GET',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...extraHeaders },
+      ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+      signal,
+    });
+    if (!res.ok) await throwHttpError(res, apiPath);
+    return res.json();
+  }
+
+  async metadataRequest(
+    op: RemoteMetadataOp,
+    payload: Record<string, unknown>,
+    signal?: AbortSignal,
+  ): Promise<unknown> {
+    if (op === 'listKeyspaces') {
+      const connectionId = String(payload.connectionId ?? '');
+      return this.requestJson(
+        `/api/connections/${encodeURIComponent(connectionId)}/keyspaces`,
+        { method: 'GET', signal },
       );
     }
-
-    if (!res.ok) {
-      let body: unknown;
-      try {
-        body = await res.json();
-      } catch {
-        body = undefined;
-      }
-      const err: unknown =
-        body != null && typeof body === 'object'
-          ? Reflect.get(body, 'error')
-          : undefined;
-      if (isSerializedQueryError(err)) throw deserialize(err, statement);
-      throw new CouchbaseQueryError(
-        'INTERNAL',
-        typeof err === 'string' ? err : res.statusText || `HTTP ${res.status}`,
-        statement,
+    if (op === 'serverVersion') {
+      const connectionId = String(payload.connectionId ?? '');
+      return this.requestJson(
+        `/api/connections/${encodeURIComponent(connectionId)}/version`,
+        { method: 'GET', signal },
       );
     }
-
-    const responseBody = res.body;
-    async function* frames(): AsyncGenerator<Frame> {
-      try {
-        if (responseBody == null) {
-          const text = await res.text();
-          for (const line of text.split('\n')) {
-            if (line.trim() !== '') yield parseFrame(line);
-          }
-          return;
-        }
-        yield* readNdjsonFrames(responseBody);
-      } catch (e) {
-        if (signal.aborted) throw abortError();
-        throw e;
-      }
-    }
-
-    return fromFrames<F>(frames(), format, queryId, {
-      maxBufferedBytes: this.maxBufferedBytes,
-      statement,
+    return this.requestJson(COUCHBASE_METADATA_PATH, {
+      method: 'POST',
+      body: { op, ...payload },
+      signal,
     });
   }
 

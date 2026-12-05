@@ -8,6 +8,7 @@ import {
   serialize,
   type SerializedQueryError,
 } from './errors';
+import { keyspaceList } from './metadataSql';
 import {
   caFiles,
   connectCluster,
@@ -34,12 +35,14 @@ export type TestResult<T extends object = object> =
 export async function testConnection(
   conn: Omit<CouchbaseConnectionConfig, 'id' | 'updatedAt'>,
   timeoutMs = 5000,
-): Promise<TestResult> {
+  opts?: { includeKeyspaces?: boolean },
+): Promise<TestResult<{ accessibleKeyspaces?: Keyspace[] }>> {
   const statement = 'SELECT RAW 1';
   const caPath = conn.tlsCaCertificate
     ? caFiles.acquire(conn.tlsCaCertificate)
     : undefined;
   const opened: { cluster: Cluster | null } = { cluster: null };
+  let accessibleKeyspaces: Keyspace[] | undefined;
   const timeoutError = () =>
     new CouchbaseQueryError(
       'TIMEOUT',
@@ -52,11 +55,36 @@ export async function testConnection(
         const cluster = await connectCluster(conn, timeoutMs, caPath);
         opened.cluster = cluster;
         await cluster.query(statement, { timeout: timeoutMs, readOnly: true });
+        if (opts?.includeKeyspaces) {
+          try {
+            const ksSql = keyspaceList();
+            const res = await cluster.query(ksSql.statement, {
+              parameters: ksSql.parameters,
+              timeout: timeoutMs,
+              readOnly: true,
+            });
+            accessibleKeyspaces = (res.rows ?? [])
+              .filter(
+                (r): r is [string, string, string] =>
+                  Array.isArray(r) && r.length >= 3,
+              )
+              .map(r => ({
+                bucket: String(r[0] ?? ''),
+                scope: String(r[1] ?? ''),
+                collection: String(r[2] ?? ''),
+              }))
+              .filter(k => k.bucket && k.scope !== '_system');
+          } catch {
+            // Best-effort scope check; restricted users may lack system:all_keyspaces
+          }
+        }
       })(),
       timeoutMs,
       timeoutError,
     );
-    return { success: true };
+    return accessibleKeyspaces !== undefined
+      ? { success: true, accessibleKeyspaces }
+      : { success: true };
   } catch (e) {
     const err = fromSdkError(e, statement, {
       connecting: true,

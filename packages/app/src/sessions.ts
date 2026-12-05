@@ -2,16 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import produce from 'immer';
 import type { Metadata } from '@couchbase-traces/common-utils/dist/core/metadata';
 import { getFirstTimestampValueExpression } from '@couchbase-traces/common-utils/dist/core/utils';
-import { disjointSqlParamsTuple } from '@couchbase-traces/common-utils/dist/couchbase/sqlpp';
-import { renderChartConfig } from '@couchbase-traces/common-utils/dist/dataLayer';
 import { resolveConnectionKind } from '@couchbase-traces/common-utils/dist/dataLayer';
 import type { DataClient } from '@couchbase-traces/common-utils/dist/dataLayer/browser';
 import { filtersToQuery } from '@couchbase-traces/common-utils/dist/filters';
 import type { ResponseJSON } from '@couchbase-traces/common-utils/dist/query';
-import {
-  sqlExpr,
-  streamToAsyncIterator,
-} from '@couchbase-traces/common-utils/dist/query';
+import { streamToAsyncIterator } from '@couchbase-traces/common-utils/dist/query';
 import {
   DateRange,
   Filter,
@@ -24,10 +19,8 @@ import {
 import { useQuery, UseQueryOptions } from '@tanstack/react-query';
 
 import {
-  buildSessionsCtesCouchbase,
   rrwebBodyTypeExpr,
   toUInt64OrZeroCouchbase,
-  unionSessionIdsCouchbase,
 } from '@/couchbase/sessionsList';
 import { useQueryAttribution } from '@/queryAttribution';
 import { usePrevious } from '@/utils';
@@ -50,9 +43,7 @@ import { makeCoalescedFieldsAccessQuery } from './serviceDashboard';
 import {
   buildOtelSessionIdsWithRecordingsChartConfig,
   buildRecordingsChartConfig,
-  buildSessionsCtes,
   isOtelSessionListEnabled,
-  unionSessionIds,
 } from './sessionsListQuery';
 import { SESSION_TABLE_EXPRESSIONS, useSource } from './source';
 
@@ -108,8 +99,9 @@ export async function fetchServiceScopeFilters({
     if (!columns.some(c => c.name === 'ServiceName')) {
       return [];
     }
-    const query = await renderChartConfig(
-      {
+    const json = (await dataClient.queryChartConfig({
+      config: {
+        source: sessionSource.id,
         select: [
           { valueExpression: 'DISTINCT ServiceName', alias: 'serviceName' },
         ],
@@ -123,18 +115,8 @@ export async function fetchServiceScopeFilters({
         connection: sessionSource.connection,
       },
       metadata,
-      sessionSource.querySettings,
-    );
-    const json = await dataClient
-      .query({
-        query: query.sql,
-        query_params: query.params,
-        connectionId: sessionSource.connection,
-        format: 'JSON',
-      })
-      .then(
-        res => res.json() as Promise<ResponseJSON<{ serviceName: string }>>,
-      );
+      querySettings: sessionSource.querySettings,
+    })) as unknown as ResponseJSON<{ serviceName: string }>;
     const serviceNames = (json.data ?? [])
       .map((row: { serviceName: string }) => row.serviceName)
       .filter((name: string | null | undefined) => name != null);
@@ -259,243 +241,181 @@ export function useSessions(
         whereLanguage,
       );
 
-      const [
-        sessionsQuery,
-        sessionIdsWithRecordingsQuery,
-        sessionIdsWithUserActivityQuery,
-        recordingsQuery,
-        otelSessionIdsWithRecordingsQuery,
-      ] = await Promise.all([
-        renderChartConfig(
+      const spansConfig = {
+        source: traceSource.id,
+        select: [
           {
-            select: [
-              {
-                valueExpression: `${traceSource.serviceNameExpression}`,
-                alias: 'serviceName',
-              },
-              {
-                valueExpression: traceSessionIdExpression,
-                alias: 'sessionId',
-              },
-              // TODO: can't use aggFn max/min here for string value field
-              {
-                alias: 'maxTimestamp',
-                valueExpression: `MAX(${getFirstTimestampValueExpression(traceSource.timestampValueExpression)})`,
-              },
-              {
-                alias: 'minTimestamp',
-                valueExpression: `MIN(${getFirstTimestampValueExpression(traceSource.timestampValueExpression)})`,
-              },
-              {
-                aggFn: 'count',
-                alias: 'sessionCount',
-                valueExpression: '*',
-              },
-              {
-                aggFn: 'count',
-                aggConditionLanguage: 'lucene',
-                aggCondition: `${traceSource.eventAttributesExpression}.component:"user-interaction"`,
-                valueExpression: '',
-                alias: 'interactionCount',
-              },
-              {
-                aggFn: 'count',
-                aggConditionLanguage: 'lucene',
-                aggCondition: `${traceSource.statusCodeExpression}:error`,
-                valueExpression: '',
-                alias: 'errorCount',
-              },
-              {
-                aggFn: 'count',
-                aggConditionLanguage: 'lucene',
-                aggCondition: `${traceSource.spanNameExpression}:"record init"`,
-                valueExpression: '',
-                alias: 'recordingCount',
-              },
-              {
-                aggFn: 'count',
-                aggConditionLanguage: 'lucene',
-                aggCondition: rumSessionIdPresence(traceSessionIdCols),
-                valueExpression: '',
-                alias: 'rumRows',
-              },
-              ...FIXED_SDK_ATTRIBUTES.map(attr => ({
-                valueExpression: `MAX(${getTraceSourceFieldExpression(traceSource.eventAttributesExpression ?? 'SpanAttributes', attr)})`,
-                alias: attr,
-              })),
-              ...Object.entries(USER_ATTRIBUTES).map(([alias, keys]) => ({
-                // The non-JSON form also works on JSON columns, since the
-                // generator already wraps JSON paths in toString().
-                valueExpression: `MAX(${makeCoalescedFieldsAccessQuery(
-                  keys.map(key =>
-                    getTraceSourceFieldExpression(
-                      traceSource.eventAttributesExpression ?? 'SpanAttributes',
-                      key,
-                    ),
-                  ),
-                  false,
-                )})`,
-                alias,
-              })),
-            ],
-            from: traceSource.from,
-            dateRange,
-            where: includeOtelSessions
-              ? anySessionIdPresence(traceSessionIdCols)
-              : rumSessionIdPresence(traceSessionIdCols),
-            whereLanguage: 'lucene',
-            ...(sessionsQueryFilters.length > 0 && {
-              filters: sessionsQueryFilters,
-            }),
-            timestampValueExpression: traceSource.timestampValueExpression,
-            implicitColumnExpression: traceSource.implicitColumnExpression,
-            useTextIndexForImplicitColumn:
-              traceSource.useTextIndexForImplicitColumn,
-            ...pickSampleWeightExpressionProps(traceSource),
-            connection: traceSource.connection,
-            groupBy: [
-              { valueExpression: 'serviceName' },
-              { valueExpression: 'sessionId' },
-            ],
-            selectGroupBy: false,
+            valueExpression: `${traceSource.serviceNameExpression}`,
+            alias: 'serviceName',
           },
-          metadata,
-          traceSource.querySettings,
-        ),
-        renderChartConfig(
           {
-            select: [
-              {
-                valueExpression: `DISTINCT ${getSessionsSourceFieldExpression(
-                  sessionSource.resourceAttributesExpression ??
-                    'ResourceAttributes',
-                  'rum.sessionId',
-                )}`,
-                alias: 'sessionId',
-              },
-            ],
-            from: sessionSource.from,
-            dateRange,
-            where: `${getSessionsSourceFieldExpression(
+            valueExpression: traceSessionIdExpression,
+            alias: 'sessionId',
+          },
+          // TODO: can't use aggFn max/min here for string value field
+          {
+            alias: 'maxTimestamp',
+            valueExpression: `MAX(${getFirstTimestampValueExpression(traceSource.timestampValueExpression)})`,
+          },
+          {
+            alias: 'minTimestamp',
+            valueExpression: `MIN(${getFirstTimestampValueExpression(traceSource.timestampValueExpression)})`,
+          },
+          {
+            aggFn: 'count' as const,
+            alias: 'sessionCount',
+            valueExpression: '*',
+          },
+          {
+            aggFn: 'count' as const,
+            aggConditionLanguage: 'lucene' as const,
+            aggCondition: `${traceSource.eventAttributesExpression}.component:"user-interaction"`,
+            valueExpression: '',
+            alias: 'interactionCount',
+          },
+          {
+            aggFn: 'count' as const,
+            aggConditionLanguage: 'lucene' as const,
+            aggCondition: `${traceSource.statusCodeExpression}:error`,
+            valueExpression: '',
+            alias: 'errorCount',
+          },
+          {
+            aggFn: 'count' as const,
+            aggConditionLanguage: 'lucene' as const,
+            aggCondition: `${traceSource.spanNameExpression}:"record init"`,
+            valueExpression: '',
+            alias: 'recordingCount',
+          },
+          {
+            aggFn: 'count' as const,
+            aggConditionLanguage: 'lucene' as const,
+            aggCondition: rumSessionIdPresence(traceSessionIdCols),
+            valueExpression: '',
+            alias: 'rumRows',
+          },
+          ...FIXED_SDK_ATTRIBUTES.map(attr => ({
+            valueExpression: `MAX(${getTraceSourceFieldExpression(traceSource.eventAttributesExpression ?? 'SpanAttributes', attr)})`,
+            alias: attr,
+          })),
+          ...Object.entries(USER_ATTRIBUTES).map(([alias, keys]) => ({
+            // The non-JSON form also works on JSON columns, since the
+            // generator already wraps JSON paths in toString().
+            valueExpression: `MAX(${makeCoalescedFieldsAccessQuery(
+              keys.map(key =>
+                getTraceSourceFieldExpression(
+                  traceSource.eventAttributesExpression ?? 'SpanAttributes',
+                  key,
+                ),
+              ),
+              false,
+            )})`,
+            alias,
+          })),
+        ],
+        from: traceSource.from,
+        dateRange,
+        where: includeOtelSessions
+          ? anySessionIdPresence(traceSessionIdCols)
+          : rumSessionIdPresence(traceSessionIdCols),
+        whereLanguage: 'lucene' as const,
+        ...(sessionsQueryFilters.length > 0 && {
+          filters: sessionsQueryFilters,
+        }),
+        timestampValueExpression: traceSource.timestampValueExpression,
+        implicitColumnExpression: traceSource.implicitColumnExpression,
+        useTextIndexForImplicitColumn:
+          traceSource.useTextIndexForImplicitColumn,
+        ...pickSampleWeightExpressionProps(traceSource),
+        connection: traceSource.connection,
+        groupBy: [
+          { valueExpression: 'serviceName' },
+          { valueExpression: 'sessionId' },
+        ],
+        selectGroupBy: false,
+      };
+
+      const sessionIdsWithRecordingsConfig = {
+        source: sessionSource.id,
+        select: [
+          {
+            valueExpression: `DISTINCT ${getSessionsSourceFieldExpression(
               sessionSource.resourceAttributesExpression ??
                 'ResourceAttributes',
               'rum.sessionId',
-            )} IN (SELECT sessions.sessionId FROM ${SESSIONS_CTE_NAME})`,
-            whereLanguage: 'sql',
-            timestampValueExpression: sessionSource.timestampValueExpression,
-            implicitColumnExpression: undefined,
-            connection: sessionSource.connection,
+            )}`,
+            alias: 'sessionId',
           },
-          metadata,
-          sessionSource.querySettings,
-        ),
-        renderChartConfig(
+        ],
+        from: sessionSource.from,
+        dateRange,
+        where: `${getSessionsSourceFieldExpression(
+          sessionSource.resourceAttributesExpression ?? 'ResourceAttributes',
+          'rum.sessionId',
+        )} IN (SELECT sessions.sessionId FROM ${SESSIONS_CTE_NAME})`,
+        whereLanguage: 'sql' as const,
+        timestampValueExpression: sessionSource.timestampValueExpression,
+        implicitColumnExpression: undefined,
+        connection: sessionSource.connection,
+      };
+
+      const sessionIdsWithUserActivityConfig = {
+        source: traceSource.id,
+        select: [
           {
-            select: [
-              {
-                valueExpression: `DISTINCT ${getTraceSourceFieldExpression(traceSource.resourceAttributesExpression ?? 'ResourceAttributes', 'rum.sessionId')}`,
-                alias: 'sessionId',
-              },
-            ],
-            from: traceSource.from,
-            dateRange,
-            where: `(${traceSource.spanNameExpression}='record init' OR ${traceSource.spanNameExpression}='visibility') AND (${getTraceSourceFieldExpression(traceSource.resourceAttributesExpression ?? 'ResourceAttributes', 'rum.sessionId')} IN (SELECT sessions.sessionId FROM ${SESSIONS_CTE_NAME}))`,
-            whereLanguage: 'sql',
-            timestampValueExpression: traceSource.timestampValueExpression,
-            implicitColumnExpression: traceSource.implicitColumnExpression,
-            useTextIndexForImplicitColumn:
-              traceSource.useTextIndexForImplicitColumn,
-            connection: traceSource?.connection,
+            valueExpression: `DISTINCT ${getTraceSourceFieldExpression(traceSource.resourceAttributesExpression ?? 'ResourceAttributes', 'rum.sessionId')}`,
+            alias: 'sessionId',
           },
-          metadata,
-          traceSource.querySettings,
-        ),
+        ],
+        from: traceSource.from,
+        dateRange,
+        where: `(${traceSource.spanNameExpression}='record init' OR ${traceSource.spanNameExpression}='visibility') AND (${getTraceSourceFieldExpression(traceSource.resourceAttributesExpression ?? 'ResourceAttributes', 'rum.sessionId')} IN (SELECT sessions.sessionId FROM ${SESSIONS_CTE_NAME}))`,
+        whereLanguage: 'sql' as const,
+        timestampValueExpression: traceSource.timestampValueExpression,
+        implicitColumnExpression: traceSource.implicitColumnExpression,
+        useTextIndexForImplicitColumn:
+          traceSource.useTextIndexForImplicitColumn,
+        connection: traceSource?.connection,
+      };
+
+      const recordingsConfig =
         includeOtelSessions && !where
-          ? renderChartConfig(
-              buildRecordingsChartConfig({
+          ? {
+              ...buildRecordingsChartConfig({
                 sessionSource,
                 dateRange,
                 getSessionSourceFieldExpression:
                   getSessionsSourceFieldExpression,
                 dialect,
               }),
-              metadata,
-              sessionSource.querySettings,
-            )
-          : undefined,
+              source: sessionSource.id,
+            }
+          : undefined;
+
+      const otelSessionIdsWithRecordingsConfig =
         includeOtelSessions && where
-          ? renderChartConfig(
-              buildOtelSessionIdsWithRecordingsChartConfig({
+          ? {
+              ...buildOtelSessionIdsWithRecordingsChartConfig({
                 sessionSource,
                 dateRange,
                 getSessionSourceFieldExpression:
                   getSessionsSourceFieldExpression,
                 sessionsCteName: SESSIONS_CTE_NAME,
               }),
-              metadata,
-              sessionSource.querySettings,
-            )
-          : undefined,
-      ]).then(frags =>
-        // The fragments are spliced into one statement below.
-        dialect === 'couchbase' ? disjointSqlParamsTuple(frags) : frags,
-      );
-
-      const buildCtes =
-        dialect === 'couchbase'
-          ? buildSessionsCtesCouchbase
-          : buildSessionsCtes;
-      const unionIds =
-        dialect === 'couchbase' ? unionSessionIdsCouchbase : unionSessionIds;
-
-      const sessionsCTE = buildCtes({
-        name: SESSIONS_CTE_NAME,
-        spans: sessionsQuery,
-        recordings: recordingsQuery,
-        // If the user is giving us an explicit query, we don't need to filter out sessions with no interactions
-        // this is because the events that match the query might not be user interactions, and we'll just show 0 results otherwise.
-        withActivityFilter: !where,
-      });
-
-      // SQL++ `SELECT *` nests each row under its keyspace alias and
-      // `IN (SELECT x …)` compares against {"x": …} objects; spell out the
-      // columns and select RAW ids there.
-      const rowColumns =
-        dialect === 'couchbase' ? `${SESSIONS_CTE_NAME}.*` : '*';
-      const idsOf = (cte: string) =>
-        dialect === 'couchbase'
-          ? `SELECT RAW ${cte}.sessionId FROM ${cte}`
-          : `SELECT ${cte}.sessionId FROM ${cte}`;
-      const finalQuery =
-        where && where.length > 0
-          ? sqlExpr`
-        ${sessionsCTE},
-        sessionIdsWithRecordings AS (${unionIds(
-          sessionIdsWithRecordingsQuery,
-          otelSessionIdsWithRecordingsQuery,
-        )}),
-        sessionIdsWithUserActivity AS (${sessionIdsWithUserActivityQuery})
-        SELECT ${rowColumns}
-        FROM ${SESSIONS_CTE_NAME}
-        WHERE ${SESSIONS_CTE_NAME}.sessionId IN (
-          ${idsOf('sessionIdsWithRecordings')}
-        ) OR ${SESSIONS_CTE_NAME}.sessionId IN (
-          ${idsOf('sessionIdsWithUserActivity')}
-        )
-        ORDER BY maxTimestamp DESC
-      `
-          : sqlExpr`
-        ${sessionsCTE}
-        SELECT ${rowColumns}
-        FROM ${SESSIONS_CTE_NAME}
-        ORDER BY maxTimestamp DESC
-        `;
+              source: sessionSource.id,
+            }
+          : undefined;
 
       const json = await dataClient
-        .query({
-          query: finalQuery.sql,
-          query_params: finalQuery.params,
-          connectionId: traceSource?.connection,
+        .querySessionsList({
+          traceSourceId: traceSource.id,
+          sessionSourceId: sessionSource.id,
+          hasWhere: Boolean(where && where.length > 0),
+          spans: spansConfig,
+          recordings: recordingsConfig,
+          sessionIdsWithRecordings: sessionIdsWithRecordingsConfig,
+          otelSessionIdsWithRecordings: otelSessionIdsWithRecordingsConfig,
+          sessionIdsWithUserActivity: sessionIdsWithUserActivityConfig,
         })
         .then(res => res.json());
 
@@ -605,6 +525,7 @@ export function buildRRWebStreamChartConfig({
   dialect = 'clickhouse',
 }: {
   source: {
+    id?: string;
     from: TSessionSource['from'];
     timestampValueExpression: string;
     connection: string;
@@ -665,6 +586,7 @@ export function buildRRWebStreamChartConfig({
       },
     ],
     dateRange: [startDate, endDate] as [Date, Date],
+    source: source.id,
     from: source.from,
     whereLanguage: 'lucene' as const,
     where: `ServiceName:"${serviceName}" AND ${sessionIdFilter(sessionTableSessionIdColumns(), sessionId, sessionIdKey)}`,
@@ -767,32 +689,27 @@ export function useRRWebEventStream(
       );
       await resolveConnectionKind(source.connection);
       const dialect = 'couchbase' as const;
-      const query = await renderChartConfig(
-        buildRRWebStreamChartConfig({
-          source,
-          serviceName,
-          sessionId,
-          sessionIdKey,
-          startDate: new Date(parseInt(startTime)),
-          endDate: new Date(parseInt(endTime)),
-          limit: Math.min(MAX_LIMIT, parseInt(queryLimit)),
-          offset: parseInt(offset),
-          getSessionSourceFieldExpression,
-          preciseTimestampExpression,
-          dialect,
-        }),
-        metadata,
-        source.querySettings,
-      );
+      const rrwebConfig = buildRRWebStreamChartConfig({
+        source,
+        serviceName,
+        sessionId,
+        sessionIdKey,
+        startDate: new Date(parseInt(startTime)),
+        endDate: new Date(parseInt(endTime)),
+        limit: Math.min(MAX_LIMIT, parseInt(queryLimit)),
+        offset: parseInt(offset),
+        getSessionSourceFieldExpression,
+        preciseTimestampExpression,
+        dialect,
+      });
 
       const format = 'JSONEachRow';
       const fetchPromise = (async () => {
         const dataClient = getDataClient({ attribution });
-        const resultSet = await dataClient.query({
-          query: query.sql,
-          query_params: query.params,
+        const resultSet = await dataClient.queryConfig({
+          config: rrwebConfig,
+          querySettings: source.querySettings,
           format,
-          connectionId: source.connection,
           // Cancels the request when the stream is replaced (query key
           // change), times out, or the consumer unmounts — otherwise a
           // replaced stream keeps downloading and delivering rows to its

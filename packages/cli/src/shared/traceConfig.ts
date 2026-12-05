@@ -70,6 +70,7 @@ export function buildTraceSpansConfig(opts: {
   ];
 
   return {
+    source: source.id,
     select,
     from: source.from,
     where: `${traceIdExpr} = '${traceId}'`,
@@ -117,6 +118,7 @@ export function buildTraceLogsConfig(opts: {
   ];
 
   return {
+    source: source.id,
     select,
     from: source.from,
     where: `${traceIdExpr} = '${traceId}'`,
@@ -164,6 +166,7 @@ export function buildTraceRowDetailConfig(opts: {
   }
 
   return {
+    source: source.id,
     select: [{ valueExpression: '*' }] as SelectList,
     from: source.from,
     where: clauses.join(' AND '),

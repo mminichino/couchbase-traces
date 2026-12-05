@@ -37,7 +37,7 @@ const SQLPP_STATEMENT_KEYWORDS: ReadonlySet<string> = new Set([
 ]);
 
 /** Index just past a comment starting at `i`, or `i` when there is none. */
-function skipComment(s: string, i: number): number {
+export function skipComment(s: string, i: number): number {
   if (s.startsWith('--', i)) {
     const nl = s.indexOf('\n', i + 2);
     return nl < 0 ? s.length : nl + 1;

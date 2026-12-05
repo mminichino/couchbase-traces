@@ -221,4 +221,78 @@ describe('request helpers', () => {
       ).timeoutMs,
     ).toBe(5000);
   });
+
+  it('queryConfig posts to /api/couchbase/query-config and parses frames', async () => {
+    const fetchImpl = jest.fn().mockResolvedValue(ndjsonResponse(FRAMES));
+    const client = new CouchbaseClient({
+      fetchImpl,
+      baseUrl: 'http://app.test/api',
+    });
+    const rs = await client.queryConfig({
+      config: {
+        connection: 'conn1',
+        source: 'src1',
+        from: { databaseName: 'otel', tableName: 'otel_logs' },
+        select: 'Body',
+        where: '',
+      } as never,
+      queryId: 'qc1',
+    });
+    const out = await rs.json();
+    expect(out.data).toEqual([{ n: '1' }, { n: '2' }]);
+    expect(fetchImpl.mock.calls[0][0]).toBe(
+      'http://app.test/api/couchbase/query-config',
+    );
+  });
+
+  it('metadataRequest routes listKeyspaces, serverVersion, and inferFields', async () => {
+    const fetchImpl = jest.fn().mockImplementation(async () => {
+      return new Response(
+        JSON.stringify([
+          { bucket: 'otel', scope: 'default', collection: 'otel_logs' },
+        ]),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
+    });
+    const client = new CouchbaseClient({
+      fetchImpl,
+      baseUrl: 'http://app.test',
+    });
+    const ks = await client.metadataRequest('listKeyspaces', {
+      connectionId: 'c1',
+    });
+    expect(ks).toHaveLength(1);
+    expect(fetchImpl.mock.calls[0][0]).toBe(
+      'http://app.test/api/connections/c1/keyspaces',
+    );
+
+    fetchImpl.mockImplementationOnce(async () => {
+      return new Response(JSON.stringify({ version: '8.0.0' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    await client.metadataRequest('serverVersion', { connectionId: 'c1' });
+    expect(fetchImpl.mock.calls[1][0]).toBe(
+      'http://app.test/api/connections/c1/version',
+    );
+
+    fetchImpl.mockImplementationOnce(async () => {
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    await client.metadataRequest('inferFields', {
+      connectionId: 'c1',
+      databaseName: 'otel',
+      tableName: 'otel_logs',
+    });
+    expect(fetchImpl.mock.calls[2][0]).toBe(
+      'http://app.test/api/couchbase/metadata',
+    );
+  });
 });

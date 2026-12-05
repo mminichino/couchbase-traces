@@ -1,3 +1,4 @@
+import { CouchbaseQueryError } from '@couchbase-traces/common-utils/dist/couchbase/errors';
 import { trace } from '@opentelemetry/api';
 import type { NextFunction, Request, Response } from 'express';
 
@@ -46,8 +47,14 @@ export const appErrorHandler = (
 ) => {
   const parserErrorType = bodyParserErrorType(err);
   const clientDisconnect = isClientDisconnect(err);
-  const operational = clientDisconnect || isOperationalError(err);
-  const statusCode = err.statusCode ?? StatusCode.INTERNAL_SERVER;
+  const isCouchbaseClientErr =
+    err instanceof CouchbaseQueryError && err.httpStatus < 500;
+  const operational =
+    clientDisconnect || isCouchbaseClientErr || isOperationalError(err);
+  const statusCode =
+    err instanceof CouchbaseQueryError
+      ? err.httpStatus
+      : (err.statusCode ?? StatusCode.INTERNAL_SERVER);
   apiErrorCounter.add(1, {
     operational,
     status_code: statusCode,
@@ -94,7 +101,9 @@ export const appErrorHandler = (
   }
 
   const userFacingErrorMessage = operational
-    ? err.name || err.message
+    ? err instanceof CouchbaseQueryError
+      ? err.message
+      : err.name || err.message
     : err instanceof SyntaxError && err.message.includes('JSON')
       ? 'Invalid JSON payload'
       : 'Something went wrong :(';

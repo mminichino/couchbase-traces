@@ -18,6 +18,8 @@ import {
   updateSource,
 } from '@/controllers/sources';
 import { getNonNullUserWithTeam } from '@/middleware/auth';
+import { resolveRequestEffectivePrivileges } from '@/rbac/resolve';
+import { canSeeSource } from '@/rbac/sourceAccess';
 import { rejectPromqlBody } from '@/utils/rejectPromql';
 import { idSchema } from '@/utils/zod';
 
@@ -40,10 +42,10 @@ async function checkSourceForConnection(
 router.get('/', async (req, res, next) => {
   try {
     const { teamId } = getNonNullUserWithTeam(req);
-
+    const eff = await resolveRequestEffectivePrivileges(req);
     const sources = await getSources(teamId.toString());
 
-    return res.json(sources);
+    return res.json(eff ? sources.filter(s => canSeeSource(eff, s)) : sources);
   } catch (e) {
     next(e);
   }

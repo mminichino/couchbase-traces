@@ -8,6 +8,7 @@ import type { McpErrorResult } from '@/mcp/utils/errors';
 import { mcpUserError } from '@/mcp/utils/errors';
 import { assertMcpSliceForConnection } from '@/mcp/utils/mcpSlice';
 import { DataClient } from '@/query';
+import { withInternalMetadataBypass } from '@/rbac';
 
 export function durationDivisor(precision: number): number {
   return Math.pow(10, Math.max(0, precision - 3));
@@ -61,12 +62,13 @@ export async function runRows<T>(
   q: SqlPP,
   connectionId: string,
 ): Promise<T[]> {
-  const result = await dataClient.query({
-    query: q.statement,
-    query_params: q.parameters,
-    format: 'JSONEachRow',
-    connectionId,
-  });
-  const rows = await result.json<T>();
-  return Array.isArray(rows) ? rows : (rows?.data ?? []);
+  const result = await withInternalMetadataBypass(() =>
+    dataClient.query({
+      query: q.statement,
+      query_params: q.parameters,
+      format: 'JSONEachRow',
+      connectionId,
+    }),
+  );
+  return result.json<T>();
 }
