@@ -6,6 +6,10 @@ export type ReportingConfig = {
   escapeFormulas: boolean;
   runnerConcurrency: number;
   chunkMaxBytes: number;
+  reporterToken: string;
+  renderTokenTtlSeconds: number;
+  renderTimeoutMs: number;
+  renderStaleThresholdMs: number;
 };
 
 const HARD_MAX_CHUNK_BYTES = 10 * 1024 * 1024; // 10 MiB (well below 20 MiB Couchbase doc limit)
@@ -51,6 +55,22 @@ export function getReportingConfig(
     8 * 1024 * 1024,
     HARD_MAX_CHUNK_BYTES,
   );
+  const reporterToken = (env.CBT_REPORTER_TOKEN ?? '').trim();
+  const renderTokenTtlSeconds = parsePositiveInt(
+    env.CBT_RENDER_TOKEN_TTL_SECONDS,
+    120,
+    300,
+  );
+  const renderTimeoutMs = parsePositiveInt(
+    env.CBT_REPORT_RENDER_TIMEOUT_MS,
+    120_000,
+    600_000,
+  );
+  const renderStaleThresholdMs = parsePositiveInt(
+    env.CBT_REPORT_RENDER_STALE_MS,
+    Math.max(45_000, Math.min(renderTimeoutMs + 30_000, 180_000)),
+    600_000,
+  );
 
   return {
     retentionDays,
@@ -60,5 +80,9 @@ export function getReportingConfig(
     escapeFormulas,
     runnerConcurrency,
     chunkMaxBytes,
+    reporterToken,
+    renderTokenTtlSeconds,
+    renderTimeoutMs,
+    renderStaleThresholdMs,
   };
 }

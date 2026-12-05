@@ -132,6 +132,16 @@ spec:
                 secretKeyRef:
                   name: {{ $secretName }}
                   key: {{ .Values.auth.secretKeys.ingestToken }}
+            {{- if .Values.reporter.enabled }}
+            - name: CBT_REPORTER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.reporterToken }}
+                  optional: true
+            - name: CBT_REPORT_RENDER_TIMEOUT_MS
+              value: {{ .Values.reporter.renderTimeoutMs | quote }}
+            {{- end }}
             {{- if .Values.otelCollector.enabled }}
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: {{ printf "http://%s:%v" (include "couchbase-traces.otelCollectorFullname" .) .Values.otelCollector.service.otlpHttpPort | quote }}

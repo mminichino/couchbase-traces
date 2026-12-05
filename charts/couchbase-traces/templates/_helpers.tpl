@@ -114,6 +114,10 @@ Component resource/service names.
 {{- printf "%s-ingest" (include "couchbase-traces.fullname" .) | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
+{{- define "couchbase-traces.reporterFullname" -}}
+{{- printf "%s-reporter" (include "couchbase-traces.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
 {{- define "couchbase-traces.otelCollectorFullname" -}}
 {{- printf "%s-otel-collector" (include "couchbase-traces.fullname" .) | trunc 63 | trimSuffix "-" }}
 {{- end }}
@@ -173,6 +177,9 @@ Validate chart values early so invalid configurations fail at render/lint time.
 {{- end -}}
 {{- if and (eq .Values.auth.existingSecret "") (ne .Values.auth.ingestToken "") (lt (len .Values.auth.ingestToken) 32) -}}
 {{- fail "auth.ingestToken must be at least 32 characters" -}}
+{{- end -}}
+{{- if and (eq .Values.auth.existingSecret "") (ne .Values.auth.reporterToken "") (lt (len .Values.auth.reporterToken) 32) -}}
+{{- fail "auth.reporterToken must be at least 32 characters" -}}
 {{- end -}}
 {{- if not (has .Values.otelCollector.mode (list "opamp" "standalone")) -}}
 {{- fail "otelCollector.mode must be either \"opamp\" or \"standalone\"" -}}

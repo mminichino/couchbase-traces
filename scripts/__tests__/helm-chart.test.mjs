@@ -23,7 +23,7 @@ function helmTemplate(extraArgs = []) {
 }
 
 describe('charts/couchbase-traces', () => {
-  it('defaults app, ingest, and otel-collector image tags to the project version', () => {
+  it('defaults app, ingest, reporter, and otel-collector image tags to the project version', () => {
     const res = helmTemplate();
     assert.equal(res.status, 0, res.stderr);
     const ver = ROOT_VERSION.replace(/\./g, '\\.');
@@ -35,6 +35,12 @@ describe('charts/couchbase-traces', () => {
       res.stdout,
       new RegExp(
         `image: "ghcr\\.io/mminichino/couchbase-traces-ingest:${ver}"`,
+      ),
+    );
+    assert.match(
+      res.stdout,
+      new RegExp(
+        `image: "ghcr\\.io/mminichino/couchbase-traces-reporter:${ver}"`,
       ),
     );
     assert.match(

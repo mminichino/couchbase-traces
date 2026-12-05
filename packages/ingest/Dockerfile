@@ -14,6 +14,7 @@ COPY packages/cbt-eval/package.json packages/cbt-eval/package.json
 COPY packages/ingest/package.json packages/ingest/package.json
 COPY packages/otel-collector/package.json packages/otel-collector/package.json
 COPY packages/otel-node/package.json packages/otel-node/package.json
+COPY packages/reporter/package.json packages/reporter/package.json
 
 RUN corepack enable && yarn install --mode=skip-build
 

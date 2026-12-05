@@ -217,10 +217,13 @@ export function ReportsPage() {
                         </Table.Td>
                         <Table.Td>
                           <Text size="xs">
-                            {(
-                              job.rowCount || job.progress.rowsExported
-                            ).toLocaleString()}{' '}
-                            rows · {formatBytes(job.sizeBytes)}
+                            {job.type === 'pdf' || job.type === 'png'
+                              ? formatBytes(
+                                  job.sizeBytes || job.progress.bytesWritten,
+                                )
+                              : `${(
+                                  job.rowCount || job.progress.rowsExported
+                                ).toLocaleString()} rows · ${formatBytes(job.sizeBytes)}`}
                           </Text>
                         </Table.Td>
                         {showOwnerCol && (

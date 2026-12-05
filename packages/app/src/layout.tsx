@@ -7,6 +7,7 @@ import { IconX } from '@tabler/icons-react';
 
 import { useBrandDisplayName } from '@/brand';
 import AppNav from '@/components/AppNav';
+import { useDashboardPrintMode } from '@/components/Reports/printMode';
 import { IS_LEGACY_ENGINE_BUILD } from '@/config';
 import { QueryAttributionProvider } from '@/queryAttribution';
 
@@ -38,6 +39,7 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
   );
   const [hasMounted, setHasMounted] = React.useState(false); // prevents banner flash
   React.useEffect(() => setHasMounted(true), []);
+  const printMode = useDashboardPrintMode();
   const kioskQueryValue = router.query.kiosk;
   const isDashboardKioskMode =
     (router.pathname === '/dashboards' ||
@@ -47,12 +49,30 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
   const bannerIsActive =
     hasMounted &&
     !isDashboardKioskMode &&
+    !printMode.isPrintMode &&
     IS_LEGACY_ENGINE_BUILD &&
     bannerState === 'opened';
 
   React.useEffect(() => {
     window.dispatchEvent(new Event('resize'));
-  }, [isDashboardKioskMode]);
+  }, [isDashboardKioskMode, printMode.isPrintMode]);
+
+  if (printMode.isPrintMode) {
+    return (
+      <div
+        className="cbt-print-root"
+        data-cbt-print-layout={printMode.layout}
+        style={{
+          minHeight: '100%',
+          height: 'auto',
+          width: '100%',
+          overflow: 'visible',
+        }}
+      >
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div className={bannerIsActive ? 'app-layout-with-banner' : 'app-layout'}>

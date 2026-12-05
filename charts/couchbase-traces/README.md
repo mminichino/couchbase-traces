@@ -8,6 +8,8 @@ Autonomous Operator) or **Capella** (8.x):
   OpAMP server, and alert scheduler
 - **Ingest** (`ghcr.io/mminichino/couchbase-traces-ingest`) — OTLP receiver
   writing telemetry documents to Couchbase
+- **Reporter** (`ghcr.io/mminichino/couchbase-traces-reporter`) — isolated
+  headless Chromium worker rendering dashboard PDF and PNG exports
 - **OpenTelemetry collector**
   (`ghcr.io/mminichino/couchbase-traces-otel-collector`) — OTLP gRPC/HTTP
   gateway managed via OpAMP (or standalone)
@@ -38,6 +40,7 @@ kubectl -n couchbase-traces create secret generic cbt-secrets \
   --from-literal=monitor-password='<MONITOR_PASSWORD_OR_EMPTY>' \
   --from-literal=admin-password='<ADMIN_PASSWORD_IF_SETUP_ENABLED>' \
   --from-literal=ingest-token="$(openssl rand -hex 24)" \
+  --from-literal=reporter-token="$(openssl rand -hex 24)" \
   --from-literal=express-session-secret="$(openssl rand -hex 32)" \
   --from-literal=api-key='' \
   --from-literal=token-encryption-key="$(openssl rand -hex 32)"
@@ -92,6 +95,9 @@ helm upgrade --install couchbase-traces couchbase-traces/couchbase-traces \
 | `ingest.enabled`             | `true`                    | Deploy the OTLP ingest service                                                |
 | `ingest.image.tag`           | `""`                      | Image tag override (defaults to `.Chart.AppVersion`)                          |
 | `ingest.ttl.*`               | `"720h"`                  | Per-signal TTL (`logs`, `traces`, `metrics`, `sessions`)                      |
+| `reporter.enabled`           | `true`                    | Deploy the isolated PDF/PNG Chromium reporting worker                         |
+| `reporter.image.tag`         | `""`                      | Image tag override (defaults to `.Chart.AppVersion`)                          |
+| `reporter.concurrency`       | `2`                       | Concurrent Chromium render contexts per reporter pod                          |
 | `otelCollector.enabled`      | `true`                    | Deploy the OpenTelemetry collector                                            |
 | `otelCollector.mode`         | `"opamp"`                 | `"opamp"` or `"standalone"`                                                   |
 | `otelCollector.image.tag`    | `""`                      | Image tag override (defaults to `.Chart.AppVersion`)                          |

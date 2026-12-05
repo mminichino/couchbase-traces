@@ -108,6 +108,7 @@ describe('version locations', () => {
         'pkg:ingest',
         'pkg:otel-collector',
         'pkg:otel-node',
+        'pkg:reporter',
         'chart:Chart.yaml:version',
         'chart:Chart.yaml:appVersion',
         'env:CODE_VERSION',

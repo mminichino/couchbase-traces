@@ -2864,6 +2864,27 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@couchbase-traces/reporter@workspace:packages/reporter":
+  version: 0.0.0-use.local
+  resolution: "@couchbase-traces/reporter@workspace:packages/reporter"
+  dependencies:
+    "@couchbase-traces/common-utils": "workspace:*"
+    "@couchbase-traces/otel-node": "workspace:*"
+    "@opentelemetry/api": "npm:~1.9.1"
+    "@types/jest": "npm:^29.5.14"
+    "@types/node": "npm:^22.15.18"
+    eslint: "npm:^9.39.1"
+    jest: "npm:^30.2.0"
+    playwright-core: "npm:1.57.0"
+    ts-jest: "npm:^29.4.11"
+    tsc-alias: "npm:^1.8.8"
+    tsx: "npm:^4.20.6"
+    typescript: "npm:^6.0.3"
+    typescript-eslint: "npm:^8.46.0"
+    zod: "npm:3.25"
+  languageName: unknown
+  linkType: soft
+
 "@couchbase/couchbase-darwin-arm64-napi@npm:4.7.2":
   version: 4.7.2
   resolution: "@couchbase/couchbase-darwin-arm64-napi@npm:4.7.2"

@@ -1,0 +1,119 @@
+{{- if .Values.reporter.enabled -}}
+{{- include "couchbase-traces.validateValues" . -}}
+{{- $secretName := include "couchbase-traces.secretName" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "couchbase-traces.reporterFullname" . }}
+  labels:
+    {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "reporter") | nindent 4 }}
+spec:
+  replicas: {{ .Values.reporter.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "couchbase-traces.componentSelectorLabels" (dict "root" . "component" "reporter") | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.reporter.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "reporter") | nindent 8 }}
+        {{- with .Values.reporter.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "couchbase-traces.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+      {{- with .Values.reporter.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: reporter
+          {{- with .Values.reporter.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          image: {{ include "couchbase-traces.image" (dict "image" .Values.reporter.image "chart" .Chart) | quote }}
+          imagePullPolicy: {{ .Values.reporter.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.reporter.service.port }}
+              protocol: TCP
+          env:
+            - name: CBT_REPORTER_PORT
+              value: {{ .Values.reporter.service.port | quote }}
+            - name: CBT_REPORTER_API_URL
+              value: {{ printf "http://%s:%v" (include "couchbase-traces.appFullname" .) .Values.app.service.apiPort | quote }}
+            - name: CBT_REPORTER_APP_URL
+              value: {{ printf "http://%s:%v" (include "couchbase-traces.appFullname" .) .Values.app.service.appPort | quote }}
+            - name: CBT_REPORTER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.auth.secretKeys.reporterToken }}
+                  optional: true
+            - name: CBT_REPORTER_CONCURRENCY
+              value: {{ .Values.reporter.concurrency | quote }}
+            - name: CBT_REPORTER_RECYCLE_AFTER
+              value: {{ .Values.reporter.recycleAfterRenders | quote }}
+            - name: CBT_REPORT_RENDER_TIMEOUT_MS
+              value: {{ .Values.reporter.renderTimeoutMs | quote }}
+            {{- if .Values.otelCollector.enabled }}
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ printf "http://%s:%v" (include "couchbase-traces.otelCollectorFullname" .) .Values.otelCollector.service.otlpHttpPort | quote }}
+            {{- end }}
+            - name: OTEL_SERVICE_NAME
+              value: "cbt-oss-reporter"
+            {{- with .Values.reporter.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          volumeMounts:
+            - name: dshm
+              mountPath: /dev/shm
+            - name: tmp
+              mountPath: /tmp
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          {{- with .Values.reporter.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes:
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.reporter.shmSizeLimit }}
+        - name: tmp
+          emptyDir: {}
+      {{- with .Values.reporter.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.reporter.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.reporter.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
