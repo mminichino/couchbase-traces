@@ -14,6 +14,7 @@ import * as config from '@/config';
 import { getMetadataStore, metadataReadiness } from '@/metadata';
 import type { IUser } from '@/metadata/schemas/user';
 import type { MetadataStore } from '@/metadata/types';
+import { getCachedPrivilege, setCachedPrivilege } from '@/rbac/privilegeCache';
 
 export const EMPTY_EFFECTIVE_PRIVILEGES: EffectivePrivileges =
   unionRoleDefinitions([]);
@@ -73,32 +74,53 @@ export async function resolveUserPrivilegesInTeam(
   teamId: string,
   store: MetadataStore = getMetadataStore(),
 ): Promise<EffectivePrivileges | null> {
-  const user = await store.users.getById(userId);
-  if (!user || user.isDisabled || user.isVirtual) return null;
+  const cached = getCachedPrivilege(store, userId, teamId);
+  if (cached.hit) {
+    return cached.value;
+  }
 
-  const team = await store.teams.getById(teamId);
-  if (!team || team.deletingAt) return null;
-
-  const superuser = await isGlobalSuperuser(user, store);
-  const allMemberships = await store.memberships.listByUser(user._id);
-  const membership = allMemberships.find(m => m.teamId === teamId) ?? null;
-
-  if (!superuser && !membership) {
+  const [user, team] = await Promise.all([
+    store.users.getById(userId),
+    store.teams.getById(teamId),
+  ]);
+  if (!user || user.isDisabled || user.isVirtual) {
+    setCachedPrivilege(store, userId, teamId, null);
+    return null;
+  }
+  if (!team || team.deletingAt) {
+    setCachedPrivilege(store, userId, teamId, null);
     return null;
   }
 
-  const [teamResolved, membershipResolved, memberTeamDocs] = await Promise.all([
+  const allMemberships = await store.memberships.listByUser(user._id);
+  const memberTeamDocs = await Promise.all(
+    allMemberships.map(m => store.teams.getById(m.teamId)),
+  );
+  const activeTeams = memberTeamDocs.filter((t): t is NonNullable<typeof t> =>
+    Boolean(t && !t.deletingAt),
+  );
+
+  const superuser =
+    config.IS_LOCAL_APP_MODE ||
+    Boolean(user.isSuperuser) ||
+    allMemberships.some(m => m.roleIds.includes('superuser')) ||
+    activeTeams.some(t => t.isAdminTeam || t.roleIds.includes('superuser'));
+
+  const membership = allMemberships.find(m => m.teamId === teamId) ?? null;
+
+  if (!superuser && !membership) {
+    setCachedPrivilege(store, userId, teamId, null);
+    return null;
+  }
+
+  const [teamResolved, membershipResolved] = await Promise.all([
     store.roles.resolveMany(team.roleIds),
     membership
       ? store.roles.resolveMany(membership.roleIds)
       : { roles: [] as RoleDefinition[], missingIds: [] as string[] },
-    Promise.all(allMemberships.map(m => store.teams.getById(m.teamId))),
   ]);
   const teamRoles = teamResolved.roles;
   const membershipRoles = membershipResolved.roles;
-  const activeTeams = memberTeamDocs.filter((t): t is NonNullable<typeof t> =>
-    Boolean(t && !t.deletingAt),
-  );
   const memberTeamTokens = [
     ...new Set([
       ...activeTeams.map(t => t.name),
@@ -118,11 +140,13 @@ export async function resolveUserPrivilegesInTeam(
     attributes: user.attributes,
   };
 
-  return resolveEffectivePrivileges({
+  const resolved = resolveEffectivePrivileges({
     principal,
     teamRoles,
     membershipRoles,
   });
+  setCachedPrivilege(store, userId, teamId, resolved);
+  return resolved;
 }
 
 /**
@@ -134,6 +158,11 @@ export async function resolveOrgKeyPrivileges(
   teamId: string,
   store: MetadataStore = getMetadataStore(),
 ): Promise<EffectivePrivileges> {
+  const cached = getCachedPrivilege(store, orgKeyUser._id, teamId);
+  if (cached.hit && cached.value) {
+    return cached.value;
+  }
+
   const assignedIds =
     orgKeyUser.roleIds && orgKeyUser.roleIds.length > 0
       ? orgKeyUser.roleIds
@@ -163,13 +192,15 @@ export async function resolveOrgKeyPrivileges(
     attributes: orgKeyUser.attributes,
   };
 
-  return resolveEffectivePrivileges({
+  const resolved = resolveEffectivePrivileges({
     principal,
     teamRoles: [],
     membershipRoles: [],
     orgKeyRoleCap: orgKeyRoles,
     creatorEffective,
   });
+  setCachedPrivilege(store, orgKeyUser._id, teamId, resolved);
+  return resolved;
 }
 
 /**

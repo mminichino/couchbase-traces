@@ -21,6 +21,49 @@ import { TeamRepository } from '@/metadata/repos/teams';
 import { UploadJobRepository } from '@/metadata/repos/uploadJobs';
 import { UserRepository } from '@/metadata/repos/users';
 import { WebhookRepository } from '@/metadata/repos/webhooks';
+import type { MetaCollection, MetaKv } from '@/metadata/types';
+import { invalidatePrivilegeCache } from '@/rbac/privilegeCache';
+
+const RBAC_COLLECTIONS = new Set<MetaCollection>([
+  'teams',
+  'memberships',
+  'roles',
+]);
+
+function wrapRbacInvalidatingKv(getKv: () => MetaKv): MetaKv {
+  const maybeInvalidate = (c: MetaCollection) => {
+    if (RBAC_COLLECTIONS.has(c)) {
+      invalidatePrivilegeCache();
+    }
+  };
+  return {
+    get: (c, key) => getKv().get(c, key),
+    getMany: (c, keys) => getKv().getMany(c, keys),
+    insert: async (c, key, value, o) => {
+      const cas = await getKv().insert(c, key, value, o);
+      maybeInvalidate(c);
+      return cas;
+    },
+    replace: async (c, key, value, o) => {
+      const cas = await getKv().replace(c, key, value, o);
+      maybeInvalidate(c);
+      return cas;
+    },
+    upsert: async (c, key, value, o) => {
+      const cas = await getKv().upsert(c, key, value, o);
+      maybeInvalidate(c);
+      return cas;
+    },
+    remove: async (c, key, o) => {
+      const ok = await getKv().remove(c, key, o);
+      if (ok) maybeInvalidate(c);
+      return ok;
+    },
+    touch: (c, key, expiry) => getKv().touch(c, key, expiry),
+    upsertBinary: (c, key, value, o) => getKv().upsertBinary(c, key, value, o),
+    getBinary: (c, key) => getKv().getBinary(c, key),
+  };
+}
 
 /**
  * The entity repositories switched so far (C1: identity, C2: connections and
@@ -53,11 +96,29 @@ export type Repositories = {
 };
 
 export function createRepositories(deps: RepoDeps): Repositories {
+  const wrappedKv = wrapRbacInvalidatingKv(() => deps.kv);
+  const rbacDeps: RepoDeps = {
+    get kv() {
+      return wrappedKv;
+    },
+    get find() {
+      return deps.find;
+    },
+    get tx() {
+      return deps.tx;
+    },
+    get queries() {
+      return deps.queries;
+    },
+    get now() {
+      return deps.now;
+    },
+  };
   return {
-    teams: new TeamRepository(deps),
-    users: new UserRepository(deps),
-    memberships: new MembershipRepository(deps),
-    roles: new RoleRepository(deps),
+    teams: new TeamRepository(rbacDeps),
+    users: new UserRepository(rbacDeps),
+    memberships: new MembershipRepository(rbacDeps),
+    roles: new RoleRepository(rbacDeps),
     auditLogs: new AuditLogRepository(deps),
     teamInvites: new TeamInviteRepository(deps),
     connections: new ConnectionRepository(deps),

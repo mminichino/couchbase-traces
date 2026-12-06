@@ -15,6 +15,7 @@ local command.
 | ----------------------- | ------------------------------------------------------------ | -------------------------------------------------- |
 | UI and API image        | `ghcr.io/mminichino/couchbase-traces`                        | `X.Y.Z`, `X.Y`, `X`, and `latest` (newest release) |
 | Ingest image            | `ghcr.io/mminichino/couchbase-traces-ingest`                 | Same                                               |
+| Reporter image          | `ghcr.io/mminichino/couchbase-traces-reporter`               | Same                                               |
 | OpenTelemetry collector | `ghcr.io/mminichino/couchbase-traces-otel-collector`         | Same                                               |
 | Helm chart              | `https://mminichino.github.io/couchbase-traces` (`gh-pages`) | `couchbase-traces-X.Y.Z.tgz` + `index.yaml`        |
 | Git tag                 | `vX.Y.Z` (annotated, on `main`)                              |                                                    |

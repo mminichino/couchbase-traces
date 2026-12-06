@@ -68,6 +68,10 @@ export class AlertsPage {
     return card.locator('[data-testid^="alert-link-"]');
   }
 
+  get createAlertButton(): Locator {
+    return this.alertsButton;
+  }
+
   /**
    * Open alerts creation modal
    */

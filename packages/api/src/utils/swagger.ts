@@ -54,6 +54,11 @@ export const swaggerOptions = {
         description:
           'Endpoints for creating and downloading data export and report jobs',
       },
+      {
+        name: 'Data',
+        description:
+          'Document, streaming bulk, count, and by-query Data API endpoints',
+      },
     ],
     components: {
       securitySchemes: {
@@ -70,7 +75,7 @@ export const swaggerOptions = {
       },
     ],
   },
-  apis: ['./src/routers/external-api/**/*.ts'], // Path to the API routes files
+  apis: ['./src/routers/external-api/**/*.ts', './src/dataApi/openapiDoc.ts'], // Path to the API routes files
 };
 
 export function setupSwagger(app: Application) {

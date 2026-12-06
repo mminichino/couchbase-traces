@@ -32,6 +32,7 @@ import {
   type VirtualUserInput,
 } from '@/metadata/schemas/user';
 import { claimUnique, releaseUnique, resolveUnique } from '@/metadata/unique';
+import { invalidatePrivilegeCache } from '@/rbac/privilegeCache';
 
 export const ORG_API_KEY_PREFIX = 'cbt_org_';
 
@@ -95,6 +96,7 @@ export class UserRepository {
     try {
       await claimUnique(this.kv, ACCESS_KEY, [doc.accessKey], id);
       await this.kv.insert('users', id, doc);
+      invalidatePrivilegeCache();
     } catch (err) {
       await releaseUnique(this.kv, ACCESS_KEY, [doc.accessKey], id);
       await releaseUnique(this.kv, EMAIL, [doc.email], id);
@@ -335,7 +337,11 @@ export class UserRepository {
       skipped = next === null;
       return next && { ...next, updatedAt: iso(this.now()) };
     });
-    return res && !skipped ? withoutSecret(toUser(id, res.after)) : null;
+    if (res && !skipped) {
+      invalidatePrivilegeCache();
+      return withoutSecret(toUser(id, res.after));
+    }
+    return null;
   }
 
   setDefaultTeam(id: Id, teamId: Id): Promise<IUser | null> {
@@ -493,6 +499,7 @@ export class UserRepository {
       await releaseUnique(this.kv, ACCESS_KEY, [outcome.user.accessKey], id);
       await releaseUnique(this.kv, EMAIL, [outcome.user.email], id);
     }
+    invalidatePrivilegeCache();
     return 'deleted';
   }
 
@@ -514,6 +521,7 @@ export class UserRepository {
     await this.kv.remove('users', id);
     await releaseUnique(this.kv, ACCESS_KEY, [doc.accessKey], id);
     await releaseUnique(this.kv, EMAIL, [doc.email], id);
+    invalidatePrivilegeCache();
     return true;
   }
 }

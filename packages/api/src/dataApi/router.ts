@@ -1,3 +1,5 @@
+import './openapiDoc';
+
 import { DataApiError } from '@couchbase-traces/common-utils/dist/dataApi';
 import express, {
   type NextFunction,

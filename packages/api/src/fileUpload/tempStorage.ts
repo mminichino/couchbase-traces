@@ -11,6 +11,10 @@ import {
   SpoofedOrBinaryFileError,
   type UploadRowError,
 } from '@couchbase-traces/common-utils/dist/fileUpload';
+import {
+  formatRfc4180Field,
+  serializeCsvCellValue,
+} from '@couchbase-traces/common-utils/dist/reporting';
 import { z } from 'zod';
 
 import { getUploadConfig } from './config';
@@ -300,15 +304,7 @@ export function getSessionPayloadPath(sessionId: string): string {
 }
 
 function escapeCsvCell(value: string): string {
-  if (
-    value.includes(',') ||
-    value.includes('"') ||
-    value.includes('\n') ||
-    value.includes('\r')
-  ) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
+  return formatRfc4180Field(serializeCsvCellValue(value, true));
 }
 
 export function formatErrorsCsv(errors: readonly UploadRowError[]): string {

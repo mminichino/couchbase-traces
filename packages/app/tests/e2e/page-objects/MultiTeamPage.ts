@@ -19,6 +19,7 @@ export class MultiTeamPage {
   readonly navSavedSearchesLink: Locator;
   readonly navAlertsLink: Locator;
   readonly navDashboardsLink: Locator;
+  readonly navUploadLink: Locator;
   readonly navTeamSettingsLink: Locator;
 
   constructor(page: Page) {
@@ -49,6 +50,7 @@ export class MultiTeamPage {
     this.navSavedSearchesLink = page.getByTestId('nav-link-search-list');
     this.navAlertsLink = page.getByTestId('nav-link-alerts');
     this.navDashboardsLink = page.getByTestId('nav-link-dashboards-list');
+    this.navUploadLink = page.getByTestId('nav-link-upload');
     this.navTeamSettingsLink = page.getByTestId('nav-link-team');
   }
 
@@ -117,6 +119,7 @@ export async function cleanupMultiTeamArtifacts(
     teamName?: string;
     teamDeleted?: boolean;
     userIds?: string[];
+    roleIds?: string[];
   },
 ) {
   if (ids.dashboardId) {
@@ -128,6 +131,13 @@ export async function cleanupMultiTeamArtifacts(
     for (const userId of ids.userIds) {
       await page.request
         .delete(`${apiUrl}/security/users/${userId}`)
+        .catch(() => {});
+    }
+  }
+  if (ids.roleIds) {
+    for (const roleId of ids.roleIds) {
+      await page.request
+        .delete(`${apiUrl}/security/roles/${roleId}`)
         .catch(() => {});
     }
   }

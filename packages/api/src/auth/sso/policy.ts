@@ -42,27 +42,42 @@ export async function isEffectiveSuperuserForLogin(
 
 /**
  * Rejects open redirects, protocol-relative URLs (`//evil.com`), backslashes,
- * control characters, and auth loop paths.
+ * control characters, normalized host escapes, and auth loop paths.
  */
-export function sanitizeReturnTo(raw: unknown): string {
-  if (typeof raw !== 'string') return '/search';
+export function sanitizeReturnTo(
+  raw: unknown,
+  fallback: string = '/search',
+): string {
+  if (typeof raw !== 'string') return fallback;
   const trimmed = raw.trim();
   if (
     !trimmed.startsWith('/') ||
     trimmed.startsWith('//') ||
     trimmed.startsWith('/\\') ||
+    trimmed.includes('\\') ||
     trimmed.length > 1024 ||
     // eslint-disable-next-line no-control-regex
     /[\x00-\x1f\x7f]/.test(trimmed)
   ) {
-    return '/search';
+    return fallback;
+  }
+  try {
+    const parsed = new URL(trimmed, 'http://cbt-internal.invalid');
+    if (
+      parsed.origin !== 'http://cbt-internal.invalid' ||
+      parsed.pathname.startsWith('//')
+    ) {
+      return fallback;
+    }
+  } catch {
+    return fallback;
   }
   if (
-    trimmed === '/' ||
     trimmed.startsWith('/login') ||
-    trimmed.startsWith('/register')
+    trimmed.startsWith('/register') ||
+    (trimmed === '/' && fallback !== '/')
   ) {
-    return '/search';
+    return fallback;
   }
   return trimmed;
 }

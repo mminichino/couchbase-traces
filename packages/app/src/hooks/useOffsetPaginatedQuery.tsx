@@ -257,12 +257,12 @@ const queryFn: QueryFunction<TQueryFnData, TQueryKey, TPageParam> = async ({
       ? { columns: rawSqlColumns }
       : {};
 
-  const resultSet = await dataClient.query<'JSON'>({
-    query: query.sql,
-    query_params: query.params,
+  const resultSet = await dataClient.queryConfig<'JSON'>({
+    config: windowedConfig,
+    querySettings: source?.querySettings,
     format: 'JSON',
     abort_signal: abortController?.signal || signal,
-    connectionId: config.connection,
+    attribution: attribution ?? { source: config.source },
     ...hints,
   });
 
