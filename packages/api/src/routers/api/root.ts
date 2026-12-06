@@ -24,6 +24,7 @@ import { findUserByEmail, registerUser } from '@/controllers/user';
 import { DuplicateKeyError, getMetadataStore } from '@/metadata';
 import { authenticate } from '@/metadata/auth/localStrategy';
 import { handleAuthError, redirectToDashboard } from '@/middleware/auth';
+import { loginRateLimiter } from '@/middleware/loginRateLimiter';
 import { recordAuditFromRequest } from '@/rbac';
 import { setupTeamDefaults } from '@/setupDefaults';
 import logger from '@/utils/logger';
@@ -82,6 +83,7 @@ router.get('/installation', async (_, res: InstallationEspRes, next) => {
 
 router.post(
   '/login/password',
+  loginRateLimiter,
   passport.authenticate('local', {
     failWithError: true,
     failureMessage: true,
@@ -92,6 +94,7 @@ router.post(
 
 router.post(
   '/register/password',
+  loginRateLimiter,
   validateRequest({ body: registrationSchema }),
   async (req, res, next) => {
     try {
@@ -249,7 +252,7 @@ router.get('/team/invite/:token', async (req, res, next) => {
   }
 });
 
-router.post('/team/setup/:token', async (req, res, next) => {
+router.post('/team/setup/:token', loginRateLimiter, async (req, res, next) => {
   try {
     const { password } = req.body;
     const { token } = req.params;

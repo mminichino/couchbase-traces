@@ -17,6 +17,7 @@ import {
   isUserOrAccessKeyAuthenticated,
 } from './middleware/auth';
 import defaultCors from './middleware/cors';
+import { csrfSessionGuard } from './middleware/csrf';
 import { appErrorHandler } from './middleware/error';
 import { attachRoutePrivileges, HTTP_ROUTE_PRIVILEGES } from './rbac';
 import { renderSessionRouter } from './reporting/renderSession';
@@ -114,6 +115,7 @@ app.use(function (req, res, next) {
   next();
 });
 app.use(defaultCors);
+app.use(csrfSessionGuard);
 
 // ---------------------------------------------------------------------
 // ----------------------- Internal Routers ----------------------------

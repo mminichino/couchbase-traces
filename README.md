@@ -8,10 +8,25 @@ ClickHouse or MongoDB is needed.
 
 ## Status
 
-Version 1.0 has every upstream feature, with these exceptions: PromQL and the
-careers page are dropped, and the ClickHouse pages are replaced by Couchbase
-equivalents. Each one is signed off in [docs/parity.md](docs/parity.md). The
-latest acceptance run is in [docs/acceptance.md](docs/acceptance.md).
+Couchbase Traces includes full observability search, dashboards, traces,
+metrics, sessions, alerts, and Kubernetes views on Couchbase SQL++, plus
+enterprise access control and data workflows:
+
+- **Multi-team & granular RBAC** with row-level (RLS) and field-level (FLS)
+  security ([docs/rbac.md](docs/rbac.md), [docs/security.md](docs/security.md))
+- **Enterprise Single Sign-On** via OpenID Connect and SAML 2.0 with JIT
+  provisioning and IdP group-to-team mapping ([docs/sso.md](docs/sso.md))
+- **Document & Bulk Data API** (`/api/v2/data/*`) compatible with Beats,
+  Fluent Bit, Vector, and Logstash ([docs/data-api.md](docs/data-api.md))
+- **Browser file upload** for CSV, NDJSON, and unstructured log files
+  ([docs/upload.md](docs/upload.md))
+- **Data & visual reporting** exporting CSV, NDJSON, multi-tile ZIP, and
+  headless-Chromium dashboard PDF/PNG ([docs/reporting.md](docs/reporting.md))
+
+PromQL and the careers page are dropped, and the ClickHouse pages are replaced
+by Couchbase equivalents; each exception is signed off in
+[docs/parity.md](docs/parity.md). The latest acceptance run is in
+[docs/acceptance.md](docs/acceptance.md).
 
 ## Supported versions
 
@@ -29,6 +44,7 @@ latest acceptance run is in [docs/acceptance.md](docs/acceptance.md).
 | ----------------------- | ---------------------------------------------------- |
 | UI and API              | `ghcr.io/mminichino/couchbase-traces`                |
 | Ingest                  | `ghcr.io/mminichino/couchbase-traces-ingest`         |
+| PDF/PNG Reporter        | `ghcr.io/mminichino/couchbase-traces-reporter`       |
 | OpenTelemetry collector | `ghcr.io/mminichino/couchbase-traces-otel-collector` |
 
 Releases are tagged `X.Y.Z`, `X.Y`, `X`, and `latest`. The all-in-one image

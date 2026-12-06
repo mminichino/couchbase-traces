@@ -2,6 +2,7 @@ import express from 'express';
 
 import { getMetadataStore } from '@/metadata';
 import { authProviderToPublic } from '@/metadata/repos/authProviders';
+import { loginRateLimiter } from '@/middleware/loginRateLimiter';
 import { recordAuditFromRequest } from '@/rbac/audit';
 import logger from '@/utils/logger';
 
@@ -52,7 +53,7 @@ router.get('/providers', async (_req, res, next) => {
 /**
  * Initiates OIDC Authorization Code + PKCE (S256) flow for `:providerId`.
  */
-router.get('/oidc/:providerId/login', async (req, res) => {
+router.get('/oidc/:providerId/login', loginRateLimiter, async (req, res) => {
   const { providerId } = req.params;
   const returnTo = sanitizeReturnTo(req.query.returnTo);
   const store = getMetadataStore();
@@ -115,7 +116,7 @@ router.get('/oidc/:providerId/login', async (req, res) => {
  * Handles OIDC Authorization Code callback, validates state/PKCE/nonce/ID token,
  * reconciles SSO group memberships, and establishes an authenticated session.
  */
-router.get('/oidc/:providerId/callback', async (req, res) => {
+router.get('/oidc/:providerId/callback', loginRateLimiter, async (req, res) => {
   const { providerId } = req.params;
   const store = getMetadataStore();
   const provider = await resolveEnabledSsoProviderOrRedirect(

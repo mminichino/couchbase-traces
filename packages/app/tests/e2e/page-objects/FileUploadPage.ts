@@ -3,6 +3,7 @@ import { expect, Locator, Page } from '@playwright/test';
 export class FileUploadPage {
   readonly page: Page;
   readonly container: Locator;
+  readonly accessDeniedAlert: Locator;
   readonly fileInput: Locator;
   readonly previewStep: Locator;
   readonly previewNextButton: Locator;
@@ -19,6 +20,7 @@ export class FileUploadPage {
   constructor(page: Page) {
     this.page = page;
     this.container = page.getByTestId('file-upload-page');
+    this.accessDeniedAlert = page.getByTestId('upload-access-denied');
     this.fileInput = page.getByLabel('Upload file input');
     this.previewStep = page.getByTestId('upload-preview-step');
     this.previewNextButton = page.getByTestId('upload-preview-next-btn');

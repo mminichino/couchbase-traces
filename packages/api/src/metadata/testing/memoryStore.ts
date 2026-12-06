@@ -5,6 +5,7 @@ import { MemoryFind } from '@/metadata/testing/memoryFind';
 import { MemoryKv } from '@/metadata/testing/memoryKv';
 import { MemoryTransactions } from '@/metadata/testing/memoryTx';
 import type { MetadataReadiness, MetadataStore } from '@/metadata/types';
+import { invalidatePrivilegeCache } from '@/rbac/privilegeCache';
 
 export type MemoryStore = MetadataStore & { kv: MemoryKv; reset(): void };
 
@@ -32,6 +33,7 @@ export function createMemoryStore(o: { now?: () => Date } = {}): MemoryStore {
     },
     reset: () => {
       kv.clear();
+      invalidatePrivilegeCache();
       state = { ready: true, state: 'ready' };
     },
   };

@@ -14,7 +14,7 @@ Couchbase Traces can be deployed in a few different ways:
 
 ## Container image names
 
-Releases publish three images to `ghcr.io/mminichino`. Each release is tagged
+Releases publish four images to `ghcr.io/mminichino`. Each release is tagged
 `X.Y.Z`, `X.Y`, and `X`, and the newest release also gets `latest`. A prerelease
 such as `1.1.0-rc.1` gets only its exact tag. `docker-compose.yml` pulls
 `${IMAGE_VERSION}` (the major tag, `IMAGE_VERSION=1` in `.env.example`), so it
@@ -24,6 +24,7 @@ follows patch and minor releases.
 | --------------------------- | ---------------------------------------------------- | --------- |
 | Couchbase Traces (UI + API) | `ghcr.io/mminichino/couchbase-traces`                | Yes       |
 | Ingest                      | `ghcr.io/mminichino/couchbase-traces-ingest`         | Yes       |
+| PDF/PNG Reporter            | `ghcr.io/mminichino/couchbase-traces-reporter`       | Yes       |
 | OpenTelemetry collector     | `ghcr.io/mminichino/couchbase-traces-otel-collector` | Yes       |
 | All-in-one (with auth)      | `ghcr.io/mminichino/couchbase-traces-all-in-one`     | No        |
 
@@ -40,11 +41,11 @@ Each tags the same names as above with the full version and the major tag.
 
 The Helm chart under [`charts/couchbase-traces`](charts/couchbase-traces) is
 published to GitHub Pages. Chart version `X.Y.Z` is kept in lock-step with the
-release version and defaults all three product container images (`app`,
-`ingest`, and `otel-collector`) to tag `X.Y.Z`.
+release version and defaults all four product container images (`app`,
+`ingest`, `reporter`, and `otel-collector`) to tag `X.Y.Z`.
 
 Add the Helm repository and create a Secret holding your Couchbase credentials
-and shared ingest token:
+and shared ingest and reporter tokens:
 
 ```bash
 helm repo add couchbase-traces https://mminichino.github.io/couchbase-traces
@@ -58,6 +59,7 @@ kubectl -n couchbase-traces create secret generic cbt-secrets \
   --from-literal=monitor-password='' \
   --from-literal=admin-password='<ADMIN_PASSWORD_IF_SETUP_ENABLED>' \
   --from-literal=ingest-token="$(openssl rand -hex 24)" \
+  --from-literal=reporter-token="$(openssl rand -hex 24)" \
   --from-literal=express-session-secret="$(openssl rand -hex 32)" \
   --from-literal=api-key='' \
   --from-literal=token-encryption-key="$(openssl rand -hex 32)"

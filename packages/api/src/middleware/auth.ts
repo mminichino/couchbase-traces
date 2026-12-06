@@ -4,6 +4,7 @@ import type { Connection } from '@couchbase-traces/common-utils/dist/types';
 import type { NextFunction, Request, Response } from 'express';
 import { serializeError } from 'serialize-error';
 
+import { sanitizeReturnTo } from '@/auth/sso/policy';
 import * as config from '@/config';
 import { touchOrgApiKeyLastUsed } from '@/controllers/orgApiKey';
 import { findUserByAccessKey, ORG_API_KEY_PREFIX } from '@/controllers/user';
@@ -66,14 +67,7 @@ export function redirectToDashboard(req: Request, res: Response) {
             typeof req.body.returnTo === 'string'
           ? req.body.returnTo
           : '';
-    const safePath =
-      rawReturnTo.startsWith('/') &&
-      !rawReturnTo.startsWith('//') &&
-      !rawReturnTo.startsWith('/\\') &&
-      !rawReturnTo.startsWith('/login') &&
-      !rawReturnTo.startsWith('/register')
-        ? rawReturnTo
-        : '/';
+    const safePath = sanitizeReturnTo(rawReturnTo, '/');
     return res.redirect(303, `${config.FRONTEND_REDIRECT_BASE}${safePath}`);
   } else {
     logger.error(

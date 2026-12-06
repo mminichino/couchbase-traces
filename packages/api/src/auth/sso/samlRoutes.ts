@@ -1,6 +1,7 @@
 import express, { type Request, type Response } from 'express';
 
 import { getMetadataStore, isValidId } from '@/metadata';
+import { loginRateLimiter } from '@/middleware/loginRateLimiter';
 import { recordAuditFromRequest } from '@/rbac/audit';
 import logger from '@/utils/logger';
 
@@ -56,57 +57,61 @@ samlRouter.get('/saml/:providerId/metadata', async (req, res, next) => {
 /**
  * SP-initiated SAML 2.0 login (`GET /auth/saml/:providerId/login`).
  */
-samlRouter.get('/saml/:providerId/login', async (req, res) => {
-  const { providerId } = req.params;
-  const returnTo = sanitizeReturnTo(req.query.returnTo);
-  const store = getMetadataStore();
-  const provider = await resolveEnabledSsoProviderOrRedirect(
-    req,
-    res,
-    providerId,
-    'saml',
-  );
-  if (!provider) return;
+samlRouter.get(
+  '/saml/:providerId/login',
+  loginRateLimiter,
+  async (req, res) => {
+    const { providerId } = req.params;
+    const returnTo = sanitizeReturnTo(req.query.returnTo);
+    const store = getMetadataStore();
+    const provider = await resolveEnabledSsoProviderOrRedirect(
+      req,
+      res,
+      providerId,
+      'saml',
+    );
+    if (!provider) return;
 
-  try {
-    const urls = resolvePublicSamlUrls(req, provider);
-    const authorizeUrl = await buildSamlLoginRedirect({
-      provider,
-      urls,
-      kv: store.kv,
-      returnTo,
-    });
-    return res.redirect(302, authorizeUrl);
-  } catch (err) {
-    const code =
-      err instanceof SsoProtocolError ? err.code : 'saml_login_init_error';
-    const message = err instanceof Error ? err.message : String(err);
-    logger.error(
-      { err, providerId: provider._id, code },
-      'SAML login initiation failed',
-    );
-    await store.authProviders.recordError(provider._id, code, message);
-    await recordAuditFromRequest(req, {
-      actorId: null,
-      actorEmail: null,
-      actorType: 'anonymous',
-      action: 'sso.login.failure',
-      targetType: 'auth_provider',
-      targetId: provider._id,
-      outcome: 'error',
-      details: { protocol: 'saml', code, message },
-    });
-    return res.redirect(
-      302,
-      resolveFrontendRedirectUrl('/login?err=ssoFailed'),
-    );
-  }
-});
+    try {
+      const urls = resolvePublicSamlUrls(req, provider);
+      const authorizeUrl = await buildSamlLoginRedirect({
+        provider,
+        urls,
+        kv: store.kv,
+        returnTo,
+      });
+      return res.redirect(302, authorizeUrl);
+    } catch (err) {
+      const code =
+        err instanceof SsoProtocolError ? err.code : 'saml_login_init_error';
+      const message = err instanceof Error ? err.message : String(err);
+      logger.error(
+        { err, providerId: provider._id, code },
+        'SAML login initiation failed',
+      );
+      await store.authProviders.recordError(provider._id, code, message);
+      await recordAuditFromRequest(req, {
+        actorId: null,
+        actorEmail: null,
+        actorType: 'anonymous',
+        action: 'sso.login.failure',
+        targetType: 'auth_provider',
+        targetId: provider._id,
+        outcome: 'error',
+        details: { protocol: 'saml', code, message },
+      });
+      return res.redirect(
+        302,
+        resolveFrontendRedirectUrl('/login?err=ssoFailed'),
+      );
+    }
+  },
+);
 
 /**
  * SAML 2.0 Assertion Consumer Service (`POST /auth/saml/:providerId/acs`).
  */
-samlRouter.post('/saml/:providerId/acs', async (req, res) => {
+samlRouter.post('/saml/:providerId/acs', loginRateLimiter, async (req, res) => {
   const { providerId } = req.params;
   const store = getMetadataStore();
   const provider = await resolveEnabledSsoProviderOrRedirect(
