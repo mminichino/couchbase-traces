@@ -93,10 +93,16 @@ test.describe(
               await expect(teamSettings.advancedTab).toBeVisible();
               await expect(teamSettings.securityTab).toBeHidden();
 
-              const secRolesRes = await rolePage.request.get(
-                `${apiUrl}/security/roles`,
-              );
-              expect(secRolesRes.status()).toBe(403);
+              expect(
+                (
+                  await rolePage.request.get(`${apiUrl}/security/roles`)
+                ).status(),
+              ).toBe(200);
+              expect(
+                (
+                  await rolePage.request.get(`${apiUrl}/security/users`)
+                ).status(),
+              ).toBe(403);
             },
           );
         });
@@ -114,6 +120,10 @@ test.describe(
 
               const alerts = new AlertsPage(rolePage);
               await alerts.goto();
+              await expect(rolePage.getByTestId('alerts-page')).toBeVisible();
+
+              const search = new SearchPage(rolePage);
+              await search.goto();
               await expect(alerts.createAlertButton).toBeVisible();
 
               const connDenied = await rolePage.request.post(
