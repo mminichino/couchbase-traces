@@ -202,7 +202,8 @@ test.describe(
                       connection: createdConnectionId,
                       source: createdSourceId,
                       displayType: 'search',
-                      select: 'Timestamp, ServiceName, Body',
+                      select:
+                        'Timestamp, ServiceName, Body, ResourceAttributes',
                       from: env.logFrom,
                       timestampValueExpression: 'Timestamp',
                       where: '',
@@ -214,12 +215,14 @@ test.describe(
                 },
               );
               expect(allowedQuery.status()).toBe(200);
-              const queryRows = parseNdjsonRows<{ ServiceName: string }>(
-                await allowedQuery.text(),
-              );
+              const queryRows = parseNdjsonRows<{
+                ServiceName: string;
+                ResourceAttributes?: unknown;
+              }>(await allowedQuery.text());
               expect(queryRows.length).toBeGreaterThan(0);
               for (const r of queryRows) {
                 expect(r.ServiceName).toBe('frontend');
+                expect(r.ResourceAttributes).toBeUndefined();
               }
 
               const ungrantedQuery = await rolePage.request.post(
@@ -230,10 +233,10 @@ test.describe(
                       connection: createdConnectionId,
                       source: createdSourceId,
                       displayType: 'search',
-                      select: 'Timestamp, ResourceAttributes',
+                      select: 'Timestamp, ServiceName',
                       from: env.logFrom,
                       timestampValueExpression: 'Timestamp',
-                      where: '',
+                      where: 'ResourceAttributes.host.name:*',
                       whereLanguage: 'lucene',
                       dateRange,
                       limit: { limit: 5 },
