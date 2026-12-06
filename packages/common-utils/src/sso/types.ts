@@ -114,31 +114,46 @@ export const OidcProviderApiSchema = OidcProviderInputSchema.omit({
 });
 export type OidcProviderApi = z.infer<typeof OidcProviderApiSchema>;
 
-export const SamlProviderInputSchema = z.object({
-  idpEntityId: z.string().trim().min(1).max(512),
-  idpSsoUrl: z.string().trim().url(),
-  idpSloUrl: z.string().trim().url().optional(),
-  idpCertificatesPem: z.array(z.string().trim().min(1)).min(1),
-  spEntityId: z.string().trim().min(1).max(512),
-  spSigningKeyPem: z.string().min(1).optional(),
-  spSigningCertPem: z.string().min(1).optional(),
-  nameIdFormat: z
-    .string()
-    .trim()
-    .min(1)
-    .default('urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress'),
+export const SamlSecurityFlagsSchema = z.object({
   wantAssertionsSigned: z.boolean().default(true),
   wantAuthnResponseSigned: z.boolean().default(false),
+  signAuthnRequests: z.boolean().default(false),
+  spEncryptionEnabled: z.boolean().default(false),
+  allowSha1Signatures: z.boolean().default(false),
+  sloEnabled: z.boolean().default(false),
   allowIdpInitiated: z.boolean().default(false),
-  defaultRelayState: z.string().trim().max(512).optional(),
-  acceptedClockSkewMs: z.number().int().min(0).max(300_000).default(60_000),
 });
+
+export const SamlProviderInputSchema = z
+  .object({
+    idpEntityId: z.string().trim().min(1).max(512),
+    idpSsoUrl: z.string().trim().url(),
+    idpSloUrl: z.string().trim().url().optional(),
+    idpMetadataUrl: z.string().trim().url().optional(),
+    idpCertificatesPem: z.array(z.string().trim().min(1)).min(1),
+    spEntityId: z.string().trim().min(1).max(512),
+    spSigningKeyPem: z.string().min(1).optional(),
+    spSigningCertPem: z.string().min(1).optional(),
+    spSecondarySigningKeyPem: z.string().min(1).nullable().optional(),
+    spSecondarySigningCertPem: z.string().min(1).nullable().optional(),
+    nameIdFormat: z
+      .string()
+      .trim()
+      .min(1)
+      .default('urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress'),
+    defaultRelayState: z.string().trim().max(512).optional(),
+    acceptedClockSkewMs: z.number().int().min(0).max(300_000).default(60_000),
+  })
+  .merge(SamlSecurityFlagsSchema);
 export type SamlProviderInput = z.infer<typeof SamlProviderInputSchema>;
 
 export const SamlProviderApiSchema = SamlProviderInputSchema.omit({
   spSigningKeyPem: true,
+  spSecondarySigningKeyPem: true,
 }).extend({
   hasSpSigningKey: z.boolean(),
+  hasSpSecondarySigningKey: z.boolean(),
+  idpMetadataLastRefreshedAt: z.string().nullable().optional(),
 });
 export type SamlProviderApi = z.infer<typeof SamlProviderApiSchema>;
 
@@ -203,12 +218,31 @@ export const CreateAuthProviderBodySchema = AuthProviderCommonSchema.extend({
         message: 'Private key is required for private_key_jwt authentication',
       });
     }
-  } else if (val.type === 'saml' && !val.saml) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ['saml'],
-      message: 'SAML configuration is required when type is saml',
-    });
+  } else if (val.type === 'saml') {
+    if (!val.saml) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['saml'],
+        message: 'SAML configuration is required when type is saml',
+      });
+      return;
+    }
+    if (!val.saml.wantAssertionsSigned && !val.saml.wantAuthnResponseSigned) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['saml', 'wantAssertionsSigned'],
+        message:
+          'At least one of wantAssertionsSigned or wantAuthnResponseSigned must be enabled',
+      });
+    }
+    if (val.saml.allowIdpInitiated && !val.saml.defaultRelayState?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['saml', 'defaultRelayState'],
+        message:
+          'defaultRelayState is required when IdP-initiated login is enabled',
+      });
+    }
   }
 });
 export type CreateAuthProviderBody = z.infer<
@@ -271,6 +305,10 @@ export const SsoProviderTestResultSchema = z.object({
   userinfoEndpoint: z.string().optional(),
   endSessionEndpoint: z.string().optional(),
   jwksKeyCount: z.number().int().nonnegative().optional(),
+  idpEntityId: z.string().optional(),
+  idpSsoUrl: z.string().optional(),
+  idpCertCount: z.number().int().nonnegative().optional(),
+  idpCertEarliestNotAfter: z.string().optional(),
   error: z.string().optional(),
 });
 export type SsoProviderTestResult = z.infer<typeof SsoProviderTestResultSchema>;

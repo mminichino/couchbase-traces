@@ -1,6 +1,6 @@
 # Single Sign-On (OIDC) Administration Guide
 
-Couchbase Traces supports enterprise Single Sign-On via **OpenID Connect (OIDC)** using Authorization Code flow with mandatory **PKCE (`S256`)**, state and nonce validation, JWKS signature verification, Just-In-Time (JIT) user provisioning, and automatic IdP group-to-team membership reconciliation.
+Couchbase Traces supports enterprise Single Sign-On via **OpenID Connect (OIDC)** using Authorization Code flow with mandatory **PKCE (`S256`)**, state and nonce validation, JWKS signature verification, Just-In-Time (JIT) user provisioning, and automatic IdP group-to-team membership reconciliation. For SAML 2.0 Service Provider configuration, see [`docs/sso-saml.md`](./sso-saml.md).
 
 ## Supported Identity Providers
 

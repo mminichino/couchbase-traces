@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import CopyToClipboard from 'react-copy-to-clipboard';
-import type { AuthProviderApi } from '@couchbase-traces/common-utils/dist/sso';
+import type {
+  AuthProviderApi,
+  SsoProviderType,
+} from '@couchbase-traces/common-utils/dist/sso';
 import {
   Alert,
+  Anchor,
   Button,
   Card,
   Code,
@@ -19,6 +23,7 @@ import EmptyState from '@/components/EmptyState';
 import { readTeamErrorMessage } from '@/components/TeamSettings/TeamsManagementSection';
 import {
   useDeleteSsoProvider,
+  useRefreshSamlMetadata,
   useSsoProviders,
   useTestSavedSsoProvider,
   useUpdateSsoProvider,
@@ -30,11 +35,14 @@ import { useSecurityRoles } from '@/usePrivileges';
 import { toIdNameOptions } from './SecurityUsersSubtab';
 import { SsoProviderEditorModal } from './SsoProviderEditorModal';
 
+function getOrigin(): string {
+  return typeof window !== 'undefined'
+    ? window.location.origin
+    : 'https://traces.example.com';
+}
+
 function buildCallbackUrl(provider: AuthProviderApi): string {
-  const origin =
-    typeof window !== 'undefined'
-      ? window.location.origin
-      : 'https://traces.example.com';
+  const origin = getOrigin();
   return provider.type === 'oidc'
     ? `${origin}/api/auth/oidc/${provider.id}/callback`
     : `${origin}/api/auth/saml/${provider.id}/acs`;
@@ -49,14 +57,15 @@ export function SecuritySsoSubtab({ active }: { active: boolean }) {
   const updateProvider = useUpdateSsoProvider();
   const deleteProvider = useDeleteSsoProvider();
   const testSaved = useTestSavedSsoProvider();
+  const refreshMetadata = useRefreshSamlMetadata();
 
   const [editorOpen, setEditorOpen] = useState(false);
+  const [initialType, setInitialType] = useState<SsoProviderType>('oidc');
   const [editingProvider, setEditingProvider] =
     useState<AuthProviderApi | null>(null);
 
   const providers = data?.providers ?? [];
   const localLoginPolicy = data?.localLoginPolicy ?? 'all';
-
   const teamOptions = toIdNameOptions(teamsResp?.data);
   const roleOptions = toIdNameOptions(rolesResp?.data);
 
@@ -89,13 +98,36 @@ export function SecuritySsoSubtab({ active }: { active: boolean }) {
           notifications.show({
             color: res.ok ? 'green' : 'red',
             message: res.ok
-              ? `OIDC discovery verified for "${p.name}" (${res.jwksKeyCount ?? 0} signing keys)`
+              ? p.type === 'saml'
+                ? `SAML configuration verified for "${p.name}" (${res.idpCertCount ?? 1} IdP signing certificate)`
+                : `OIDC discovery verified for "${p.name}" (${res.jwksKeyCount ?? 0} signing keys)`
               : `Connection test failed for "${p.name}": ${res.error ?? 'Unknown error'}`,
           }),
         onError: async err =>
           notifications.show({
             color: 'red',
             message: await readTeamErrorMessage(err, 'Connection test failed'),
+          }),
+      },
+    );
+  };
+
+  const handleRefreshMetadata = (p: AuthProviderApi) => {
+    refreshMetadata.mutate(
+      { id: p.id },
+      {
+        onSuccess: () =>
+          notifications.show({
+            color: 'green',
+            message: `Refreshed SAML IdP metadata for "${p.name}"`,
+          }),
+        onError: async err =>
+          notifications.show({
+            color: 'red',
+            message: await readTeamErrorMessage(
+              err,
+              'Failed to refresh IdP metadata',
+            ),
           }),
       },
     );
@@ -151,19 +183,34 @@ export function SecuritySsoSubtab({ active }: { active: boolean }) {
         <Card.Section withBorder py="sm" px="lg">
           <Group justify="space-between" align="center">
             <Text size="sm">
-              Configure OpenID Connect identity providers and IdP group mappings
+              Configure OpenID Connect (OIDC) and SAML 2.0 identity providers
             </Text>
-            <Button
-              data-testid="add-sso-provider-button"
-              variant="primary"
-              leftSection={<IconPlus size={16} />}
-              onClick={() => {
-                setEditingProvider(null);
-                setEditorOpen(true);
-              }}
-            >
-              Add OIDC provider
-            </Button>
+            <Group gap="xs">
+              <Button
+                data-testid="add-saml-provider-button"
+                variant="secondary"
+                leftSection={<IconPlus size={16} />}
+                onClick={() => {
+                  setEditingProvider(null);
+                  setInitialType('saml');
+                  setEditorOpen(true);
+                }}
+              >
+                Add SAML provider
+              </Button>
+              <Button
+                data-testid="add-sso-provider-button"
+                variant="primary"
+                leftSection={<IconPlus size={16} />}
+                onClick={() => {
+                  setEditingProvider(null);
+                  setInitialType('oidc');
+                  setEditorOpen(true);
+                }}
+              >
+                Add OIDC provider
+              </Button>
+            </Group>
           </Group>
         </Card.Section>
 
@@ -172,14 +219,14 @@ export function SecuritySsoSubtab({ active }: { active: boolean }) {
             <EmptyState
               icon={<IconKey size={32} />}
               title="No single sign-on providers configured"
-              description="Add an OpenID Connect identity provider such as Okta, Microsoft Entra ID, Google Workspace, or Keycloak."
+              description="Add an OpenID Connect or SAML 2.0 identity provider such as Okta, Microsoft Entra ID, Google Workspace, ADFS, or Keycloak."
             />
           ) : (
             <Table horizontalSpacing="lg" verticalSpacing="xs">
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Provider</Table.Th>
-                  <Table.Th>Callback URI</Table.Th>
+                  <Table.Th>Callback / SP metadata</Table.Th>
                   <Table.Th>Status</Table.Th>
                   <Table.Th style={{ textAlign: 'right' }}>Actions</Table.Th>
                 </Table.Tr>
@@ -187,6 +234,7 @@ export function SecuritySsoSubtab({ active }: { active: boolean }) {
               <Table.Tbody>
                 {providers.map(p => {
                   const callbackUri = buildCallbackUrl(p);
+                  const spMetaHref = `/api/auth/saml/${encodeURIComponent(p.id)}/metadata`;
                   return (
                     <Table.Tr
                       key={p.id}
@@ -213,22 +261,34 @@ export function SecuritySsoSubtab({ active }: { active: boolean }) {
                         </Text>
                       </Table.Td>
                       <Table.Td>
-                        <Group gap="xs">
-                          <Code fz="xs">{callbackUri}</Code>
-                          <CopyToClipboard
-                            text={callbackUri}
-                            onCopy={() =>
-                              notifications.show({
-                                color: 'green',
-                                message: 'Copied callback URI to clipboard',
-                              })
-                            }
-                          >
-                            <Button size="compact-xs" variant="secondary">
-                              Copy
-                            </Button>
-                          </CopyToClipboard>
-                        </Group>
+                        <Stack gap={4}>
+                          <Group gap="xs">
+                            <Code fz="xs">{callbackUri}</Code>
+                            <CopyToClipboard
+                              text={callbackUri}
+                              onCopy={() =>
+                                notifications.show({
+                                  color: 'green',
+                                  message: 'Copied callback URI to clipboard',
+                                })
+                              }
+                            >
+                              <Button size="compact-xs" variant="secondary">
+                                Copy
+                              </Button>
+                            </CopyToClipboard>
+                          </Group>
+                          {p.type === 'saml' && (
+                            <Anchor
+                              size="xs"
+                              href={spMetaHref}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Download SP metadata XML
+                            </Anchor>
+                          )}
+                        </Stack>
                       </Table.Td>
                       <Table.Td>
                         <Stack gap={2}>
@@ -255,19 +315,31 @@ export function SecuritySsoSubtab({ active }: { active: boolean }) {
                       </Table.Td>
                       <Table.Td style={{ textAlign: 'right' }}>
                         <Group justify="flex-end" gap="xs">
-                          {p.type === 'oidc' && (
-                            <Button
-                              size="compact-sm"
-                              variant="secondary"
-                              loading={
-                                testSaved.isPending &&
-                                testSaved.variables?.id === p.id
-                              }
-                              onClick={() => handleTest(p)}
-                            >
-                              Test
-                            </Button>
-                          )}
+                          {p.type === 'saml' &&
+                            Boolean(p.saml?.idpMetadataUrl) && (
+                              <Button
+                                size="compact-sm"
+                                variant="secondary"
+                                loading={
+                                  refreshMetadata.isPending &&
+                                  refreshMetadata.variables?.id === p.id
+                                }
+                                onClick={() => handleRefreshMetadata(p)}
+                              >
+                                Refresh XML
+                              </Button>
+                            )}
+                          <Button
+                            size="compact-sm"
+                            variant="secondary"
+                            loading={
+                              testSaved.isPending &&
+                              testSaved.variables?.id === p.id
+                            }
+                            onClick={() => handleTest(p)}
+                          >
+                            Test
+                          </Button>
                           <Button
                             size="compact-sm"
                             variant="secondary"
@@ -306,6 +378,7 @@ export function SecuritySsoSubtab({ active }: { active: boolean }) {
       <SsoProviderEditorModal
         opened={editorOpen}
         provider={editingProvider}
+        initialType={initialType}
         onClose={() => setEditorOpen(false)}
         teamOptions={teamOptions}
         roleOptions={roleOptions}

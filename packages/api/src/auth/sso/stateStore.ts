@@ -61,14 +61,11 @@ export async function createOidcAuthState(
  * Atomically reads and deletes an OIDC transaction state document using CAS
  * so concurrent or replayed callbacks with the same `state` fail closed.
  */
-export async function consumeOidcAuthState(
+export async function consumeSystemEphemeralDoc<T>(
   kv: MetaKv,
-  rawState: string,
-  expectedProviderId: string,
-  nowMs = Date.now(),
-): Promise<OidcStateDoc | null> {
-  if (!rawState || rawState.length > 512) return null;
-  const key = oidcStateKey(rawState);
+  key: string,
+  schema: z.ZodType<T>,
+): Promise<T | null> {
   const got = await kv.get<unknown>('system', key);
   if (!got) return null;
 
@@ -80,10 +77,23 @@ export async function consumeOidcAuthState(
     throw err;
   }
 
-  const parsed = OidcStateDocSchema.safeParse(got.value);
-  if (!parsed.success) return null;
+  const parsed = schema.safeParse(got.value);
+  return parsed.success ? parsed.data : null;
+}
 
-  const stateDoc = parsed.data;
+export async function consumeOidcAuthState(
+  kv: MetaKv,
+  rawState: string,
+  expectedProviderId: string,
+  nowMs = Date.now(),
+): Promise<OidcStateDoc | null> {
+  if (!rawState || rawState.length > 512) return null;
+  const stateDoc = await consumeSystemEphemeralDoc(
+    kv,
+    oidcStateKey(rawState),
+    OidcStateDocSchema,
+  );
+  if (!stateDoc) return null;
   if (stateDoc.providerId !== expectedProviderId) return null;
   if (stateDoc.expiresAtMs <= nowMs) return null;
 

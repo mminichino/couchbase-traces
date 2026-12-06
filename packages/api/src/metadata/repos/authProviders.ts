@@ -1,7 +1,5 @@
 import type {
-  AuthProviderApi,
   CreateAuthProviderBody,
-  PublicAuthProvider,
   UpdateAuthProviderBody,
 } from '@couchbase-traces/common-utils/dist/sso';
 
@@ -17,133 +15,35 @@ import {
 import {
   type AuthProviderDoc,
   AuthProviderDocSchema,
-  type OidcProviderDocConfig,
-  type SamlProviderDocConfig,
 } from '@/metadata/schemas/authProvider';
-import { iso, toDate } from '@/metadata/schemas/common';
+import { iso } from '@/metadata/schemas/common';
 import { claimUnique, releaseUnique } from '@/metadata/unique';
-import { decryptToken, encryptToken } from '@/utils/tokenEncryption';
+
+import {
+  authProviderToApi,
+  authProviderToPublic,
+  buildOidcDocFromInput,
+  buildSamlDocFromInput,
+  decryptOidcSecrets,
+  decryptSamlSecrets,
+  defaultButtonLabel,
+  type IAuthProvider,
+  mergeOidcDocPatch,
+  mergeSamlDocPatch,
+  toAuthProvider,
+} from './authProviderMappers';
+
+export {
+  authProviderToApi,
+  authProviderToPublic,
+  decryptOidcSecrets,
+  decryptSamlSecrets,
+  defaultButtonLabel,
+  type IAuthProvider,
+};
 
 const PROVIDER_NAME_KIND = 'auth_provider_name';
 const MAX_CAS_RETRIES = 4;
-
-export type IAuthProvider = Omit<
-  AuthProviderDoc,
-  'createdAt' | 'updatedAt' | 'lastSuccessAt'
-> & {
-  _id: Id;
-  lastSuccessAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-function toAuthProvider(id: Id, doc: AuthProviderDoc): IAuthProvider {
-  return {
-    ...doc,
-    _id: id,
-    lastSuccessAt: toDate(doc.lastSuccessAt) ?? null,
-    createdAt: toDate(doc.createdAt),
-    updatedAt: toDate(doc.updatedAt),
-  };
-}
-
-export function defaultButtonLabel(name: string, custom?: string): string {
-  const trimmed = custom?.trim();
-  return trimmed && trimmed.length > 0 ? trimmed : `Continue with ${name}`;
-}
-
-export function authProviderToApi(provider: IAuthProvider): AuthProviderApi {
-  return {
-    id: provider._id,
-    type: provider.type,
-    name: provider.name,
-    buttonLabel: defaultButtonLabel(provider.name, provider.buttonLabel),
-    enabled: provider.enabled,
-    order: provider.order,
-    jitProvisioning: provider.jitProvisioning,
-    linkByVerifiedEmail: provider.linkByVerifiedEmail,
-    trustUnverifiedEmail: provider.trustUnverifiedEmail,
-    allowedEmailDomains: provider.allowedEmailDomains,
-    claimMapping: provider.claimMapping,
-    groupMappings: provider.groupMappings,
-    defaultTeamId: provider.defaultTeamId,
-    defaultRoleIds: provider.defaultRoleIds,
-    oidc: provider.oidc
-      ? {
-          issuerUrl: provider.oidc.issuerUrl,
-          discoveryUrl: provider.oidc.discoveryUrl,
-          authorizationUrlOverride: provider.oidc.authorizationUrlOverride,
-          endSessionUrlOverride: provider.oidc.endSessionUrlOverride,
-          clientId: provider.oidc.clientId,
-          clientAuthMethod: provider.oidc.clientAuthMethod,
-          privateKeyJwtKid: provider.oidc.privateKeyJwtKid,
-          privateKeyJwtAlg: provider.oidc.privateKeyJwtAlg,
-          scopes: provider.oidc.scopes,
-          fetchUserInfo: provider.oidc.fetchUserInfo,
-          idTokenSigningAlgs: provider.oidc.idTokenSigningAlgs,
-          rpInitiatedLogout: provider.oidc.rpInitiatedLogout,
-          postLogoutRedirectUri: provider.oidc.postLogoutRedirectUri,
-          hasClientSecret: Boolean(provider.oidc.clientSecretCiphertext),
-          hasPrivateKeyJwt: Boolean(provider.oidc.privateKeyJwtCiphertext),
-        }
-      : undefined,
-    saml: provider.saml
-      ? {
-          idpEntityId: provider.saml.idpEntityId,
-          idpSsoUrl: provider.saml.idpSsoUrl,
-          idpSloUrl: provider.saml.idpSloUrl,
-          idpCertificatesPem: provider.saml.idpCertificatesPem,
-          spEntityId: provider.saml.spEntityId,
-          spSigningCertPem: provider.saml.spSigningCertPem,
-          nameIdFormat: provider.saml.nameIdFormat,
-          wantAssertionsSigned: provider.saml.wantAssertionsSigned,
-          wantAuthnResponseSigned: provider.saml.wantAuthnResponseSigned,
-          allowIdpInitiated: provider.saml.allowIdpInitiated,
-          defaultRelayState: provider.saml.defaultRelayState,
-          acceptedClockSkewMs: provider.saml.acceptedClockSkewMs,
-          hasSpSigningKey: Boolean(provider.saml.spSigningKeyCiphertext),
-        }
-      : undefined,
-    lastError: provider.lastError,
-    lastSuccessAt: provider.lastSuccessAt
-      ? provider.lastSuccessAt.toISOString()
-      : null,
-    createdAt: provider.createdAt.toISOString(),
-    updatedAt: provider.updatedAt.toISOString(),
-  };
-}
-
-export function authProviderToPublic(
-  provider: IAuthProvider,
-): PublicAuthProvider {
-  const loginPath =
-    provider.type === 'oidc'
-      ? `/auth/oidc/${provider._id}/login`
-      : `/auth/saml/${provider._id}/login`;
-  return {
-    id: provider._id,
-    type: provider.type,
-    name: provider.name,
-    buttonLabel: defaultButtonLabel(provider.name, provider.buttonLabel),
-    order: provider.order,
-    loginPath,
-  };
-}
-
-export async function decryptOidcSecrets(provider: IAuthProvider): Promise<{
-  clientSecret?: string;
-  privateKeyJwt?: string;
-}> {
-  if (!provider.oidc) return {};
-  return {
-    clientSecret: provider.oidc.clientSecretCiphertext
-      ? await decryptToken(provider.oidc.clientSecretCiphertext)
-      : undefined,
-    privateKeyJwt: provider.oidc.privateKeyJwtCiphertext
-      ? await decryptToken(provider.oidc.privateKeyJwtCiphertext)
-      : undefined,
-  };
-}
 
 export class AuthProviderRepository {
   private readonly now: () => Date;
@@ -201,48 +101,11 @@ export class AuthProviderRepository {
       ownerExists: this.providerExists,
     });
 
-    const oidcDoc: OidcProviderDocConfig | undefined = input.oidc
-      ? {
-          issuerUrl: input.oidc.issuerUrl,
-          discoveryUrl: input.oidc.discoveryUrl,
-          authorizationUrlOverride: input.oidc.authorizationUrlOverride,
-          endSessionUrlOverride: input.oidc.endSessionUrlOverride,
-          clientId: input.oidc.clientId,
-          clientAuthMethod: input.oidc.clientAuthMethod,
-          clientSecretCiphertext: input.oidc.clientSecret
-            ? await encryptToken(input.oidc.clientSecret)
-            : undefined,
-          privateKeyJwtCiphertext: input.oidc.privateKeyJwt
-            ? await encryptToken(input.oidc.privateKeyJwt)
-            : undefined,
-          privateKeyJwtKid: input.oidc.privateKeyJwtKid,
-          privateKeyJwtAlg: input.oidc.privateKeyJwtAlg,
-          scopes: input.oidc.scopes,
-          fetchUserInfo: input.oidc.fetchUserInfo,
-          idTokenSigningAlgs: input.oidc.idTokenSigningAlgs,
-          rpInitiatedLogout: input.oidc.rpInitiatedLogout,
-          postLogoutRedirectUri: input.oidc.postLogoutRedirectUri,
-        }
+    const oidcDoc = input.oidc
+      ? await buildOidcDocFromInput(input.oidc)
       : undefined;
-
-    const samlDoc: SamlProviderDocConfig | undefined = input.saml
-      ? {
-          idpEntityId: input.saml.idpEntityId,
-          idpSsoUrl: input.saml.idpSsoUrl,
-          idpSloUrl: input.saml.idpSloUrl,
-          idpCertificatesPem: input.saml.idpCertificatesPem,
-          spEntityId: input.saml.spEntityId,
-          spSigningKeyCiphertext: input.saml.spSigningKeyPem
-            ? await encryptToken(input.saml.spSigningKeyPem)
-            : undefined,
-          spSigningCertPem: input.saml.spSigningCertPem,
-          nameIdFormat: input.saml.nameIdFormat,
-          wantAssertionsSigned: input.saml.wantAssertionsSigned,
-          wantAuthnResponseSigned: input.saml.wantAuthnResponseSigned,
-          allowIdpInitiated: input.saml.allowIdpInitiated,
-          defaultRelayState: input.saml.defaultRelayState,
-          acceptedClockSkewMs: input.saml.acceptedClockSkewMs,
-        }
+    const samlDoc = input.saml
+      ? await buildSamlDocFromInput(input.saml)
       : undefined;
 
     const doc: AuthProviderDoc = AuthProviderDocSchema.parse({
@@ -277,7 +140,14 @@ export class AuthProviderRepository {
     return toAuthProvider(id, doc);
   }
 
-  async update(id: Id, patch: UpdateAuthProviderBody): Promise<IAuthProvider> {
+  async update(
+    id: Id,
+    patch: UpdateAuthProviderBody & {
+      saml?: UpdateAuthProviderBody['saml'] & {
+        idpMetadataLastRefreshedAt?: string | null;
+      };
+    },
+  ): Promise<IAuthProvider> {
     if (!isValidId(id)) throw new NotFoundError('auth_providers', id);
     for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt++) {
       const got = await this.kv.get<unknown>('auth_providers', id);
@@ -303,119 +173,14 @@ export class AuthProviderRepository {
         claimedNewName = true;
       }
 
-      const mergedOidc: OidcProviderDocConfig | undefined =
-        current.type === 'oidc' && current.oidc
-          ? {
-              ...current.oidc,
-              ...(patch.oidc?.issuerUrl !== undefined
-                ? { issuerUrl: patch.oidc.issuerUrl }
-                : {}),
-              ...(patch.oidc && 'discoveryUrl' in patch.oidc
-                ? { discoveryUrl: patch.oidc.discoveryUrl }
-                : {}),
-              ...(patch.oidc && 'authorizationUrlOverride' in patch.oidc
-                ? {
-                    authorizationUrlOverride:
-                      patch.oidc.authorizationUrlOverride,
-                  }
-                : {}),
-              ...(patch.oidc && 'endSessionUrlOverride' in patch.oidc
-                ? { endSessionUrlOverride: patch.oidc.endSessionUrlOverride }
-                : {}),
-              ...(patch.oidc?.clientId !== undefined
-                ? { clientId: patch.oidc.clientId }
-                : {}),
-              ...(patch.oidc?.clientAuthMethod !== undefined
-                ? { clientAuthMethod: patch.oidc.clientAuthMethod }
-                : {}),
-              ...(patch.oidc?.clientSecret
-                ? {
-                    clientSecretCiphertext: await encryptToken(
-                      patch.oidc.clientSecret,
-                    ),
-                  }
-                : {}),
-              ...(patch.oidc?.privateKeyJwt
-                ? {
-                    privateKeyJwtCiphertext: await encryptToken(
-                      patch.oidc.privateKeyJwt,
-                    ),
-                  }
-                : {}),
-              ...(patch.oidc && 'privateKeyJwtKid' in patch.oidc
-                ? { privateKeyJwtKid: patch.oidc.privateKeyJwtKid }
-                : {}),
-              ...(patch.oidc?.privateKeyJwtAlg !== undefined
-                ? { privateKeyJwtAlg: patch.oidc.privateKeyJwtAlg }
-                : {}),
-              ...(patch.oidc?.scopes !== undefined
-                ? { scopes: patch.oidc.scopes }
-                : {}),
-              ...(patch.oidc?.fetchUserInfo !== undefined
-                ? { fetchUserInfo: patch.oidc.fetchUserInfo }
-                : {}),
-              ...(patch.oidc?.idTokenSigningAlgs !== undefined
-                ? { idTokenSigningAlgs: patch.oidc.idTokenSigningAlgs }
-                : {}),
-              ...(patch.oidc?.rpInitiatedLogout !== undefined
-                ? { rpInitiatedLogout: patch.oidc.rpInitiatedLogout }
-                : {}),
-              ...(patch.oidc && 'postLogoutRedirectUri' in patch.oidc
-                ? { postLogoutRedirectUri: patch.oidc.postLogoutRedirectUri }
-                : {}),
-            }
+      const mergedOidc =
+        current.type === 'oidc' && current.oidc && patch.oidc
+          ? await mergeOidcDocPatch(current.oidc, patch.oidc)
           : current.oidc;
 
-      const mergedSaml: SamlProviderDocConfig | undefined =
-        current.type === 'saml' && current.saml
-          ? {
-              ...current.saml,
-              ...(patch.saml?.idpEntityId !== undefined
-                ? { idpEntityId: patch.saml.idpEntityId }
-                : {}),
-              ...(patch.saml?.idpSsoUrl !== undefined
-                ? { idpSsoUrl: patch.saml.idpSsoUrl }
-                : {}),
-              ...(patch.saml && 'idpSloUrl' in patch.saml
-                ? { idpSloUrl: patch.saml.idpSloUrl }
-                : {}),
-              ...(patch.saml?.idpCertificatesPem !== undefined
-                ? { idpCertificatesPem: patch.saml.idpCertificatesPem }
-                : {}),
-              ...(patch.saml?.spEntityId !== undefined
-                ? { spEntityId: patch.saml.spEntityId }
-                : {}),
-              ...(patch.saml?.spSigningKeyPem
-                ? {
-                    spSigningKeyCiphertext: await encryptToken(
-                      patch.saml.spSigningKeyPem,
-                    ),
-                  }
-                : {}),
-              ...(patch.saml && 'spSigningCertPem' in patch.saml
-                ? { spSigningCertPem: patch.saml.spSigningCertPem }
-                : {}),
-              ...(patch.saml?.nameIdFormat !== undefined
-                ? { nameIdFormat: patch.saml.nameIdFormat }
-                : {}),
-              ...(patch.saml?.wantAssertionsSigned !== undefined
-                ? { wantAssertionsSigned: patch.saml.wantAssertionsSigned }
-                : {}),
-              ...(patch.saml?.wantAuthnResponseSigned !== undefined
-                ? {
-                    wantAuthnResponseSigned: patch.saml.wantAuthnResponseSigned,
-                  }
-                : {}),
-              ...(patch.saml?.allowIdpInitiated !== undefined
-                ? { allowIdpInitiated: patch.saml.allowIdpInitiated }
-                : {}),
-              ...(patch.saml && 'defaultRelayState' in patch.saml
-                ? { defaultRelayState: patch.saml.defaultRelayState }
-                : {}),
-              ...(patch.saml?.acceptedClockSkewMs !== undefined
-                ? { acceptedClockSkewMs: patch.saml.acceptedClockSkewMs }
-                : {}),
-            }
+      const mergedSaml =
+        current.type === 'saml' && current.saml && patch.saml
+          ? await mergeSamlDocPatch(current.saml, patch.saml)
           : current.saml;
 
       const next: AuthProviderDoc = AuthProviderDocSchema.parse({

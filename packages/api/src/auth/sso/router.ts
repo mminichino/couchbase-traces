@@ -1,13 +1,15 @@
-import express, { type Request, type Response } from 'express';
+import express from 'express';
 
-import { getMetadataStore, isValidId } from '@/metadata';
-import {
-  authProviderToPublic,
-  type IAuthProvider,
-} from '@/metadata/repos/authProviders';
+import { getMetadataStore } from '@/metadata';
+import { authProviderToPublic } from '@/metadata/repos/authProviders';
 import { recordAuditFromRequest } from '@/rbac/audit';
 import logger from '@/utils/logger';
 
+import {
+  recordAndRedirectSsoDenied,
+  recordAndRedirectSsoSuccess,
+  resolveEnabledSsoProviderOrRedirect,
+} from './httpFlowHelpers';
 import {
   establishSsoSession,
   reconcileAndCompleteSsoLogin,
@@ -24,6 +26,7 @@ import {
   resolvePublicAuthCallbackUrl,
   sanitizeReturnTo,
 } from './policy';
+import samlRouter from './samlRoutes';
 import { SsoSsrfError } from './ssrfGuard';
 import { consumeOidcAuthState, createOidcAuthState } from './stateStore';
 
@@ -46,59 +49,6 @@ router.get('/providers', async (_req, res, next) => {
   }
 });
 
-async function resolveEnabledOidcProviderOrRedirect(
-  req: Request,
-  res: Response,
-  providerId: string,
-): Promise<IAuthProvider | null> {
-  if (!isValidId(providerId)) {
-    await recordAuditFromRequest(req, {
-      actorId: null,
-      actorEmail: null,
-      actorType: 'anonymous',
-      action: 'sso.login.denied',
-      targetType: 'auth_provider',
-      targetId: providerId,
-      outcome: 'deny',
-      details: { reason: 'invalid_provider_id', protocol: 'oidc' },
-    });
-    res.redirect(
-      302,
-      resolveFrontendRedirectUrl('/login?err=ssoProviderNotFound'),
-    );
-    return null;
-  }
-
-  const store = getMetadataStore();
-  const provider = await store.authProviders.getById(providerId);
-  if (!provider || !provider.enabled || provider.type !== 'oidc') {
-    await recordAuditFromRequest(req, {
-      actorId: null,
-      actorEmail: null,
-      actorType: 'anonymous',
-      action: 'sso.login.denied',
-      targetType: 'auth_provider',
-      targetId: providerId,
-      outcome: 'deny',
-      details: {
-        reason: !provider
-          ? 'unknown_provider'
-          : !provider.enabled
-            ? 'provider_disabled'
-            : 'wrong_protocol',
-        protocol: 'oidc',
-      },
-    });
-    res.redirect(
-      302,
-      resolveFrontendRedirectUrl('/login?err=ssoProviderNotFound'),
-    );
-    return null;
-  }
-
-  return provider;
-}
-
 /**
  * Initiates OIDC Authorization Code + PKCE (S256) flow for `:providerId`.
  */
@@ -106,10 +56,11 @@ router.get('/oidc/:providerId/login', async (req, res) => {
   const { providerId } = req.params;
   const returnTo = sanitizeReturnTo(req.query.returnTo);
   const store = getMetadataStore();
-  const provider = await resolveEnabledOidcProviderOrRedirect(
+  const provider = await resolveEnabledSsoProviderOrRedirect(
     req,
     res,
     providerId,
+    'oidc',
   );
   if (!provider) return;
 
@@ -167,10 +118,11 @@ router.get('/oidc/:providerId/login', async (req, res) => {
 router.get('/oidc/:providerId/callback', async (req, res) => {
   const { providerId } = req.params;
   const store = getMetadataStore();
-  const provider = await resolveEnabledOidcProviderOrRedirect(
+  const provider = await resolveEnabledSsoProviderOrRedirect(
     req,
     res,
     providerId,
+    'oidc',
   );
   if (!provider) return;
 
@@ -220,56 +172,25 @@ router.get('/oidc/:providerId/callback', async (req, res) => {
       idTokenHint: rawIdToken,
     });
 
-    await store.authProviders.recordSuccess(provider._id);
-    await recordAuditFromRequest(req, {
-      actorId: completed.user._id,
-      actorEmail: completed.user.email,
-      actorType: 'user',
-      teamId: completed.activeTeamId,
-      action: 'auth.login.success',
-      targetType: 'auth_provider',
-      targetId: provider._id,
-      outcome: 'allow',
-      details: {
-        method: 'oidc',
-        providerId: provider._id,
-        providerName: provider.name,
-        provisionedNewUser: completed.provisionedNewUser,
-        linkedExistingUser: completed.linkedExistingUser,
-      },
+    return await recordAndRedirectSsoSuccess({
+      req,
+      res,
+      store,
+      provider,
+      completed,
+      method: 'oidc',
+      returnTo: sanitizeReturnTo(stateDoc.returnTo),
     });
-
-    return res.redirect(
-      302,
-      resolveFrontendRedirectUrl(sanitizeReturnTo(stateDoc.returnTo)),
-    );
   } catch (err) {
     if (err instanceof SsoLoginDeniedError) {
-      await store.authProviders.recordError(
-        provider._id,
-        err.auditReason,
-        err.message,
-      );
-      await recordAuditFromRequest(req, {
-        actorId: null,
-        actorEmail: null,
-        actorType: 'anonymous',
-        action: 'sso.login.denied',
-        targetType: 'auth_provider',
-        targetId: provider._id,
-        outcome: 'deny',
-        details: {
-          protocol: 'oidc',
-          reason: err.auditReason,
-          message: err.message,
-        },
+      return await recordAndRedirectSsoDenied({
+        req,
+        res,
+        store,
+        provider,
+        protocol: 'oidc',
+        err,
       });
-      return res.redirect(
-        302,
-        resolveFrontendRedirectUrl(
-          `/login?err=${encodeURIComponent(err.queryErrorCode)}`,
-        ),
-      );
     }
 
     const code =
@@ -304,5 +225,7 @@ router.get('/oidc/:providerId/callback', async (req, res) => {
     );
   }
 });
+
+router.use(samlRouter);
 
 export default router;

@@ -5,6 +5,7 @@ import {
   GroupMappingRuleSchema,
   OidcClientAuthMethodSchema,
   OidcSigningAlgSchema,
+  SamlSecurityFlagsSchema,
   SsoProviderTypeSchema,
 } from '@couchbase-traces/common-utils/dist/sso';
 import { z } from 'zod';
@@ -32,21 +33,24 @@ export const OidcProviderDocConfigSchema = z.object({
 });
 export type OidcProviderDocConfig = z.infer<typeof OidcProviderDocConfigSchema>;
 
-export const SamlProviderDocConfigSchema = z.object({
-  idpEntityId: z.string().min(1),
-  idpSsoUrl: z.string().url(),
-  idpSloUrl: z.string().url().optional(),
-  idpCertificatesPem: z.array(z.string().min(1)).min(1),
-  spEntityId: z.string().min(1),
-  spSigningKeyCiphertext: z.string().min(1).optional(),
-  spSigningCertPem: z.string().min(1).optional(),
-  nameIdFormat: z.string().min(1),
-  wantAssertionsSigned: z.boolean().default(true),
-  wantAuthnResponseSigned: z.boolean().default(false),
-  allowIdpInitiated: z.boolean().default(false),
-  defaultRelayState: z.string().optional(),
-  acceptedClockSkewMs: z.number().int().min(0).default(60_000),
-});
+export const SamlProviderDocConfigSchema = z
+  .object({
+    idpEntityId: z.string().min(1),
+    idpSsoUrl: z.string().url(),
+    idpSloUrl: z.string().url().optional(),
+    idpMetadataUrl: z.string().url().optional(),
+    idpMetadataLastRefreshedAt: IsoDate.nullable().optional(),
+    idpCertificatesPem: z.array(z.string().min(1)).min(1),
+    spEntityId: z.string().min(1),
+    spSigningKeyCiphertext: z.string().min(1).optional(),
+    spSigningCertPem: z.string().min(1).optional(),
+    spSecondarySigningKeyCiphertext: z.string().min(1).nullable().optional(),
+    spSecondarySigningCertPem: z.string().min(1).nullable().optional(),
+    nameIdFormat: z.string().min(1),
+    defaultRelayState: z.string().optional(),
+    acceptedClockSkewMs: z.number().int().min(0).default(60_000),
+  })
+  .merge(SamlSecurityFlagsSchema);
 export type SamlProviderDocConfig = z.infer<typeof SamlProviderDocConfigSchema>;
 
 export const AuthProviderDocSchema = z.object({

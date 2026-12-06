@@ -1,6 +1,7 @@
 import {
   CreateAuthProviderBodySchema,
   OidcProviderInputSchema,
+  SamlProviderInputSchema,
   ssoMembershipOrigin,
   SsoProviderTypeSchema,
   UpdateAuthProviderBodySchema,
@@ -14,6 +15,7 @@ import {
   testOidcConnection,
 } from '@/auth/sso/oidcProvider';
 import { getLocalLoginPolicy } from '@/auth/sso/policy';
+import { testSamlProviderConfig } from '@/auth/sso/samlAdmin';
 import {
   DuplicateKeyError,
   getMetadataStore,
@@ -23,9 +25,12 @@ import {
 import {
   authProviderToApi,
   decryptOidcSecrets,
+  decryptSamlSecrets,
 } from '@/metadata/repos/authProviders';
 import { recordAuditFromRequest } from '@/rbac/audit';
 import { requireManageSecurity } from '@/rbac/middleware';
+
+import samlAdminRouter from './securitySsoSaml';
 
 const router = express.Router();
 
@@ -147,13 +152,32 @@ router.post(
   '/providers/test',
   requireManageSecurity(),
   validateRequest({
-    body: z.object({
-      type: SsoProviderTypeSchema.optional(),
-      oidc: OidcProviderInputSchema,
-    }),
+    body: z
+      .object({
+        type: SsoProviderTypeSchema.optional(),
+        oidc: OidcProviderInputSchema.optional(),
+        saml: SamlProviderInputSchema.optional(),
+      })
+      .refine(b => Boolean(b.oidc || b.saml), {
+        message: 'Either oidc or saml configuration is required',
+      }),
   }),
   async (req, res, next) => {
     try {
+      if (req.body.saml) {
+        const parsedSaml = SamlProviderInputSchema.parse(req.body.saml);
+        const result = await testSamlProviderConfig(parsedSaml);
+        await recordAuditFromRequest(req, {
+          action: 'sso.provider.test',
+          targetType: 'auth_provider',
+          details: {
+            idpEntityId: parsedSaml.idpEntityId,
+            ok: result.ok,
+            error: result.error ?? null,
+          },
+        });
+        return res.json(result);
+      }
       const parsedOidc = OidcProviderInputSchema.parse(req.body.oidc);
       const result = await testOidcConnection(parsedOidc);
       await recordAuditFromRequest(req, {
@@ -182,15 +206,20 @@ router.post(
       const store = getMetadataStore();
       const provider = await loadExistingProviderOr404(id, res);
       if (!provider) return;
-      if (provider.type !== 'oidc' || !provider.oidc) {
-        return res.status(400).json({
-          ok: false,
-          error: 'Only OIDC providers support discovery connection testing',
-        });
+
+      let result;
+      if (provider.type === 'oidc' && provider.oidc) {
+        const secrets = await decryptOidcSecrets(provider);
+        result = await testOidcConnection(provider.oidc, secrets);
+      } else if (provider.type === 'saml' && provider.saml) {
+        const secrets = await decryptSamlSecrets(provider);
+        result = await testSamlProviderConfig(provider.saml, secrets);
+      } else {
+        return res
+          .status(400)
+          .json({ ok: false, error: 'Provider configuration is incomplete' });
       }
 
-      const secrets = await decryptOidcSecrets(provider);
-      const result = await testOidcConnection(provider.oidc, secrets);
       if (result.ok) {
         await store.authProviders.recordSuccess(provider._id);
       } else if (result.error) {
@@ -240,6 +269,37 @@ router.patch(
       }
 
       const store = getMetadataStore();
+      const current = await store.authProviders.getById(id);
+      if (!current) {
+        return res.status(404).json({ message: 'SSO provider not found' });
+      }
+      if (current.type === 'saml' && current.saml && parsedPatch.saml) {
+        const nextAssertionsSigned =
+          parsedPatch.saml.wantAssertionsSigned ??
+          current.saml.wantAssertionsSigned;
+        const nextRespSigned =
+          parsedPatch.saml.wantAuthnResponseSigned ??
+          current.saml.wantAuthnResponseSigned;
+        if (!nextAssertionsSigned && !nextRespSigned) {
+          return res.status(400).json({
+            message:
+              'At least one of wantAssertionsSigned or wantAuthnResponseSigned must be enabled',
+          });
+        }
+        const nextAllowIdp =
+          parsedPatch.saml.allowIdpInitiated ?? current.saml.allowIdpInitiated;
+        const nextRelay =
+          'defaultRelayState' in parsedPatch.saml
+            ? parsedPatch.saml.defaultRelayState
+            : current.saml.defaultRelayState;
+        if (nextAllowIdp && !nextRelay?.trim()) {
+          return res.status(400).json({
+            message:
+              'defaultRelayState is required when IdP-initiated login is enabled',
+          });
+        }
+      }
+
       const updated = await store.authProviders.update(id, parsedPatch);
       invalidateOidcProviderCache(updated._id);
 
@@ -305,5 +365,7 @@ router.delete(
     }
   },
 );
+
+router.use(samlAdminRouter);
 
 export default router;
