@@ -142,6 +142,7 @@ services:
       CBT_DEFAULT_SOURCES_PRESET: couchbase
       CBT_INGEST_ENDPOINT: http://ingest:4320
       CBT_INGEST_TOKEN: ${CBT_INGEST_TOKEN:?set CBT_INGEST_TOKEN in .env}
+      CBT_REPORTER_TOKEN: ${CBT_REPORTER_TOKEN:?set CBT_REPORTER_TOKEN in .env}
       DEFAULT_CONNECTIONS: >-
         [{"name":"Local Couchbase","kind":"couchbase","host":"couchbase://couchbase","username":"${CBT_COUCHBASE_QUERY_USER}","password":"${CBT_COUCHBASE_QUERY_PASSWORD}","monitorUsername":"${CBT_COUCHBASE_MONITOR_USER:-}","monitorPassword":"${CBT_COUCHBASE_MONITOR_PASSWORD:-}"}]
     networks:
@@ -149,6 +150,36 @@ services:
     depends_on:
       couchbase-init:
         condition: service_completed_successfully
+
+  reporter:
+    image: ${CBT_IMAGE_REPO}/${CBT_REPORTER_IMAGE_NAME:-mminichino/couchbase-traces-reporter}:${IMAGE_VERSION}
+    shm_size: 256m
+    environment:
+      CBT_REPORTER_API_URL: http://app:${CBT_API_PORT}
+      CBT_REPORTER_APP_URL: http://app:${CBT_APP_PORT}
+      CBT_REPORTER_TOKEN: ${CBT_REPORTER_TOKEN:?set CBT_REPORTER_TOKEN in .env}
+      CBT_REPORTER_PORT: '4340'
+      CBT_REPORTER_CONCURRENCY: ${CBT_REPORTER_CONCURRENCY:-2}
+      CBT_REPORT_RENDER_TIMEOUT_MS: ${CBT_REPORT_RENDER_TIMEOUT_MS:-120000}
+      OTEL_EXPORTER_OTLP_ENDPOINT: 'http://otel-collector:4318'
+      OTEL_SERVICE_NAME: 'cbt-oss-reporter'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4340/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    restart: on-failure
+    networks:
+      - internal
+    depends_on:
+      app:
+        condition: service_started
 
 networks:
   internal:

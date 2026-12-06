@@ -41,6 +41,10 @@
       "project": ["src/**/*.ts"],
       "ignoreDependencies": ["@couchbase-traces/common-utils"]
     },
+    "packages/reporter": {
+      "entry": ["src/index.ts"],
+      "project": ["src/**/*.ts"]
+    },
     "packages/cbt-eval": {
       "project": ["src/**/*.ts"],
       "ignoreDependencies": ["tsx"],

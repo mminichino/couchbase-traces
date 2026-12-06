@@ -5,7 +5,7 @@
 # nothing.
 #
 #   scripts/release/release-images.sh <version> [--latest] \
-#     [--platforms linux/amd64,linux/arm64] [--images app,ingest,otel-collector] \
+#     [--platforms linux/amd64,linux/arm64] [--images app,ingest,otel-collector,reporter] \
 #     [--dry-run | --cache-only]
 #
 # Every image is built for every platform first and pushed only after all
@@ -32,7 +32,7 @@ usage() {
 VERSION=""
 LATEST=0
 PLATFORMS=linux/amd64,linux/arm64
-IMAGES=app,ingest,otel-collector
+IMAGES=app,ingest,otel-collector,reporter
 DRY_RUN=0
 CACHE_ONLY=0
 while [[ $# -gt 0 ]]; do
@@ -73,8 +73,9 @@ image_spec() {
       ;;
     ingest) echo "couchbase-traces-ingest|packages/ingest/Dockerfile||" ;;
     otel-collector) echo "couchbase-traces-otel-collector|docker/otel-collector/Dockerfile|prod|" ;;
+    reporter) echo "couchbase-traces-reporter|packages/reporter/Dockerfile|prod|" ;;
     all-in-one) fail "all-in-one is not published for 1.0 (decision Q1); use make build-all-in-one locally" ;;
-    *) fail "unknown image '$1' (expected app, ingest, otel-collector)" ;;
+    *) fail "unknown image '$1' (expected app, ingest, otel-collector, reporter)" ;;
   esac
 }
 

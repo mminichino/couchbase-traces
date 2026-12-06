@@ -46,5 +46,11 @@
     "ts-ignore": 0,
     "eslint-disable": 0,
     "@source": 0
+  },
+  "reporter": {
+    "as-any": 0,
+    "ts-ignore": 0,
+    "eslint-disable": 0,
+    "@source": 0
   }
 }

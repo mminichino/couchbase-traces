@@ -14,6 +14,8 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 
 import { usePageTitle } from '@/brand';
 import { fetchServerVersion, installCbtDebug } from '@/cbtDebug';
+import { useDashboardPrintMode } from '@/components/Reports/printMode';
+import { RenderSessionBootstrapGate } from '@/components/Reports/RenderSessionBootstrapGate';
 import { MANTINE_FONT_MAP } from '@/config/fonts';
 import { registerDataLayer } from '@/dataLayerSetup';
 import { ibmPlexMono, inter, roboto, robotoMono } from '@/fonts';
@@ -82,6 +84,12 @@ function AppContent({
   pageProps: AppProps['pageProps'];
 }) {
   const resolvedColorScheme = useResolvedColorScheme();
+  const printMode = useDashboardPrintMode();
+  const effectiveColorScheme = printMode.isPrintMode
+    ? printMode.layout === 'print'
+      ? 'light'
+      : (printMode.theme ?? resolvedColorScheme)
+    : resolvedColorScheme;
   const { base: contentFontSize, compact: compactContentFontSize } =
     useContentFontSize();
 
@@ -105,10 +113,12 @@ function AppContent({
   return (
     <ThemeWrapper
       fontFamily={MANTINE_FONT_MAP.Inter}
-      colorScheme={resolvedColorScheme}
+      colorScheme={effectiveColorScheme}
     >
       <ConfirmProvider>
-        {getLayout(<Component {...pageProps} />)}
+        <RenderSessionBootstrapGate>
+          {getLayout(<Component {...pageProps} />)}
+        </RenderSessionBootstrapGate>
       </ConfirmProvider>
     </ThemeWrapper>
   );

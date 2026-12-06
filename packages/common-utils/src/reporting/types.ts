@@ -66,11 +66,13 @@ export const DashboardReportSourceSchema = z.object({
   dashboardName: z.string().optional(),
   tileFormat: DataExportFormatSchema.default('csv'),
   filters: z.array(ReportFilterItemSchema).default([]),
+  dashboardFilters: z.record(z.string(), z.unknown()).optional(),
   dateRange: z.tuple([z.string(), z.string()]),
   granularity: z.string().optional(),
   layout: z.enum(['print', 'preserve']).default('print'),
   paperFormat: z.enum(['A4', 'Letter']).default('A4'),
   landscape: z.boolean().default(false),
+  theme: z.enum(['light', 'dark']).optional(),
 });
 export type DashboardReportSource = z.infer<typeof DashboardReportSourceSchema>;
 
@@ -132,3 +134,40 @@ export const ReportJobSummarySchema = z.object({
 export type ReportJobSummary = z.infer<typeof ReportJobSummarySchema>;
 
 export const EXPORT_TRUNCATED_HEADER = 'X-CBT-Export-Truncated';
+
+export const ReporterClaimRequestSchema = z.object({
+  workerId: z.string().min(1).max(128),
+});
+export type ReporterClaimRequest = z.infer<typeof ReporterClaimRequestSchema>;
+
+export const ClaimedRenderJobSchema = z.object({
+  job: ReportJobSummarySchema,
+  renderToken: z.string().min(16),
+  renderExpiresAt: z.string(),
+  ownerDisplay: z.string(),
+});
+export type ClaimedRenderJob = z.infer<typeof ClaimedRenderJobSchema>;
+
+export const ReporterHeartbeatRequestSchema = z.object({
+  workerId: z.string().min(1).max(128),
+  progress: ReportProgressSchema.partial().optional(),
+});
+export type ReporterHeartbeatRequest = z.infer<
+  typeof ReporterHeartbeatRequestSchema
+>;
+
+export const ReporterCompleteRequestSchema = z.object({
+  workerId: z.string().min(1).max(128),
+  chunkCount: z.number().int().positive(),
+  sizeBytes: z.number().int().positive(),
+});
+export type ReporterCompleteRequest = z.infer<
+  typeof ReporterCompleteRequestSchema
+>;
+
+export const ReporterFailRequestSchema = z.object({
+  workerId: z.string().min(1).max(128),
+  error: z.string().min(1).max(2_000),
+  retryable: z.boolean().default(false),
+});
+export type ReporterFailRequest = z.infer<typeof ReporterFailRequestSchema>;

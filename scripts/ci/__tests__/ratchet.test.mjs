@@ -270,5 +270,5 @@ test('verifyLintCapManifests rejects bypassed lint scripts and validates real re
   const repoRoot = path.resolve(import.meta.dirname, '../../..');
   const realResult = verifyLintCapManifests(repoRoot);
   assert.deepEqual(realResult.errors, []);
-  assert.equal(realResult.entries.length, 7);
+  assert.equal(realResult.entries.length, 8);
 });

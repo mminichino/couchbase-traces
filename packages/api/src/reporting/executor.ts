@@ -253,6 +253,17 @@ export async function executeSyncOrQueueExport(args: {
     args.request.type === 'pdf' ||
     args.request.type === 'png'
   ) {
+    const isVisualReport =
+      args.request.type === 'pdf' || args.request.type === 'png';
+    if (isVisualReport && args.request.sourceObject.kind === 'dashboard') {
+      const dashboard = await getDashboard(
+        args.request.sourceObject.dashboardId,
+        args.teamId,
+      );
+      if (!dashboard) {
+        throw new ReportAccessError('Dashboard not found', 404);
+      }
+    }
     const store = getMetadataStore();
     const job = await store.reportJobs.create({
       team: args.teamId,
@@ -265,6 +276,7 @@ export async function executeSyncOrQueueExport(args: {
       fileName,
       contentType,
       retentionDays: cfg.retentionDays,
+      ...(isVisualReport ? { maxAttempts: 2 } : {}),
     });
     return { mode: 'job', job };
   }

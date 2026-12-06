@@ -103,6 +103,7 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
 
   // Dashboards & preset dashboard filters (/dashboards)
   'GET /dashboards': priv.feature('dashboards', 'read'),
+  'GET /dashboards/:id': priv.feature('dashboards', 'read'),
   'POST /dashboards': priv.feature('dashboards', 'all'),
   'PATCH /dashboards/:id': priv.feature('dashboards', 'all'),
   'DELETE /dashboards/:id': priv.feature('dashboards', 'all'),
@@ -279,7 +280,8 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
   'POST /uploads/jobs/:id/cancel': priv.feature('fileUpload', 'all'),
   'GET /uploads/jobs/:id/errors.csv': priv.feature('fileUpload', 'read'),
 
-  // Reporting & data exports (/reports)
+  // Reporting & data exports (/reports & /internal/reporter)
+  'POST /reports/render-session': priv.public(),
   'GET /reports/config': priv.authenticated(),
   'POST /reports/stream': priv.anyFeature(['search', 'dashboards'], 'read'),
   'POST /reports': priv.anyFeature(['search', 'dashboards'], 'read'),
@@ -287,6 +289,11 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
   'GET /reports/:id': priv.authenticated(),
   'GET /reports/:id/download': priv.authenticated(),
   'DELETE /reports/:id': priv.authenticated(),
+  'POST /internal/reporter/claim': priv.public(),
+  'POST /internal/reporter/jobs/:id/heartbeat': priv.public(),
+  'PUT /internal/reporter/jobs/:id/chunks/:index': priv.public(),
+  'POST /internal/reporter/jobs/:id/complete': priv.public(),
+  'POST /internal/reporter/jobs/:id/fail': priv.public(),
 
   // External API v2 (/api/v2)
   'GET /api/v2': priv.authenticated(),

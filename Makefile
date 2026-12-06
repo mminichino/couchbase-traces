@@ -335,6 +335,7 @@ IMAGE_TAG := $(IMAGE_VERSION)$(IMAGE_VERSION_SUB_TAG)
 BUILD_GIT_SHA = $(shell git rev-parse HEAD 2>/dev/null)
 APP_IMAGE := $(CBT_IMAGE_REPO)/$(NEXT_IMAGE_NAME_DOCKERHUB)
 INGEST_IMAGE := $(CBT_IMAGE_REPO)/$(CBT_INGEST_IMAGE_NAME)
+REPORTER_IMAGE := $(CBT_IMAGE_REPO)/$(CBT_REPORTER_IMAGE_NAME)
 OTEL_COLLECTOR_IMAGE := $(CBT_IMAGE_REPO)/$(NEXT_OTEL_COLLECTOR_IMAGE_NAME_DOCKERHUB)
 ALL_IN_ONE_IMAGE := $(CBT_IMAGE_REPO)/$(NEXT_ALL_IN_ONE_IMAGE_NAME_DOCKERHUB)
 VERSION_BUILD_ARGS = --build-arg CODE_VERSION=$(CODE_VERSION) --build-arg GIT_SHA=$(BUILD_GIT_SHA)
@@ -352,6 +353,12 @@ build-otel-collector:
 build-ingest:
 	docker build . -f packages/ingest/Dockerfile $(VERSION_BUILD_ARGS) \
 		-t $(INGEST_IMAGE):$(IMAGE_TAG) -t $(INGEST_IMAGE):$(IMAGE_VERSION)
+
+.PHONY: build-reporter
+build-reporter:
+	docker build . -f packages/reporter/Dockerfile $(VERSION_BUILD_ARGS) \
+		-t $(REPORTER_IMAGE):$(IMAGE_TAG) -t $(REPORTER_IMAGE):$(IMAGE_VERSION) \
+		--target prod
 
 .PHONY: build-all-in-one
 build-all-in-one:

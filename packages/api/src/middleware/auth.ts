@@ -12,6 +12,11 @@ import type { IUser } from '@/metadata/schemas/user';
 import { recordAudit, recordAuditFromRequest } from '@/rbac/audit';
 import { resolveRequestEffectivePrivileges } from '@/rbac/resolve';
 import {
+  isAllowedRenderSessionRequest,
+  type RenderSessionScope,
+  resolveRenderSessionUser,
+} from '@/reporting/renderSession';
+import {
   getActiveTraceId,
   getCounter,
   getStaticFeatureFlags,
@@ -29,6 +34,7 @@ declare global {
     interface Request {
       _cbt_connection?: Connection;
       effectivePrivileges?: EffectivePrivileges;
+      renderSession?: RenderSessionScope;
     }
   }
 }
@@ -38,6 +44,7 @@ declare module 'express-session' {
     messages: string[];
     passport: { user: string };
     activeTeamId?: string;
+    renderSession?: RenderSessionScope;
   }
 }
 
@@ -247,6 +254,47 @@ export async function isUserAuthenticated(
   res: Response,
   next: NextFunction,
 ) {
+  const renderScope = req.session?.renderSession;
+  if (renderScope) {
+    if (Date.now() >= renderScope.expiresAt) {
+      delete req.session.renderSession;
+      return res.status(401).json({ message: 'Render session expired' });
+    }
+    const headerTeam = getRequestedTeamHeader(req);
+    if (headerTeam && headerTeam !== renderScope.teamId) {
+      return res.status(403).json({
+        message: 'Render sessions cannot switch teams.',
+      });
+    }
+    if (!isAllowedRenderSessionRequest(req, renderScope)) {
+      return res.status(403).json({
+        message:
+          'Render sessions are read-only and scoped to a single dashboard.',
+      });
+    }
+    try {
+      const renderUser = await resolveRenderSessionUser(renderScope);
+      if (!renderUser) {
+        return res.status(403).json({
+          message: 'Render session owner no longer has access.',
+        });
+      }
+      req.renderSession = renderScope;
+      req.user = renderUser;
+      await resolveRequestEffectivePrivileges(req);
+      setBusinessContext({
+        teamId: renderScope.teamId,
+        userId: renderUser._id,
+        email: renderUser.email,
+        'cbt.render_session': true,
+        ...getStaticFeatureFlags(),
+      });
+      return nextWithQueryAttribution(req, next);
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   if (config.IS_LOCAL_APP_MODE) {
     logger.warn('Skipping authentication in local app mode');
     req.user = LOCAL_APP_USER;

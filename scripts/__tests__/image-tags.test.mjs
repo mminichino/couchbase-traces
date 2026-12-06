@@ -47,13 +47,19 @@ test('make build-* tags the images docker-compose.yml pulls', () => {
       .filter(image => image.startsWith(`${env.CBT_IMAGE_REPO}/`)),
   );
   assert.ok(
-    pulled.size >= 3,
-    `expected app, ingest and collector images, got ${[...pulled]}`,
+    pulled.size >= 4,
+    `expected app, ingest, reporter, and collector images, got ${[...pulled]}`,
   );
 
   const dry = spawnSync(
     'make',
-    ['-n', 'build-app', 'build-ingest', 'build-otel-collector'],
+    [
+      '-n',
+      'build-app',
+      'build-ingest',
+      'build-reporter',
+      'build-otel-collector',
+    ],
     {
       cwd: root,
       encoding: 'utf8',
@@ -70,7 +76,7 @@ test('make build-* tags the images docker-compose.yml pulls', () => {
   for (const image of built) {
     assert.match(
       image,
-      /^ghcr\.io\/mminichino\/couchbase-traces(-ingest|-otel-collector)?:/,
+      /^ghcr\.io\/mminichino\/couchbase-traces(-ingest|-reporter|-otel-collector)?:/,
     );
     assert.ok(
       image.endsWith(`:${env.IMAGE_VERSION}`) ||

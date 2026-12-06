@@ -18,7 +18,9 @@ import {
 import defaultCors from './middleware/cors';
 import { appErrorHandler } from './middleware/error';
 import { attachRoutePrivileges, HTTP_ROUTE_PRIVILEGES } from './rbac';
+import { renderSessionRouter } from './reporting/renderSession';
 import reportsRouter from './reporting/router';
+import { reporterWorkerRouter } from './reporting/workerRouter';
 import routers from './routers/api';
 import connectionsRouter from './routers/api/connections';
 import couchbaseRouter from './routers/api/couchbase';
@@ -118,8 +120,10 @@ app.use(defaultCors);
 // PUBLIC ROUTES
 app.use('/', routers.rootRouter);
 
-// SELF-AUTHENTICATED ROUTES (validated via access key, not session middleware)
+// SELF-AUTHENTICATED ROUTES (validated via access key or internal worker token)
 app.use('/mcp', mcpRouter);
+app.use('/internal/reporter', reporterWorkerRouter);
+app.use('/reports/render-session', renderSessionRouter);
 
 // PRIVATE ROUTES
 app.use('/ai', isUserAuthenticated, routers.aiRouter);

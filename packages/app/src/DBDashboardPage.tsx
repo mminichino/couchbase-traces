@@ -105,6 +105,7 @@ import {
   IconDotsVertical,
   IconDownload,
   IconFileSpreadsheet,
+  IconFileTypePdf,
   IconFileZip,
   IconFilterEdit,
   IconInfoCircle,
@@ -161,9 +162,18 @@ import { PageHeader } from '@/components/PageHeader';
 import { PageLayout } from '@/components/PageLayout';
 import {
   exportDashboardTileData,
+  exportDashboardVisualReport,
   exportDashboardZipData,
   useOptionalQueryClient,
 } from '@/components/Reports/dashboardExportHelper';
+import { DashboardPdfExportModal } from '@/components/Reports/DashboardPdfExportModal';
+import { DashboardPrintHeader } from '@/components/Reports/DashboardPrintHeader';
+import { DashboardPrintLayout } from '@/components/Reports/DashboardPrintLayout';
+import { DashboardRenderReadyBeacon } from '@/components/Reports/DashboardRenderReadyBeacon';
+import {
+  isDashboardPrintWindow,
+  useDashboardPrintMode,
+} from '@/components/Reports/printMode';
 import { SqlVariablesProvider } from '@/components/SQLEditor/variableCompletions';
 import { TimePicker } from '@/components/TimePicker';
 import {
@@ -542,7 +552,7 @@ const Tile = ({
   // React-recommended pattern for deriving state from changing inputs) is
   // cheaper than an effect and only fires once, since the condition is false
   // after the first visible render.
-  const [hasBeenVisible, setHasBeenVisible] = useState(false);
+  const [hasBeenVisible, setHasBeenVisible] = useState(isDashboardPrintWindow);
   if (debouncedInViewport && !hasBeenVisible) {
     setHasBeenVisible(true);
   }
@@ -1899,6 +1909,8 @@ function DBDashboardPage({
   const dashboardId = router.query.dashboardId as string | undefined;
   const { enterKioskMode, exitKioskMode, isKioskMode } =
     useDashboardKioskMode();
+  const printMode = useDashboardPrintMode();
+  const isReadOnlyView = isKioskMode || printMode.isPrintMode;
 
   const { data: sources } = useSources();
   const { data: connections } = useConnections();
@@ -1957,11 +1969,14 @@ function DBDashboardPage({
   const initializedDashboardRef = useRef<string>(undefined);
 
   const [showFiltersModal, setShowFiltersModal] = useState(false);
+  const [showPdfExportModal, setShowPdfExportModal] = useState(false);
   const queryClient = useOptionalQueryClient();
   const { can, hasSubFeature } = usePrivileges();
   const canReadDashboards = can('dashboards', 'read');
   const canExportDashboardData =
     canReadDashboards && hasSubFeature('dashboardsExportData');
+  const canExportDashboardPdf =
+    canReadDashboards && hasSubFeature('dashboardsExportPdf');
 
   const filters = useMemo(() => dashboard?.filters ?? [], [dashboard?.filters]);
   const {
@@ -1978,6 +1993,23 @@ function DBDashboardPage({
     variables,
     unsatisfiedRequiredFilters,
   } = useDashboardFilters(filters);
+  const displayTimeZone = useDisplayTimeZone();
+  const activePrintFilterLabels = useMemo(() => {
+    const labels: string[] = [];
+    for (const filter of filters) {
+      const sel = selectionByFilterId.get(filter.id);
+      if (!sel) continue;
+      if (sel.included.size > 0) {
+        labels.push(`${filter.name}: ${Array.from(sel.included).join(', ')}`);
+      }
+      if (sel.excluded.size > 0) {
+        labels.push(
+          `NOT ${filter.name}: ${Array.from(sel.excluded).join(', ')}`,
+        );
+      }
+    }
+    return labels;
+  }, [filters, selectionByFilterId]);
 
   const dashboardReady =
     !!dashboard?.id &&
@@ -2080,7 +2112,7 @@ function DBDashboardPage({
   } = useDashboardRefresh({
     searchedTimeRange,
     onTimeRangeSelect,
-    isLive: isLive || isKioskMode,
+    isLive: (isLive || isKioskMode) && !printMode.isPrintMode,
   });
 
   const onSubmit = useCallback(() => {
@@ -2361,7 +2393,7 @@ function DBDashboardPage({
   } = useTileSelection({
     dashboard,
     setDashboard,
-    enabled: !isKioskMode,
+    enabled: !isReadOnlyView,
   });
 
   const handleMoveTileToGroup = useCallback(
@@ -2413,9 +2445,9 @@ function DBDashboardPage({
   // and re-render every cell in its search table.
   const tileFilterHandlers = useMemo(() => {
     const handlers = new Map<string, TileFilterHandler>();
-    // The filter bar is hidden in kiosk mode, so a click would add conditions
+    // The filter bar is hidden in kiosk/print mode, so a click would add conditions
     // the viewer can't see or remove.
-    if (isKioskMode) return handlers;
+    if (isReadOnlyView) return handlers;
     for (const tile of dashboard?.tiles ?? []) {
       const sourceId = 'source' in tile.config ? tile.config.source : undefined;
       const targetIds = getAdhocFilterTargetsForTile(
@@ -2430,7 +2462,7 @@ function DBDashboardPage({
       }
     }
     return handlers;
-  }, [isKioskMode, dashboard?.tiles, filters, applyAdhocAction]);
+  }, [isReadOnlyView, dashboard?.tiles, filters, applyAdhocAction]);
 
   const renderTileComponent = useCallback(
     (chart: Tile) => {
@@ -2445,7 +2477,7 @@ function DBDashboardPage({
           chart={chart}
           dateRange={searchedTimeRange}
           onEditClick={() => setEditedTile(chart)}
-          readOnly={isKioskMode}
+          readOnly={isReadOnlyView}
           isLive={isRefreshEnabled}
           granularity={
             isRefreshEnabled ? granularityOverride : (granularity ?? undefined)
@@ -2459,7 +2491,7 @@ function DBDashboardPage({
           showReleaseAnnotations={showReleaseAnnotations}
           isHighlighted={highlightedTileId === chart.id}
           onUpdateChart={
-            isKioskMode
+            isReadOnlyView
               ? undefined
               : newChart => {
                   if (!dashboard) return;
@@ -2529,16 +2561,16 @@ function DBDashboardPage({
               });
             }
           }}
-          moveTargets={isKioskMode ? undefined : moveTargetContainers}
+          moveTargets={isReadOnlyView ? undefined : moveTargetContainers}
           onMoveToGroup={
-            isKioskMode
+            isReadOnlyView
               ? undefined
               : (containerId, tabId) =>
                   handleMoveTileToGroup(chart.id, containerId, tabId)
           }
           onExportData={
             !isLocalDashboard &&
-            !isKioskMode &&
+            !isReadOnlyView &&
             canExportDashboardData &&
             dashboard?.id &&
             chart.config.displayType !== DisplayType.Markdown &&
@@ -2561,8 +2593,8 @@ function DBDashboardPage({
                 }
               : undefined
           }
-          isSelected={!isKioskMode && selectedTileIds.has(chart.id)}
-          onSelect={isKioskMode ? undefined : handleToggleTileSelect}
+          isSelected={!isReadOnlyView && selectedTileIds.has(chart.id)}
+          onSelect={isReadOnlyView ? undefined : handleToggleTileSelect}
         />
       );
     },
@@ -2589,13 +2621,13 @@ function DBDashboardPage({
       handleMoveTileToGroup,
       selectedTileIds,
       handleToggleTileSelect,
-      isKioskMode,
+      isReadOnlyView,
     ],
   );
 
   const makeOnLayoutChange = useCallback(
     (gridTiles: Tile[]) => (newLayout: RGL.Layout[]) => {
-      if (!dashboard || isKioskMode) return;
+      if (!dashboard || isReadOnlyView) return;
       const currentLayout = gridTiles.map(tileToLayoutItem);
       let hasDiff = false;
       if (newLayout.length !== currentLayout.length) {
@@ -2618,7 +2650,7 @@ function DBDashboardPage({
         setDashboard(produce(dashboard, updateLayout(newLayout)));
       }
     },
-    [dashboard, isKioskMode, setDashboard],
+    [dashboard, isReadOnlyView, setDashboard],
   );
 
   // Helpers for updating URL-based collapse sets via immer.
@@ -3090,52 +3122,67 @@ function DBDashboardPage({
             </>
           )}
           <Menu.Divider />
-          {hasTiles && canExportDashboardData && dashboard?.id && (
-            <>
-              <Menu.Label>Export data</Menu.Label>
-              <Menu.Item
-                leftSection={<IconFileZip size={16} />}
-                data-testid="export-dashboard-csv-zip-menu-item"
-                onClick={() => {
-                  const activeGranularity = isRefreshEnabled
-                    ? granularityOverride
-                    : (granularity ?? undefined);
-                  void exportDashboardZipData({
-                    tileFormat: 'csv',
-                    dashboardId: dashboard.id,
-                    dashboardName: dashboard.name,
-                    filters: getTileFilters(undefined),
-                    dateRange: searchedTimeRange,
-                    granularity: activeGranularity,
-                    queryClient,
-                  });
-                }}
-              >
-                Export data (CSV ZIP)
-              </Menu.Item>
-              <Menu.Item
-                leftSection={<IconFileZip size={16} />}
-                data-testid="export-dashboard-ndjson-zip-menu-item"
-                onClick={() => {
-                  const activeGranularity = isRefreshEnabled
-                    ? granularityOverride
-                    : (granularity ?? undefined);
-                  void exportDashboardZipData({
-                    tileFormat: 'ndjson',
-                    dashboardId: dashboard.id,
-                    dashboardName: dashboard.name,
-                    filters: getTileFilters(undefined),
-                    dateRange: searchedTimeRange,
-                    granularity: activeGranularity,
-                    queryClient,
-                  });
-                }}
-              >
-                Export data (NDJSON ZIP)
-              </Menu.Item>
-              <Menu.Divider />
-            </>
-          )}
+          {hasTiles &&
+            (canExportDashboardData || canExportDashboardPdf) &&
+            dashboard?.id && (
+              <>
+                <Menu.Label>Export</Menu.Label>
+                {canExportDashboardPdf && (
+                  <Menu.Item
+                    leftSection={<IconFileTypePdf size={16} />}
+                    data-testid="export-dashboard-pdf-menu-item"
+                    onClick={() => setShowPdfExportModal(true)}
+                  >
+                    Export PDF or PNG
+                  </Menu.Item>
+                )}
+                {canExportDashboardData && (
+                  <>
+                    <Menu.Item
+                      leftSection={<IconFileZip size={16} />}
+                      data-testid="export-dashboard-csv-zip-menu-item"
+                      onClick={() => {
+                        const activeGranularity = isRefreshEnabled
+                          ? granularityOverride
+                          : (granularity ?? undefined);
+                        void exportDashboardZipData({
+                          tileFormat: 'csv',
+                          dashboardId: dashboard.id,
+                          dashboardName: dashboard.name,
+                          filters: getTileFilters(undefined),
+                          dateRange: searchedTimeRange,
+                          granularity: activeGranularity,
+                          queryClient,
+                        });
+                      }}
+                    >
+                      Export data (CSV ZIP)
+                    </Menu.Item>
+                    <Menu.Item
+                      leftSection={<IconFileZip size={16} />}
+                      data-testid="export-dashboard-ndjson-zip-menu-item"
+                      onClick={() => {
+                        const activeGranularity = isRefreshEnabled
+                          ? granularityOverride
+                          : (granularity ?? undefined);
+                        void exportDashboardZipData({
+                          tileFormat: 'ndjson',
+                          dashboardId: dashboard.id,
+                          dashboardName: dashboard.name,
+                          filters: getTileFilters(undefined),
+                          dateRange: searchedTimeRange,
+                          granularity: activeGranularity,
+                          queryClient,
+                        });
+                      }}
+                    >
+                      Export data (NDJSON ZIP)
+                    </Menu.Item>
+                  </>
+                )}
+                <Menu.Divider />
+              </>
+            )}
           {hasTiles && canReadDashboards && (
             <Menu.Item
               leftSection={<IconDownload size={16} />}
@@ -3312,8 +3359,45 @@ function DBDashboardPage({
       <Head>
         <title>{title}</title>
       </Head>
-      {!isKioskMode && <OnboardingModal />}
-      {!isKioskMode && (
+      {printMode.isPrintMode && (
+        <DashboardRenderReadyBeacon
+          dashboardLoaded={Boolean(dashboard?.id)}
+          dashboardMissing={!isFetchingDashboard && !dashboard}
+        />
+      )}
+      {printMode.isPrintMode && dashboard && (
+        <DashboardPrintHeader
+          dashboardName={dashboard.name}
+          timeRangeText={dateRangeToString(searchedTimeRange, displayTimeZone)}
+          timeZone={displayTimeZone}
+          where={where}
+          activeFilterLabels={activePrintFilterLabels}
+          tags={dashboard.tags}
+          compact={printMode.layout === 'preserve'}
+        />
+      )}
+      {!isReadOnlyView && <OnboardingModal />}
+      {!isReadOnlyView && dashboard?.id && (
+        <DashboardPdfExportModal
+          opened={showPdfExportModal}
+          onClose={() => setShowPdfExportModal(false)}
+          onSubmit={async options => {
+            const activeGranularity = isRefreshEnabled
+              ? granularityOverride
+              : (granularity ?? undefined);
+            await exportDashboardVisualReport({
+              options,
+              dashboardId: dashboard.id,
+              dashboardName: dashboard.name,
+              filters: getTileFilters(undefined),
+              dateRange: searchedTimeRange,
+              granularity: activeGranularity,
+              queryClient,
+            });
+          }}
+        />
+      )}
+      {!isReadOnlyView && (
         <EditTileModal
           dashboardId={dashboardId}
           chart={editedTile}
@@ -3353,7 +3437,7 @@ function DBDashboardPage({
           }}
         />
       )}
-      {!isKioskMode && isLocalDashboard && (
+      {!isReadOnlyView && isLocalDashboard && (
         <Paper mt="xs" mb="md" p="md" data-testid="temporary-dashboard-banner">
           <Flex justify="space-between" align="center">
             <Text size="sm">
@@ -3370,7 +3454,7 @@ function DBDashboardPage({
           </Flex>
         </Paper>
       )}
-      {!isKioskMode &&
+      {!isReadOnlyView &&
         shouldShowIgnoredFiltersBanner &&
         (ignoredFilterExpressions.length > 0 ||
           ignoredVariableNames.length > 0) && (
@@ -3406,7 +3490,7 @@ function DBDashboardPage({
             </List>
           </Alert>
         )}
-      {!isKioskMode && (
+      {!isReadOnlyView && (
         <DashboardFilters
           filters={filters}
           selectionByFilterId={selectionByFilterId}
@@ -3419,7 +3503,7 @@ function DBDashboardPage({
         />
       )}
       {/* Selection indicator */}
-      {!isKioskMode && selectedTileIds.size > 0 && (
+      {!isReadOnlyView && selectedTileIds.size > 0 && (
         <Paper p="xs" mt="sm" withBorder>
           <Flex align="center" gap="sm">
             <Text size="sm">
@@ -3444,149 +3528,172 @@ function DBDashboardPage({
           </Flex>
         </Paper>
       )}
-      <Flex gap="md" align="flex-start" mt="sm">
-        <Box style={{ flex: 1, minWidth: 0 }}>
-          <Box>
-            {dashboard != null && dashboard.tiles != null ? (
-              <ErrorBoundary
-                onError={console.error}
-                fallback={
-                  <div className="text-danger px-2 py-1 m-2 fs-7 font-monospace bg-danger-transparent">
-                    An error occurred while rendering the dashboard.
-                  </div>
-                }
-              >
-                <DashboardDndProvider
-                  containers={containers}
-                  onReorderContainers={handleReorderContainers}
-                >
-                  {ungroupedTiles.length > 0 && (
-                    <SnapGridLayout
-                      layout={ungroupedTiles.map(tileToLayoutItem)}
-                      containerPadding={[0, 0]}
-                      onLayoutChange={
-                        isKioskMode ? undefined : onUngroupedLayoutChange
-                      }
-                      isDraggable={!isKioskMode}
-                      isResizable={!isKioskMode}
-                      cols={24}
-                      rowHeight={32}
-                    >
-                      {ungroupedTiles.map(renderTileComponent)}
-                    </SnapGridLayout>
-                  )}
-                  {containers.map(container => (
-                    <SortableContainerWrapper
-                      key={container.id}
-                      containerId={container.id}
-                      containerTitle={container.title}
-                    >
-                      {(dragHandleProps: DragHandleProps) => (
-                        <DashboardContainerRow
-                          container={container}
-                          containerTiles={
-                            tilesByContainerId.get(container.id) ?? []
-                          }
-                          isCollapsed={isContainerCollapsed(container)}
-                          activeTabId={getActiveTabId(container)}
-                          alertingTabIds={alertingTabIdsByContainer.get(
-                            container.id,
-                          )}
-                          onToggleCollapse={() =>
-                            handleToggleCollapse(container.id)
-                          }
-                          onToggleDefaultCollapsed={() =>
-                            handleToggleDefaultCollapsed(container.id)
-                          }
-                          onToggleCollapsible={() =>
-                            handleToggleCollapsible(container.id)
-                          }
-                          onToggleBordered={() =>
-                            handleToggleBordered(container.id)
-                          }
-                          onDeleteContainer={action =>
-                            handleDeleteContainer(container.id, action)
-                          }
-                          onAddTile={onAddTile}
-                          onAddTab={() => {
-                            const newTabId = handleAddTab(container.id);
-                            if (newTabId)
-                              handleTabChange(container.id, newTabId);
-                          }}
-                          onRenameTab={(tabId, title) =>
-                            handleRenameTab(container.id, tabId, title)
-                          }
-                          onDeleteTab={(tabId, action) =>
-                            handleDeleteTab(container.id, tabId, action)
-                          }
-                          onRenameContainer={title =>
-                            handleRenameContainer(container.id, title)
-                          }
-                          onTabChange={tabId =>
-                            handleTabChange(container.id, tabId)
-                          }
-                          dragHandleProps={dragHandleProps}
-                          makeLayoutChangeHandler={makeOnLayoutChange}
-                          tileToLayoutItem={tileToLayoutItem}
-                          renderTileComponent={renderTileComponent}
-                          readOnly={isKioskMode}
-                        />
-                      )}
-                    </SortableContainerWrapper>
-                  ))}
-                </DashboardDndProvider>
-              </ErrorBoundary>
-            ) : null}
-          </Box>
-          {!isKioskMode && (
-            <Menu position="top" width={200}>
-              <Menu.Target>
-                <Button
-                  data-testid="add-dropdown-button"
-                  // Until the dashboard loads, the add handlers return early
-                  // and the click would be lost.
-                  disabled={!dashboard}
-                  variant={
-                    dashboard?.tiles.length === 0 ? 'primary' : 'secondary'
-                  }
-                  mt="sm"
-                  fw={400}
-                  w="100%"
-                  leftSection={<IconPlus size={16} />}
-                >
-                  Add
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Item
-                  data-testid="add-new-tile-menu-item"
-                  leftSection={<IconChartBar size={16} />}
-                  onClick={() => onAddTile()}
-                >
-                  New Tile
-                </Menu.Item>
-                <Menu.Divider />
-                <Menu.Item
-                  data-testid="add-new-group-menu-item"
-                  leftSection={<IconSquaresDiagonal size={16} />}
-                  onClick={() => handleAddContainer()}
-                >
-                  New Group
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          )}
+      {printMode.isPrintMode && printMode.layout === 'print' ? (
+        <Box mt="sm">
+          {dashboard != null && dashboard.tiles != null ? (
+            <ErrorBoundary
+              onError={console.error}
+              fallback={
+                <div className="text-danger px-2 py-1 m-2 fs-7 font-monospace bg-danger-transparent">
+                  An error occurred while rendering the dashboard.
+                </div>
+              }
+            >
+              <DashboardPrintLayout
+                ungroupedTiles={ungroupedTiles}
+                containers={containers}
+                tilesByContainerId={tilesByContainerId}
+                getActiveTabId={getActiveTabId}
+                renderTile={renderTileComponent}
+              />
+            </ErrorBoundary>
+          ) : null}
         </Box>
-        {!isKioskMode && tocVisible && (
-          <DashboardTableOfContents
-            containers={containers}
-            isCollapsed={isContainerCollapsed}
-            onToggleCollapse={handleToggleCollapse}
-            onClose={() => setTocVisible(false)}
-          />
-        )}
-      </Flex>
-      {!isKioskMode && (
+      ) : (
+        <Flex gap="md" align="flex-start" mt="sm">
+          <Box style={{ flex: 1, minWidth: 0 }}>
+            <Box>
+              {dashboard != null && dashboard.tiles != null ? (
+                <ErrorBoundary
+                  onError={console.error}
+                  fallback={
+                    <div className="text-danger px-2 py-1 m-2 fs-7 font-monospace bg-danger-transparent">
+                      An error occurred while rendering the dashboard.
+                    </div>
+                  }
+                >
+                  <DashboardDndProvider
+                    containers={containers}
+                    onReorderContainers={handleReorderContainers}
+                  >
+                    {ungroupedTiles.length > 0 && (
+                      <SnapGridLayout
+                        layout={ungroupedTiles.map(tileToLayoutItem)}
+                        containerPadding={[0, 0]}
+                        onLayoutChange={
+                          isReadOnlyView ? undefined : onUngroupedLayoutChange
+                        }
+                        isDraggable={!isReadOnlyView}
+                        isResizable={!isReadOnlyView}
+                        cols={24}
+                        rowHeight={32}
+                      >
+                        {ungroupedTiles.map(renderTileComponent)}
+                      </SnapGridLayout>
+                    )}
+                    {containers.map(container => (
+                      <SortableContainerWrapper
+                        key={container.id}
+                        containerId={container.id}
+                        containerTitle={container.title}
+                      >
+                        {(dragHandleProps: DragHandleProps) => (
+                          <DashboardContainerRow
+                            container={container}
+                            containerTiles={
+                              tilesByContainerId.get(container.id) ?? []
+                            }
+                            isCollapsed={isContainerCollapsed(container)}
+                            activeTabId={getActiveTabId(container)}
+                            alertingTabIds={alertingTabIdsByContainer.get(
+                              container.id,
+                            )}
+                            onToggleCollapse={() =>
+                              handleToggleCollapse(container.id)
+                            }
+                            onToggleDefaultCollapsed={() =>
+                              handleToggleDefaultCollapsed(container.id)
+                            }
+                            onToggleCollapsible={() =>
+                              handleToggleCollapsible(container.id)
+                            }
+                            onToggleBordered={() =>
+                              handleToggleBordered(container.id)
+                            }
+                            onDeleteContainer={action =>
+                              handleDeleteContainer(container.id, action)
+                            }
+                            onAddTile={onAddTile}
+                            onAddTab={() => {
+                              const newTabId = handleAddTab(container.id);
+                              if (newTabId)
+                                handleTabChange(container.id, newTabId);
+                            }}
+                            onRenameTab={(tabId, title) =>
+                              handleRenameTab(container.id, tabId, title)
+                            }
+                            onDeleteTab={(tabId, action) =>
+                              handleDeleteTab(container.id, tabId, action)
+                            }
+                            onRenameContainer={title =>
+                              handleRenameContainer(container.id, title)
+                            }
+                            onTabChange={tabId =>
+                              handleTabChange(container.id, tabId)
+                            }
+                            dragHandleProps={dragHandleProps}
+                            makeLayoutChangeHandler={makeOnLayoutChange}
+                            tileToLayoutItem={tileToLayoutItem}
+                            renderTileComponent={renderTileComponent}
+                            readOnly={isReadOnlyView}
+                          />
+                        )}
+                      </SortableContainerWrapper>
+                    ))}
+                  </DashboardDndProvider>
+                </ErrorBoundary>
+              ) : null}
+            </Box>
+            {!isReadOnlyView && (
+              <Menu position="top" width={200}>
+                <Menu.Target>
+                  <Button
+                    data-testid="add-dropdown-button"
+                    // Until the dashboard loads, the add handlers return early
+                    // and the click would be lost.
+                    disabled={!dashboard}
+                    variant={
+                      dashboard?.tiles.length === 0 ? 'primary' : 'secondary'
+                    }
+                    mt="sm"
+                    fw={400}
+                    w="100%"
+                    leftSection={<IconPlus size={16} />}
+                  >
+                    Add
+                  </Button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Item
+                    data-testid="add-new-tile-menu-item"
+                    leftSection={<IconChartBar size={16} />}
+                    onClick={() => onAddTile()}
+                  >
+                    New Tile
+                  </Menu.Item>
+                  <Menu.Divider />
+                  <Menu.Item
+                    data-testid="add-new-group-menu-item"
+                    leftSection={<IconSquaresDiagonal size={16} />}
+                    onClick={() => handleAddContainer()}
+                  >
+                    New Group
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
+            )}
+          </Box>
+          {!isReadOnlyView && tocVisible && (
+            <DashboardTableOfContents
+              containers={containers}
+              isCollapsed={isContainerCollapsed}
+              onToggleCollapse={handleToggleCollapse}
+              onClose={() => setTocVisible(false)}
+            />
+          )}
+        </Flex>
+      )}
+      {!isReadOnlyView && (
         <DashboardFiltersModal
           opened={showFiltersModal}
           onClose={() => setShowFiltersModal(false)}
@@ -3601,6 +3708,19 @@ function DBDashboardPage({
       )}
     </>
   );
+
+  if (printMode.isPrintMode) {
+    return (
+      <Box
+        data-testid="dashboard-page"
+        p="sm"
+        className="bg-sunken"
+        style={{ display: 'block', minHeight: '100%' }}
+      >
+        {dashboardBody}
+      </Box>
+    );
+  }
 
   return (
     <PageLayout

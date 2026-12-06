@@ -152,6 +152,11 @@ router.get('/', async (req, res, next) => {
   try {
     const { teamId } = getNonNullUserWithTeam(req);
 
+    if (req.renderSession) {
+      const single = await getDashboard(req.renderSession.dashboardId, teamId);
+      return res.json(single ? [single] : []);
+    }
+
     const dashboards = await getDashboards(teamId);
 
     return res.json(dashboards);
@@ -159,6 +164,34 @@ router.get('/', async (req, res, next) => {
     next(e);
   }
 });
+
+router.get(
+  '/:id',
+  validateRequest({
+    params: z.object({ id: idSchema }),
+  }),
+  async (req, res, next) => {
+    try {
+      const { teamId } = getNonNullUserWithTeam(req);
+      const { id: dashboardId } = req.params;
+
+      if (req.renderSession && req.renderSession.dashboardId !== dashboardId) {
+        return res.status(403).json({
+          message: 'Render sessions are scoped to a single dashboard.',
+        });
+      }
+
+      const dashboard = await getDashboard(dashboardId, teamId);
+      if (dashboard == null) {
+        return res.sendStatus(404);
+      }
+
+      return res.json(dashboard);
+    } catch (e) {
+      next(e);
+    }
+  },
+);
 
 router.post(
   '/',

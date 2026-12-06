@@ -74,7 +74,9 @@ gen_user_password() {
   echo "CBT_COUCHBASE_QUERY_PASSWORD=$(gen_secret)"
   echo "CBT_COUCHBASE_INGEST_PASSWORD=$(gen_secret)"
   echo "CBT_COUCHBASE_MONITOR_PASSWORD=$(gen_secret)"
+  echo "CBT_METADATA_PASSWORD=$(gen_secret)"
   echo "CBT_INGEST_TOKEN=$(gen_secret)$(gen_secret)"
+  echo "CBT_REPORTER_TOKEN=$(gen_secret)$(gen_secret)"
   echo "EXPRESS_SESSION_SECRET=$(gen_secret)"
 } >"$ENV_FILE"
 
@@ -95,7 +97,7 @@ fi
 # need a pull when missing — use --pull missing on up, not --pull never.
 # Build one image at a time so peak disk stays under the runner limit.
 export BUILDKIT_MAX_PARALLELISM="${BUILDKIT_MAX_PARALLELISM:-1}"
-for svc in couchbase-init ingest otel-collector app; do
+for svc in couchbase-init ingest otel-collector app reporter; do
   echo "[stack-smoke] building ${svc}..."
   compose build "$svc"
   docker builder prune -af || true
@@ -147,6 +149,7 @@ wait_healthy() {
 wait_for_init
 wait_healthy ingest
 wait_healthy app
+wait_healthy reporter
 
 # Hit Express on CBT_API_PORT (not Next /api — the proxy can mangle cookies).
 # Use hostname "localhost", not 127.0.0.1: api-app sets cookie.domain from

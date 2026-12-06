@@ -7,6 +7,7 @@
       "@/*": ["./src/*"]
     },
     "declaration": true,
+    "importHelpers": false,
     "isolatedModules": true,
     "rootDir": "./src",
     "outDir": "dist"

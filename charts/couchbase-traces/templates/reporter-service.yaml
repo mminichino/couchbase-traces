@@ -1,0 +1,21 @@
+{{- if .Values.reporter.enabled -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "couchbase-traces.reporterFullname" . }}
+  labels:
+    {{- include "couchbase-traces.componentLabels" (dict "root" . "component" "reporter") | nindent 4 }}
+  {{- with .Values.reporter.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.reporter.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.reporter.service.port }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    {{- include "couchbase-traces.componentSelectorLabels" (dict "root" . "component" "reporter") | nindent 4 }}
+{{- end }}

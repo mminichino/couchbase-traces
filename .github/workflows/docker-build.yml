@@ -219,6 +219,89 @@ jobs:
           scripts/ci/check-image-labels.sh couchbase-traces-ingest-check:pr
           "$EXPECTED_VERSION" "$GITHUB_SHA"
 
+  # Reporter image (isolated Playwright Chromium worker) — packages/reporter/Dockerfile.
+  reporter-image:
+    name: Build Reporter Image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Get changed files
+        id: changed-files
+        if: github.event_name == 'pull_request'
+        uses: tj-actions/changed-files@v47.0.6
+        with:
+          files: |
+            packages/reporter/**
+            packages/common-utils/**
+            packages/otel-node/**
+            package.json
+            yarn.lock
+            .yarn/**
+            .yarnrc.yml
+            tsconfig.base.json
+            scripts/ci/check-image-labels.sh
+      - name: Setup Docker Buildx
+        if:
+          github.event_name != 'pull_request' ||
+          steps.changed-files.outputs.any_changed == 'true'
+        uses: docker/setup-buildx-action@v3
+      - name: Build (no push)
+        if:
+          github.event_name != 'pull_request' ||
+          steps.changed-files.outputs.any_changed == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./packages/reporter/Dockerfile
+          target: prod
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: couchbase-traces-reporter-check:pr
+          build-args: |
+            CODE_VERSION=pr-${{ github.event.pull_request.number || github.run_id }}
+            GIT_SHA=${{ github.sha }}
+          cache-from: type=gha,scope=docker-build-pr-reporter
+          cache-to: type=gha,mode=max,scope=docker-build-pr-reporter
+      - name: Check version labels and isolation invariants
+        if:
+          github.event_name != 'pull_request' ||
+          steps.changed-files.outputs.any_changed == 'true'
+        env:
+          EXPECTED_VERSION:
+            pr-${{ github.event.pull_request.number || github.run_id }}
+        run: |
+          scripts/ci/check-image-labels.sh couchbase-traces-reporter-check:pr \
+            "$EXPECTED_VERSION" "$GITHUB_SHA"
+          # Verify reporter runs as non-root and carries zero Couchbase SDK packages
+          user_cfg=$(docker image inspect couchbase-traces-reporter-check:pr --format '{{ .Config.User }}')
+          [ "$user_cfg" = "node" ] || { echo "Expected USER node, got '$user_cfg'" >&2; exit 1; }
+          if docker run --rm --entrypoint sh couchbase-traces-reporter-check:pr -c 'test -d /app/node_modules/couchbase || test -d /app/node_modules/@couchbase'; then
+            echo "couchbase SDK must not be present in reporter image" >&2
+            exit 1
+          fi
+          # Verify reporter container boots cleanly and serves /health
+          docker run -d --rm --name cbt-reporter-smoke \
+            -e CBT_REPORTER_TOKEN=0123456789abcdef0123456789abcdef \
+            couchbase-traces-reporter-check:pr
+          trap 'docker rm -f cbt-reporter-smoke >/dev/null 2>&1 || true' EXIT
+          healthy=0
+          for _ in $(seq 1 20); do
+            if docker exec cbt-reporter-smoke node -e "fetch('http://127.0.0.1:4340/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null; then
+              healthy=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$healthy" != 1 ]; then
+            docker logs cbt-reporter-smoke >&2 || true
+            echo "reporter failed to pass /health probe" >&2
+            exit 1
+          fi
+          docker rm -f cbt-reporter-smoke >/dev/null 2>&1 || true
+
   # All-in-one image (Couchbase Server + ingest + OTel Collector).
   all-in-one-image:
     name: Build All-in-One Image

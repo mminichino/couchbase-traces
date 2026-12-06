@@ -57,6 +57,7 @@ auth:
     monitorPassword: monitor-password
     adminPassword: admin-password
     ingestToken: ingest-token
+    reporterToken: reporter-token
     apiKey: api-key
     expressSessionSecret: express-session-secret
     tokenEncryptionKey: token-encryption-key
@@ -70,6 +71,8 @@ auth:
   adminPassword: ''
   # Shared bearer token between otel-collector, app, and ingest (>= 32 chars).
   ingestToken: ''
+  # Shared bearer token between app and reporter worker (>= 32 chars).
+  reporterToken: ''
   # Optional ingestion API key used for self-telemetry and standalone collector auth.
   apiKey: ''
   # Recommended in production so sessions survive restarts and work across replicas.
@@ -140,6 +143,41 @@ ingest:
   service:
     type: ClusterIP
     port: 4320
+    annotations: {}
+  extraEnv: []
+  podAnnotations: {}
+  podLabels: {}
+  podSecurityContext:
+    fsGroup: 1000
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Isolated headless Chromium PDF and PNG reporting worker (holds zero Couchbase credentials).
+reporter:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/mminichino/couchbase-traces-reporter
+    pullPolicy: IfNotPresent
+    # Defaults to .Chart.AppVersion when empty.
+    tag: ''
+  concurrency: 2
+  recycleAfterRenders: 50
+  renderTimeoutMs: 120000
+  shmSizeLimit: 256Mi
+  service:
+    type: ClusterIP
+    port: 4340
     annotations: {}
   extraEnv: []
   podAnnotations: {}

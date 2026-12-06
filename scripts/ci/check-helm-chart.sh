@@ -51,6 +51,7 @@ RENDERED=$(helm template cbt "$CHART_DIR")
 for repo in \
   "ghcr.io/mminichino/couchbase-traces" \
   "ghcr.io/mminichino/couchbase-traces-ingest" \
+  "ghcr.io/mminichino/couchbase-traces-reporter" \
   "ghcr.io/mminichino/couchbase-traces-otel-collector"; do
   grep -Fq "image: \"${repo}:${ROOT_VERSION}\"" <<<"$RENDERED" ||
     fail "missing expected image ${repo}:${ROOT_VERSION} in rendered manifests"
