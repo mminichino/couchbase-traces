@@ -32,6 +32,12 @@ import {
   useUpdateSecurityUser,
 } from '@/usePrivileges';
 
+export function toIdNameOptions(
+  items: ReadonlyArray<{ id: string; name: string }> | undefined,
+): Array<{ value: string; label: string }> {
+  return (items ?? []).map(item => ({ value: item.id, label: item.name }));
+}
+
 export function SecurityUsersSubtab({ active }: { active: boolean }) {
   const confirm = useConfirm();
   const { data: meData } = api.useMe();
@@ -56,14 +62,8 @@ export function SecurityUsersSubtab({ active }: { active: boolean }) {
   const [resetPwd, setResetPwd] = useState('');
 
   const users = usersResp?.data ?? [];
-  const teamOptions = (teamsResp?.data ?? []).map(t => ({
-    value: t.id,
-    label: t.name,
-  }));
-  const roleOptions = (rolesResp?.data ?? []).map(r => ({
-    value: r.id,
-    label: r.name,
-  }));
+  const teamOptions = toIdNameOptions(teamsResp?.data);
+  const roleOptions = toIdNameOptions(rolesResp?.data);
 
   const handleCreate = () => {
     const targetTeam = newTeamId ?? teamOptions[0]?.value;
@@ -221,6 +221,14 @@ export function SecurityUsersSubtab({ active }: { active: boolean }) {
                         {u.isSuperuser && (
                           <Badge size="sm" text="Superuser" state="info" />
                         )}
+                        {(u.identities ?? []).map(ident => (
+                          <Badge
+                            key={`${ident.providerId}:${ident.subject}`}
+                            size="sm"
+                            text={`SSO: ${ident.providerName}`}
+                            state="info"
+                          />
+                        ))}
                       </Group>
                       <Text size="xs" c="dimmed">
                         {u.email}
@@ -228,14 +236,20 @@ export function SecurityUsersSubtab({ active }: { active: boolean }) {
                     </Table.Td>
                     <Table.Td>
                       <Group gap={4}>
-                        {u.memberships.map(m => (
-                          <Badge
-                            key={m.teamId}
-                            size="sm"
-                            text={`${m.teamName}${m.roleIds.length ? `: ${m.roleIds.join(', ')}` : ''}`}
-                            state="neutral"
-                          />
-                        ))}
+                        {u.memberships.map(m => {
+                          const isSso = Boolean(m.origin?.startsWith('sso:'));
+                          const originSuffix = isSso
+                            ? ` (${m.providerName ?? 'SSO'})`
+                            : '';
+                          return (
+                            <Badge
+                              key={m.teamId}
+                              size="sm"
+                              text={`${m.teamName}${m.roleIds.length ? `: ${m.roleIds.join(', ')}` : ''}${originSuffix}`}
+                              state={isSso ? 'info' : 'neutral'}
+                            />
+                          );
+                        })}
                       </Group>
                     </Table.Td>
                     <Table.Td>

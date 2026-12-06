@@ -24,6 +24,7 @@ export const UserDocSchema = z.object({
   defaultTeam: z.string().optional(),
   isSuperuser: z.boolean().default(false),
   isDisabled: z.boolean().default(false),
+  ssoProvisioned: z.boolean().optional(),
   roleIds: z.array(z.string()).default([]),
   attributes: z
     .record(z.string(), z.union([z.string(), z.array(z.string())]))
@@ -65,6 +66,7 @@ export interface IUser {
   defaultTeam: Id;
   isSuperuser: boolean;
   isDisabled: boolean;
+  ssoProvisioned?: boolean;
   hasPasswordAuth: boolean;
 }
 

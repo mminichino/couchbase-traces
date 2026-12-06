@@ -57,7 +57,7 @@ function toUser(id: Id, d: UserDoc): UserWithSecret {
     expiresAt: toDate(d.expiresAt),
     lastUsedAt: toDate(d.lastUsedAt),
     revokedAt: toDate(d.revokedAt),
-    hasPasswordAuth: Boolean(d.hash ?? true),
+    hasPasswordAuth: d.hash ? true : !d.ssoProvisioned,
   };
 }
 
@@ -151,6 +151,7 @@ export class UserRepository {
         teamId: input.team,
         userId: id,
         roleIds: input.roleIds ?? [],
+        origin: 'local',
         createdAt: doc.createdAt,
       };
       try {
@@ -164,6 +165,32 @@ export class UserRepository {
         throw err;
       }
     }
+    return withoutSecret(toUser(id, doc));
+  }
+
+  /**
+   * JIT-provisions an SSO human user without a local password (`hash` omitted,
+   * `ssoProvisioned: true` -> `hasPasswordAuth: false`). Memberships are
+   * reconciled separately with `origin: sso:<providerId>`.
+   */
+  async createSsoUser(input: {
+    email: string;
+    name?: string;
+    team: Id;
+    attributes?: Record<string, string | string[]>;
+  }): Promise<IUser> {
+    if (!input.email) throw new Error(AUTH_ERRORS.missingUsername);
+    const id = newId(this.now());
+    const doc = this.newDoc({
+      email: input.email,
+      ...(input.name ? { name: input.name.trim() } : {}),
+      team: input.team,
+      defaultTeam: input.team,
+      isSuperuser: false,
+      ssoProvisioned: true,
+      ...(input.attributes ? { attributes: input.attributes } : {}),
+    });
+    await this.insert(id, doc);
     return withoutSecret(toUser(id, doc));
   }
 
@@ -457,6 +484,12 @@ export class UserRepository {
     });
     if (outcome === 'not_found' || outcome === 'last_member') return outcome;
     if (outcome.kind === 'deleted_user') {
+      const iRows = await this.deps.find.find<unknown>('identities', {
+        where: { userId: id },
+      });
+      for (const r of iRows) {
+        await this.kv.remove('identities', r.key);
+      }
       await releaseUnique(this.kv, ACCESS_KEY, [outcome.user.accessKey], id);
       await releaseUnique(this.kv, EMAIL, [outcome.user.email], id);
     }
@@ -471,6 +504,12 @@ export class UserRepository {
     });
     for (const r of mRows) {
       await this.kv.remove('memberships', r.key);
+    }
+    const iRows = await this.deps.find.find<unknown>('identities', {
+      where: { userId: id },
+    });
+    for (const r of iRows) {
+      await this.kv.remove('identities', r.key);
     }
     await this.kv.remove('users', id);
     await releaseUnique(this.kv, ACCESS_KEY, [doc.accessKey], id);

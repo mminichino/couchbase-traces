@@ -86,6 +86,10 @@ router.get('/', async (req, res: express.Response<MeApiResponse>, next) => {
       teams,
       isAdminUser,
       isSuperuser: superuser,
+      hasPasswordAuth: config.IS_LOCAL_APP_MODE
+        ? false
+        : Boolean(req.user.hasPasswordAuth),
+      ssoProvisioned: Boolean(req.user.ssoProvisioned),
       ...(publicEffectivePrivileges
         ? { effectivePrivileges: publicEffectivePrivileges }
         : {}),

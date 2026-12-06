@@ -25,7 +25,7 @@ module.exports = {
   moduleFileExtensions: ['js', 'mjs', 'json', 'ts', 'tsx', 'node'],
   // Superset of the unit config's list (AI SDK packages) plus the proxy deps.
   transformIgnorePatterns: [
-    '/node_modules/(?!(ai|@ai-sdk|@workflow/serde|http-proxy-middleware|httpxy|is-plain-obj)/)',
+    '/node_modules/(?!(ai|@ai-sdk|@workflow/serde|openid-client|oauth4webapi|jose|http-proxy-middleware|httpxy|is-plain-obj)/)',
   ],
   // Hang watchdog: a stalled suite fails fast and names itself instead of
   // running silently into the CI job timeout.

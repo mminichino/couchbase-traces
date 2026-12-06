@@ -30,6 +30,8 @@ describe('metaKeyspace definitions', () => {
     expect(ttl.upload_jobs).toBe(604800);
     expect(ttl.report_jobs).toBe(604800);
     expect(ttl.report_chunks).toBe(604800);
+    expect(ttl.auth_providers).toBe(0);
+    expect(ttl.identities).toBe(0);
     expect(ttl.roles).toBe(0);
     expect(ttl.sessions).toBe(0);
     expect(ttl.users).toBe(0);

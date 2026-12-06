@@ -306,6 +306,7 @@ exports[`metadata wire contracts: internal API GET /me 1`] = `
     },
   },
   "email": "fake@example.com",
+  "hasPasswordAuth": true,
   "id": "<id:2>",
   "isAdminUser": true,
   "isSuperuser": true,
@@ -317,6 +318,7 @@ exports[`metadata wire contracts: internal API GET /me 1`] = `
     ],
     "isDismissed": false,
   },
+  "ssoProvisioned": false,
   "team": {
     "_id": "<id:1>",
     "allowedAuthMethods": [],

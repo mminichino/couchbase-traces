@@ -7,6 +7,7 @@ export const MembershipDocSchema = z.object({
   teamId: z.string(),
   userId: z.string(),
   roleIds: z.array(z.string()).default([]),
+  origin: z.string().default('local'),
   createdAt: IsoDate,
 });
 
@@ -17,6 +18,7 @@ export type IMembership = {
   teamId: Id;
   userId: Id;
   roleIds: string[];
+  origin: string;
   createdAt: Date;
 };
 
@@ -33,6 +35,7 @@ export function toMembership(key: string, doc: MembershipDoc): IMembership {
     teamId: doc.teamId,
     userId: doc.userId,
     roleIds: doc.roleIds,
+    origin: doc.origin ?? 'local',
     createdAt: toDate(doc.createdAt),
   };
 }

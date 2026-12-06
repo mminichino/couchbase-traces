@@ -133,6 +133,7 @@ export async function migrateV1ToV2MultiTeam(
           teamId: targetTeam,
           userId: row.key,
           roleIds: [],
+          origin: 'local',
           createdAt: u.createdAt,
         };
         await kv.upsert('memberships', mKey, mDoc);

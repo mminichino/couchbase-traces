@@ -42,6 +42,7 @@ export class MembershipRepository {
     teamId: Id;
     userId: Id;
     roleIds?: string[];
+    origin?: string;
   }): Promise<IMembership> {
     const key = membershipKey(input.teamId, input.userId);
     const existing = await this.get(input.teamId, input.userId);
@@ -58,6 +59,7 @@ export class MembershipRepository {
       teamId: input.teamId,
       userId: input.userId,
       roleIds: input.roleIds ?? [],
+      origin: input.origin ?? 'local',
       createdAt: iso(this.now()),
     };
     try {
@@ -125,6 +127,19 @@ export class MembershipRepository {
     let removed = 0;
     for (const m of items) {
       if (await this.kv.remove('memberships', m._id)) removed++;
+    }
+    return removed;
+  }
+
+  async removeByOrigin(origin: string): Promise<number> {
+    if (!origin) return 0;
+    const rows = await this.deps.find.find<unknown>('memberships', {
+      where: { origin },
+      orderBy: [{ field: 'teamId', dir: 'asc' }],
+    });
+    let removed = 0;
+    for (const r of rows) {
+      if (await this.kv.remove('memberships', r.key)) removed++;
     }
     return removed;
   }

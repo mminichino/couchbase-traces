@@ -93,6 +93,8 @@ export const APP_COLLECTIONS = [
   'upload_jobs',
   'report_jobs',
   'report_chunks',
+  'auth_providers',
+  'identities',
   'unique_keys',
   'sessions',
 ] as const satisfies readonly MetaCollection[];

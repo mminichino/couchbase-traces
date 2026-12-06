@@ -5,6 +5,7 @@ import express from 'express';
 import session from 'express-session';
 import onHeaders from 'on-headers';
 
+import { ssoAuthRouter } from './auth/sso';
 import * as config from './config';
 import { createDataApiRouter } from './dataApi/router';
 import uploadsRouter from './fileUpload/router';
@@ -119,6 +120,7 @@ app.use(defaultCors);
 // ---------------------------------------------------------------------
 // PUBLIC ROUTES
 app.use('/', routers.rootRouter);
+app.use('/auth', ssoAuthRouter);
 
 // SELF-AUTHENTICATED ROUTES (validated via access key or internal worker token)
 app.use('/mcp', mcpRouter);
@@ -133,6 +135,7 @@ app.use('/me', isUserAuthenticated, routers.meRouter);
 app.use('/security/teams', isUserAuthenticated, routers.securityTeamsRouter);
 app.use('/security/users', isUserAuthenticated, routers.securityUsersRouter);
 app.use('/security/roles', isUserAuthenticated, routers.securityRolesRouter);
+app.use('/security/sso', isUserAuthenticated, routers.securitySsoRouter);
 app.use(
   '/security/audit-logs',
   isUserAuthenticated,

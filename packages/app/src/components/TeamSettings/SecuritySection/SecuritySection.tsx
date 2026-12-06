@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Box, Stack, Tabs, Text } from '@mantine/core';
 import {
   IconClipboardList,
+  IconKey,
   IconShield,
   IconUsers,
   IconUsersGroup,
@@ -13,6 +14,7 @@ import { usePrivileges } from '@/usePrivileges';
 
 import { SecurityAuditLogSubtab } from './SecurityAuditLogSubtab';
 import { SecurityRolesSubtab } from './SecurityRolesSubtab';
+import { SecuritySsoSubtab } from './SecuritySsoSubtab';
 import { SecurityUsersSubtab } from './SecurityUsersSubtab';
 
 export default function SecuritySection({
@@ -20,7 +22,7 @@ export default function SecuritySection({
 }: {
   active?: boolean;
 }) {
-  const { isSuperuser } = usePrivileges();
+  const { isSuperuser, canManageSecurity } = usePrivileges();
   const [subTab, setSubTab] = useState<string>('users');
 
   return (
@@ -38,6 +40,15 @@ export default function SecuritySection({
           <Tabs.Tab value="roles" leftSection={<IconShield size={15} />}>
             Roles
           </Tabs.Tab>
+          {canManageSecurity && (
+            <Tabs.Tab
+              value="sso"
+              data-testid="security-sso-tab"
+              leftSection={<IconKey size={15} />}
+            >
+              Single sign-on
+            </Tabs.Tab>
+          )}
           {isSuperuser && (
             <Tabs.Tab
               value="audit"
@@ -58,6 +69,11 @@ export default function SecuritySection({
           <Tabs.Panel value="roles">
             <SecurityRolesSubtab active={active && subTab === 'roles'} />
           </Tabs.Panel>
+          {canManageSecurity && (
+            <Tabs.Panel value="sso">
+              <SecuritySsoSubtab active={active && subTab === 'sso'} />
+            </Tabs.Panel>
+          )}
           {isSuperuser && (
             <Tabs.Panel value="audit">
               <SecurityAuditLogSubtab active={active && subTab === 'audit'} />
