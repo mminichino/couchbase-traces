@@ -1,5 +1,13 @@
 # @couchbase-traces/ingest
 
+## 1.2.0
+
+### Minor Changes
+
+- Share deterministic document key and source TTL utilities with
+  `@couchbase-traces/common-utils/ingest`; lock-stepped with the product at
+  1.2.0.
+
 ## 1.1.4
 
 ### Patch Changes

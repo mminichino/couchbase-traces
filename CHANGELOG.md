@@ -2,6 +2,82 @@
 
 Release-level highlights. Upstream history is in docs/upstream/CHANGELOG.md.
 
+## v1.2.0 — 2026-12-06
+
+<!-- cbt-release-notes version=1.2.0 inputs=v120-release -->
+
+**Couchbase Traces 1.2.0**
+
+Enterprise access control, data ingestion, reporting, and single sign-on:
+multi-team workspaces, role-based access control (RBAC) with row-level and
+field-level security, wire-compatible Document & Bulk Data API, browser file
+upload, CSV/NDJSON/ZIP/PDF/PNG reporting, and OpenID Connect (OIDC) + SAML 2.0
+SSO.
+
+### ✨ Features
+
+- **Multi-team workspaces & RBAC (`A0`–`A2`)**: users can belong to multiple
+  teams with instant team switching (`x-cbt-team`), built-in roles (`admin`,
+  `editor`, `viewer`, `ingest_only`) plus custom roles across 14 feature areas,
+  sub-features, source wildcard grants, org-scoped API keys, alert `runAs`
+  execution principals, AES-256-GCM envelope encryption (`CBT_MASTER_KEY`) for
+  sensitive secrets at rest, and structured audit logging across `cbt_meta` and
+  stdout.
+- **Governed query authorization, RLS & FLS (`A3`–`A4`)**: server-rendered
+  `/couchbase/query-config`, `EXPLAIN` keyspace gating on raw SQL++
+  (`/couchbase/query`), parameterized row-level security predicates (`lucene` or
+  AST-restricted SQL++ with `$user.*` / `$team.*` variables), and field-level
+  projection/masking (`allow`, `deny`, `sha256`, `redact`) with live role
+  preview.
+- **Document & Bulk Data API (`A5`)**: wire-compatible
+  single-document CRUD, optimistic concurrency (`if_seq_no` / `if_primary_term`
+  mapped to Couchbase CAS), streaming `_bulk` NDJSON ingestion (plain + gzip),
+  Query DSL `_count`, `_delete_by_query`, `_update_by_query` with restricted
+  field scripts, async `_tasks`, and standalone shipper listener (`9220`).
+- **Browser file upload (`A6`)**: streaming chunked CSV, NDJSON, and structured
+  log upload wizard (up to 500 MB) with automatic schema/timestamp inference,
+  field type overrides, new or existing source targeting, and background KV
+  batch import jobs.
+- **Data & visual reporting (`A7`–`A8`)**: streaming and background CSV, NDJSON,
+  and multi-tile ZIP exports with CSV formula-injection mitigation, plus
+  headless Playwright Chromium dashboard PDF & PNG rendering via the isolated
+  `@couchbase-traces/reporter` worker (`Print` and `Preserve` layouts) with
+  one-time render tokens.
+- **Enterprise SSO — OIDC & SAML 2.0 (`A9`–`A10`)**: multi-provider OIDC
+  (Authorization Code + S256 PKCE, discovery, encrypted client secrets) and SAML
+  2.0 (SP metadata, XML signature verification, encrypted assertions, Replay
+  cache, SP- and IdP-initiated Single Logout), JIT user provisioning, group-to-team
+  and group-to-role claim mapping, and emergency local-admin recovery.
+- **Security hardening (`A11`)**: global CSRF session guard on state-changing
+  cookie routes, session rotation on password/OIDC/SAML login, strict SSRF
+  validation on IdP discovery and webhooks, store-scoped privilege caching with
+  mutation invalidation, and OpenAPI 3.0 spec coverage for Data API endpoints.
+
+### ⚠️ Upgrade notes
+
+- **Automatic `cbt_meta` forward migration (`v1` → `v6`)**: existing `v1.1.x`
+  deployments migrate automatically on startup, backfilling memberships,
+  built-in roles, source aliases, envelope-encrypted credentials, and new
+  security/data/reporting collections (`roles`, `memberships`, `audit_logs`,
+  `org_api_keys`, `sso_providers`, `user_identities`, `auth_transactions`,
+  `data_tasks`, `upload_jobs`, `report_jobs`, `report_chunks`, `render_tokens`).
+- **Secrets encryption (`CBT_MASTER_KEY`)**: set `CBT_MASTER_KEY` (32-byte
+  base64/hex key) in production to envelope-encrypt connection passwords,
+  webhook secrets, and SSO provider keys at rest; development setups derive a
+  deterministic key from `SESSION_SECRET` with a startup warning.
+
+### 📋 Supported versions and images
+
+- Couchbase Server Enterprise 8.0 or later (tested on 8.0.3), or Capella on 8.x,
+  with the Data, Query, Index, and Search services. Community Edition and 7.x
+  are not supported.
+- Images: `ghcr.io/mminichino/couchbase-traces`,
+  `ghcr.io/mminichino/couchbase-traces-ingest`,
+  `ghcr.io/mminichino/couchbase-traces-reporter`, and
+  `ghcr.io/mminichino/couchbase-traces-otel-collector`, tagged `1.2.0`, `1.2`,
+  `1`, and `latest`.
+- The `cbt` CLI is attached to the GitHub release for Linux x64 and macOS.
+
 ## v1.1.4 — 2026-12-03
 
 <!-- cbt-release-notes version=1.1.4 inputs=v114-release -->

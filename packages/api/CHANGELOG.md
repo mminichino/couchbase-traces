@@ -1,5 +1,20 @@
 # @couchbase-traces/api
 
+## 1.2.0
+
+### Minor Changes
+
+- Add multi-team workspaces, RBAC route enforcement, custom roles, org API keys,
+  envelope encryption (`CBT_MASTER_KEY`), structured audit logs, and metadata
+  forward migrations (`v1` → `v6`).
+- Add governed `/couchbase/query-config`, `EXPLAIN` keyspace gating, row-level
+  security (RLS), and field-level security (FLS) with role preview.
+- Add wire-compatible Document & Bulk Data API (`/api/v2/data` and standalone
+  data server), chunked file upload analyzer and background importer
+  (`/uploads`), CSV/NDJSON/ZIP/PDF/PNG reporting (`/reports` and
+  `/api/v2/reports`), OIDC + SAML 2.0 SSO (`/auth` and `/security/sso`), CSRF
+  session guard, session rotation, SSRF defenses, and privilege caching.
+
 ## 1.1.4
 
 ### Patch Changes

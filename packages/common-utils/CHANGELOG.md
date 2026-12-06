@@ -1,5 +1,17 @@
 # @couchbase-traces/common-utils
 
+## 1.2.0
+
+### Minor Changes
+
+- Add RBAC privilege evaluation, row-level security predicate compiler, and
+  field-level projection/masking (`allow`, `deny`, `sha256`, `redact`) in the
+  SQL++ renderer, plus `EXPLAIN` keyspace extraction and `queryConfig` browser
+  client transport.
+- Add shared Data API Query DSL compiler, restricted script evaluator,
+  NDJSON bulk parser, CSV/NDJSON/log file format analyzer, and shared ingest
+  key/TTL utilities.
+
 ## 1.1.4
 
 ### Patch Changes

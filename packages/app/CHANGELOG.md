@@ -1,5 +1,17 @@
 # @couchbase-traces/app
 
+## 1.2.0
+
+### Minor Changes
+
+- Add multi-team switcher, global Security administration UI (Teams, Users,
+  Roles with RLS/FLS live preview, API Keys, Audit Logs, and OIDC/SAML SSO
+  providers), and privilege-gated navigation and actions (`usePermissions`).
+- Add browser CSV/NDJSON/log File Upload wizard (`/upload`), Search and
+  Dashboard CSV/NDJSON/ZIP/PDF/PNG export menus, print-ready `?render=1`
+  dashboard layout, SSO login provider buttons, and governed
+  `queryConfig`-backed paginated tables and trace waterfalls.
+
 ## 1.1.4
 
 ### Patch Changes

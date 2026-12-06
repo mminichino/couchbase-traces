@@ -1,5 +1,11 @@
 # @couchbase-traces/cli
 
+## 1.2.0
+
+### Minor Changes
+
+- Lock-stepped with the product at 1.2.0.
+
 ## 1.1.4
 
 ### Patch Changes
