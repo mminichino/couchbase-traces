@@ -278,10 +278,29 @@ jobs:
           # Verify reporter runs as non-root and carries zero Couchbase SDK packages
           user_cfg=$(docker image inspect couchbase-traces-reporter-check:pr --format '{{ .Config.User }}')
           [ "$user_cfg" = "node" ] || { echo "Expected USER node, got '$user_cfg'" >&2; exit 1; }
-          if docker run --rm --entrypoint sh couchbase-traces-reporter-check:pr -c 'test -d /app/node_modules/couchbase'; then
+          if docker run --rm --entrypoint sh couchbase-traces-reporter-check:pr -c 'test -d /app/node_modules/couchbase || test -d /app/node_modules/@couchbase'; then
             echo "couchbase SDK must not be present in reporter image" >&2
             exit 1
           fi
+          # Verify reporter container boots cleanly and serves /health
+          docker run -d --rm --name cbt-reporter-smoke \
+            -e CBT_REPORTER_TOKEN=0123456789abcdef0123456789abcdef \
+            couchbase-traces-reporter-check:pr
+          trap 'docker rm -f cbt-reporter-smoke >/dev/null 2>&1 || true' EXIT
+          healthy=0
+          for _ in $(seq 1 20); do
+            if docker exec cbt-reporter-smoke node -e "fetch('http://127.0.0.1:4340/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null; then
+              healthy=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$healthy" != 1 ]; then
+            docker logs cbt-reporter-smoke >&2 || true
+            echo "reporter failed to pass /health probe" >&2
+            exit 1
+          fi
+          docker rm -f cbt-reporter-smoke >/dev/null 2>&1 || true
 
   # All-in-one image (Couchbase Server + ingest + OTel Collector).
   all-in-one-image:

@@ -7,6 +7,7 @@
     },
     "rootDir": "./src",
     "outDir": "dist",
+    "importHelpers": false,
     "isolatedModules": true,
     "skipLibCheck": true,
     "strict": true,
