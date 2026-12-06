@@ -1,6 +1,10 @@
 import { Strategy as LocalStrategy } from 'passport-local';
 
 import {
+  getLocalLoginPolicy,
+  isEffectiveSuperuserForLogin,
+} from '@/auth/sso/policy';
+import {
   AUTH_ERRORS,
   hashPassword,
   needsRehash,
@@ -41,6 +45,23 @@ export async function authenticate(
   const { hash, ...user } = found;
   if (!(await verifyPassword(password, hash))) {
     return { user: false, message: AUTH_ERRORS.incorrect };
+  }
+  if (getLocalLoginPolicy() === 'superusers') {
+    let isSuper = Boolean(user.isSuperuser);
+    if (!isSuper) {
+      try {
+        isSuper = await isEffectiveSuperuserForLogin(user);
+      } catch {
+        isSuper = Boolean(user.isSuperuser);
+      }
+    }
+    if (!isSuper) {
+      return {
+        user: false,
+        message:
+          'Authentication method password is not allowed by your team admin.',
+      };
+    }
   }
   if (hash && needsRehash(hash)) {
     // Best effort: a failed upgrade must not fail the login.

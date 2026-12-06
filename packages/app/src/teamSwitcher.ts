@@ -25,6 +25,8 @@ export type SecurityTeamMembersResponse = {
     hasPasswordAuth?: boolean;
     isCurrentUser: boolean;
     roleIds?: string[];
+    origin?: string;
+    providerName?: string;
   }>;
   invitations: Array<{
     _id: string;

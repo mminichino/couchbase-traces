@@ -221,64 +221,76 @@ export function TeamMembersModal({ team, onClose }: TeamMembersModalProps) {
         ) : (
           <Table horizontalSpacing="sm" verticalSpacing="xs">
             <Table.Tbody>
-              {members.map(member => (
-                <Table.Tr key={member._id}>
-                  <Table.Td>
-                    <Group gap="xs">
-                      <Text size="sm" fw={600}>
-                        {member.name || member.email}
+              {members.map(member => {
+                const isSsoManaged = Boolean(member.origin?.startsWith('sso:'));
+                return (
+                  <Table.Tr key={member._id}>
+                    <Table.Td>
+                      <Group gap="xs">
+                        <Text size="sm" fw={600}>
+                          {member.name || member.email}
+                        </Text>
+                        {member.isCurrentUser && (
+                          <Badge size="sm" text="You" state="info" />
+                        )}
+                        {isSsoManaged && (
+                          <Badge
+                            size="sm"
+                            text={`Managed by ${member.providerName ?? 'SSO'}`}
+                            state="info"
+                          />
+                        )}
+                      </Group>
+                      <Text size="xs" c="dimmed">
+                        {member.email}
                       </Text>
-                      {member.isCurrentUser && (
-                        <Badge size="sm" text="You" state="info" />
-                      )}
-                    </Group>
-                    <Text size="xs" c="dimmed">
-                      {member.email}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>
-                    {teamId && (
-                      <MultiSelect
-                        size="xs"
-                        maw={220}
-                        placeholder="Team default"
-                        data={roleOptions}
-                        value={member.roleIds ?? []}
-                        onChange={roleIds =>
-                          updateMemberRoles.mutate(
-                            { teamId, userId: member._id, roleIds },
-                            {
-                              onError: async err => {
-                                notifications.show({
-                                  color: 'red',
-                                  message: await readTeamErrorMessage(
-                                    err,
-                                    'Failed to update member roles',
-                                  ),
-                                });
+                    </Table.Td>
+                    <Table.Td>
+                      {teamId && (
+                        <MultiSelect
+                          size="xs"
+                          maw={220}
+                          placeholder="Team default"
+                          data={roleOptions}
+                          disabled={isSsoManaged}
+                          value={member.roleIds ?? []}
+                          onChange={roleIds =>
+                            updateMemberRoles.mutate(
+                              { teamId, userId: member._id, roleIds },
+                              {
+                                onError: async err => {
+                                  notifications.show({
+                                    color: 'red',
+                                    message: await readTeamErrorMessage(
+                                      err,
+                                      'Failed to update member roles',
+                                    ),
+                                  });
+                                },
                               },
-                            },
-                          )
-                        }
-                      />
-                    )}
-                  </Table.Td>
-                  <Table.Td style={{ textAlign: 'right' }}>
-                    {!(team?.isAdminTeam && members.length <= 1) && (
-                      <Button
-                        data-testid={`remove-team-member-${member._id}`}
-                        size="compact-sm"
-                        variant="danger"
-                        onClick={() =>
-                          handleRemoveMember(member._id, member.email)
-                        }
-                      >
-                        Remove
-                      </Button>
-                    )}
-                  </Table.Td>
-                </Table.Tr>
-              ))}
+                            )
+                          }
+                        />
+                      )}
+                    </Table.Td>
+                    <Table.Td style={{ textAlign: 'right' }}>
+                      {!isSsoManaged &&
+                        !(team?.isAdminTeam && members.length <= 1) && (
+                          <Button
+                            data-testid={`remove-team-member-${member._id}`}
+                            size="compact-sm"
+                            variant="danger"
+                            onClick={() =>
+                              handleRemoveMember(member._id, member.email)
+                            }
+                          >
+                            Remove
+                          </Button>
+                        )}
+                    </Table.Td>
+                  </Table.Tr>
+                );
+              })}
               {invitations.map(inv => (
                 <Table.Tr key={inv._id}>
                   <Table.Td>

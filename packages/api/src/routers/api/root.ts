@@ -4,6 +4,7 @@ import { serializeError } from 'serialize-error';
 import { z } from 'zod';
 import { validateRequest } from 'zod-express-middleware';
 
+import { buildOidcEndSessionRedirect } from '@/auth/sso/oidcProvider';
 import * as config from '@/config';
 import {
   createInitialAdminTeam,
@@ -160,12 +161,44 @@ router.post(
 );
 
 router.get('/logout', (req, res, next) => {
+  const ssoProviderId = req.session?.ssoProviderId;
+  const ssoIdToken = req.session?.ssoIdToken;
   void recordAuditFromRequest(req, { action: 'auth.logout' });
   req.logout(function (err) {
     if (err) {
       return next(err);
     }
-    res.redirect(`${config.FRONTEND_REDIRECT_BASE}/login`);
+    const defaultLoginUrl = `${config.FRONTEND_REDIRECT_BASE}/login`;
+    const finishRedirect = async () => {
+      if (ssoProviderId) {
+        try {
+          const provider =
+            await getMetadataStore().authProviders.getById(ssoProviderId);
+          if (provider && provider.type === 'oidc') {
+            const rpLogoutUrl = await buildOidcEndSessionRedirect({
+              provider,
+              idTokenHint: ssoIdToken,
+              defaultPostLogoutUri: config.FRONTEND_URL
+                ? `${config.FRONTEND_URL.replace(/\/+$/, '')}/login`
+                : `${req.protocol}://${req.get('host')}/login`,
+            });
+            if (rpLogoutUrl) {
+              return res.redirect(rpLogoutUrl);
+            }
+          }
+        } catch {
+          // Fall back to local login page if IdP discovery is unreachable at logout
+        }
+      }
+      return res.redirect(defaultLoginUrl);
+    };
+    if (typeof req.session?.destroy === 'function') {
+      req.session.destroy(() => {
+        void finishRedirect();
+      });
+    } else {
+      void finishRedirect();
+    }
   });
 });
 

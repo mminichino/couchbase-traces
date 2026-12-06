@@ -1,0 +1,88 @@
+{
+  "realm": "cbt-test",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "groups": [
+    { "name": "sre-admins", "path": "/sre-admins" },
+    { "name": "dev-editors", "path": "/dev-editors" },
+    { "name": "qa-viewers", "path": "/qa-viewers" }
+  ],
+  "clients": [
+    {
+      "clientId": "cbt-rp",
+      "name": "Couchbase Traces OIDC RP",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "cbt-rp-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://127.0.0.1:*/auth/oidc/*/callback",
+        "http://localhost:*/auth/oidc/*/callback",
+        "http://localhost:*/api/auth/oidc/*/callback"
+      ],
+      "webOrigins": ["+"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:*/*##http://localhost:*/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "groups",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "email": "alice@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Alice",
+      "lastName": "SRE",
+      "groups": ["/sre-admins", "/dev-editors"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "AlicePass123!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "bob",
+      "email": "bob@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Bob",
+      "lastName": "Viewer",
+      "groups": ["/qa-viewers"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "BobPass123!",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

@@ -513,3 +513,51 @@ jobs:
             echo "::error::One or more E2E test shards ${{ needs.e2e-tests.result }}"
             exit 1
           fi
+
+  oidc-keycloak:
+    name: OIDC SSO (Keycloak 26)
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Setup node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+          cache-dependency-path: 'yarn.lock'
+          cache: 'yarn'
+      - name: Start Keycloak 26 with test realm
+        run: |
+          docker run -d --name cbt-keycloak \
+            -p 127.0.0.1:8180:8080 \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+            -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+            -v "$PWD/docker/keycloak:/opt/keycloak/data/import:ro" \
+            quay.io/keycloak/keycloak:26.0.7 \
+            start-dev --import-realm
+      - name: Install root dependencies
+        run: yarn install --immutable
+      - name: Build dependencies
+        run: make ci-build
+      - name: Wait for Keycloak cbt-test realm
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8180/realms/cbt-test/.well-known/openid-configuration >/dev/null 2>&1; then
+              echo "Keycloak cbt-test realm ready after ${i}s"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs cbt-keycloak || true
+          exit 1
+      - name: Run live Keycloak OIDC integration test
+        env:
+          CBT_KEYCLOAK_URL: http://127.0.0.1:8180
+        run: yarn workspace @couchbase-traces/api ci:unit src/auth/sso/__tests__/keycloakOidc.test.ts
+      - name: Dump Keycloak logs on failure
+        if: failure()
+        run: docker logs cbt-keycloak || true
+

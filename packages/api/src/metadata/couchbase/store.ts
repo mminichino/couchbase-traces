@@ -85,6 +85,8 @@ export class CouchbaseMetadataStore implements MetadataStore {
   readonly dataTasks: Repositories['dataTasks'];
   readonly uploadJobs: Repositories['uploadJobs'];
   readonly reportJobs: Repositories['reportJobs'];
+  readonly authProviders: Repositories['authProviders'];
+  readonly identities: Repositories['identities'];
 
   constructor(
     private readonly cfg: MetadataConfig,
@@ -127,6 +129,8 @@ export class CouchbaseMetadataStore implements MetadataStore {
     this.dataTasks = repos.dataTasks;
     this.uploadJobs = repos.uploadJobs;
     this.reportJobs = repos.reportJobs;
+    this.authProviders = repos.authProviders;
+    this.identities = repos.identities;
   }
 
   get kv(): MetaKv {

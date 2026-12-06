@@ -82,6 +82,11 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
   'GET /team/invite/:token': priv.public(),
   'POST /team/setup/:token': priv.public(),
 
+  // Public SSO endpoints (/auth)
+  'GET /auth/providers': priv.public(),
+  'GET /auth/oidc/:providerId/login': priv.public(),
+  'GET /auth/oidc/:providerId/callback': priv.public(),
+
   // MCP HTTP transport (/mcp)
   'GET /mcp': priv.public(),
   'DELETE /mcp': priv.public(),
@@ -160,6 +165,14 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
 
   // Security administration: audit logs (/security/audit-logs)
   'GET /security/audit-logs': priv.manageSecurity(),
+
+  // Security administration: SSO providers (/security/sso)
+  'GET /security/sso/providers': priv.manageSecurity(),
+  'POST /security/sso/providers': priv.manageSecurity(),
+  'POST /security/sso/providers/test': priv.manageSecurity(),
+  'POST /security/sso/providers/:id/test': priv.manageSecurity(),
+  'PATCH /security/sso/providers/:id': priv.manageSecurity(),
+  'DELETE /security/sso/providers/:id': priv.manageSecurity(),
 
   // Team settings & org API keys (/team)
   'GET /team': priv.authenticated(),

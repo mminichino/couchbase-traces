@@ -3307,6 +3307,8 @@ export const MeApiResponseSchema = z.object({
   teams: z.array(TeamSummarySchema).optional(),
   isAdminUser: z.boolean().optional(),
   isSuperuser: z.boolean().optional(),
+  hasPasswordAuth: z.boolean().optional(),
+  ssoProvisioned: z.boolean().optional(),
   effectivePrivileges: EffectivePrivilegesSchema.optional(),
   aiAssistantEnabled: z.boolean(),
 });

@@ -57,20 +57,32 @@ router.get(
       const team = await getTeam(req.params.id);
       if (!team) return res.sendStatus(404);
       const store = getMetadataStore();
-      const [members, memberships, invites] = await Promise.all([
+      const [members, memberships, invites, providers] = await Promise.all([
         findUsersByTeam(team._id),
         store.memberships.listByTeam(team._id),
         listTeamInvites(team._id),
+        store.authProviders.listAll(),
       ]);
-      const roleIdsByUser = new Map(
-        memberships.map(m => [m.userId, m.roleIds]),
-      );
+      const providerNameById = new Map(providers.map(p => [p._id, p.name]));
+      const membershipByUser = new Map(memberships.map(m => [m.userId, m]));
       return sendJson(res, {
-        members: members.map(u => ({
-          ...pick(u, ['_id', 'email', 'name', 'hasPasswordAuth']),
-          roleIds: roleIdsByUser.get(u._id) ?? [],
-          isCurrentUser: u._id === req.user?._id,
-        })),
+        members: members.map(u => {
+          const m = membershipByUser.get(u._id);
+          const origin = m?.origin || 'local';
+          const ssoPid = origin.startsWith('sso:')
+            ? origin.slice('sso:'.length)
+            : undefined;
+          const providerName = ssoPid
+            ? providerNameById.get(ssoPid)
+            : undefined;
+          return {
+            ...pick(u, ['_id', 'email', 'name', 'hasPasswordAuth']),
+            roleIds: m?.roleIds ?? [],
+            origin,
+            ...(providerName ? { providerName } : {}),
+            isCurrentUser: u._id === req.user?._id,
+          };
+        }),
         invitations: invites.map(ti => ({
           _id: ti._id,
           createdAt: ti.createdAt.toISOString(),
@@ -187,6 +199,17 @@ router.patch(
       if (!team) return res.sendStatus(404);
       const store = getMetadataStore();
 
+      const existingMembership = await store.memberships.get(
+        team._id,
+        req.params.userId,
+      );
+      if (existingMembership?.origin?.startsWith('sso:')) {
+        return res.status(409).json({
+          message:
+            'Membership is managed by SSO — update IdP group membership or group mapping rules instead',
+        });
+      }
+
       await ensureValidRoleIds(req.body.roleIds, store);
 
       await assertCanModifyMembership(
@@ -241,6 +264,16 @@ router.delete(
       if (!actorId) return res.sendStatus(401);
 
       const store = getMetadataStore();
+      const existingMembership = await store.memberships.get(
+        team._id,
+        req.params.userId,
+      );
+      if (existingMembership?.origin?.startsWith('sso:')) {
+        return res.status(409).json({
+          message:
+            'Membership is managed by SSO — update IdP group membership or group mapping rules instead',
+        });
+      }
       await assertCanModifyMembership(
         {
           teamId: team._id,

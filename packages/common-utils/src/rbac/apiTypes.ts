@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { UserIdentitySummarySchema } from '@/sso/types';
+
 import {
   FeaturesMapSchema,
   FieldGrantSchema,
@@ -54,6 +56,8 @@ export const SecurityUserMembershipSchema = z.object({
   teamId: z.string(),
   teamName: z.string(),
   roleIds: z.array(z.string()),
+  origin: z.string().optional(),
+  providerName: z.string().optional(),
 });
 export type SecurityUserMembership = z.infer<
   typeof SecurityUserMembershipSchema
@@ -68,6 +72,7 @@ export const SecurityUserApiSchema = z.object({
   hasPasswordAuth: z.boolean(),
   defaultTeam: z.string().nullable(),
   memberships: z.array(SecurityUserMembershipSchema),
+  identities: z.array(UserIdentitySummarySchema).optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

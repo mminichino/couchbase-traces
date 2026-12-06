@@ -45,6 +45,10 @@ declare module 'express-session' {
     passport: { user: string };
     activeTeamId?: string;
     renderSession?: RenderSessionScope;
+    ssoProviderId?: string;
+    ssoIdToken?: string;
+    ssoSamlNameId?: string;
+    ssoSamlSessionIndex?: string;
   }
 }
 
@@ -54,7 +58,23 @@ export function redirectToDashboard(req: Request, res: Response) {
       action: 'auth.login.success',
       details: { method: 'password' },
     });
-    return res.redirect(303, `${config.FRONTEND_REDIRECT_BASE}/`);
+    const rawReturnTo =
+      typeof req.query?.returnTo === 'string'
+        ? req.query.returnTo
+        : typeof req.body === 'object' &&
+            req.body !== null &&
+            typeof req.body.returnTo === 'string'
+          ? req.body.returnTo
+          : '';
+    const safePath =
+      rawReturnTo.startsWith('/') &&
+      !rawReturnTo.startsWith('//') &&
+      !rawReturnTo.startsWith('/\\') &&
+      !rawReturnTo.startsWith('/login') &&
+      !rawReturnTo.startsWith('/register')
+        ? rawReturnTo
+        : '/';
+    return res.redirect(303, `${config.FRONTEND_REDIRECT_BASE}${safePath}`);
   } else {
     logger.error(
       { userId: req?.user?._id },

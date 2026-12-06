@@ -1,11 +1,13 @@
 import { AlertHistoryRepository } from '@/metadata/repos/alertHistories';
 import { AlertRepository } from '@/metadata/repos/alerts';
 import { AuditLogRepository } from '@/metadata/repos/auditLogs';
+import { AuthProviderRepository } from '@/metadata/repos/authProviders';
 import { ConnectionRepository } from '@/metadata/repos/connections';
 import { DashboardRepository } from '@/metadata/repos/dashboards';
 import { DataTaskRepository } from '@/metadata/repos/dataTasks';
 import type { RepoDeps } from '@/metadata/repos/docs';
 import { FavoriteRepository } from '@/metadata/repos/favorites';
+import { IdentityRepository } from '@/metadata/repos/identities';
 import { MembershipRepository } from '@/metadata/repos/memberships';
 import { PinnedFilterRepository } from '@/metadata/repos/pinnedFilters';
 import { PresetDashboardFilterRepository } from '@/metadata/repos/presetDashboardFilters';
@@ -46,6 +48,8 @@ export type Repositories = {
   dataTasks: DataTaskRepository;
   uploadJobs: UploadJobRepository;
   reportJobs: ReportJobRepository;
+  authProviders: AuthProviderRepository;
+  identities: IdentityRepository;
 };
 
 export function createRepositories(deps: RepoDeps): Repositories {
@@ -70,5 +74,7 @@ export function createRepositories(deps: RepoDeps): Repositories {
     dataTasks: new DataTaskRepository(deps),
     uploadJobs: new UploadJobRepository(deps),
     reportJobs: new ReportJobRepository(deps),
+    authProviders: new AuthProviderRepository(deps),
+    identities: new IdentityRepository(deps),
   };
 }

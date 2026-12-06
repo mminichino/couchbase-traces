@@ -5,6 +5,7 @@ import meRouter from './me';
 import rootRouter from './root';
 import securityAuditLogsRouter from './securityAuditLogs';
 import securityRolesRouter from './securityRoles';
+import securitySsoRouter from './securitySso';
 import securityTeamsRouter from './securityTeams';
 import securityUsersRouter from './securityUsers';
 import teamRouter from './team';
@@ -18,6 +19,7 @@ export default {
   rootRouter,
   securityAuditLogsRouter,
   securityRolesRouter,
+  securitySsoRouter,
   securityTeamsRouter,
   securityUsersRouter,
   teamRouter,

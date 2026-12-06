@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { NextSeo } from 'next-seo';
@@ -6,19 +6,23 @@ import { HTTPError } from 'ky';
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form';
 import {
   Button,
+  Divider,
   Notification,
   Paper,
   PasswordInput,
   Stack,
+  Text,
   TextInput,
+  UnstyledButton,
 } from '@mantine/core';
-import { IconAt, IconLock } from '@tabler/icons-react';
+import { IconAt, IconKey, IconLock } from '@tabler/icons-react';
 
 import api from './api';
 import { useBrandDisplayName, usePageTitle } from './brand';
 import * as config from './config';
 import LandingHeader from './LandingHeader';
 import { CheckOrX, PasswordCheck } from './PasswordCheck';
+import { getSsoAuthErrorMessage, usePublicAuthProviders } from './sso';
 
 type FormData = {
   email: string;
@@ -26,12 +30,33 @@ type FormData = {
   confirmPassword: string;
 };
 
+function resolveAuthErrorMessage(err: string | string[] | undefined): string {
+  const ssoMessage = getSsoAuthErrorMessage(err);
+  if (ssoMessage) return ssoMessage;
+  const code = Array.isArray(err) ? err[0] : err;
+  switch (code) {
+    case 'missing':
+      return 'Please provide a valid email and password';
+    case 'invalid':
+      return 'Email or password is invalid';
+    case 'authFail':
+      return 'Failed to login with email and password, please try again.';
+    case 'passwordAuthNotAllowed':
+      return 'Password authentication is restricted to superuser accounts.';
+    case 'teamAlreadyExists':
+      return 'Team already exists, please login instead.';
+    default:
+      return 'Unknown error occurred, please try again later.';
+  }
+}
+
 export default function AuthPage({ action }: { action: 'register' | 'login' }) {
   const brandName = useBrandDisplayName();
   const { data: team, isLoading: teamIsLoading } = api.useTeam();
   const router = useRouter();
 
   const isLoggedIn = Boolean(!teamIsLoading && team);
+  const isRegister = action === 'register';
 
   useEffect(() => {
     if (isLoggedIn) {
@@ -39,7 +64,6 @@ export default function AuthPage({ action }: { action: 'register' | 'login' }) {
     }
   }, [isLoggedIn, router]);
 
-  const isRegister = action === 'register';
   const {
     register,
     handleSubmit,
@@ -50,17 +74,34 @@ export default function AuthPage({ action }: { action: 'register' | 'login' }) {
     reValidateMode: 'onSubmit',
   });
 
-  const { err, msg } = router.query;
+  const { err, msg, returnTo } = router.query;
 
   const { data: installation } = api.useInstallation();
+  const { data: publicAuth } = usePublicAuthProviders(!isRegister);
   const registerPassword = api.useRegisterPassword();
+
+  const ssoProviders = !isRegister ? (publicAuth?.providers ?? []) : [];
+  const localLoginPolicy = publicAuth?.localLoginPolicy ?? 'all';
+  const collapsePasswordByDefault =
+    !isRegister && ssoProviders.length > 0 && localLoginPolicy === 'superusers';
+  const [showEmergencyPassword, setShowEmergencyPassword] = useState(false);
+  const showPasswordFields =
+    isRegister ||
+    !collapsePasswordByDefault ||
+    showEmergencyPassword ||
+    err === 'invalid' ||
+    err === 'missing' ||
+    err === 'passwordAuthNotAllowed';
+
+  const returnToQuery =
+    typeof returnTo === 'string' && returnTo.startsWith('/')
+      ? `?returnTo=${encodeURIComponent(returnTo)}`
+      : '';
 
   const verificationSent = msg === 'verify';
   const title = usePageTitle(isRegister ? 'Sign up' : 'Login');
 
   useEffect(() => {
-    // If an OSS user accidentally lands on /register after already creating a team
-    // redirect them to login instead
     if (config.IS_OSS && installation?.isTeamExisting === true && isRegister) {
       router.push('/login');
     }
@@ -77,9 +118,7 @@ export default function AuthPage({ action }: { action: 'register' | 'login' }) {
     defaultValue: '',
   });
 
-  const confirmPass = () => {
-    return currentPassword === confirmPassword;
-  };
+  const confirmPass = () => currentPassword === confirmPassword;
 
   const onSubmit: SubmitHandler<FormData> = data =>
     registerPassword.mutate(
@@ -93,7 +132,6 @@ export default function AuthPage({ action }: { action: 'register' | 'login' }) {
         onError: async error => {
           if (error instanceof HTTPError) {
             const jsonData = await error.response.json();
-
             if (Array.isArray(jsonData) && jsonData[0]?.errors?.issues) {
               return jsonData[0].errors.issues.forEach((issue: any) => {
                 setError(issue.path[0], {
@@ -153,66 +191,104 @@ export default function AuthPage({ action }: { action: 'register' | 'login' }) {
             <Stack gap="xl">
               <Paper p={34} shadow="md" radius="md">
                 <Stack gap="lg">
-                  <TextInput
-                    label="Email"
-                    size="md"
-                    withAsterisk={false}
-                    placeholder="you@company.com"
-                    type="email"
-                    leftSection={<IconAt size={18} />}
-                    error={errors.email?.message}
-                    required
-                    {...form.email}
-                  />
-                  <PasswordInput
-                    size="md"
-                    label="Password"
-                    withAsterisk={false}
-                    leftSection={<IconLock size={16} />}
-                    error={errors.password?.message}
-                    required
-                    placeholder="Password"
-                    {...form.password}
-                  />
-                  {isRegister && (
+                  {ssoProviders.length > 0 && (
+                    <Stack gap="sm" data-testid="sso-login-providers">
+                      {ssoProviders.map(p => (
+                        <Button
+                          key={p.id}
+                          component="a"
+                          href={`/api${p.loginPath}${returnToQuery}`}
+                          data-testid={`sso-login-button-${p.id}`}
+                          variant="secondary"
+                          size="md"
+                          fullWidth
+                          leftSection={<IconKey size={16} />}
+                        >
+                          {p.buttonLabel}
+                        </Button>
+                      ))}
+                      {showPasswordFields && (
+                        <Divider
+                          label="or continue with password"
+                          labelPosition="center"
+                        />
+                      )}
+                    </Stack>
+                  )}
+
+                  {showPasswordFields ? (
                     <>
-                      <PasswordInput
-                        label={
-                          <CheckOrX
-                            handler={confirmPass}
-                            password={currentPassword}
-                          >
-                            Confirm Password
-                          </CheckOrX>
-                        }
+                      <TextInput
+                        label="Email"
                         size="md"
+                        withAsterisk={false}
+                        placeholder="you@company.com"
+                        type="email"
+                        leftSection={<IconAt size={18} />}
+                        error={errors.email?.message}
                         required
+                        {...form.email}
+                      />
+                      <PasswordInput
+                        size="md"
+                        label="Password"
                         withAsterisk={false}
                         leftSection={<IconLock size={16} />}
-                        error={errors.confirmPassword?.message}
-                        placeholder="Confirm Password"
-                        {...form.confirmPassword}
+                        error={errors.password?.message}
+                        required
+                        placeholder="Password"
+                        {...form.password}
                       />
-                      <Notification withCloseButton={false}>
-                        <PasswordCheck password={currentPassword} />
-                      </Notification>
+                      {isRegister && (
+                        <>
+                          <PasswordInput
+                            label={
+                              <CheckOrX
+                                handler={confirmPass}
+                                password={currentPassword}
+                              >
+                                Confirm Password
+                              </CheckOrX>
+                            }
+                            size="md"
+                            required
+                            withAsterisk={false}
+                            leftSection={<IconLock size={16} />}
+                            error={errors.confirmPassword?.message}
+                            placeholder="Confirm Password"
+                            {...form.confirmPassword}
+                          />
+                          <Notification withCloseButton={false}>
+                            <PasswordCheck password={currentPassword} />
+                          </Notification>
+                        </>
+                      )}
+                      <Button
+                        mt={4}
+                        type="submit"
+                        variant="primary"
+                        size="md"
+                        disabled={isSubmitting || verificationSent}
+                        loading={isSubmitting}
+                        data-test-id="submit"
+                      >
+                        {config.IS_OSS && isRegister
+                          ? 'Create'
+                          : isRegister
+                            ? 'Register'
+                            : 'Login'}
+                      </Button>
                     </>
+                  ) : (
+                    <UnstyledButton
+                      data-testid="emergency-superuser-login-toggle"
+                      onClick={() => setShowEmergencyPassword(true)}
+                    >
+                      <Text size="xs" c="dimmed" ta="center">
+                        Emergency superuser password login
+                      </Text>
+                    </UnstyledButton>
                   )}
-                  <Button
-                    mt={4}
-                    type="submit"
-                    variant="primary"
-                    size="md"
-                    disabled={isSubmitting || verificationSent}
-                    loading={isSubmitting}
-                    data-test-id="submit"
-                  >
-                    {config.IS_OSS && isRegister
-                      ? 'Create'
-                      : isRegister
-                        ? 'Register'
-                        : 'Login'}
-                  </Button>
                 </Stack>
               </Paper>
 
@@ -223,17 +299,7 @@ export default function AuthPage({ action }: { action: 'register' | 'login' }) {
                   color="red"
                   data-test-id="auth-error-msg"
                 >
-                  {err === 'missing'
-                    ? 'Please provide a valid email and password'
-                    : err === 'invalid'
-                      ? 'Email or password is invalid'
-                      : err === 'authFail'
-                        ? 'Failed to login with email and password, please try again.'
-                        : err === 'passwordAuthNotAllowed'
-                          ? 'Password authentication is not allowed by your team admin.'
-                          : err === 'teamAlreadyExists'
-                            ? 'Team already exists, please login instead.'
-                            : 'Unknown error occurred, please try again later.'}
+                  {resolveAuthErrorMessage(err)}
                 </Notification>
               )}
 

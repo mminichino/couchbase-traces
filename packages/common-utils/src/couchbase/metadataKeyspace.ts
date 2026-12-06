@@ -5,7 +5,7 @@
 import { keyspace, quoteIdent } from './sqlpp';
 
 /** Raise when a release makes a non-additive document change (plan §2.6). */
-export const METADATA_SCHEMA_VERSION = 5;
+export const METADATA_SCHEMA_VERSION = 6;
 
 export const METADATA_DEFAULTS = {
   bucket: 'cbt_meta',
@@ -43,6 +43,8 @@ export const METADATA_COLLECTIONS = [
   { name: 'upload_jobs', maxTTL: SEVEN_DAYS_S },
   { name: 'report_jobs', maxTTL: SEVEN_DAYS_S },
   { name: 'report_chunks', maxTTL: SEVEN_DAYS_S },
+  { name: 'auth_providers', maxTTL: 0 },
+  { name: 'identities', maxTTL: 0 },
   { name: 'unique_keys', maxTTL: 0 },
   { name: 'sessions', maxTTL: 0 },
   { name: 'system', maxTTL: 0 },
@@ -87,6 +89,11 @@ export const METADATA_INDEXES: readonly MetadataIndexSpec[] = [
     name: 'ix_memberships_team',
     collection: 'memberships',
     keys: [f('teamId'), f('userId')],
+  },
+  {
+    name: 'ix_memberships_origin',
+    collection: 'memberships',
+    keys: [f('origin'), f('teamId')],
   },
   {
     name: 'ix_roles_name',
@@ -239,6 +246,21 @@ export const METADATA_INDEXES: readonly MetadataIndexSpec[] = [
     name: 'ix_report_chunks_job',
     collection: 'report_chunks',
     keys: [f('jobId'), `${f('seq')} ASC`],
+  },
+  {
+    name: 'ix_auth_providers_order',
+    collection: 'auth_providers',
+    keys: [f('order'), f('createdAt')],
+  },
+  {
+    name: 'ix_identities_user',
+    collection: 'identities',
+    keys: [f('userId'), f('providerId')],
+  },
+  {
+    name: 'ix_identities_provider',
+    collection: 'identities',
+    keys: [f('providerId'), f('userId')],
   },
 ];
 

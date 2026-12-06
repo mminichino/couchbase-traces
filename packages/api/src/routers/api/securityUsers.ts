@@ -37,19 +37,49 @@ async function getPersonUserOrThrow(targetId: string): Promise<IUser> {
 
 async function formatSecurityUsers(users: IUser[]): Promise<SecurityUserApi[]> {
   const store = getMetadataStore();
-  const allTeams = await store.teams.listAll();
+  const [allTeams, allProviders, allIdentities] = await Promise.all([
+    store.teams.listAll(),
+    store.authProviders.listAll(),
+    store.identities.listAll(),
+  ]);
   const teamNameById = new Map(allTeams.map(t => [t._id, t.name]));
+  const providerById = new Map(allProviders.map(p => [p._id, p]));
+  const identitiesByUserId = new Map<
+    string,
+    NonNullable<SecurityUserApi['identities']>
+  >();
+  for (const ident of allIdentities) {
+    const prov = providerById.get(ident.providerId);
+    const list = identitiesByUserId.get(ident.userId) ?? [];
+    list.push({
+      providerId: ident.providerId,
+      providerName: prov?.name ?? ident.providerId,
+      providerType: prov?.type ?? 'oidc',
+      subject: ident.subject,
+      lastLoginAt: ident.lastLoginAt.toISOString(),
+    });
+    identitiesByUserId.set(ident.userId, list);
+  }
 
   return Promise.all(
     users.map(async u => {
       const memberships = await store.memberships.listByUser(u._id);
       const validMemberships = memberships
         .filter(m => teamNameById.has(m.teamId))
-        .map(m => ({
-          teamId: m.teamId,
-          teamName: teamNameById.get(m.teamId) ?? m.teamId,
-          roleIds: m.roleIds,
-        }));
+        .map(m => {
+          const origin = m.origin || 'local';
+          const ssoPid = origin.startsWith('sso:')
+            ? origin.slice('sso:'.length)
+            : undefined;
+          const provName = ssoPid ? providerById.get(ssoPid)?.name : undefined;
+          return {
+            teamId: m.teamId,
+            teamName: teamNameById.get(m.teamId) ?? m.teamId,
+            roleIds: m.roleIds,
+            origin,
+            ...(provName ? { providerName: provName } : {}),
+          };
+        });
 
       return {
         id: u._id,
@@ -60,6 +90,7 @@ async function formatSecurityUsers(users: IUser[]): Promise<SecurityUserApi[]> {
         hasPasswordAuth: Boolean(u.hasPasswordAuth),
         defaultTeam: u.defaultTeam ?? null,
         memberships: validMemberships,
+        identities: identitiesByUserId.get(u._id) ?? [],
         createdAt: u.createdAt.toISOString(),
         updatedAt: u.updatedAt.toISOString(),
       };

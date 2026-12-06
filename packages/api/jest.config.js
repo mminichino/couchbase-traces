@@ -29,5 +29,7 @@ module.exports = {
       '<rootDir>/../../../port/jest/dataLayerShim.cjs',
   },
   // Keep in sync with jest.int.config.js.
-  transformIgnorePatterns: ['/node_modules/(?!(ai|@ai-sdk|@workflow/serde)/)'],
+  transformIgnorePatterns: [
+    '/node_modules/(?!(ai|@ai-sdk|@workflow/serde|openid-client|oauth4webapi|jose)/)',
+  ],
 };
