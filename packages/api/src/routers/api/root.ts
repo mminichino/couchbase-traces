@@ -5,6 +5,10 @@ import { z } from 'zod';
 import { validateRequest } from 'zod-express-middleware';
 
 import { buildOidcEndSessionRedirect } from '@/auth/sso/oidcProvider';
+import {
+  buildSamlSpLogoutRedirect,
+  resolvePublicSamlUrls,
+} from '@/auth/sso/samlProvider';
 import * as config from '@/config';
 import {
   createInitialAdminTeam,
@@ -163,6 +167,8 @@ router.post(
 router.get('/logout', (req, res, next) => {
   const ssoProviderId = req.session?.ssoProviderId;
   const ssoIdToken = req.session?.ssoIdToken;
+  const ssoSamlNameId = req.session?.ssoSamlNameId;
+  const ssoSamlSessionIndex = req.session?.ssoSamlSessionIndex;
   void recordAuditFromRequest(req, { action: 'auth.logout' });
   req.logout(function (err) {
     if (err) {
@@ -172,8 +178,8 @@ router.get('/logout', (req, res, next) => {
     const finishRedirect = async () => {
       if (ssoProviderId) {
         try {
-          const provider =
-            await getMetadataStore().authProviders.getById(ssoProviderId);
+          const store = getMetadataStore();
+          const provider = await store.authProviders.getById(ssoProviderId);
           if (provider && provider.type === 'oidc') {
             const rpLogoutUrl = await buildOidcEndSessionRedirect({
               provider,
@@ -185,9 +191,21 @@ router.get('/logout', (req, res, next) => {
             if (rpLogoutUrl) {
               return res.redirect(rpLogoutUrl);
             }
+          } else if (provider && provider.type === 'saml') {
+            const urls = resolvePublicSamlUrls(req, provider);
+            const samlLogoutUrl = await buildSamlSpLogoutRedirect({
+              provider,
+              urls,
+              kv: store.kv,
+              nameId: ssoSamlNameId,
+              sessionIndex: ssoSamlSessionIndex,
+            });
+            if (samlLogoutUrl) {
+              return res.redirect(samlLogoutUrl);
+            }
           }
         } catch {
-          // Fall back to local login page if IdP discovery is unreachable at logout
+          // Fall back to local login page if IdP logout URL generation fails
         }
       }
       return res.redirect(defaultLoginUrl);

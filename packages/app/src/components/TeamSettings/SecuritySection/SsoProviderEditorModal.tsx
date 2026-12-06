@@ -1,14 +1,20 @@
 import { useState } from 'react';
-import {
-  type AuthProviderApi,
-  type CreateAuthProviderBody,
-  type GroupMappingRule,
-  type OidcClientAuthMethod,
-  type OidcSigningAlg,
-  OidcSigningAlgSchema,
-  type UpdateAuthProviderBody,
+import type {
+  AuthProviderApi,
+  CreateAuthProviderBody,
+  GroupMappingRule,
+  OidcClientAuthMethod,
+  SsoProviderType,
+  UpdateAuthProviderBody,
 } from '@couchbase-traces/common-utils/dist/sso';
-import { Button, Group, Modal, Stack, Tabs } from '@mantine/core';
+import {
+  Button,
+  Group,
+  Modal,
+  SegmentedControl,
+  Stack,
+  Tabs,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 
 import { readTeamErrorMessage } from '@/components/TeamSettings/TeamsManagementSection';
@@ -18,6 +24,16 @@ import {
   useUpdateSsoProvider,
 } from '@/sso';
 
+import {
+  SamlConnectionTabPanel,
+  type SamlFormState,
+  splitCertificatePems,
+} from './SamlConnectionTabPanel';
+import {
+  buildInitialSamlState,
+  buildSamlPayloadFromForm,
+  parseSigningAlgs,
+} from './ssoEditorHelpers';
 import { SsoGroupMappingsEditor } from './SsoGroupMappingsEditor';
 import {
   type OptionItem,
@@ -28,24 +44,15 @@ import {
 type SsoProviderEditorModalProps = {
   opened: boolean;
   provider: AuthProviderApi | null;
+  initialType?: SsoProviderType;
   onClose: () => void;
   teamOptions: OptionItem[];
   roleOptions: OptionItem[];
 };
 
-function parseSigningAlgs(values: string[]): OidcSigningAlg[] {
-  const valid: OidcSigningAlg[] = [];
-  for (const v of values) {
-    const parsed = OidcSigningAlgSchema.safeParse(v);
-    if (parsed.success) {
-      valid.push(parsed.data);
-    }
-  }
-  return valid.length > 0 ? valid : ['RS256'];
-}
-
 function SsoProviderEditorForm({
   provider,
+  initialType = 'oidc',
   onClose,
   teamOptions,
   roleOptions,
@@ -54,6 +61,9 @@ function SsoProviderEditorForm({
   const updateProvider = useUpdateSsoProvider();
   const testUnsaved = useTestUnsavedSsoProvider();
 
+  const [providerType, setProviderType] = useState<SsoProviderType>(
+    provider?.type ?? initialType,
+  );
   const [tab, setTab] = useState<string>('connection');
   const [name, setName] = useState(provider?.name ?? '');
   const [buttonLabel, setButtonLabel] = useState(provider?.buttonLabel ?? '');
@@ -88,6 +98,11 @@ function SsoProviderEditorForm({
   const [rpInitiatedLogout, setRpInitiatedLogout] = useState(
     provider?.oidc?.rpInitiatedLogout ?? false,
   );
+  const [samlState, setSamlState] = useState<SamlFormState>(() =>
+    buildInitialSamlState(provider),
+  );
+  const patchSaml = (patch: Partial<SamlFormState>) =>
+    setSamlState(prev => ({ ...prev, ...patch }));
 
   const [jitProvisioning, setJitProvisioning] = useState(
     provider?.jitProvisioning ?? true,
@@ -100,6 +115,10 @@ function SsoProviderEditorForm({
   );
   const [allowedDomainsText, setAllowedDomainsText] = useState(
     provider ? provider.allowedEmailDomains.join(', ') : '',
+  );
+  const [subjectClaim, setSubjectClaim] = useState(
+    provider?.claimMapping.subject ??
+      (providerType === 'saml' ? 'NameID' : 'sub'),
   );
   const [emailClaim, setEmailClaim] = useState(
     provider?.claimMapping.email ?? 'email',
@@ -133,48 +152,66 @@ function SsoProviderEditorForm({
     .map(s => s.trim().toLowerCase())
     .filter(Boolean);
 
-  const handleTestDiscovery = () => {
+  const handleProtocolSwitch = (val: string) => {
+    const nextType: SsoProviderType = val === 'saml' ? 'saml' : 'oidc';
+    setProviderType(nextType);
     setTestBanner(null);
-    testUnsaved.mutate(
-      {
-        type: 'oidc',
-        oidc: {
-          issuerUrl: issuerUrl.trim(),
-          ...(discoveryUrl.trim() ? { discoveryUrl: discoveryUrl.trim() } : {}),
-          clientId: clientId.trim() || 'discovery-probe',
-          clientAuthMethod,
-          ...(clientSecret ? { clientSecret } : {}),
-          ...(privateKeyJwt ? { privateKeyJwt } : {}),
-          privateKeyJwtAlg: 'RS256',
-          scopes: parsedScopes.length ? parsedScopes : ['openid'],
-          fetchUserInfo,
-          idTokenSigningAlgs: parseSigningAlgs(signingAlgs),
-          rpInitiatedLogout,
-        },
+    if (!provider) {
+      setSubjectClaim(nextType === 'saml' ? 'NameID' : 'sub');
+    }
+  };
+
+  const handleTest = () => {
+    setTestBanner(null);
+    const payload =
+      providerType === 'saml'
+        ? {
+            type: 'saml' as const,
+            saml: buildSamlPayloadFromForm(samlState, provider),
+          }
+        : {
+            type: 'oidc' as const,
+            oidc: {
+              issuerUrl: issuerUrl.trim(),
+              ...(discoveryUrl.trim()
+                ? { discoveryUrl: discoveryUrl.trim() }
+                : {}),
+              clientId: clientId.trim() || 'discovery-probe',
+              clientAuthMethod,
+              ...(clientSecret ? { clientSecret } : {}),
+              ...(privateKeyJwt ? { privateKeyJwt } : {}),
+              privateKeyJwtAlg: 'RS256' as const,
+              scopes: parsedScopes.length ? parsedScopes : ['openid'],
+              fetchUserInfo,
+              idTokenSigningAlgs: parseSigningAlgs(signingAlgs),
+              rpInitiatedLogout,
+            },
+          };
+
+    testUnsaved.mutate(payload, {
+      onSuccess: res => {
+        setTestBanner({
+          ok: res.ok,
+          message: res.ok
+            ? providerType === 'saml'
+              ? `Validated SAML IdP "${res.idpEntityId}" (${res.idpCertCount ?? 1} signing cert)`
+              : `Connected to ${res.issuer} (${res.jwksKeyCount ?? 0} JWKS signing keys)`
+            : (res.error ?? 'Configuration check failed'),
+        });
       },
-      {
-        onSuccess: res => {
-          setTestBanner({
-            ok: res.ok,
-            message: res.ok
-              ? `Connected to ${res.issuer} (${res.jwksKeyCount ?? 0} JWKS signing keys)`
-              : (res.error ?? 'Discovery check failed'),
-          });
-        },
-        onError: async err => {
-          setTestBanner({
-            ok: false,
-            message: await readTeamErrorMessage(err, 'Discovery check failed'),
-          });
-        },
+      onError: async err => {
+        setTestBanner({
+          ok: false,
+          message: await readTeamErrorMessage(
+            err,
+            'Configuration check failed',
+          ),
+        });
       },
-    );
+    });
   };
 
   const handleSave = () => {
-    const cleanRules = groupMappings.filter(
-      r => r.groupPattern.trim().length > 0 && r.teamId,
-    );
     const common = {
       name: name.trim(),
       buttonLabel: buttonLabel.trim() || undefined,
@@ -185,14 +222,17 @@ function SsoProviderEditorForm({
       trustUnverifiedEmail,
       allowedEmailDomains: parsedDomains,
       claimMapping: {
-        subject: provider?.claimMapping.subject ?? 'sub',
+        subject:
+          subjectClaim.trim() || (providerType === 'saml' ? 'NameID' : 'sub'),
         email: emailClaim.trim() || 'email',
         emailVerified: provider?.claimMapping.emailVerified ?? 'email_verified',
         name: nameClaim.trim() || 'name',
         groups: groupsClaim.trim() || 'groups',
         extraAttributes: provider?.claimMapping.extraAttributes ?? {},
       },
-      groupMappings: cleanRules,
+      groupMappings: groupMappings.filter(
+        r => r.groupPattern.trim().length > 0 && r.teamId,
+      ),
       defaultTeamId: defaultTeamId ?? null,
       defaultRoleIds,
     };
@@ -215,6 +255,7 @@ function SsoProviderEditorForm({
       idTokenSigningAlgs: parseSigningAlgs(signingAlgs),
       rpInitiatedLogout,
     };
+    const samlPayload = buildSamlPayloadFromForm(samlState, provider);
 
     const onError = async (err: unknown, fallback: string) =>
       notifications.show({
@@ -223,7 +264,10 @@ function SsoProviderEditorForm({
       });
 
     if (provider) {
-      const body: UpdateAuthProviderBody = { ...common, oidc: oidcPayload };
+      const body: UpdateAuthProviderBody =
+        providerType === 'saml'
+          ? { ...common, saml: samlPayload }
+          : { ...common, oidc: oidcPayload };
       updateProvider.mutate(
         { id: provider.id, body },
         {
@@ -237,29 +281,58 @@ function SsoProviderEditorForm({
           onError: err => onError(err, 'Failed to update provider'),
         },
       );
-    } else {
-      const body: CreateAuthProviderBody = {
-        type: 'oidc',
-        ...common,
-        oidc: oidcPayload,
-      };
-      createProvider.mutate(body, {
-        onSuccess: () => {
-          notifications.show({
-            color: 'green',
-            message: `Created SSO provider "${common.name}"`,
-          });
-          onClose();
-        },
-        onError: err => onError(err, 'Failed to create provider'),
-      });
+      return;
     }
+
+    const body: CreateAuthProviderBody =
+      providerType === 'saml'
+        ? { type: 'saml', ...common, saml: samlPayload }
+        : { type: 'oidc', ...common, oidc: oidcPayload };
+    createProvider.mutate(body, {
+      onSuccess: () => {
+        notifications.show({
+          color: 'green',
+          message: `Created SSO provider "${common.name}"`,
+        });
+        onClose();
+      },
+      onError: err => onError(err, 'Failed to create provider'),
+    });
   };
 
-  const isSaving = createProvider.isPending || updateProvider.isPending;
+  const canSave =
+    providerType === 'saml'
+      ? Boolean(
+          name.trim() &&
+            samlState.idpEntityId.trim() &&
+            samlState.idpSsoUrl.trim() &&
+            samlState.spEntityId.trim() &&
+            splitCertificatePems(samlState.idpCertificatesText).length > 0,
+        )
+      : Boolean(name.trim() && issuerUrl.trim() && clientId.trim());
+
+  const canTest =
+    providerType === 'saml'
+      ? Boolean(
+          samlState.idpEntityId.trim() &&
+            samlState.idpSsoUrl.trim() &&
+            splitCertificatePems(samlState.idpCertificatesText).length > 0,
+        )
+      : Boolean(issuerUrl.trim());
 
   return (
     <Stack gap="md">
+      {!provider && (
+        <SegmentedControl
+          data-testid="sso-protocol-selector"
+          value={providerType}
+          onChange={handleProtocolSwitch}
+          data={[
+            { value: 'oidc', label: 'OpenID Connect (OIDC)' },
+            { value: 'saml', label: 'SAML 2.0' },
+          ]}
+        />
+      )}
       <Tabs value={tab} onChange={v => v && setTab(v)}>
         <Tabs.List mb="sm">
           <Tabs.Tab value="connection">Connection</Tabs.Tab>
@@ -268,45 +341,63 @@ function SsoProviderEditorForm({
         </Tabs.List>
 
         <Tabs.Panel value="connection">
-          <SsoConnectionTabPanel
-            name={name}
-            setName={setName}
-            buttonLabel={buttonLabel}
-            setButtonLabel={setButtonLabel}
-            issuerUrl={issuerUrl}
-            setIssuerUrl={setIssuerUrl}
-            clientId={clientId}
-            setClientId={setClientId}
-            clientAuthMethod={clientAuthMethod}
-            setClientAuthMethod={setClientAuthMethod}
-            clientSecret={clientSecret}
-            setClientSecret={setClientSecret}
-            hasStoredClientSecret={Boolean(provider?.oidc?.hasClientSecret)}
-            privateKeyJwt={privateKeyJwt}
-            setPrivateKeyJwt={setPrivateKeyJwt}
-            hasStoredPrivateKeyJwt={Boolean(provider?.oidc?.hasPrivateKeyJwt)}
-            privateKeyJwtKid={privateKeyJwtKid}
-            setPrivateKeyJwtKid={setPrivateKeyJwtKid}
-            scopesText={scopesText}
-            setScopesText={setScopesText}
-            signingAlgs={signingAlgs}
-            setSigningAlgs={setSigningAlgs}
-            discoveryUrl={discoveryUrl}
-            setDiscoveryUrl={setDiscoveryUrl}
-            enabled={enabled}
-            setEnabled={setEnabled}
-            fetchUserInfo={fetchUserInfo}
-            setFetchUserInfo={setFetchUserInfo}
-            rpInitiatedLogout={rpInitiatedLogout}
-            setRpInitiatedLogout={setRpInitiatedLogout}
-            order={order}
-            setOrder={setOrder}
-            testBanner={testBanner}
-          />
+          {providerType === 'saml' ? (
+            <SamlConnectionTabPanel
+              name={name}
+              setName={setName}
+              buttonLabel={buttonLabel}
+              setButtonLabel={setButtonLabel}
+              enabled={enabled}
+              setEnabled={setEnabled}
+              order={order}
+              setOrder={setOrder}
+              saml={samlState}
+              setSaml={patchSaml}
+              testBanner={testBanner}
+            />
+          ) : (
+            <SsoConnectionTabPanel
+              name={name}
+              setName={setName}
+              buttonLabel={buttonLabel}
+              setButtonLabel={setButtonLabel}
+              issuerUrl={issuerUrl}
+              setIssuerUrl={setIssuerUrl}
+              clientId={clientId}
+              setClientId={setClientId}
+              clientAuthMethod={clientAuthMethod}
+              setClientAuthMethod={setClientAuthMethod}
+              clientSecret={clientSecret}
+              setClientSecret={setClientSecret}
+              hasStoredClientSecret={Boolean(provider?.oidc?.hasClientSecret)}
+              privateKeyJwt={privateKeyJwt}
+              setPrivateKeyJwt={setPrivateKeyJwt}
+              hasStoredPrivateKeyJwt={Boolean(provider?.oidc?.hasPrivateKeyJwt)}
+              privateKeyJwtKid={privateKeyJwtKid}
+              setPrivateKeyJwtKid={setPrivateKeyJwtKid}
+              scopesText={scopesText}
+              setScopesText={setScopesText}
+              signingAlgs={signingAlgs}
+              setSigningAlgs={setSigningAlgs}
+              discoveryUrl={discoveryUrl}
+              setDiscoveryUrl={setDiscoveryUrl}
+              enabled={enabled}
+              setEnabled={setEnabled}
+              fetchUserInfo={fetchUserInfo}
+              setFetchUserInfo={setFetchUserInfo}
+              rpInitiatedLogout={rpInitiatedLogout}
+              setRpInitiatedLogout={setRpInitiatedLogout}
+              order={order}
+              setOrder={setOrder}
+              testBanner={testBanner}
+            />
+          )}
         </Tabs.Panel>
 
         <Tabs.Panel value="claims">
           <SsoClaimsTabPanel
+            subjectClaim={subjectClaim}
+            setSubjectClaim={setSubjectClaim}
             emailClaim={emailClaim}
             setEmailClaim={setEmailClaim}
             nameClaim={nameClaim}
@@ -345,10 +436,10 @@ function SsoProviderEditorForm({
           data-testid="sso-test-discovery-button"
           variant="secondary"
           loading={testUnsaved.isPending}
-          disabled={!issuerUrl.trim()}
-          onClick={handleTestDiscovery}
+          disabled={!canTest}
+          onClick={handleTest}
         >
-          Test discovery
+          {providerType === 'saml' ? 'Validate SAML config' : 'Test discovery'}
         </Button>
         <Group gap="xs">
           <Button variant="secondary" onClick={onClose}>
@@ -357,8 +448,8 @@ function SsoProviderEditorForm({
           <Button
             data-testid="sso-save-provider-button"
             variant="primary"
-            loading={isSaving}
-            disabled={!name.trim() || !issuerUrl.trim() || !clientId.trim()}
+            loading={createProvider.isPending || updateProvider.isPending}
+            disabled={!canSave}
             onClick={handleSave}
           >
             {provider ? 'Save changes' : 'Create provider'}
@@ -372,6 +463,7 @@ function SsoProviderEditorForm({
 export function SsoProviderEditorModal({
   opened,
   provider,
+  initialType,
   onClose,
   teamOptions,
   roleOptions,
@@ -383,13 +475,16 @@ export function SsoProviderEditorModal({
       size="xl"
       centered
       title={
-        provider ? `Edit OIDC provider — ${provider.name}` : 'Add OIDC provider'
+        provider
+          ? `Edit ${provider.type.toUpperCase()} provider — ${provider.name}`
+          : 'Add single sign-on provider'
       }
     >
       {opened && (
         <SsoProviderEditorForm
-          key={provider?.id ?? 'new'}
+          key={`${provider?.id ?? 'new'}:${initialType ?? 'oidc'}`}
           provider={provider}
+          initialType={initialType}
           onClose={onClose}
           teamOptions={teamOptions}
           roleOptions={roleOptions}

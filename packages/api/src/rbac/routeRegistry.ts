@@ -86,6 +86,11 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
   'GET /auth/providers': priv.public(),
   'GET /auth/oidc/:providerId/login': priv.public(),
   'GET /auth/oidc/:providerId/callback': priv.public(),
+  'GET /auth/saml/:providerId/metadata': priv.public(),
+  'GET /auth/saml/:providerId/login': priv.public(),
+  'POST /auth/saml/:providerId/acs': priv.public(),
+  'GET /auth/saml/:providerId/slo': priv.public(),
+  'POST /auth/saml/:providerId/slo': priv.public(),
 
   // MCP HTTP transport (/mcp)
   'GET /mcp': priv.public(),
@@ -173,6 +178,9 @@ export const HTTP_ROUTE_PRIVILEGES: Readonly<
   'POST /security/sso/providers/:id/test': priv.manageSecurity(),
   'PATCH /security/sso/providers/:id': priv.manageSecurity(),
   'DELETE /security/sso/providers/:id': priv.manageSecurity(),
+  'POST /security/sso/saml/parse-metadata': priv.manageSecurity(),
+  'POST /security/sso/saml/generate-keypair': priv.manageSecurity(),
+  'POST /security/sso/providers/:id/refresh-metadata': priv.manageSecurity(),
 
   // Team settings & org API keys (/team)
   'GET /team': priv.authenticated(),

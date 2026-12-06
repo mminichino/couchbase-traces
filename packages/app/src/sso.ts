@@ -2,9 +2,14 @@ import type { HTTPError } from 'ky';
 import type {
   AuthProviderApi,
   CreateAuthProviderBody,
+  GeneratedSamlSpKeypair,
+  GenerateSamlSpKeypairBody,
   LocalLoginPolicy,
   OidcProviderInput,
+  ParsedSamlIdpMetadata,
+  ParseSamlIdpMetadataBody,
   PublicAuthConfigResponse,
+  SamlProviderInput,
   SsoProviderTestResult,
   SsoProviderType,
   UpdateAuthProviderBody,
@@ -30,7 +35,8 @@ export type SecuritySsoProvidersResponse = {
 
 export type TestUnsavedAuthProviderBody = {
   type?: SsoProviderType;
-  oidc: OidcProviderInput;
+  oidc?: OidcProviderInput;
+  saml?: SamlProviderInput;
 };
 
 export function usePublicAuthProviders(enabled = true) {
@@ -151,6 +157,56 @@ export function useTestUnsavedSsoProvider() {
         method: 'POST',
         json,
       }).json<SsoProviderTestResult>(),
+  });
+}
+
+export function useParseSamlMetadata() {
+  return useMutation<
+    { data: ParsedSamlIdpMetadata },
+    Error | HTTPError,
+    ParseSamlIdpMetadataBody
+  >({
+    mutationFn: async json =>
+      cbtServer('security/sso/saml/parse-metadata', {
+        method: 'POST',
+        json,
+      }).json<{ data: ParsedSamlIdpMetadata }>(),
+  });
+}
+
+export function useGenerateSamlSpKeypair() {
+  return useMutation<
+    { data: GeneratedSamlSpKeypair },
+    Error | HTTPError,
+    GenerateSamlSpKeypairBody
+  >({
+    mutationFn: async json =>
+      cbtServer('security/sso/saml/generate-keypair', {
+        method: 'POST',
+        json,
+      }).json<{ data: GeneratedSamlSpKeypair }>(),
+  });
+}
+
+export function useRefreshSamlMetadata() {
+  const queryClient = useQueryClient();
+  return useMutation<
+    { data: AuthProviderApi },
+    Error | HTTPError,
+    { id: string }
+  >({
+    mutationFn: async ({ id }) =>
+      cbtServer(
+        `security/sso/providers/${encodeURIComponent(id)}/refresh-metadata`,
+        {
+          method: 'POST',
+        },
+      ).json<{ data: AuthProviderApi }>(),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: SECURITY_SSO_PROVIDERS_QUERY_KEY,
+      });
+    },
   });
 }
 

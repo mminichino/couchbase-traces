@@ -125,3 +125,29 @@ export async function assertSafeIdpUrl(
 
   return parsed;
 }
+
+export async function ssrfSafeFetch(
+  rawUrl: string,
+  init?: RequestInit,
+): Promise<Response> {
+  let currentUrl = rawUrl;
+  for (let hop = 0; hop < 4; hop++) {
+    const safeUrl = await assertSafeIdpUrl(currentUrl);
+    const resp = await fetch(safeUrl.toString(), {
+      ...init,
+      redirect: 'manual',
+      signal: init?.signal ?? AbortSignal.timeout(10_000),
+    });
+    if (
+      resp.status >= 300 &&
+      resp.status < 400 &&
+      resp.headers.get('location')
+    ) {
+      const nextLoc = resp.headers.get('location')!;
+      currentUrl = new URL(nextLoc, safeUrl).toString();
+      continue;
+    }
+    return resp;
+  }
+  throw new SsoSsrfError('Too many HTTP redirects while fetching IdP URL');
+}

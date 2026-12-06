@@ -7,6 +7,10 @@ import gracefulShutdown from 'http-graceful-shutdown';
 import { serializeError } from 'serialize-error';
 
 import app from '@/api-app';
+import {
+  startSamlMetadataMaintenance,
+  stopSamlMetadataMaintenance,
+} from '@/auth/sso/samlAdmin';
 import * as config from '@/config';
 import { LOCAL_APP_TEAM } from '@/controllers/team';
 import dataApiApp from '@/dataApi/app';
@@ -54,6 +58,7 @@ export default class Server {
     let hasError = false;
     stopUploadMaintenance();
     stopReportingMaintenance();
+    stopSamlMetadataMaintenance();
     logger.info('Closing all db clients...');
     const [couchbaseCloseResult, metadataCloseResult] =
       await Promise.allSettled([clusterCache.closeAll(), closeMetadataStore()]);
@@ -173,6 +178,7 @@ export default class Server {
     await startMetadataStore({ logger, appVersion: config.CODE_VERSION });
     await startUploadMaintenance();
     await startReportingMaintenance();
+    startSamlMetadataMaintenance();
 
     // Initialize default connections and sources for local app mode
     if (config.IS_LOCAL_APP_MODE) {

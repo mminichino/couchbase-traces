@@ -202,6 +202,8 @@ export function SsoConnectionTabPanel(props: SsoConnectionTabProps) {
 }
 
 export type SsoClaimsTabProps = {
+  subjectClaim: string;
+  setSubjectClaim: (v: string) => void;
   emailClaim: string;
   setEmailClaim: (v: string) => void;
   nameClaim: string;
@@ -228,6 +230,11 @@ export function SsoClaimsTabPanel(props: SsoClaimsTabProps) {
   return (
     <Stack gap="sm">
       <Group grow>
+        <TextInput
+          label="Subject claim path"
+          value={props.subjectClaim}
+          onChange={e => props.setSubjectClaim(e.currentTarget.value)}
+        />
         <TextInput
           label="Email claim path"
           value={props.emailClaim}
