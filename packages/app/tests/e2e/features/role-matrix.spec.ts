@@ -8,6 +8,7 @@ import {
 } from '../page-objects/MultiTeamPage';
 import { ReportsE2EPage } from '../page-objects/ReportsPage';
 import {
+  bootstrapTeamTelemetryResources,
   parseNdjsonRows,
   seedRoleMatrixEnvironment,
   withLoggedInRoleUser,
@@ -61,38 +62,20 @@ test.describe(
             env.personas.admin.email,
             password,
             async rolePage => {
-              const connRes = await rolePage.request.post(
-                `${apiUrl}/connections`,
-                {
-                  data: {
-                    name: `Matrix CB ${ts}`,
-                    host: env.cbHost,
-                    username: env.cbUsername,
-                    password: env.cbPassword,
-                    kind: 'couchbase',
-                  },
-                },
-              );
-              expect(connRes.ok()).toBe(true);
-              createdConnectionId = (await connRes.json()).id;
-
-              const srcRes = await rolePage.request.post(`${apiUrl}/sources`, {
-                data: {
-                  kind: 'log',
-                  name: sourceName,
-                  alias: sourceAlias,
-                  connection: createdConnectionId,
-                  from: { databaseName: 'default', tableName: 'e2e_otel_logs' },
-                  timestampValueExpression: 'Timestamp',
-                  defaultTableSelectExpression:
-                    'Timestamp, ServiceName, SeverityText, Body',
-                  serviceNameExpression: 'ServiceName',
-                  severityTextExpression: 'SeverityText',
-                  implicitColumnExpression: 'Body',
-                },
+              const booted = await bootstrapTeamTelemetryResources({
+                rolePage,
+                apiUrl,
+                ts,
+                sourceName,
+                sourceAlias,
+                cbHost: env.cbHost,
+                cbUsername: env.cbUsername,
+                cbPassword: env.cbPassword,
+                logFrom: env.logFrom,
+                logTimestampFormat: env.logTimestampFormat,
               });
-              expect(srcRes.ok()).toBe(true);
-              createdSourceId = (await srcRes.json()).id;
+              createdConnectionId = booted.connectionId;
+              createdSourceId = booted.sourceId;
 
               const search = new SearchPage(rolePage);
               const reports = new ReportsE2EPage(rolePage);
@@ -210,10 +193,7 @@ test.describe(
                       source: createdSourceId,
                       displayType: 'search',
                       select: 'Timestamp, ServiceName, Body',
-                      from: {
-                        databaseName: 'default',
-                        tableName: 'e2e_otel_logs',
-                      },
+                      from: env.logFrom,
                       timestampValueExpression: 'Timestamp',
                       where: '',
                       whereLanguage: 'lucene',
@@ -241,10 +221,7 @@ test.describe(
                       source: createdSourceId,
                       displayType: 'search',
                       select: 'Timestamp, ResourceAttributes',
-                      from: {
-                        databaseName: 'default',
-                        tableName: 'e2e_otel_logs',
-                      },
+                      from: env.logFrom,
                       timestampValueExpression: 'Timestamp',
                       where: '',
                       whereLanguage: 'lucene',

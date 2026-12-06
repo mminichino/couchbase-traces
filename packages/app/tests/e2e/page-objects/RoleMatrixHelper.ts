@@ -46,6 +46,21 @@ export async function seedRoleMatrixEnvironment(opts: {
   const cbUsername: string = adminConns[0].username;
   const cbPassword = process.env.CBT_E2E_CB_PASSWORD || 'cbt-test-admin';
 
+  const adminSourcesRes = await page.request.get(`${apiUrl}/sources`);
+  expect(adminSourcesRes.ok()).toBe(true);
+  const adminSources = await adminSourcesRes.json();
+  const adminLogSource = adminSources.find(
+    (s: { kind?: string }) => s.kind === 'log',
+  );
+  expect(adminLogSource).toBeTruthy();
+  const logFrom: {
+    databaseName: string;
+    scopeName?: string;
+    tableName: string;
+  } = adminLogSource.from;
+  const logTimestampFormat: string =
+    adminLogSource.timestampFormat ?? 'iso8601';
+
   const teamRes = await page.request.post(`${apiUrl}/security/teams`, {
     data: { name: teamName, roleIds: [] },
   });
@@ -142,8 +157,69 @@ export async function seedRoleMatrixEnvironment(opts: {
     cbHost,
     cbUsername,
     cbPassword,
+    logFrom,
+    logTimestampFormat,
     personas,
   };
+}
+
+export async function bootstrapTeamTelemetryResources(opts: {
+  rolePage: Page;
+  apiUrl: string;
+  ts: number;
+  sourceName: string;
+  sourceAlias: string;
+  cbHost: string;
+  cbUsername: string;
+  cbPassword: string;
+  logFrom: { databaseName: string; scopeName?: string; tableName: string };
+  logTimestampFormat: string;
+}): Promise<{ connectionId: string; sourceId: string }> {
+  const {
+    rolePage,
+    apiUrl,
+    ts,
+    sourceName,
+    sourceAlias,
+    cbHost,
+    cbUsername,
+    cbPassword,
+    logFrom,
+    logTimestampFormat,
+  } = opts;
+  const connRes = await rolePage.request.post(`${apiUrl}/connections`, {
+    data: {
+      name: `Matrix CB ${ts}`,
+      host: cbHost,
+      username: cbUsername,
+      password: cbPassword,
+      kind: 'couchbase',
+    },
+  });
+  expect(connRes.ok()).toBe(true);
+  const connJson = await connRes.json();
+  const connectionId: string = connJson.id ?? connJson._id;
+
+  const srcRes = await rolePage.request.post(`${apiUrl}/sources`, {
+    data: {
+      kind: 'log',
+      name: sourceName,
+      alias: sourceAlias,
+      connection: connectionId,
+      from: logFrom,
+      timestampFormat: logTimestampFormat,
+      timestampValueExpression: 'Timestamp',
+      defaultTableSelectExpression:
+        'Timestamp, ServiceName, SeverityText, Body',
+      serviceNameExpression: 'ServiceName',
+      severityTextExpression: 'SeverityText',
+      implicitColumnExpression: 'Body',
+    },
+  });
+  expect(srcRes.ok()).toBe(true);
+  const srcJson = await srcRes.json();
+  const sourceId: string = srcJson.id ?? srcJson._id;
+  return { connectionId, sourceId };
 }
 
 export function parseNdjsonRows<T>(rawNdjson: string): T[] {
