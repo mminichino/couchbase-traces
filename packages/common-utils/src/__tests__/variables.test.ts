@@ -326,7 +326,7 @@ describe('substituteVariables', () => {
         substituteVariablesSql('WHERE $__filter(ServiceName, $service)', [
           EMPTY_SERVICE,
         ]),
-      ).toBe("WHERE (1=1 /** no values selected for variable 'service' */)");
+      ).toBe('WHERE (1=1)');
     });
 
     it('substitutes references nested in the expression argument', () => {
@@ -410,7 +410,7 @@ describe('substituteVariables', () => {
           "WHERE $__conditionalAll(ServiceName = 'api', $service)",
           [EMPTY_SERVICE],
         ),
-      ).toBe("WHERE (1=1 /** no values selected for variable 'service' */)");
+      ).toBe('WHERE (1=1)');
     });
 
     it('substitutes references inside the condition', () => {
@@ -1537,7 +1537,7 @@ describe('substituteChartConfigVariables', () => {
           variables: [EMPTY_SERVICE],
         }),
       ).where,
-    ).toBe("(1=1 /** no values selected for variable 'service' */)");
+    ).toBe('(1=1)');
   });
 });
 
@@ -1850,7 +1850,7 @@ describe('a variable with no expression', () => {
         'WHERE $__conditionalAll(ServiceName IN ($env), $env)',
         [EMPTY_ENV],
       ),
-    ).toBe("WHERE (1=1 /** no values selected for variable 'env' */)");
+    ).toBe('WHERE (1=1)');
   });
 
   it.each(['$env', '${env}', '${env:csv}'])('expands %s', reference => {

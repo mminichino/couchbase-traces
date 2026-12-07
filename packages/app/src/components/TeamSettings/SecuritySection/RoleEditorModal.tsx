@@ -55,7 +55,7 @@ const FEATURE_LABELS: Readonly<Record<FeatureKey, string>> = {
   clusterMonitor: 'Cluster monitor',
   iac: 'Terraform / IaC export',
   fileUpload: 'File upload',
-  rawQuery: 'Raw SQL++ queries',
+  rawQuery: 'Raw SQL++ statements and unvalidated filters',
 };
 
 const LEVEL_OPTIONS = [

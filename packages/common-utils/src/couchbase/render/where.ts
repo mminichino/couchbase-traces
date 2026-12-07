@@ -168,10 +168,6 @@ export async function renderWhereCouchbase(
   const timePart = timeFilterForConfig(chartConfig);
   if (timePart) parts.push(timePart);
 
-  if (ctx.securityContext?.rowPredicate) {
-    parts.push(sqlpp`(${ctx.securityContext.rowPredicate})`);
-  }
-
   const aggConditionsInWhere =
     typeof chartConfig.select !== 'string' &&
     Array.isArray(chartConfig.select) &&
@@ -226,7 +222,7 @@ export async function renderWhereCouchbase(
     // Editable templates apply dashboard filters through $__filters rather than
     // inlining the current selection.
     parts.push(sqlpp`${{ Raw: '$__filters' }}`);
-    return joinAnd(parts);
+    return withRowPredicate(parts, ctx);
   }
 
   const filterParts: SqlPP[] = [];
@@ -266,5 +262,22 @@ export async function renderWhereCouchbase(
     parts.push(sqlpp`(${combinedFilters})`);
   }
 
-  return joinAnd(parts);
+  return withRowPredicate(parts, ctx);
+}
+
+/**
+ * `(rowPredicate) AND (rest)`: the security predicate is rendered separately
+ * from every caller-supplied fragment, and the fragments are grouped as one
+ * parenthesised unit, so no fragment can reorder or short-circuit the
+ * predicate (defence in depth behind the structural fragment check).
+ */
+function withRowPredicate(
+  parts: SqlPP[],
+  ctx: RenderFilterContext,
+): SqlPP | undefined {
+  const rest = joinAnd(parts);
+  const predicate = ctx.securityContext?.rowPredicate;
+  if (!predicate) return rest;
+  if (!rest) return sqlpp`(${predicate})`;
+  return sqlpp`(${predicate}) AND (${rest})`;
 }

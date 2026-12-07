@@ -20,6 +20,7 @@ import { IconPlus, IconUsers } from '@tabler/icons-react';
 import api from '@/api';
 import { Badge } from '@/components/Badge/Badge';
 import EmptyState from '@/components/EmptyState';
+import { AdminTeamNote } from '@/components/TeamSettings/AdminTeamNote';
 import { readTeamErrorMessage } from '@/components/TeamSettings/TeamsManagementSection';
 import { useSecurityTeams } from '@/teamSwitcher';
 import { useConfirm } from '@/useConfirm';
@@ -176,7 +177,10 @@ export function SecurityUsersSubtab({ active }: { active: boolean }) {
     <Card data-testid="security-users-section">
       <Card.Section withBorder py="sm" px="lg">
         <Group align="center" justify="space-between">
-          <Text size="sm">Manage user accounts, status, and memberships</Text>
+          <Stack gap={2}>
+            <Text size="sm">Manage user accounts, status, and memberships</Text>
+            <AdminTeamNote testId="security-users-admin-team-note" />
+          </Stack>
           <Button
             data-testid="create-security-user-button"
             variant="primary"

@@ -1,10 +1,9 @@
 # Couchbase Traces
 
 Couchbase Traces is an observability UI for logs, traces, metrics, and sessions.
-It is derived from HyperDX and runs on **Couchbase Server Enterprise 8.x**
-(self-managed) and **Capella**, with SQL++ in place of ClickHouse. Telemetry and
-app metadata (teams, users, dashboards, alerts) both live in Couchbase; no
-ClickHouse or MongoDB is needed.
+It runs on **Couchbase Server Enterprise 8.x** (self-managed) and **Capella**,
+and queries with SQL++. Telemetry and app metadata (teams, users, dashboards,
+alerts) both live in Couchbase; no other database is needed.
 
 ## Status
 
@@ -23,8 +22,8 @@ enterprise access control and data workflows:
 - **Data & visual reporting** exporting CSV, NDJSON, multi-tile ZIP, and
   headless-Chromium dashboard PDF/PNG ([docs/reporting.md](docs/reporting.md))
 
-PromQL and the careers page are dropped, and the ClickHouse pages are replaced
-by Couchbase equivalents; each exception is signed off in
+PromQL and the careers page are dropped, and the pages for other storage
+engines are replaced by Couchbase equivalents; each exception is signed off in
 [docs/parity.md](docs/parity.md). The latest acceptance run is in
 [docs/acceptance.md](docs/acceptance.md).
 
@@ -51,15 +50,15 @@ Releases are tagged `X.Y.Z`, `X.Y`, `X`, and `latest`. The all-in-one image
 bundles Couchbase Server Enterprise and is not published; build it locally with
 `make build-all-in-one`. See [DEPLOY.md](DEPLOY.md).
 
-## Upgrading from HyperDX
+## Coming from another observability stack
 
-Couchbase Traces is not a drop-in replacement for a HyperDX deployment:
+Couchbase Traces is not a drop-in replacement for an existing deployment:
 
-- There is no ClickHouse or MongoDB. Telemetry goes to Couchbase collections
-  through the ingest service, and app metadata goes to the `cbt_meta` bucket.
-- Environment variables use the `CBT_` prefix (for example `HYPERDX_API_KEY` is
+- Telemetry goes to Couchbase collections through the ingest service, and app
+  metadata goes to the `cbt_meta` bucket.
+- Environment variables use the `CBT_` prefix (for example the API key is
   `CBT_API_KEY`).
-- HyperDX data is not migrated.
+- Data from other stacks is not migrated.
 
 ## Deploy
 

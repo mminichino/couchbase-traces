@@ -5,7 +5,7 @@
 import { keyspace, quoteIdent } from './sqlpp';
 
 /** Raise when a release makes a non-additive document change (plan §2.6). */
-export const METADATA_SCHEMA_VERSION = 6;
+export const METADATA_SCHEMA_VERSION = 7;
 
 export const METADATA_DEFAULTS = {
   bucket: 'cbt_meta',

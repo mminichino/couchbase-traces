@@ -7,6 +7,9 @@ telemetry and for app metadata, and local mode was removed in Phase 10 (see
 
 ## What to use instead
 
+Run `yarn install` once from the repo root first. It installs dependencies and
+the git hooks.
+
 | Goal                                 | Command                                                              |
 | ------------------------------------ | -------------------------------------------------------------------- |
 | Full dev stack with Couchbase        | `make dev` ([docs/development.md](docs/development.md))              |

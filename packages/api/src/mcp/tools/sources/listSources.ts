@@ -215,7 +215,7 @@ export function registerListSources({
         'This two-step approach avoids fetching expensive schema details for sources you do not need.\n\n' +
         'NOTE: For most queries, use source IDs with cbt_timeseries, cbt_table, ' +
         'cbt_search, or cbt_event_patterns. ' +
-        'Connection IDs are only needed for cbt_sql (raw SQL — dialect is queryLanguage on each source/connection).\n\n' +
+        'Connection IDs are only needed for cbt_sql (raw SQL++ — dialect is queryLanguage on each source/connection).\n\n' +
         'Metric sources may list a "summary" table in metricTables. Summary metrics are ' +
         'not supported by the builder tools — use cbt_sql to look at them.',
       inputSchema: z.object({}),
@@ -358,9 +358,9 @@ export function registerListSources({
       };
       await Promise.all(
         sourceSummaries.map(async summary => {
-          summary.queryLanguage = await languageFor(
-            summary.connectionId as string,
-          );
+          const { connectionId } = summary;
+          if (typeof connectionId !== 'string') return;
+          summary.queryLanguage = await languageFor(connectionId);
         }),
       );
 

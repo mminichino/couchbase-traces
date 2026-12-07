@@ -34,7 +34,7 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const brandName = useBrandDisplayName();
   const [bannerState, setBannerState] = useLocalStorage(
-    'clickstack-banner-state',
+    'cbt-banner-state',
     'opened',
   );
   const [hasMounted, setHasMounted] = React.useState(false); // prevents banner flash

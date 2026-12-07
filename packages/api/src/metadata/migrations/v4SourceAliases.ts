@@ -3,6 +3,7 @@ import {
   SOURCE_ALIAS_REGEX,
 } from '@couchbase-traces/common-utils/dist/types';
 
+import { findAllPaged } from '@/metadata/migrations/paging';
 import { iso } from '@/metadata/schemas/common';
 import { SourceDocSchema } from '@/metadata/schemas/source';
 import type { MetadataStore } from '@/metadata/types';
@@ -21,7 +22,7 @@ export async function migrateV3ToV4SourceAliases(
   const { kv, find } = store;
   const at = iso(now());
 
-  const rows = await find.find<unknown>('sources', {
+  const rows = await findAllPaged<unknown>(find, 'sources', {
     present: ['team'],
   });
 

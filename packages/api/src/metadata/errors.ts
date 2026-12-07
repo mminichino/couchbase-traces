@@ -125,3 +125,13 @@ export function fromCouchbaseError(
   if (UNAVAILABLE.has(name)) return new MetadataUnavailableError(message, err);
   return new MetadataError(message, err);
 }
+
+/** The schema-migration lease stayed held by another process past the deadline. */
+export class MigrationLeaseError extends MetadataError {
+  constructor(waitedMs: number) {
+    super(
+      `Could not acquire the schema migration lease within ${Math.round(waitedMs / 1000)}s. ` +
+        'Another instance is migrating, or a previous run left a lease behind (it expires on its own after 60s). Restart this instance to retry.',
+    );
+  }
+}

@@ -61,6 +61,7 @@ Nothing is removed for being hard to port. A feature is dropped only with writte
 6. The upstream unit and integration tests are the specification. Port each test with its feature: same inputs, SQL++ expected output, same result shape.
 7. Never push to `origin` without an explicit instruction from the user. Do not commit credentials, `.env` files with secrets, or Capella connection strings.
 8. Keep `LICENSE` and the upstream copyright line intact in every phase.
+   - The root `LICENSE` is the project's attribution: it carries the DeploySentinel line and the `Copyright (c) 2026 Michael Minichino` line. The only allowed exception is `NOTICE` plus `licenses/Apache-2.0-ClickHouse.txt`, which cover the ported self-telemetry code in `packages/otel-node/src` and `packages/app/src/telemetry` (Apache-2.0). Those files keep their "Ported from @clickhouse/clickstack-… (Apache-2.0), see NOTICE" headers. No other third-party attribution file or user-visible HyperDX or ClickHouse text is allowed.
 9. Stop and ask when: an existing file conflicts with an imported path at Phase 0, brand assets are missing from `BRAND_ASSETS`, or a feature cannot be expressed in SQL++ with the same result shape.
 
 ## Upstream conventions
@@ -68,7 +69,7 @@ Nothing is removed for being hard to port. A feature is dropped only with writte
 Merged from docs/upstream-AGENTS.md, .cursor/rules/playwright.mdc, .cursor/rules/ui-sentence-case.mdc, AGENTS.md, CLAUDE.md at upstream commit f172a489c818. The sections above take precedence over anything here.
 
 ### Commands
-- Use `yarn setup` to install dependencies.
+- Use `yarn install` to install dependencies; it also installs the git hooks (husky, via the root `postinstall`; skipped when `HUSKY=0` or there is no `.git`). There is no `yarn setup`: Yarn 4 cannot run a workspace script before the first install.
 - Use `yarn dev` to start the full stack with worktree-isolated ports.
 - Use `yarn lint:fix` after finishing code edits to auto-fix formatting and lint across all packages.
 - Use `make ci-lint` for lint and TypeScript check across all packages.

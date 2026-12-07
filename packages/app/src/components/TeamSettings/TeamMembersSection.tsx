@@ -21,6 +21,8 @@ import { Badge } from '@/components/Badge/Badge';
 import { Separator } from '@/components/Separator/Separator';
 import { usePrivileges } from '@/usePrivileges';
 
+import { AdminTeamNote } from './AdminTeamNote';
+
 export default function TeamMembersSection() {
   const brandName = useBrandDisplayName();
   const { canManageSecurity } = usePrivileges();
@@ -397,6 +399,7 @@ function InviteTeamMemberForm({
         <div className="fs-8">
           The invite link will automatically expire after 30 days.
         </div>
+        <AdminTeamNote testId="invite-admin-team-note" />
         <Button
           data-testid="send-invite-button"
           variant="primary"

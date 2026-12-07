@@ -2,6 +2,12 @@
 
 Generated: 2026-11-28 (`node port/remove-ch/licenses.mjs`).
 
+## Project license and attribution rule
+
+- The root `LICENSE` (MIT) is the project's attribution. It names DeploySentinel, Inc. (2023, upstream HyperDX) and Michael Minichino (2026).
+- **Allowed exception (v1.2.1, decision V3):** `NOTICE` and `licenses/Apache-2.0-ClickHouse.txt` stay as the only third-party attribution. They cover the ported self-telemetry code in `packages/otel-node/src` and `packages/app/src/telemetry`, which derives from `@clickhouse/clickstack-node` and `@clickhouse/clickstack-browser` (Apache-2.0). The ported files keep their Apache headers ("Ported from @clickhouse/clickstack-… (Apache-2.0), see NOTICE").
+- No `@clickhouse/*` package is installed; only the ported code remains.
+
 ## Summary
 
 - npm production packages (external): **910** (via `yarn dlx license-checker-rseidelsohn@5.0.1` at repo root; production closure from workspace `dependencies`).

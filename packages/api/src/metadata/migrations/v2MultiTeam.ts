@@ -1,3 +1,4 @@
+import { findAllPaged } from '@/metadata/migrations/paging';
 import { iso } from '@/metadata/schemas/common';
 import {
   type MembershipDoc,
@@ -35,9 +36,10 @@ export async function migrateV1ToV2MultiTeam(
   const { kv, find } = store;
   const at = iso(now());
 
-  const teamRows = await find.find<unknown>('teams', {
+  // Key order is creation order, and paging keeps every read under the
+  // 1,000-row find cap.
+  const teamRows = await findAllPaged<unknown>(find, 'teams', {
     present: ['createdAt'],
-    orderBy: [{ field: 'createdAt', dir: 'asc' }],
   });
   const parsedTeams: { id: string; doc: TeamDoc }[] = [];
   for (const row of teamRows) {
@@ -111,10 +113,9 @@ export async function migrateV1ToV2MultiTeam(
   }
 
   // Migrate human users -> memberships + defaultTeam + isSuperuser on Admin members.
-  const userRows = await find.find<unknown>('users', {
+  const userRows = await findAllPaged<unknown>(find, 'users', {
     present: ['team'],
     notTrue: ['isVirtual'],
-    orderBy: [{ field: 'createdAt', dir: 'asc' }],
   });
 
   let membershipsEnsured = 0;

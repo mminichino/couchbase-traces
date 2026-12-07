@@ -1,6 +1,8 @@
 import dns from 'node:dns/promises';
 import net from 'node:net';
 
+import { IPV6_BRACKET_RE, isPrivateIp } from '@/utils/validators';
+
 export class SsoSsrfError extends Error {
   constructor(message: string) {
     super(message);
@@ -8,53 +10,32 @@ export class SsoSsrfError extends Error {
   }
 }
 
-export function isInternalIdpAllowed(
-  env: Record<string, string | undefined> = process.env,
-): boolean {
+type Env = Record<string, string | undefined>;
+
+/** Resolves a hostname to every address it currently maps to. */
+export type HostResolver = (hostname: string) => Promise<string[]>;
+
+export const defaultHostResolver: HostResolver = async hostname =>
+  (await dns.lookup(hostname, { all: true })).map(r => r.address);
+
+export function isInternalIdpAllowed(env: Env = process.env): boolean {
   return env.CBT_SSO_ALLOW_INTERNAL_IDP === 'true';
 }
 
+/** Fail-closed wrapper over the shared `isPrivateIp`: anything unparsable is blocked. */
 export function isPrivateOrReservedIp(ip: string): boolean {
-  const normalized = ip.toLowerCase().replace(/^::ffff:/, '');
-  const version = net.isIP(normalized);
-  if (version === 4) {
-    const octets = normalized.split('.').map(Number);
-    const [a, b] = octets;
-    if (a === 0 || a === 10 || a === 127) return true;
-    if (a === 169 && b === 254) return true; // link-local & cloud metadata 169.254.169.254
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
-    if (a >= 224) return true; // multicast / reserved
-    return false;
-  }
-  if (version === 6) {
-    if (
-      normalized === '::' ||
-      normalized === '::1' ||
-      normalized.startsWith('fc') ||
-      normalized.startsWith('fd') ||
-      normalized.startsWith('fe8') ||
-      normalized.startsWith('fe9') ||
-      normalized.startsWith('fea') ||
-      normalized.startsWith('feb')
-    ) {
-      return true;
-    }
-    return false;
-  }
-  return true;
+  return net.isIP(ip) === 0 || isPrivateIp(ip);
 }
 
 /**
- * Validates that an IdP endpoint URL uses HTTP(S) and does not point to a
- * loopback, private, link-local, or cloud-metadata address unless
- * `CBT_SSO_ALLOW_INTERNAL_IDP=true` is explicitly configured.
+ * Synchronous half of the IdP URL check: protocol, embedded credentials, and
+ * internal hostnames or IP literals. Returns the parsed URL and whether the
+ * caller still has to resolve and validate the hostname's addresses.
  */
-export async function assertSafeIdpUrl(
+export function checkIdpUrl(
   rawUrl: string,
-  env: Record<string, string | undefined> = process.env,
-): Promise<URL> {
+  env: Env = process.env,
+): { url: URL; needsResolution: boolean } {
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);
@@ -73,7 +54,7 @@ export async function assertSafeIdpUrl(
   }
 
   if (isInternalIdpAllowed(env)) {
-    return parsed;
+    return { url: parsed, needsResolution: false };
   }
 
   if (parsed.protocol !== 'https:') {
@@ -82,7 +63,7 @@ export async function assertSafeIdpUrl(
     );
   }
 
-  const hostname = parsed.hostname.replace(/^\[|\]$/g, '');
+  const hostname = parsed.hostname.replace(IPV6_BRACKET_RE, '');
   if (
     hostname === 'localhost' ||
     hostname.endsWith('.localhost') ||
@@ -99,55 +80,82 @@ export async function assertSafeIdpUrl(
         `Blocked private/reserved IdP IP "${hostname}" (set CBT_SSO_ALLOW_INTERNAL_IDP=true for private IdPs)`,
       );
     }
-    return parsed;
+    return { url: parsed, needsResolution: false };
   }
 
-  let records: Array<{ address: string }>;
-  try {
-    records = await dns.lookup(hostname, { all: true });
-  } catch {
-    throw new SsoSsrfError(`Unable to resolve IdP hostname "${hostname}"`);
-  }
+  return { url: parsed, needsResolution: true };
+}
 
-  if (records.length === 0) {
+/** Throws unless every address is public; returns the addresses unchanged. */
+export function assertPublicAddresses(
+  hostname: string,
+  addresses: string[],
+): string[] {
+  if (addresses.length === 0) {
     throw new SsoSsrfError(
       `No DNS records found for IdP hostname "${hostname}"`,
     );
   }
-
-  for (const rec of records) {
-    if (isPrivateOrReservedIp(rec.address)) {
+  for (const address of addresses) {
+    if (isPrivateOrReservedIp(address)) {
       throw new SsoSsrfError(
-        `Blocked IdP hostname "${hostname}" resolving to private/reserved IP ${rec.address}`,
+        `Blocked IdP hostname "${hostname}" resolving to private/reserved IP ${address}`,
       );
     }
   }
-
-  return parsed;
+  return addresses;
 }
 
-export async function ssrfSafeFetch(
-  rawUrl: string,
-  init?: RequestInit,
-): Promise<Response> {
-  let currentUrl = rawUrl;
-  for (let hop = 0; hop < 4; hop++) {
-    const safeUrl = await assertSafeIdpUrl(currentUrl);
-    const resp = await fetch(safeUrl.toString(), {
-      ...init,
-      redirect: 'manual',
-      signal: init?.signal ?? AbortSignal.timeout(10_000),
-    });
-    if (
-      resp.status >= 300 &&
-      resp.status < 400 &&
-      resp.headers.get('location')
-    ) {
-      const nextLoc = resp.headers.get('location')!;
-      currentUrl = new URL(nextLoc, safeUrl).toString();
-      continue;
-    }
-    return resp;
+/** Resolves a hostname once; no address validation. */
+export async function resolveAddresses(
+  hostname: string,
+  resolver: HostResolver = defaultHostResolver,
+): Promise<string[]> {
+  let addresses: string[];
+  try {
+    addresses = await resolver(hostname);
+  } catch {
+    throw new SsoSsrfError(`Unable to resolve IdP hostname "${hostname}"`);
   }
-  throw new SsoSsrfError('Too many HTTP redirects while fetching IdP URL');
+  if (addresses.length === 0) {
+    throw new SsoSsrfError(
+      `No DNS records found for IdP hostname "${hostname}"`,
+    );
+  }
+  return addresses;
+}
+
+/** Resolves a hostname once and rejects it if any address is private or reserved. */
+export async function resolvePublicAddresses(
+  hostname: string,
+  resolver: HostResolver = defaultHostResolver,
+): Promise<string[]> {
+  return assertPublicAddresses(
+    hostname,
+    await resolveAddresses(hostname, resolver),
+  );
+}
+
+/**
+ * Validates that an IdP endpoint URL uses HTTP(S) and does not point to a
+ * loopback, private, link-local, or cloud-metadata address unless
+ * `CBT_SSO_ALLOW_INTERNAL_IDP=true` is explicitly configured.
+ *
+ * This is an early check for clear error messages. The connection itself is
+ * made by `ssrfSafeFetch`, which resolves again and pins the address it
+ * validated, so this check alone is not a defence against DNS rebinding.
+ */
+export async function assertSafeIdpUrl(
+  rawUrl: string,
+  env: Env = process.env,
+  resolver: HostResolver = defaultHostResolver,
+): Promise<URL> {
+  const { url, needsResolution } = checkIdpUrl(rawUrl, env);
+  if (needsResolution) {
+    await resolvePublicAddresses(
+      url.hostname.replace(IPV6_BRACKET_RE, ''),
+      resolver,
+    );
+  }
+  return url;
 }

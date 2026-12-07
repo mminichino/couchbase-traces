@@ -64,6 +64,8 @@ describe('Phase A6 File Upload API, privileges, sweeper, cancel & restart resume
     process.env.CBT_UPLOAD_TEMP_DIR = tmpDir;
     process.env.CBT_UPLOAD_MAX_BYTES = '1048576'; // 1 MB test ceiling
     process.env.CBT_UPLOAD_BATCH_SIZE = '3';
+    process.env.CBT_COUCHBASE_PROVISION_USER = 'cbt_provision';
+    process.env.CBT_COUCHBASE_PROVISION_PASSWORD = 'provision-secret';
     memCb.collection.docs.clear();
     memCb.cluster.createdCollections.length = 0;
     memStore = createMemoryStore();
@@ -170,6 +172,8 @@ describe('Phase A6 File Upload API, privileges, sweeper, cancel & restart resume
     delete process.env.CBT_UPLOAD_TEMP_DIR;
     delete process.env.CBT_UPLOAD_MAX_BYTES;
     delete process.env.CBT_UPLOAD_BATCH_SIZE;
+    delete process.env.CBT_COUCHBASE_PROVISION_USER;
+    delete process.env.CBT_COUCHBASE_PROVISION_PASSWORD;
     await fsp.rm(path.join(__dirname, '.tmp-uploads'), {
       recursive: true,
       force: true,
@@ -377,6 +381,43 @@ describe('Phase A6 File Upload API, privileges, sweeper, cancel & restart resume
       'Cannot coerce ""not_a_number"" to number',
     );
     expect(errCsvRes.text).toContain('Invalid timestamp');
+  });
+
+  it('reports whether new sources can be provisioned and rejects them without a credential', async () => {
+    const withCred = await request(app)
+      .get('/uploads/config')
+      .set(authHeaders(adminKey))
+      .expect(200);
+    expect(withCred.body.canProvisionSources).toBe(true);
+
+    const saved = { ...process.env };
+    for (const key of [
+      'CBT_COUCHBASE_PROVISION_USER',
+      'CBT_COUCHBASE_PROVISION_PASSWORD',
+      'CBT_COUCHBASE_ADMIN_USER',
+      'CBT_COUCHBASE_ADMIN_PASSWORD',
+      'CBT_TEST_COUCHBASE_RBAC_ADMIN_USER',
+      'CBT_TEST_COUCHBASE_RBAC_ADMIN_PASSWORD',
+    ]) {
+      Reflect.deleteProperty(process.env, key);
+    }
+    try {
+      const without = await request(app)
+        .get('/uploads/config')
+        .set(authHeaders(adminKey))
+        .expect(200);
+      expect(without.body.canProvisionSources).toBe(false);
+
+      const res = await request(app)
+        .post('/uploads/validate-target')
+        .set(authHeaders(adminKey))
+        .send({ mode: 'new', name: 'No Cred', alias: 'no-cred' })
+        .expect(400);
+      expect(res.body.code).toBe('PROVISIONING_NOT_CONFIGURED');
+      expect(memCb.cluster.createdCollections.length).toBe(0);
+    } finally {
+      Object.assign(process.env, saved);
+    }
   });
 
   it('supports mid-import cancellation and deterministic zero-duplicate resume after restart', async () => {

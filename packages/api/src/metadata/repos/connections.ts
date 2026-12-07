@@ -13,6 +13,14 @@ import {
   type ConnectionPatch,
   type IConnection,
 } from '@/metadata/schemas/connection';
+import { openFields, sealFields } from '@/utils/secretEnvelope';
+
+/** Fields stored as `v1:<provider>:…` envelopes (C3). */
+export const CONNECTION_SECRET_FIELDS = [
+  'password',
+  'tlsCaCertificate',
+  'monitorPassword',
+] as const satisfies readonly (keyof ConnectionDoc)[];
 
 function toConnection(
   id: Id,
@@ -62,7 +70,8 @@ export class ConnectionRepository {
 
   async create(team: Id, input: ConnectionInput): Promise<IConnection> {
     const id = newId(this.now());
-    const doc = buildDoc(team, input, this.now());
+    const sealed = await sealFields(input, CONNECTION_SECRET_FIELDS);
+    const doc = buildDoc(team, sealed, this.now());
     await this.kv.insert('connections', id, doc);
     return toConnection(id, doc, false);
   }
@@ -75,9 +84,10 @@ export class ConnectionRepository {
     if (!isValidId(rawId)) return null;
     const id = rawId.toLowerCase();
     const doc = await getDoc(this.kv, ConnectionDocSchema, 'connections', id);
-    return doc?.team === team
-      ? toConnection(id, doc, o.secrets === true)
-      : null;
+    if (doc?.team !== team) return null;
+    return o.secrets === true
+      ? toConnection(id, await openFields(doc, CONNECTION_SECRET_FIELDS), true)
+      : toConnection(id, doc, false);
   }
 
   /**
@@ -89,7 +99,11 @@ export class ConnectionRepository {
     const id = rawId.toLowerCase();
     const doc = await getDoc(this.kv, ConnectionDocSchema, 'connections', id);
     if (!doc || (team !== undefined && doc.team !== team)) return null;
-    return toConnection(id, doc, true);
+    return toConnection(
+      id,
+      await openFields(doc, CONNECTION_SECRET_FIELDS),
+      true,
+    );
   }
 
   async exists(team: Id, id: Id): Promise<boolean> {
@@ -121,6 +135,7 @@ export class ConnectionRepository {
   ): Promise<IConnection | null> {
     if (!isValidId(rawId)) return null;
     const id = rawId.toLowerCase();
+    const sealedPatch = await sealFields(patch, CONNECTION_SECRET_FIELDS);
     const result = await mutateDoc(
       this.kv,
       ConnectionDocSchema,
@@ -129,7 +144,7 @@ export class ConnectionRepository {
       cur => {
         if (cur.team !== team) return null;
         const next = Object.fromEntries(
-          Object.entries({ ...cur, ...defined(patch) }).filter(
+          Object.entries({ ...cur, ...defined(sealedPatch) }).filter(
             ([k]) => !unset.includes(k),
           ),
         );

@@ -13,3 +13,5 @@ export * from './resolve';
 export * from './routeRegistry';
 export * from './securityContext';
 export * from './sourceAccess';
+export * from './sourceTimestamps';
+export * from './sqlFragmentPolicy';

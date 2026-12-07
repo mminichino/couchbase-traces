@@ -63,12 +63,12 @@ export function registerSql({ context, registerTool }: ToolRegistrar) {
   registerTool(
     'cbt_sql',
     {
-      title: 'Raw SQL Query',
+      title: 'Raw SQL++ query',
       // Enforces legacy store readonly=2, so effectively read-only.
       annotations: READ_ONLY_TOOL,
       description:
         `${RAW_SQL_TOOL_DESCRIPTION}\n\nPrefer:\n${BUILDER_TOOLS_LIST}\n\n` +
-        `Use raw SQL only when a builder cannot (${SQL_FALLBACK_CRITERIA}). ` +
+        `Use raw SQL++ only when a builder cannot (${SQL_FALLBACK_CRITERIA}). ` +
         `Batch budget: ${SQL_BATCH_DEADLINE_MS / 1000}s per call.`,
       inputSchema: sqlSchema,
     },

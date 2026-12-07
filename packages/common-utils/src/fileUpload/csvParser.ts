@@ -40,6 +40,8 @@ export class StreamingCsvParser {
   private currentRowStartLine: number;
   private currentLine: number;
   private pendingCr: boolean;
+  /** A quote ended the last chunk while inside quotes; `""` vs close is unknown. */
+  private pendingQuote: boolean;
   private sawFirstChunk: boolean;
 
   constructor(opts: CsvReaderOptions) {
@@ -52,12 +54,13 @@ export class StreamingCsvParser {
     this.currentRowStartLine = 1;
     this.currentLine = 1;
     this.pendingCr = false;
+    this.pendingQuote = false;
     this.sawFirstChunk = false;
   }
 
   push(chunk: string): { rows: CsvRow[]; errors: UploadRowError[] } {
     let input = chunk;
-    if (!this.sawFirstChunk) {
+    if (!this.sawFirstChunk && input.length > 0) {
       this.sawFirstChunk = true;
       if (input.startsWith('\uFEFF')) {
         input = input.slice(1);
@@ -70,6 +73,15 @@ export class StreamingCsvParser {
     for (let i = 0; i < input.length; i++) {
       const ch = input.charAt(i);
 
+      if (this.pendingQuote) {
+        this.pendingQuote = false;
+        if (ch === this.quote) {
+          this.currentField += this.quote;
+          continue;
+        }
+        this.inQuotes = false;
+      }
+
       if (this.pendingCr) {
         this.pendingCr = false;
         if (ch === '\n') {
@@ -79,7 +91,9 @@ export class StreamingCsvParser {
 
       if (this.inQuotes) {
         if (this.quote && ch === this.quote) {
-          if (i + 1 < input.length && input.charAt(i + 1) === this.quote) {
+          if (i + 1 === input.length) {
+            this.pendingQuote = true;
+          } else if (input.charAt(i + 1) === this.quote) {
             this.currentField += this.quote;
             i++;
           } else {
@@ -143,6 +157,11 @@ export class StreamingCsvParser {
   finish(): { rows: CsvRow[]; errors: UploadRowError[] } {
     const rows: CsvRow[] = [];
     const errors: UploadRowError[] = [];
+
+    if (this.pendingQuote) {
+      this.pendingQuote = false;
+      this.inQuotes = false;
+    }
 
     if (this.inQuotes) {
       errors.push({

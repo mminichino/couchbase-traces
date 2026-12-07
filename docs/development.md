@@ -8,18 +8,21 @@ bucket.
 
 - Docker with **at least 6 GB** of memory for the dev stack (Couchbase needs
   headroom).
-- Node.js 22+ and Yarn 4 (`yarn setup` from the repo root).
+- Node.js 22+ and Yarn 4 (`yarn install` from the repo root).
 - For integration tests: enough disk for several Docker volumes.
 
 ## Start the dev stack
 
 ```bash
-yarn setup
+yarn install      # installs dependencies and the husky git hooks
 make dev          # same as yarn dev — API, UI, collector, Couchbase, ingest
 ```
 
 Worktree isolation (`scripts/dev-env.sh`) assigns ports automatically when
 multiple clones run at once.
+
+`make dev` exits non-zero, and tears the compose stack down, if the one-shot
+`couchbase-init` container fails (its logs are printed first).
 
 ### Load sample telemetry
 
@@ -83,7 +86,7 @@ Server Enterprise, so it is built locally and never published (v1 plan Q1):
 
 ```bash
 make build-all-in-one
-scripts/ci/smoke-all-in-one.sh ghcr.io/mminichino/couchbase-traces-all-in-one:1.2.0
+scripts/ci/smoke-all-in-one.sh ghcr.io/mminichino/couchbase-traces-all-in-one:1.2.1
 ```
 
 `make build-all-in-one` tags the image with the full version (`CODE_VERSION` in

@@ -175,7 +175,7 @@ describe('AlertRowMenu', () => {
     );
 
     expect(
-      await screen.findByText(/version\s+= ">= 3.28.0"/),
+      await screen.findByText(/version\s+= ">= 1\.1\.0"/),
     ).toBeInTheDocument();
   });
 

@@ -1,5 +1,5 @@
 import { CouchbaseQueryError } from '@couchbase-traces/common-utils/dist/couchbase/errors';
-import { containsSqlSubqueryOrKeyspaceKeyword } from '@couchbase-traces/common-utils/dist/couchbase/explainKeyspaces';
+import { checkSqlFragment } from '@couchbase-traces/common-utils/dist/couchbase/sqlFragment';
 import { skipComment } from '@couchbase-traces/common-utils/dist/couchbase/statement';
 import { isRawSqlSavedChartConfig } from '@couchbase-traces/common-utils/dist/guards';
 import {
@@ -28,6 +28,11 @@ import {
   isMetaBucketName,
   type SourceLike,
 } from './sourceAccess';
+import { pinSourceTimestamps } from './sourceTimestamps';
+import {
+  describeInvalidFragment,
+  findInvalidFragment,
+} from './sqlFragmentPolicy';
 
 function makeSyntheticSource(sourceId: string): SourceLike {
   return {
@@ -267,10 +272,22 @@ async function verifySavedConfigForAlert(args: {
       dateRange: [new Date(now - 300_000), new Date(now)],
       granularity: '1 minute',
     };
-    if (chartConfigNeedsRawExplain(fullConfig)) {
+    // Timestamp expressions come from the stored source only (v1.2.1 C2).
+    const pinned = pinSourceTimestamps(fullConfig, teamSources, src);
+    if (!pinned.ok) {
+      return await denyQueryAccess({
+        reason: pinned.reason,
+        authCtx: ctx,
+        targetType: 'alert',
+      });
+    }
+    if (chartConfigNeedsRawExplain(pinned.config)) {
       if (!hasFeature(eff, 'rawQuery', 'read')) {
+        const bad = findInvalidFragment(pinned.config);
         return await denyQueryAccess({
-          reason: 'Missing required privilege: rawQuery (read)',
+          reason: bad
+            ? `Missing required privilege: rawQuery (read); SQL++ fragment failed validation (${describeInvalidFragment(bad)})`
+            : 'Missing required privilege: rawQuery (read)',
           authCtx: ctx,
           targetType: 'alert',
         });
@@ -335,7 +352,7 @@ export async function assertAlertInputAuthorized(args: {
       if (
         ss.whereLanguage === 'sql' &&
         typeof ss.where === 'string' &&
-        containsSqlSubqueryOrKeyspaceKeyword(ss.where)
+        !checkSqlFragment(ss.where, 'boolean').ok
       ) {
         await verifySavedConfigForAlert({
           config: {

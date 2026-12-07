@@ -15,8 +15,16 @@ const ROOT_VERSION = JSON.parse(
   fs.readFileSync(path.join(REPO, 'package.json'), 'utf8'),
 ).version;
 
-function helmTemplate(extraArgs = []) {
-  return spawnSync('helm', ['template', 'cbt', CHART, ...extraArgs], {
+// The reporter is on by default and needs a shared token (M7), so renders
+// that do not set auth.existingSecret pass one inline.
+const REPORTER_TOKEN_ARGS = [
+  '--set',
+  'auth.reporterToken=0123456789abcdef0123456789abcdef0123456789abcdef',
+];
+
+function helmTemplate(extraArgs = [], { reporterToken = true } = {}) {
+  const args = [...(reporterToken ? REPORTER_TOKEN_ARGS : []), ...extraArgs];
+  return spawnSync('helm', ['template', 'cbt', CHART, ...args], {
     cwd: REPO,
     encoding: 'utf8',
   });
@@ -112,6 +120,20 @@ describe('charts/couchbase-traces', () => {
     );
     assert.doesNotMatch(res.stdout, /--create-bucket/);
     assert.doesNotMatch(res.stdout, /--create-users/);
+  });
+
+  it('requires a reporter token or an existing Secret while the reporter is enabled', () => {
+    const missing = helmTemplate([], { reporterToken: false });
+    assert.notEqual(missing.status, 0);
+    assert.match(missing.stderr, /auth\.reporterToken/);
+
+    for (const args of [
+      ['--set', 'auth.existingSecret=cbt-external-secret'],
+      ['--set', 'reporter.enabled=false'],
+    ]) {
+      const ok = helmTemplate(args, { reporterToken: false });
+      assert.equal(ok.status, 0, ok.stderr);
+    }
   });
 
   it('fails fast on invalid chart values', () => {

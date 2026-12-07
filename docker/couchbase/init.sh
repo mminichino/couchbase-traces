@@ -190,14 +190,34 @@ set_alternate_addresses() {
   fi
   local ports="mgmt=${mgmt},capi=${view},n1ql=${n1ql},fts=${fts},kv=${kv}"
   log "Setting external alternate address ${hostname} ($ports)"
-  curl -fsS -u "${ADMIN_USER}:${ADMIN_PASSWORD}" \
-    -X PUT "http://${CB_HOST}:${CB_MGMT_PORT}/node/controller/setupAlternateAddresses/external" \
-    -d "hostname=${hostname}" \
-    -d "mgmt=${mgmt}" \
-    -d "capi=${view}" \
-    -d "n1ql=${n1ql}" \
-    -d "fts=${fts}" \
-    -d "kv=${kv}" >/dev/null
+  # Node fetch, not curl: the ingest image (bookworm-slim) ships no curl and
+  # must not gain one just for this one-shot.
+  local status
+  status=$(node -e "
+    const [auth, url, hostname, mgmt, capi, n1ql, fts, kv] = process.argv.slice(1);
+    fetch(url, {
+      method: 'PUT',
+      headers: {
+        Authorization: 'Basic ' + Buffer.from(auth).toString('base64'),
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({ hostname, mgmt, capi, n1ql, fts, kv }).toString(),
+    })
+      .then(async r => {
+        if (!r.ok) process.stderr.write(await r.text());
+        process.stdout.write(String(r.status));
+      })
+      .catch(err => {
+        console.error(err.message || err);
+        process.stdout.write('0');
+      });
+  " "${ADMIN_USER}:${ADMIN_PASSWORD}" \
+    "http://${CB_HOST}:${CB_MGMT_PORT}/node/controller/setupAlternateAddresses/external" \
+    "$hostname" "$mgmt" "$view" "$n1ql" "$fts" "$kv")
+  if ! { [ "$status" -ge 200 ] 2>/dev/null && [ "$status" -lt 300 ] 2>/dev/null; }; then
+    log "Setting alternate addresses failed (HTTP ${status})"
+    exit 1
+  fi
 }
 
 if [ "${CBT_EXTERNAL_COUCHBASE:-}" = "true" ]; then

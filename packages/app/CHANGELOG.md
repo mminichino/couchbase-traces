@@ -1,5 +1,12 @@
 # @couchbase-traces/app
 
+## 1.2.1
+
+### Patch Changes
+
+- Rename remaining HyperDX and ClickHouse UI text, hide "New source" without a
+  provisioning credential, and fix upload into a new source.
+
 ## 1.2.0
 
 ### Minor Changes

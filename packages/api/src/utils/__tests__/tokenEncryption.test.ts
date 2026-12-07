@@ -234,9 +234,7 @@ describe('tokenEncryption', () => {
     });
 
     it('throws when unset', () => {
-      expect(() => parseEncryptionKey(undefined)).toThrow(
-        /TOKEN_ENCRYPTION_KEY/,
-      );
+      expect(() => parseEncryptionKey(undefined)).toThrow(/CBT_MASTER_KEY/);
     });
 
     it('rejects a key that is not valid base64 or hex', () => {

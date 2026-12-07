@@ -14,11 +14,14 @@ import { resolveRequestEffectivePrivileges } from '@/rbac/resolve';
 import { getUploadConfig } from './config';
 import { cancelRunningUploadJob, startUploadJobExecution } from './jobRunner';
 import {
-  canCreateSourceForUpload,
   provisionNewUploadSource,
+  validateNewUploadSourceSpec,
+} from './newSourceProvision';
+import { isProvisioningConfigured } from './provisioningCredential';
+import {
+  canCreateSourceForUpload,
   UploadTargetError,
   validateExistingUploadTarget,
-  validateNewUploadSourceSpec,
 } from './targetProvision';
 import {
   appendUploadChunk,
@@ -87,7 +90,11 @@ const router = express.Router();
 
 router.get('/config', (_req, res) => {
   const cfg = getUploadConfig();
-  res.json({ maxBytes: cfg.maxBytes });
+  res.json({
+    maxBytes: cfg.maxBytes,
+    // The UI hides "New source" when the API cannot create collections.
+    canProvisionSources: isProvisioningConfigured(),
+  });
 });
 
 router.post('/sessions', async (req, res, next) => {

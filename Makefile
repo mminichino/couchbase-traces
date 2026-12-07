@@ -54,7 +54,7 @@ all: install-tools
 
 .PHONY: install-tools
 install-tools:
-	yarn setup
+	yarn install
 	@echo "All tools installed"
 
 # ---------------------------------------------------------------------------
@@ -142,6 +142,7 @@ ci-lint:
 	scripts/ci/check-no-clickhouse-packages.sh
 	node scripts/ci/check-legacy-store-text.mjs
 	node scripts/ci/check-reference-product-text.mjs
+	node scripts/ci/check-env-docs.mjs
 	$(MAKE) --no-print-directory version-check
 	scripts/ci/check-helm-chart.sh
 

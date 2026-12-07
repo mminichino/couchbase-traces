@@ -1,10 +1,7 @@
 import { setChartSelectsAlias } from '@couchbase-traces/common-utils/dist/core/chartConfig';
 import { renderChartConfig } from '@couchbase-traces/common-utils/dist/core/renderChartConfig';
 import { CouchbaseQueryError } from '@couchbase-traces/common-utils/dist/couchbase/errors';
-import {
-  assertSafeRawStatement,
-  containsSqlSubqueryOrKeyspaceKeyword,
-} from '@couchbase-traces/common-utils/dist/couchbase/explainKeyspaces';
+import { assertSafeRawStatement } from '@couchbase-traces/common-utils/dist/couchbase/explainKeyspaces';
 import type { CouchbaseConnectionConfig } from '@couchbase-traces/common-utils/dist/couchbase/node';
 import { couchbasePostprocessHints } from '@couchbase-traces/common-utils/dist/couchbase/render/postprocess';
 import type { Metadata } from '@couchbase-traces/common-utils/dist/dataLayer';
@@ -12,6 +9,7 @@ import { isBuilderChartConfig } from '@couchbase-traces/common-utils/dist/guards
 import {
   type EffectivePrivileges,
   hasFeature,
+  isRestrictedSecurityContext,
   type SecurityContext,
   UNRESTRICTED_SECURITY_CONTEXT,
 } from '@couchbase-traces/common-utils/dist/rbac';
@@ -43,6 +41,11 @@ import {
   type SourceLike,
   toDateTuple,
 } from './sourceAccess';
+import { pinSourceTimestamps } from './sourceTimestamps';
+import {
+  describeInvalidFragment,
+  findInvalidFragment,
+} from './sqlFragmentPolicy';
 
 function isChartConfigLike(v: unknown): v is ChartConfigWithOptDateRange {
   return Boolean(v && typeof v === 'object');
@@ -75,46 +78,26 @@ export function rehydrateChartConfigDates<
   };
 }
 
+/**
+ * True when the config needs the `rawQuery` privilege and the `EXPLAIN`
+ * keyspace check: it is not a builder config, a CTE is not a chart config, or
+ * a SQL++ fragment fails the structural check (`sqlFragmentPolicy`). A config
+ * whose fragments all validate does not need `rawQuery`.
+ */
 export function chartConfigNeedsRawExplain(
   config: ChartConfigWithOptDateRange,
 ): boolean {
   if (!isBuilderChartConfig(config)) return true;
-  const hasRawFragment = (v: unknown) =>
-    typeof v === 'string' && containsSqlSubqueryOrKeyspaceKeyword(v);
-  if (config.whereLanguage === 'sql' && hasRawFragment(config.where)) {
-    return true;
-  }
-  if (
-    config.filters?.some(f => f.type === 'sql' && hasRawFragment(f.condition))
-  ) {
-    return true;
-  }
-  if (typeof config.select === 'string') {
-    if (hasRawFragment(config.select)) return true;
-  } else if (Array.isArray(config.select)) {
-    const hit = config.select.some(
-      item =>
-        hasRawFragment(item.valueExpression) ||
-        (item.aggConditionLanguage === 'sql' &&
-          hasRawFragment(item.aggCondition)),
+  const hasOpaqueCte = (c: BuilderChartConfigWithOptDateRange): boolean =>
+    Boolean(
+      c.with?.some(
+        cte =>
+          !cte.chartConfig ||
+          !isBuilderChartConfig(cte.chartConfig) ||
+          hasOpaqueCte(cte.chartConfig),
+      ),
     );
-    if (hit) return true;
-  }
-  if (
-    hasRawFragment(config.groupBy) ||
-    hasRawFragment(config.having) ||
-    hasRawFragment(config.orderBy)
-  ) {
-    return true;
-  }
-  return Boolean(
-    config.with?.some(
-      cte =>
-        Boolean(cte.sql) ||
-        !cte.chartConfig ||
-        chartConfigNeedsRawExplain(cte.chartConfig),
-    ),
-  );
+  return hasOpaqueCte(config) || findInvalidFragment(config) !== null;
 }
 
 export function verifyBuilderSources(args: {
@@ -213,6 +196,24 @@ export function verifyBuilderSources(args: {
   return { primarySource };
 }
 
+/** True when the config, or any CTE chart config, reads a restricted source. */
+async function anyRestricted(
+  config: BuilderChartConfigWithOptDateRange,
+  resolve: (c: BuilderChartConfigWithOptDateRange) => Promise<SecurityContext>,
+): Promise<boolean> {
+  if (isRestrictedSecurityContext(await resolve(config))) return true;
+  for (const cte of config.with ?? []) {
+    if (
+      cte.chartConfig &&
+      isBuilderChartConfig(cte.chartConfig) &&
+      (await anyRestricted(cte.chartConfig, resolve))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function authorizeAndRenderChartConfig(args: {
   teamId: string;
   effectivePrivileges: EffectivePrivileges;
@@ -228,15 +229,15 @@ export async function authorizeAndRenderChartConfig(args: {
   source?: SourceLike;
 }> {
   const hydrated = rehydrateChartConfigDates(args.config);
-  const normalized = isBuilderChartConfig(hydrated)
+  const normalizedIn = isBuilderChartConfig(hydrated)
     ? setChartSelectsAlias(hydrated)
     : hydrated;
   const authCtx = { ...args.authCtx, teamId: args.teamId };
 
   let matchedSource: SourceLike | undefined;
-  if (isBuilderChartConfig(normalized)) {
+  if (isBuilderChartConfig(normalizedIn)) {
     const check = verifyBuilderSources({
-      config: normalized,
+      config: normalizedIn,
       eff: args.effectivePrivileges,
       teamSources: args.teamSources,
     });
@@ -245,13 +246,13 @@ export async function authorizeAndRenderChartConfig(args: {
         reason: check.errorReason,
         authCtx,
         targetType: 'source',
-        targetId: normalized.source ?? null,
+        targetId: normalizedIn.source ?? null,
       });
     }
     matchedSource = check.primarySource;
-  } else if (normalized.source) {
+  } else if (normalizedIn.source) {
     matchedSource = args.teamSources.find(
-      s => String(s.id ?? s._id) === String(normalized.source),
+      s => String(s.id ?? s._id) === String(normalizedIn.source),
     );
     if (
       !matchedSource ||
@@ -261,17 +262,38 @@ export async function authorizeAndRenderChartConfig(args: {
         reason: 'Access denied to requested source',
         authCtx,
         targetType: 'source',
-        targetId: normalized.source,
+        targetId: normalizedIn.source,
       });
     }
   }
+  // Timestamp expressions are spliced into the statement, so they come from
+  // the stored source and never from the request (v1.2.1 C2).
+  const pinned = pinSourceTimestamps(
+    normalizedIn,
+    args.teamSources,
+    matchedSource,
+  );
+  if (!pinned.ok) {
+    return denyQueryAccess({
+      reason: pinned.reason,
+      authCtx,
+      targetType: 'source',
+      targetId: normalizedIn.source ?? null,
+    });
+  }
+  const normalized = pinned.config;
   const needsExplain = chartConfigNeedsRawExplain(normalized);
   if (
     needsExplain &&
     !hasFeature(args.effectivePrivileges, 'rawQuery', 'read')
   ) {
+    const bad = isBuilderChartConfig(normalized)
+      ? findInvalidFragment(normalized)
+      : null;
     return denyQueryAccess({
-      reason: 'Missing required privilege: rawQuery (read)',
+      reason: bad
+        ? `Missing required privilege: rawQuery (read); SQL++ fragment failed validation (${describeInvalidFragment(bad)})`
+        : 'Missing required privilege: rawQuery (read)',
       authCtx,
       targetType: 'source',
       targetId: normalized.source ?? null,
@@ -326,6 +348,22 @@ export async function authorizeAndRenderChartConfig(args: {
             unrestrictedMetadata: args.metadata,
           })
         : UNRESTRICTED_SECURITY_CONTEXT;
+
+    // A user restricted by a row filter or field grant gets no hand-written
+    // SQL++ that fails the structural check, whatever else they hold.
+    const builder = isBuilderChartConfig(normalized) ? normalized : undefined;
+    const invalid = builder ? findInvalidFragment(builder) : null;
+    if (
+      builder &&
+      invalid &&
+      (await anyRestricted(builder, resolveCfgSecurity))
+    ) {
+      throw new CouchbaseQueryError(
+        'PERMISSION_DENIED',
+        `SQL++ fragments are not allowed on sources with row or field restrictions (${describeInvalidFragment(invalid)})`,
+        '',
+      );
+    }
 
     rendered = await withInternalMetadataBypass(() =>
       renderChartConfig(

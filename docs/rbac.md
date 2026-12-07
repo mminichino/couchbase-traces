@@ -8,17 +8,17 @@ privileges in the web UI.
 
 Four immutable built-in roles are available in every installation:
 
-| Role        | Summary                                                                                                                                                              |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `superuser` | Full access to all features, teams, data sources, system keyspaces, and the **Security** administration area (`manageSecurity`). Assigned to the `Admin` team.       |
-| `admin`     | Team administrator (`manageTeam`): full access to team features (`sources`, `connections`, `dashboards`, `search`, `alerts`, `webhooks`, `apiKeys`, `mcp`, `iac`).   |
-| `editor`    | Create and edit saved searches, dashboards, alerts, and webhooks; read sources, connections, traces, sessions, charts, and MCP; export sub-features enabled.         |
-| `viewer`    | Read-only access to search, charts, dashboards, alerts, traces, sessions, sources, and personal API keys.                                                            |
+| Role        | Summary                                                                                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `superuser` | Full access to all features, teams, data sources, system keyspaces, and the **Security** administration area (`manageSecurity`). Assigned to the `Admin` team.     |
+| `admin`     | Team administrator (`manageTeam`): full access to team features (`sources`, `connections`, `dashboards`, `search`, `alerts`, `webhooks`, `apiKeys`, `mcp`, `iac`). |
+| `editor`    | Create and edit saved searches, dashboards, alerts, and webhooks; read sources, connections, traces, sessions, charts, and MCP; export sub-features enabled.       |
+| `viewer`    | Read-only access to search, charts, dashboards, alerts, traces, sessions, sources, and personal API keys.                                                          |
 
 ## Custom roles
 
-Superusers can create, clone, edit, and delete custom roles in **Team Settings
-→ Security → Roles** (or via `/api/security/roles`). Each custom role defines:
+Superusers can create, clone, edit, and delete custom roles in **Team Settings →
+Security → Roles** (or via `/api/security/roles`). Each custom role defines:
 
 - **Feature privileges**: `none`, `read`, or `all` for `search`, `charts`,
   `dashboards`, `traces`, `sessions`, `presetViews`, `alerts`, `webhooks`,
@@ -35,7 +35,8 @@ Superusers can create, clone, edit, and delete custom roles in **Team Settings
 
 ## Effective privilege resolution
 
-Within an active team, a user's effective privileges are computed as the union of:
+Within an active team, a user's effective privileges are computed as the union
+of:
 
 1. The active team's default `roleIds`.
 2. The user's membership `roleIds` in that team.
@@ -43,6 +44,19 @@ Within an active team, a user's effective privileges are computed as the union o
    `Admin` team), `superuser` applies across all teams.
 
 In local mode (`IS_LOCAL_MODE`), requests resolve to `superuser`.
+
+### Admin-team members are superusers
+
+The `Admin` team (created by the first registration, flagged `isAdminTeam`)
+carries the `superuser` role, and the resolver treats any user as a superuser
+when they belong to an active team that is flagged `isAdminTeam` or carries
+`superuser`, hold `superuser` on a membership, or have the account-level
+`isSuperuser` flag. A superuser gets the full privilege set on **every** team
+and source: team privilege checks (feature privileges, data grants, row and
+field policies) do not apply, and they can see and administer all teams, users
+and roles. Inviting someone to the `Admin` team therefore grants them superuser;
+the invite forms and the **Security → Users** tab say so. Grant team-level
+access through a regular team and role instead whenever possible.
 
 ## Privilege escalation guards
 
@@ -52,8 +66,8 @@ In local mode (`IS_LOCAL_MODE`), requests resolve to `superuser`.
 - The last active superuser cannot be disabled, deleted, or removed from the
   `Admin` team (`409 Conflict`), and users cannot disable or delete their own
   account (`400 Bad Request`).
-- Delegated administrators can only assign or create roles whose privileges are a
-  subset of their own effective privileges.
+- Delegated administrators can only assign or create roles whose privileges are
+  a subset of their own effective privileges.
 
 ## Organization API keys
 
@@ -86,11 +100,11 @@ Users with `manageSecurity` see the **Security** tab in Team Settings:
   lifecycle changes, team and membership updates, role changes, and API key
   operations.
 
-Audit events are emitted both as structured application logs (`"cbt.audit": true`)
-and as documents in `cbt_meta.app.audit_logs` with automatic TTL expiration
-controlled by `CBT_AUDIT_RETENTION_DAYS` (default `90`). Sensitive fields
-(passwords, tokens, API keys, secrets, hashes) are automatically redacted before
-persistence.
+Audit events are emitted both as structured application logs
+(`"cbt.audit": true`) and as documents in `cbt_meta.app.audit_logs` with
+automatic TTL expiration controlled by `CBT_AUDIT_RETENTION_DAYS` (default
+`90`). Sensitive fields (passwords, tokens, API keys, secrets, hashes) are
+automatically redacted before persistence.
 
 ## Query authorization
 
@@ -109,14 +123,18 @@ External API v2, MCP tools, AI assistant, and background alerts:
   (`POST /api/couchbase/sessions-list`) authorize every target `sourceId` before
   rendering and executing server-side SQL++.
 - **Raw SQL++ and SQL filter fragments (`POST /api/couchbase`)**: Raw SQL++
-  execution and SQL `WHERE`/`SELECT`/`GROUP BY`/`HAVING` fragments require the
-  `rawQuery` feature privilege. Before executing, the server runs `EXPLAIN` (with
-  an LRU plan cache keyed by statement hash) to extract every referenced
-  keyspace—including subqueries, CTEs, `JOIN`, `NEST`, `UNION`, `INFER`, and
-  `ADVISE`—and verifies that each keyspace maps to a team source the caller may
-  `read`. Unmapped keyspaces are refused and recorded in the audit log
-  (`authz.denied`). `system:` keyspaces require either `systemKeyspaces: true` or
-  `clusterMonitor` for the allowlisted cluster-monitoring catalog views.
+  execution requires the `rawQuery` feature privilege. SQL `WHERE`/`SELECT`/
+  `GROUP BY`/`HAVING`/`ORDER BY` fragments that pass the structural check (one
+  expression, balanced parentheses, no statement keywords, subqueries, set
+  operations, comments, keyspaces or `system:`) need no `rawQuery`; a fragment
+  that fails the check is refused and audited unless the caller holds
+  `rawQuery`. Before executing, the server runs `EXPLAIN` (with an LRU plan
+  cache keyed by statement hash) to extract every referenced keyspace—including
+  subqueries, CTEs, `JOIN`, `NEST`, `UNION`, `INFER`, and `ADVISE`—and verifies
+  that each keyspace maps to a team source the caller may `read`. Unmapped
+  keyspaces are refused and recorded in the audit log (`authz.denied`).
+  `system:` keyspaces require either `systemKeyspaces: true` or `clusterMonitor`
+  for the allowlisted cluster-monitoring catalog views.
 
 ## Row-level and field-level security
 
@@ -128,7 +146,19 @@ fields on matching sources:
   (search, histograms, charts, row detail, trace waterfalls, session lists,
   service maps, field/value discovery, External API v2, MCP tools, and alerts).
   - Supported identity templates: `{{user.email}}`, `{{user.name}}`,
-    `{{user.teams}}`, and `{{user.attributes.<key>}}`.
+    `{{user.teams}}`, `{{team.id}}`, and `{{user.attributes.<key>}}`.
+  - `{{user.teams}}` expands to the immutable ids of the teams the user belongs
+    to, never team names, so renaming a team cannot change what a row filter
+    matches. `{{team.id}}` expands to the id of the active team.
+  - Row filters saved before v1.2.1 that compared a team field (`team`,
+    `teamName`, ``ResourceAttributes.`team` ``) with a team name literal are
+    rewritten to team ids by the v7 migration. Literals compared with other
+    fields are never touched. Filters that cannot be rewritten unambiguously (a
+    name shared by several teams, or any use of `{{user.teams}}`, which also
+    used to match names) are left unchanged and recorded in the audit log
+    (`rbac.role.row_filter.needs_review`); the role editor warns on every
+    `{{user.teams}}` filter. An administrator must confirm those fields hold
+    team ids.
   - Template values are always bound as named SQL++ parameters and never string
     interpolated. Referencing a missing user attribute fails closed (`1 = 0`).
 - **Field grants (`fieldGrant`)**: `allow` patterns (supporting trailing `*`
@@ -142,16 +172,16 @@ fields on matching sources:
     `ResourceAttributes`) rewrite to Couchbase 8.0 native object comprehensions
     (`OBJECT p.name: p.val FOR p IN OBJECT_PAIRS(...) WHEN ... END`).
   - **Inference & oracle protection**: Referencing a denied field in `SELECT`,
-    Lucene/SQL `WHERE`, `GROUP BY`, `ORDER BY`, or `HAVING` returns `403
-    Forbidden` (`PERMISSION_DENIED`). Unqualified free-text Lucene terms expand
-    only across allowed text columns.
+    Lucene/SQL `WHERE`, `GROUP BY`, `ORDER BY`, or `HAVING` returns
+    `403 Forbidden` (`PERMISSION_DENIED`). Unqualified free-text Lucene terms
+    expand only across allowed text columns.
 - **Multi-role union**: When multiple grants match a source, unrestricted rows
   win if any matching grant omits `rowFilter`; otherwise grant predicates are
   combined with `OR`. Unrestricted fields win if any matching grant omits
   `fieldGrant`; otherwise visible fields are the union of each grant's
   `allow − except` policy.
 - **Restricted-source guardrails**: Principals with active row or field
-  restrictions on a source cannot run `rawQuery` or arbitrary SQL filter mode
+  restrictions on a source cannot run `rawQuery` or any SQL filter fragment
   against that source, and write privileges on restricted grants are limited to
   `read` and `createDoc`.
 - **Role preview (`POST /api/security/roles/preview`)**: In **Team Settings →
@@ -163,8 +193,8 @@ fields on matching sources:
 ## Least-privilege Couchbase connection credentials
 
 As defense-in-depth alongside application-level query authorization, configure a
-dedicated Couchbase Server 8.x / Capella database user for each connection rather
-than sharing cluster administrator credentials:
+dedicated Couchbase Server 8.x / Capella database user for each connection
+rather than sharing cluster administrator credentials:
 
 - Grant only **`query_select[bucket:scope:collection]`** and
   **`data_reader[bucket:scope:collection]`** scoped to the exact collections
@@ -176,4 +206,3 @@ than sharing cluster administrator credentials:
   checks `system:keyspaces` accessible to the connection's credentials and shows
   a non-blocking warning if the credentials can read collections outside the
   team's configured sources.
-

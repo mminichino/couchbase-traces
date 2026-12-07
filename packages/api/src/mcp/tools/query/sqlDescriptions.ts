@@ -1,7 +1,7 @@
 /** Shared MCP raw-SQL tool copy (Phase 8 §6.1). */
 export const RAW_SQL_PARAM_DESCRIPTION =
   'Raw SQL++ (Couchbase N1QL) for one source. Call cbt_describe_source (or cbt_describe_table for non-source tables) first. Use this or queries, not both. Always include a LIMIT.\n\n' +
-  'SQL++ IS NOT ANSI/ClickHouse SQL: aggregate with COUNT(*), COUNT(DISTINCT x), SUM, AVG, MIN, MAX; ' +
+  'SQL++ IS NOT ANSI SQL: aggregate with COUNT(*), COUNT(DISTINCT x), SUM, AVG, MIN, MAX; ' +
   'string matching with LIKE, CONTAINS(s, sub), REGEXP_CONTAINS(s, re); quote identifiers with backticks ' +
   '(`my field`) and strings with single quotes. Map attributes read as SpanAttributes.`http.method`.\n\n' +
   'TIME FILTERING (preferred path):\n' +

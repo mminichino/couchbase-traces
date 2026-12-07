@@ -54,7 +54,7 @@ Each feature has the level `none`, `read` or `all`; some have sub-feature grants
 | `clusterMonitor` | Couchbase cluster page | (same) | |
 | `iac` | Export | + import | |
 | `fileUpload` | — | Upload files (also needs a data write privilege) | |
-| `rawQuery` | Submit hand-written SQL++ (SQL filter mode, raw statements) | (same) | |
+| `rawQuery` | Submit hand-written SQL++ raw statements, and SQL fragments that fail the structural check (see A3.4). Fragments that pass the check need no `rawQuery` | (same) | |
 
 ### 3.2 Team administration and security privileges
 
@@ -81,7 +81,7 @@ A grant may add a **row filter** (a predicate, written in Lucene or SQL++, optio
 
 | Role | Features | Team admin | Data |
 |---|---|---|---|
-| `viewer` | All at `read`; no `fileUpload`, no `rawQuery` | — | `read` on `*` |
+| `viewer` | All at `read`; no `fileUpload`, no `rawQuery` (a viewer can still use SQL filter mode with a validated fragment) | — | `read` on `*` |
 | `editor` | All at `all` except `sources`, `apiKeys`, `iac` at `read`; `rawQuery`; no `fileUpload` | — | `read` on `*` |
 | `admin` | All at `all` | `manageTeam` | `read`, `write`, `delete`, `manage` on `*` |
 | `superuser` | All at `all`, in every team, without membership | `manageTeam` everywhere | All on `*` in every team |

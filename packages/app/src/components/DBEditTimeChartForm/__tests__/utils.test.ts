@@ -554,7 +554,7 @@ describe('buildSampleEventsConfig', () => {
       expect(result!.filters).toEqual([
         {
           type: 'sql',
-          condition: "(1=1 /** no values selected for variable 'svc' */)",
+          condition: '(1=1)',
         },
       ]);
     });

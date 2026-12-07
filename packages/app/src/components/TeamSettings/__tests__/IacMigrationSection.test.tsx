@@ -126,30 +126,22 @@ describe('IacMigrationSection', () => {
     await waitFor(() => expect(downloadTextFile).toHaveBeenCalledTimes(1));
     const [content, filename] = downloadTextFile.mock.calls[0];
     expect(filename).toBe('couchbase-traces-import.tf');
-    expect(content).toContain('source  = "ClickHouse/clickhouse"');
+    expect(content).toContain('source  = "mminichino/cbt"');
     // All three default-selected types must appear together — asserting only
     // the dashboard would let a regression silently drop the other two.
+    expect(content).toContain(`to = cbt_dashboard.dashboard_${'1'.repeat(24)}`);
+    expect(content).toContain(`to = cbt_dashboard.dashboard_${'2'.repeat(24)}`);
+    expect(content).toContain(`to = cbt_alert.alert_${'3'.repeat(24)}`);
     expect(content).toContain(
-      `to = clickhouse_clickstack_dashboard.dashboard_${'1'.repeat(24)}`,
+      `to = cbt_saved_search.saved_search_${'4'.repeat(24)}`,
     );
-    expect(content).toContain(
-      `to = clickhouse_clickstack_dashboard.dashboard_${'2'.repeat(24)}`,
-    );
-    expect(content).toContain(
-      `to = clickhouse_clickstack_alert.alert_${'3'.repeat(24)}`,
-    );
-    expect(content).toContain(
-      `to = clickhouse_clickstack_saved_search.saved_search_${'4'.repeat(24)}`,
-    );
-    // Team-scoped import ids — a ClickHouse Cloud service can back several
+    // Team-scoped import ids — one deployment can host several
     // teams, so the resource id alone does not say which one to read.
     expect(content).toContain(`id = "${mockTeamId}/${'1'.repeat(24)}"`);
-    expect(content).toContain(
-      `to = clickhouse_clickstack_alert.alert_${'5'.repeat(24)}`,
-    );
+    expect(content).toContain(`to = cbt_alert.alert_${'5'.repeat(24)}`);
     // A tile alert in the file raises the provider floor to the version that
     // models `source = "tile"`.
-    expect(content).toContain('version = ">= 3.28.0"');
+    expect(content).toContain('version = ">= 1.1.0"');
     expect(content).not.toContain('7'.repeat(24)); // unaddressable tile alert excluded
     expect(content).not.toContain('6'.repeat(24)); // connections not selected by default
   });
@@ -219,7 +211,7 @@ describe('IacMigrationSection', () => {
     expect(content).toContain(
       `connection_${'6'.repeat(24)}_id = "${'6'.repeat(24)}"`,
     );
-    expect(content).not.toContain('clickhouse_clickstack_connection');
+    expect(content).not.toContain('cbt_connection');
   });
 
   // The P1: a dashboard whose PromQL tiles the import round trip would delete

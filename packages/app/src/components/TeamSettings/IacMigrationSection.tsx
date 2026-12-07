@@ -241,8 +241,7 @@ export default function IacMigrationSection({
           <Text span ff="monospace" size="xs">
             terraform plan -generate-config-out=generated.tf
           </Text>{' '}
-          to generate resource configuration using the ClickHouse Terraform
-          provider.
+          to generate resource configuration using the cbt Terraform provider.
         </Text>
         <Stack gap="xs" mb="md">
           {RESOURCE_TYPE_ORDER.map(type => {

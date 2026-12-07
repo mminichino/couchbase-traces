@@ -353,7 +353,7 @@ If `yarn dev` fails:
 - Port already in use — another stack on the same slot is running. Check with
   `lsof -i :301XX` and kill stale processes.
 - Docker not running — start Docker Desktop or OrbStack first.
-- Missing dependencies — run `yarn setup` from the repo root.
+- Missing dependencies — run `yarn install` from the repo root.
 
 ## Cleanup
 

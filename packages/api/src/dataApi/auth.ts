@@ -22,8 +22,17 @@ import {
   setBusinessContext,
 } from '@/utils/instrumentation';
 
+import {
+  assertPasswordAttemptAllowed,
+  clearAccountFailures,
+  isDataApiPasswordAuthEnabled,
+  recordPasswordFailure,
+} from './passwordAuthGuard';
+
 async function resolvePrincipalFromHeader(
   authHeader: string,
+  req: Request,
+  res: Response,
 ): Promise<IUser | null> {
   const spaceIdx = authHeader.indexOf(' ');
   if (spaceIdx <= 0) return null;
@@ -100,17 +109,8 @@ async function resolvePrincipalFromHeader(
       if (password.startsWith(ORG_API_KEY_PREFIX)) return null;
     }
 
-    // 2. Human email + password via UserRepository scrypt verification
-    const authRes = await authenticatePassword(
-      getMetadataStore().users,
-      username,
-      password,
-    );
-    if (authRes.user) {
-      return authRes.user;
-    }
-
-    // 3. Personal accessKey paired with user's email or _id as Basic username
+    // 2. Personal accessKey paired with user's email or _id as Basic username.
+    //    Checked before the password so a key never counts as a failed password.
     const fallbackByKey = await findUserByAccessKey(password);
     if (
       fallbackByKey &&
@@ -119,6 +119,27 @@ async function resolvePrincipalFromHeader(
     ) {
       return fallbackByKey;
     }
+
+    // 3. Human email + password via UserRepository scrypt verification
+    if (!isDataApiPasswordAuthEnabled()) {
+      throw new DataApiError({
+        status: 401,
+        type: 'authentication_exception',
+        reason:
+          'password authentication is disabled for the Data API; use an API key',
+      });
+    }
+    assertPasswordAttemptAllowed(req, res, username);
+    const authRes = await authenticatePassword(
+      getMetadataStore().users,
+      username,
+      password,
+    );
+    if (authRes.user) {
+      clearAccountFailures(username);
+      return authRes.user;
+    }
+    recordPasswordFailure(req, username);
     return null;
   }
 
@@ -127,7 +148,7 @@ async function resolvePrincipalFromHeader(
 
 export async function authenticateDataApi(
   req: Request,
-  _res: Response,
+  res: Response,
   next: NextFunction,
 ): Promise<void> {
   try {
@@ -143,7 +164,7 @@ export async function authenticateDataApi(
     let user: IUser | null = null;
     const authHeader = req.headers.authorization;
     if (typeof authHeader === 'string' && authHeader.trim() !== '') {
-      user = await resolvePrincipalFromHeader(authHeader.trim());
+      user = await resolvePrincipalFromHeader(authHeader.trim(), req, res);
     } else if (
       typeof req.isAuthenticated === 'function' &&
       req.isAuthenticated() &&

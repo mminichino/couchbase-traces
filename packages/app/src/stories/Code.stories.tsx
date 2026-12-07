@@ -37,8 +37,7 @@ const INLINE_EXAMPLE = `Create a source with <Code>Session</Code> type.`;
 export const Playground: Story = {
   args: {
     label: 'Import block',
-    snippet:
-      'import {\n  clickhouse_cbt_dashboard.example\n} from "couchbase-traces"',
+    snippet: 'import {\n  cbt_dashboard.example\n} from "couchbase-traces"',
   },
 };
 
@@ -76,7 +75,7 @@ export const FencedBlocks = () => (
     <CopySnippet
       label="Import block"
       snippet={`import {
-  clickhouse_cbt_dashboard.example
+  cbt_dashboard.example
 } from "couchbase-traces"`}
     />
     <div>

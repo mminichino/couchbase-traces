@@ -8,6 +8,7 @@ import {
   assertSqlExpressionFieldsAllowed,
   hasFeature,
   isFieldQueryAllowed,
+  isRestrictedSecurityContext,
   type SecurityContext,
 } from '@couchbase-traces/common-utils/dist/rbac';
 import type { BuilderChartConfigWithDateRange } from '@couchbase-traces/common-utils/dist/types';
@@ -20,7 +21,10 @@ import {
   chartConfigNeedsRawExplain,
   compileSourceSecurityContext,
   denyQueryAccess,
+  describeInvalidFragment,
+  findInvalidFragment,
   hasSourcePrivilege,
+  pinSourceTimestamps,
   rehydrateChartConfigDates,
   runCachedExplain,
   verifyBuilderSources,
@@ -190,13 +194,27 @@ router.post('/sessions-list', async (req, res, next) => {
       sourceId: string,
     ) => {
       const sec = secBySourceId.get(String(sourceId)) ?? traceSec;
-      const cfg = redactDisallowedSessionSummarySelects(
-        rehydrateChartConfigDates({
-          ...rawCfg,
-          source: sourceId,
-        }),
-        sec,
+      const pinned = pinSourceTimestamps(
+        rehydrateChartConfigDates({ ...rawCfg, source: sourceId }),
+        teamSources,
       );
+      if (!pinned.ok) {
+        return denyQueryAccess({ reason: pinned.reason, authCtx });
+      }
+      const cfg = redactDisallowedSessionSummarySelects(pinned.config, sec);
+      const badFragment = findInvalidFragment(cfg);
+      if (
+        badFragment &&
+        (isRestrictedSecurityContext(sec) ||
+          !hasFeature(eff, 'rawQuery', 'read'))
+      ) {
+        return denyQueryAccess({
+          reason: `SQL++ fragment failed validation (${describeInvalidFragment(badFragment)})`,
+          authCtx,
+          targetType: 'source',
+          targetId: sourceId,
+        });
+      }
       const check = verifyBuilderSources({ config: cfg, eff, teamSources });
       if (check.errorReason) {
         return denyQueryAccess({ reason: check.errorReason, authCtx });

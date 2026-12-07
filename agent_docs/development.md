@@ -3,8 +3,8 @@
 ## Setup Commands
 
 ```bash
-# Install dependencies and setup hooks
-yarn setup
+# Install dependencies and git hooks (husky runs from the root postinstall)
+yarn install
 
 # Start full development stack (auto-assigns unique ports per worktree)
 yarn dev        # or equivalently: make dev

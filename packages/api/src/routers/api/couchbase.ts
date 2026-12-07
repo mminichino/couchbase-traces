@@ -44,6 +44,7 @@ import {
   streamCouchbaseExecution,
   zodMessage,
 } from './couchbaseStream';
+import { resolveTestCredentials } from './couchbaseTestCredentials';
 
 const QUERY_OPERATION = 'couchbase.query';
 const CONNECTION_TEST_OPERATION = 'couchbase.connection_test';
@@ -118,8 +119,18 @@ router.post('/test', async (req, res, next) => {
         );
       }
       if (stored.kind === 'couchbase') {
-        password ??= stored.password;
-        tlsCaCertificate ??= stored.tlsCaCertificate;
+        // The saved password only goes to the saved host and CA (M9).
+        const creds = resolveTestCredentials(body, stored);
+        if (!creds.ok) {
+          return sendCouchbaseError(
+            res,
+            'INVALID_CONNECTION',
+            creds.message,
+            400,
+          );
+        }
+        password = creds.password;
+        tlsCaCertificate = creds.tlsCaCertificate;
       }
     }
 

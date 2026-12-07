@@ -81,7 +81,7 @@ const services = [
   'postgres',
   'redis',
   'kafka',
-  'clickhouse',
+  'couchbase',
 ];
 // Long-running operations produce multi-second spans; the short ops produce
 // sub-100ms database writes. This mix of durations exercises how the waterfall

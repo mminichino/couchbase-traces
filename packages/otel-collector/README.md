@@ -3,7 +3,7 @@
 Custom-built OpenTelemetry Collector for Couchbase Traces, compiled via
 [OCB (OpenTelemetry Collector Builder)](https://github.com/open-telemetry/opentelemetry-collector/tree/main/cmd/builder).
 Telemetry leaves the collector through **OTLP HTTP** to the Couchbase ingest
-service (no ClickHouse or Prometheus remote-write exporters). The binary still
+service (no other storage or Prometheus remote-write exporters). The binary still
 includes commonly-used core and contrib receivers/processors for user custom
 configs and OpAMP-managed pipelines.
 
@@ -33,7 +33,7 @@ Dockerfile:
 | Dockerfile                         | Description                                                          |
 | ---------------------------------- | -------------------------------------------------------------------- |
 | `docker/otel-collector/Dockerfile` | Standalone collector image (dev + prod targets)                      |
-| `docker/hyperdx/Dockerfile`        | All-in-one image (Couchbase, API, App, collector)           |
+| `docker/cbt/Dockerfile`        | All-in-one image (Couchbase, API, App, collector)           |
 
 ### Version configuration
 
@@ -553,7 +553,7 @@ ARG OTEL_COLLECTOR_VERSION=<new_version>
 ARG OTEL_COLLECTOR_CORE_VERSION=<new_core_version>
 ```
 
-**`docker/hyperdx/Dockerfile`** — ARG defaults:
+**`docker/cbt/Dockerfile`** — ARG defaults:
 
 ```dockerfile
 ARG OTEL_COLLECTOR_VERSION=<new_version>
@@ -580,9 +580,9 @@ args:
 Build the image and check the version:
 
 ```bash
-docker build -f docker/otel-collector/Dockerfile --target dev -t hdx-otel-test .
-docker run --rm --entrypoint /otelcontribcol hdx-otel-test --version
-docker rmi hdx-otel-test
+docker build -f docker/otel-collector/Dockerfile --target dev -t cbt-otel-test .
+docker run --rm --entrypoint /otelcontribcol cbt-otel-test --version
+docker rmi cbt-otel-test
 ```
 
 ## Adding a custom component
@@ -612,7 +612,7 @@ codebase without needing to publish a Go module tag on every change.
 
 3. **Update the Dockerfiles** to copy the component source into the OCB build
    stage. Currently, only `builder-config.yaml` is copied. In both
-   `docker/otel-collector/Dockerfile` and `docker/hyperdx/Dockerfile`, expand
+   `docker/otel-collector/Dockerfile` and `docker/cbt/Dockerfile`, expand
    the `COPY` line in the `ocb-builder` stage:
 
    ```dockerfile

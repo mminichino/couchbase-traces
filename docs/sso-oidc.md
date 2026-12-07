@@ -52,7 +52,7 @@ Reconciliation for provider `X` **only** adds, updates, or removes memberships w
 
 | Variable | Default | Description |
 |---|---|---|
-| `CBT_TOKEN_ENCRYPTION_KEY` | *(unset)* | 32-byte hex or base64 key used to encrypt OIDC client secrets and `private_key_jwt` keys at rest with AES-256-GCM. Strongly recommended in production. |
+| `CBT_MASTER_KEY` (alias `TOKEN_ENCRYPTION_KEY`) | *(unset)* | 32-byte hex or base64 key used to encrypt OIDC client secrets and `private_key_jwt` keys at rest with AES-256-GCM. Required in production unless `CBT_ALLOW_PLAINTEXT_SECRETS=true`. |
 | `CBT_LOCAL_LOGIN` | `all` | Controls password login: `all` allows all accounts with a password; `superusers` restricts password login to global superusers only. |
 | `CBT_SSO_ALLOW_INTERNAL_IDP` | `false` | By default, SSRF protection blocks non-HTTPS, loopback, RFC 1918 private, and link-local metadata IdP URLs. Set `true` only in isolated internal/test networks. |
 

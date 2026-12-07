@@ -8,6 +8,7 @@ import {
   type UploadRowError,
 } from '@couchbase-traces/common-utils/dist/fileUpload';
 
+import { getDataApiConfig } from '@/dataApi/config';
 import { primaryTimestampField } from '@/dataApi/timestampAndRls';
 import { getMetadataStore } from '@/metadata';
 import { iso } from '@/metadata/schemas/common';
@@ -127,7 +128,9 @@ async function executeJobInternal(
   const errorSample: UploadRowError[] = [...job.errorSample];
 
   const writer = await createDefaultA5BatchWriter({ source, job });
-  const extractor = new IncrementalRecordExtractor(job.mapping);
+  const extractor = new IncrementalRecordExtractor(job.mapping, {
+    maxLineBytes: getDataApiConfig().maxDocBytes,
+  });
   const decoder = new StringDecoder('utf8');
   let pendingDocs: PreparedUploadDoc[] = [];
   let pendingErrors: UploadRowError[] = [];

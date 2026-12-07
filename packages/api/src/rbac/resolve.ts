@@ -121,13 +121,9 @@ export async function resolveUserPrivilegesInTeam(
   ]);
   const teamRoles = teamResolved.roles;
   const membershipRoles = membershipResolved.roles;
+  // Team ids only: names are mutable, so `{{user.teams}}` must never carry them.
   const memberTeamTokens = [
-    ...new Set([
-      ...activeTeams.map(t => t.name),
-      ...activeTeams.map(t => t._id),
-      team.name,
-      teamId,
-    ]),
+    ...new Set([...activeTeams.map(t => t._id), teamId]),
   ].filter(Boolean);
 
   const principal: PrincipalContext = {
@@ -179,8 +175,7 @@ export async function resolveOrgKeyPrivileges(
     }
   }
 
-  const teamDoc = await store.teams.getById(teamId);
-  const teamTokens = [teamDoc?.name ?? '', teamId].filter(Boolean);
+  const teamTokens = [teamId].filter(Boolean);
 
   const principal: PrincipalContext = {
     userId: orgKeyUser._id,

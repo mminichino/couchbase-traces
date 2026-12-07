@@ -126,7 +126,7 @@ export class IncrementalRecordExtractor {
   private readonly hasHeader: boolean;
   private headers: string[] | null = null;
 
-  constructor(mapping: UploadMapping) {
+  constructor(mapping: UploadMapping, opts?: { maxLineBytes?: number }) {
     this.hasHeader = mapping.hasHeader;
     if (mapping.format === 'csv') {
       this.csvParser = new StreamingCsvParser({
@@ -134,7 +134,9 @@ export class IncrementalRecordExtractor {
         quoteChar: mapping.quoteChar,
       });
     } else if (mapping.format === 'ndjson') {
-      this.ndjsonParser = new StreamingNdjsonParser();
+      this.ndjsonParser = new StreamingNdjsonParser({
+        maxLineBytes: opts?.maxLineBytes,
+      });
     } else if (mapping.format === 'json_array') {
       this.jsonArrayParser = new StreamingJsonArrayParser();
     } else {

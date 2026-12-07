@@ -16,6 +16,7 @@ import {
 } from '@/metadata/couchbase/verify';
 import { MetadataUnavailableError } from '@/metadata/errors';
 import { KvLockService } from '@/metadata/lock';
+import { reencryptStoredSecrets } from '@/metadata/migrations/v7Secrets';
 import { createRepositories, type Repositories } from '@/metadata/repos';
 import {
   assertSchemaVersion,
@@ -231,6 +232,12 @@ export class CouchbaseMetadataStore implements MetadataStore {
         appVersion: this.deps.appVersion,
         logger: this.log,
       });
+      // C3: with a master key set, no plain-text or `v1:none:` secret may
+      // survive startup, including ones written while the key was absent.
+      const sweep = await reencryptStoredSecrets(this);
+      if (sweep.docsUpdated > 0) {
+        this.log.info(sweep, 'Re-encrypted stored secrets at startup');
+      }
       await (this.deps.probe ?? probeTransactions)(this.cluster, this.cfg);
       this.state = { ready: true, state: 'ready' };
       this.log.info({ bucket: this.cfg.bucket }, 'Metadata store ready');

@@ -134,7 +134,7 @@ describe('buildEventsSearchUrl variable expansion', () => {
           variables: svc([]),
         }),
       ).get('where'),
-    ).toBe("(1=1 /** no values selected for variable 'svc' */)");
+    ).toBe('(1=1)');
 
     expect(
       searchParams(

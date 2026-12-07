@@ -69,13 +69,13 @@ describe('ResourceTerraformPopover', () => {
 
     expect(
       await screen.findByText(
-        /to = clickhouse_clickstack_dashboard\.dashboard_655b1b7d9143aa1b1b73f4f4/,
+        /to = cbt_dashboard\.dashboard_655b1b7d9143aa1b1b73f4f4/,
       ),
     ).toBeInTheDocument();
   });
 
-  // The address stays id-only, but the import id is team-scoped: on ClickHouse
-  // Cloud one service can back several teams.
+  // The address stays id-only, but the import id is team-scoped: one deployment can
+  // host several teams.
   it('scopes the import id to the team', async () => {
     openPopover();
 
@@ -107,11 +107,8 @@ describe('ResourceTerraformPopover', () => {
   });
 
   it.each([
-    ['alert', 'clickhouse_clickstack_alert.alert_655b1b7d9143aa1b1b73f4f6'],
-    [
-      'saved_search',
-      'clickhouse_clickstack_saved_search.saved_search_655b1b7d9143aa1b1b73f4f6',
-    ],
+    ['alert', 'cbt_alert.alert_655b1b7d9143aa1b1b73f4f6'],
+    ['saved_search', 'cbt_saved_search.saved_search_655b1b7d9143aa1b1b73f4f6'],
   ] as const)('emits the %s resource type', async (type, expected) => {
     openPopover({
       type,
@@ -175,9 +172,7 @@ describe('ResourceTerraformPopover', () => {
     const toggle = await screen.findByText(/Show provider setup/);
     fireEvent.click(toggle);
 
-    expect(screen.getByText(/clickstack_endpoint/)).toHaveTextContent(
-      '/cbt/api',
-    );
+    expect(screen.getByText(/cbt_endpoint/)).toHaveTextContent('/cbt/api');
   });
 
   // Terraform allows one required_providers per module, so this boilerplate is

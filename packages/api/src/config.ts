@@ -62,10 +62,18 @@ export const RUN_SCHEDULED_TASKS_EXTERNALLY =
 export const ALERT_SCHEDULER_LEASE = env.CBT_ALERT_SCHEDULER_LEASE !== 'false';
 export const ALERT_TICK_MS = Number.parseInt(env.CBT_ALERT_TICK_MS ?? '60000');
 
-// 32-byte key (base64 or hex). Setting it is what turns on encryption of
-// stored third-party tokens; unset means they are stored in plain text. See
+// 32-byte key (base64 or hex). `CBT_MASTER_KEY` is canonical; the older
+// `TOKEN_ENCRYPTION_KEY` is kept as an alias. Setting it turns on encryption of
+// every stored secret (third-party tokens, connection passwords, webhook
+// secrets, SSO client secrets and signing keys). In production the API refuses
+// to start without one unless `CBT_ALLOW_PLAINTEXT_SECRETS=true`. See
 // utils/tokenEncryption.ts.
-export const TOKEN_ENCRYPTION_KEY = env.TOKEN_ENCRYPTION_KEY;
+export const CBT_MASTER_KEY = env.CBT_MASTER_KEY || env.TOKEN_ENCRYPTION_KEY;
+/** @deprecated Alias of `CBT_MASTER_KEY`. */
+export const TOKEN_ENCRYPTION_KEY = CBT_MASTER_KEY;
+/** Explicit opt-out that lets a production API run without a master key. */
+export const CBT_ALLOW_PLAINTEXT_SECRETS =
+  env.CBT_ALLOW_PLAINTEXT_SECRETS === 'true';
 
 // Only used to bootstrap empty instances
 export const DEFAULT_CONNECTIONS = env.DEFAULT_CONNECTIONS;

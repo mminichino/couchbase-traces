@@ -4716,3 +4716,36 @@ metadata cache keys so collections sharing a name across scopes do not collide.
   version, enabled GitHub Pages
   (`https://mminichino.github.io/couchbase-traces`), and updated `DEPLOY.md`,
   `README.md`, `docs/self-managed.md`, `docs/capella.md`, and `docs/release.md`.
+
+## v1.2.1: schema version 7 and hardening migrations (N2, C3, M10)
+
+- `METADATA_SCHEMA_VERSION` is now `7`. v7 runs, in order: alert `runAs`
+  backfill (`createdBy` becomes `runAs` so upgraded alerts evaluate under row
+  and field security), M10 team-id rewrite of name-based row filters, and C3
+  secret re-encryption (connections, webhooks, SSO providers). Each step is
+  idempotent; rerunning is a no-op. The secret sweep also runs on every
+  startup so values written while no key was set are sealed once a key exists.
+- v2 to v4 migrations now read through `migrations/paging.ts` (ordered pages of
+  1,000), so collections larger than the 1,000-row `find` cap migrate fully.
+- **v5 (reporting) and v6 (SSO) need no data steps.** Both only introduce new
+  collections and optional fields that default safely when absent, so there is
+  nothing to backfill. Verified against `schemaVersion.ts`; recorded in a code
+  comment there.
+- If the migration lease is not acquired within `leaseWaitMs`, startup fails
+  with `MigrationLeaseError` instead of continuing on an old schema. The lease
+  is renewed between steps.
+- Env: `CBT_MASTER_KEY` (alias `TOKEN_ENCRYPTION_KEY`) and
+  `CBT_ALLOW_PLAINTEXT_SECRETS`. `docker-compose.yml` and the Helm chart still
+  pass `TOKEN_ENCRYPTION_KEY`, which remains valid as an alias.
+- Refinements (same release): the M10 literal rewrite only touches literals
+  compared with a team-named field, so `ServiceName = 'Ops'` is never edited.
+  Alerts whose creator no longer exists keep no `runAs` and are recorded in one
+  `alert.run_as.unresolved` audit entry. The master-key policy
+  (`enforceSecretEncryptionPolicy`) runs in `startMetadataStore`, so the
+  alert-check task and serverless entrypoints refuse to start in production
+  without a key, not only `server.ts`. A `MigrationLeaseError` degrades the
+  store (`/ready` stays 503) and the existing 5s check loop retries until the
+  lease frees or expires.
+- Not encrypted: webhook `headers` and `queryParams` (they can carry bearer
+  tokens), team ingestion `apiKey` and invite tokens. They are outside the C3
+  field list and need their own write-only handling.

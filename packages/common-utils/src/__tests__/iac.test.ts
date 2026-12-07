@@ -74,7 +74,7 @@ describe('isImportableAlert', () => {
     ).toBe(true);
   });
 
-  // clickhouse_clickstack_alert models `source = "tile"` (provider #683), so
+  // cbt_alert models `source = "tile"` (provider #683), so
   // a tile alert is importable as long as its tile can be addressed.
   it('accepts a tile alert whose tile is addressable', () => {
     expect(isImportableAlert({ source: 'tile' })).toBe(true);
@@ -355,10 +355,10 @@ describe('dashboard tile exportability', () => {
   });
 });
 
-// A PromQL source has no clickhouse_clickstack_source representation, so an
+// A PromQL source has no cbt_source representation, so an
 // import block for one fails the plan.
 describe('isImportableSource', () => {
-  it('accepts the ClickHouse-backed kinds', () => {
+  it('accepts the Couchbase-backed kinds', () => {
     for (const kind of [
       SourceKind.Log,
       SourceKind.Trace,
@@ -399,8 +399,8 @@ describe('buildImportBlock', () => {
   // The block form, not the CLI `terraform import` one-liner: the CLI form
   // refuses to run unless the address is already declared in configuration,
   // and this feature generates none.
-  // `<team_id>/<resource_id>`: on ClickHouse Cloud one service backs several
-  // teams, so a bare resource id is ambiguous. Accepted since provider 3.22.0.
+  // `<team_id>/<resource_id>`: one deployment hosts several teams, so a bare
+  // resource id is ambiguous.
   it('emits an import block with the team-scoped id form', () => {
     expect(
       buildImportBlock(
@@ -408,35 +408,38 @@ describe('buildImportBlock', () => {
         TEAM_ID,
       ),
     ).toBe(
-      `# Couchbase Traces Usage\nimport {\n  to = clickhouse_clickstack_dashboard.dashboard_${ID}\n  id = "${TEAM_ID}/${ID}"\n}`,
+      `# Couchbase Traces Usage\nimport {\n  to = cbt_dashboard.dashboard_${ID}\n  id = "${TEAM_ID}/${ID}"\n}`,
     );
   });
 
   it('omits the comment line when the resource has no name', () => {
     expect(buildImportBlock({ type: 'alert', id: ID }, TEAM_ID)).toBe(
-      `import {\n  to = clickhouse_clickstack_alert.alert_${ID}\n  id = "${TEAM_ID}/${ID}"\n}`,
+      `import {\n  to = cbt_alert.alert_${ID}\n  id = "${TEAM_ID}/${ID}"\n}`,
     );
   });
 
   // Every provider resource name is asserted, not just the two most-used
   // types: a typo in any of them produces an address Terraform cannot resolve.
-  it.each(Object.keys(TERRAFORM_RESOURCE_TYPES) as IacResourceType[])(
+  const isResourceType = (type: string): type is IacResourceType =>
+    Object.prototype.hasOwnProperty.call(TERRAFORM_RESOURCE_TYPES, type);
+  it.each(Object.entries(TERRAFORM_RESOURCE_TYPES))(
     'maps %s to its provider resource name',
-    type => {
+    (type, resourceName) => {
+      if (!isResourceType(type)) throw new Error(`unknown type ${type}`);
       expect(buildImportBlock({ type, id: ID }, TEAM_ID)).toContain(
-        `to = ${TERRAFORM_RESOURCE_TYPES[type]}.${type}_${ID}`,
+        `to = ${resourceName}.${type}_${ID}`,
       );
     },
   );
 
-  it('uses the documented clickhouse_clickstack_* resource names', () => {
+  it('uses the documented cbt_* resource names', () => {
     expect(TERRAFORM_RESOURCE_TYPES).toEqual({
-      dashboard: 'clickhouse_clickstack_dashboard',
-      alert: 'clickhouse_clickstack_alert',
-      saved_search: 'clickhouse_clickstack_saved_search',
-      source: 'clickhouse_clickstack_source',
-      connection: 'clickhouse_clickstack_connection',
-      webhook: 'clickhouse_clickstack_webhook',
+      dashboard: 'cbt_dashboard',
+      alert: 'cbt_alert',
+      saved_search: 'cbt_saved_search',
+      source: 'cbt_source',
+      connection: 'cbt_connection',
+      webhook: 'cbt_webhook',
     });
   });
 });
@@ -461,7 +464,7 @@ describe('name sanitisation', () => {
     expect(comment.startsWith('# ')).toBe(true);
     // Everything after the comment is the untouched import block.
     expect(rest.join('\n')).toBe(
-      `import {\n  to = clickhouse_clickstack_alert.alert_${ID}\n  id = "${TEAM_ID}/${ID}"\n}`,
+      `import {\n  to = cbt_alert.alert_${ID}\n  id = "${TEAM_ID}/${ID}"\n}`,
     );
   });
 
@@ -527,27 +530,23 @@ describe('buildImportFile', () => {
         { type: 'saved_search', id: otherId, name: 'Errors' },
       ],
     });
-    expect(file).toContain('source  = "ClickHouse/clickhouse"');
-    expect(file).toContain('version = ">= 3.25.0"');
+    expect(file).toContain('source  = "mminichino/cbt"');
+    expect(file).toContain('version = ">= 1.0.0"');
     // `import {}` and -generate-config-out both need Terraform 1.5+; without
     // the constraint an older CLI fails with a syntax error instead.
     expect(file).toContain('required_version = ">= 1.5.0"');
     // The endpoint is a variable, not a baked literal: its default comes from
     // the browser that generated the file, which may not resolve from wherever
     // Terraform runs.
-    expect(file).toContain('variable "clickstack_endpoint"');
+    expect(file).toContain('variable "cbt_endpoint"');
     expect(file).toContain(
       'default     = "https://couchbase-traces.example.com/api"',
     );
-    expect(file).toContain('clickstack_endpoint = var.clickstack_endpoint');
-    expect(file).toContain('CLICKSTACK_API_KEY');
-    expect(file).toContain(
-      `to = clickhouse_clickstack_dashboard.dashboard_${ID}`,
-    );
+    expect(file).toContain('endpoint = var.cbt_endpoint');
+    expect(file).toContain('CBT_API_KEY');
+    expect(file).toContain(`to = cbt_dashboard.dashboard_${ID}`);
     expect(file).toContain(`id = "${TEAM_ID}/${ID}"`);
-    expect(file).toContain(
-      `to = clickhouse_clickstack_saved_search.saved_search_${otherId}`,
-    );
+    expect(file).toContain(`to = cbt_saved_search.saved_search_${otherId}`);
     expect(file).toContain('terraform plan -generate-config-out=generated.tf');
     expect(file).not.toContain('locals'); // no connections selected
   });
@@ -564,10 +563,10 @@ describe('buildImportFile', () => {
       ],
     });
 
-    expect(file).toContain('version = ">= 3.28.0"');
-    expect(file).not.toContain('version = ">= 3.25.0"');
+    expect(file).toContain('version = ">= 1.1.0"');
+    expect(file).not.toContain('version = ">= 1.0.0"');
     expect(file).toContain('tile_ids["<tile name>"]');
-    expect(file).toContain('requires >= 3.28.0');
+    expect(file).toContain('requires >= 1.1.0');
   });
 
   // The floor is picked, not compared, so a bump to the base floor past the
@@ -605,7 +604,7 @@ describe('buildImportFile', () => {
       resources: [{ type: 'alert', id: ID, name: 'Saved search alert' }],
     });
 
-    expect(file).toContain('version = ">= 3.25.0"');
+    expect(file).toContain('version = ">= 1.0.0"');
     expect(file).not.toContain('tile_ids');
   });
 
@@ -666,9 +665,8 @@ describe('buildImportFile', () => {
   });
 
   // The team prefix has two consequences a user only discovers at apply time:
-  // the `team` attribute it writes forces replacement if dropped, and a
-  // provider configured against the Cloud API rejects team scoping outright.
-  it('warns about the team attribute and the Cloud-configured provider', () => {
+  // the `team` attribute it writes forces replacement if dropped.
+  it('warns about the team attribute', () => {
     const file = buildImportFile({
       endpoint: 'https://couchbase-traces.example.com/api',
       teamId: TEAM_ID,
@@ -676,7 +674,7 @@ describe('buildImportFile', () => {
     });
 
     expect(file).toContain('RequiresReplace');
-    expect(file).toContain('clickstack_service_id');
+    expect(file).not.toContain('clickstack_service_id');
   });
 
   it('explains that addresses survive a rename, and warns about whole-body writes', () => {
@@ -702,7 +700,7 @@ describe('buildImportFile', () => {
     // Bare id, not the team-scoped import form: a local is a value other
     // resources reference, not an address Terraform imports through.
     expect(file).toContain(`connection_${ID}_id = "${ID}"`);
-    expect(file).not.toContain('clickhouse_clickstack_connection');
+    expect(file).not.toContain('cbt_connection');
   });
 
   // The only branch that emits a connection import block. Previously asserted
@@ -723,9 +721,7 @@ describe('buildImportFile', () => {
       connectionLocals,
     });
 
-    expect(file).toContain(
-      `to = clickhouse_clickstack_connection.connection_${ID}`,
-    );
+    expect(file).toContain(`to = cbt_connection.connection_${ID}`);
     expect(file).not.toContain('locals {');
   });
 });

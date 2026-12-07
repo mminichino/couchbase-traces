@@ -14,6 +14,7 @@ import {
 } from '@/metadata/repos/authProviders';
 import type { OidcProviderDocConfig } from '@/metadata/schemas/authProvider';
 
+import { oidcSafeFetch, ssrfSafeFetch } from './ssrfFetch';
 import { assertSafeIdpUrl, isInternalIdpAllowed } from './ssrfGuard';
 
 export class SsoProtocolError extends Error {
@@ -178,7 +179,9 @@ async function discoverOidcConfiguration(
 
   if (cfg.discoveryUrl) {
     const discUrl = await assertSafeIdpUrl(cfg.discoveryUrl);
-    const res = await fetch(discUrl);
+    const res = await ssrfSafeFetch(discUrl.toString(), {
+      headers: { Accept: 'application/json' },
+    });
     if (!res.ok) {
       throw new SsoProtocolError(
         'discovery_failed',
@@ -207,6 +210,7 @@ async function discoverOidcConfiguration(
       clientMetadata,
       clientAuth,
     );
+    configuration[oidcClient.customFetch] = oidcSafeFetch;
     if (isInternalIdpAllowed()) {
       oidcClient.allowInsecureRequests(configuration);
     }
@@ -218,9 +222,12 @@ async function discoverOidcConfiguration(
     cfg.clientId,
     clientMetadata,
     clientAuth,
-    isInternalIdpAllowed()
-      ? { execute: [oidcClient.allowInsecureRequests] }
-      : undefined,
+    {
+      [oidcClient.customFetch]: oidcSafeFetch,
+      ...(isInternalIdpAllowed()
+        ? { execute: [oidcClient.allowInsecureRequests] }
+        : {}),
+    },
   );
   const meta = configuration.serverMetadata();
   if (meta.token_endpoint) await assertSafeIdpUrl(meta.token_endpoint);
@@ -514,7 +521,9 @@ export async function testOidcConnection(
     let jwksKeyCount: number | undefined;
     if (meta.jwks_uri) {
       const jwksUrl = await assertSafeIdpUrl(meta.jwks_uri);
-      const jwksRes = await fetch(jwksUrl);
+      const jwksRes = await ssrfSafeFetch(jwksUrl.toString(), {
+        headers: { Accept: 'application/json' },
+      });
       if (!jwksRes.ok) {
         return {
           ok: false,
