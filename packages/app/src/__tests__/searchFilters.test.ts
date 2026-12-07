@@ -985,7 +985,7 @@ describe('searchFilters', () => {
         },
         {
           type: 'sql',
-          condition: "level IN ['error']",
+          condition: "`level` IN ['error']",
         },
       ]);
     });
@@ -1011,7 +1011,7 @@ describe('searchFilters', () => {
       expect(onFilterChange).toHaveBeenCalledTimes(1);
       expect(onFilterChange).toHaveBeenLastCalledWith([
         { type: 'sql', condition: "service IN ['app']" },
-        { type: 'sql', condition: "level IN ['error']" },
+        { type: 'sql', condition: "`level` IN ['error']" },
       ]);
     });
 
@@ -1030,7 +1030,7 @@ describe('searchFilters', () => {
       });
 
       expect(onFilterChange).toHaveBeenLastCalledWith([
-        { type: 'sql', condition: "level IN ['error']" },
+        { type: 'sql', condition: "`level` IN ['error']" },
       ]);
     });
 
@@ -1054,7 +1054,7 @@ describe('searchFilters', () => {
 
       expect(onFilterChange).toHaveBeenLastCalledWith([
         { type: 'sql', condition: `cbt_event_type IN ['span']` },
-        { type: 'sql', condition: `level IN ['info', 'ok']` },
+        { type: 'sql', condition: "`level` IN ['info', 'ok']" },
         { type: 'sql', condition: `another_facet IN ['some_value']` },
       ]);
     });
@@ -1108,6 +1108,24 @@ describe('searchFilters', () => {
       });
     });
 
+    it('reads a backtick-quoted reserved-word key back as its clean key', () => {
+      const { result } = renderHook(() =>
+        useSearchPageFilterState({
+          searchQuery: [
+            { type: 'sql', condition: "`level` IN ['error']" },
+            { type: 'sql', condition: "`user` NOT IN ['root']" },
+          ],
+          onFilterChange,
+          knownColumns: new Set(['level', 'user']),
+        }),
+      );
+
+      expect(result.current.filters).toEqual({
+        level: { included: new Set(['error']), excluded: new Set() },
+        user: { included: new Set(), excluded: new Set(['root']) },
+      });
+    });
+
     it('should clear excluded values when using only action', () => {
       const { result } = renderHook(() =>
         useSearchPageFilterState({
@@ -1126,7 +1144,7 @@ describe('searchFilters', () => {
 
       expect(onFilterChange).toHaveBeenCalledWith([
         { type: 'sql', condition: `service IN ['app']` },
-        { type: 'sql', condition: `level IN ['info']` }, // Should only have the included value, no excluded values
+        { type: 'sql', condition: "`level` IN ['info']" }, // Should only have the included value, no excluded values
       ]);
     });
 

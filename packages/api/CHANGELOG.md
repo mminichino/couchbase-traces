@@ -1,5 +1,13 @@
 # @couchbase-traces/api
 
+## 1.2.2
+
+### Patch Changes
+
+- Accept reserved-word field names (`level`, `user`, `order`) as facet keys in
+  metadata `keyValues` and `valuesDistribution` calls. Anything that is not a
+  plain field path still has to pass the structural fragment check.
+
 ## 1.2.1
 
 ### Patch Changes

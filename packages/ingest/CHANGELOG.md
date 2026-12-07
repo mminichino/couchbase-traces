@@ -1,5 +1,11 @@
 # @couchbase-traces/ingest
 
+## 1.2.2
+
+### Patch Changes
+
+- Version bump with the lock-stepped release.
+
 ## 1.2.1
 
 ### Patch Changes

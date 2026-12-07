@@ -76,7 +76,7 @@ Install the chart against a self-managed Couchbase Server Enterprise 8.x cluster
 or Capella:
 
 ```bash
-helm upgrade --install couchbase-traces couchbase-traces/couchbase-traces --version 1.2.1 \
+helm upgrade --install couchbase-traces couchbase-traces/couchbase-traces --version 1.2.2 \
   --namespace couchbase-traces \
   --set couchbase.connectionString="couchbases://cb.example.cloud.couchbase.com" \
   --set auth.existingSecret=cbt-secrets \

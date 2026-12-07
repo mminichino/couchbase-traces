@@ -5,6 +5,7 @@ import {
   type Field,
   parseKeyPath,
 } from '@couchbase-traces/common-utils/dist/core/metadata';
+import { SQLPP_RESERVED_WORDS } from '@couchbase-traces/common-utils/dist/couchbase/reservedWords';
 import type { FilterState } from '@couchbase-traces/common-utils/dist/filters';
 
 import type { Facet } from '@/hooks/useMetadata';
@@ -281,11 +282,14 @@ export function toKeyExpression(key: string): string {
 
 /**
  * Quote a single identifier if it isn't already a valid bare legacy store identifier.
+ * Reserved words (`level`, `user`, `order`) are quoted too: the API rejects them
+ * as bare operands in filter conditions.
  * @param id - The identifier to quote
  * @returns The quoted identifier if needed, otherwise the original identifier
  */
 function quoteIdentifierIfNeeded(id: string): string {
-  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(id)
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(id) &&
+    !SQLPP_RESERVED_WORDS.has(id.toUpperCase())
     ? id
     : SqlString.escapeId(id, true);
 }
@@ -321,6 +325,11 @@ export function toQuotedKeyExpression(
   if (path.length >= 2 && knownColumns.has(path[0])) {
     const bracketStart = expr.indexOf('[');
     return `${quoteIdentifierIfNeeded(path[0])}${expr.slice(bracketStart)}`;
+  }
+
+  // A top-level field that isn't a known column can still be a reserved word.
+  if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(expr)) {
+    return quoteIdentifierIfNeeded(expr);
   }
 
   return expr;

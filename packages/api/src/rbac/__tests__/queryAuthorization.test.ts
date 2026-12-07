@@ -652,6 +652,54 @@ describe('Phase A3: Query authorization, server-rendered query-config, EXPLAIN g
       })
       .expect(200);
 
+    // Facet keys are field paths: a bare reserved word is a valid key (v1.2.2),
+    // but an expression smuggled into the key position is still rejected.
+    for (const key of ['level', 'user', 'order', '`service-name`']) {
+      await request(app)
+        .post('/couchbase/metadata')
+        .send({
+          op: 'keyValues',
+          connectionId: conn._id,
+          chartConfig: {
+            from: {
+              databaseName: 'otel',
+              scopeName: 'default',
+              tableName: 'logs_prod',
+            },
+            connection: conn._id,
+            dateRange: [oneHourAgo.toISOString(), now.toISOString()],
+          },
+          keys: [key],
+          limit: 5,
+        })
+        .expect(200);
+    }
+    for (const key of [
+      'level) OR 1=1 --',
+      '(SELECT 1)',
+      'CURL("http://x")',
+      'level; DROP INDEX x',
+    ]) {
+      const res = await request(app)
+        .post('/couchbase/metadata')
+        .send({
+          op: 'keyValues',
+          connectionId: conn._id,
+          chartConfig: {
+            from: {
+              databaseName: 'otel',
+              scopeName: 'default',
+              tableName: 'logs_prod',
+            },
+            connection: conn._id,
+            dateRange: [oneHourAgo.toISOString(), now.toISOString()],
+          },
+          keys: [key],
+          limit: 5,
+        });
+      expect(res.status).toBe(403);
+    }
+
     // Denied metadata on traces_secret
     await request(app)
       .post('/couchbase/metadata')
