@@ -331,6 +331,20 @@ describe('toQuotedKeyExpression', () => {
     );
   });
 
+  it.each(['level', 'user', 'order', 'Value', 'key', 'path'])(
+    'backtick-quotes the reserved word %s, known column or not',
+    word => {
+      expect(toQuotedKeyExpression(word, new Set([word]))).toBe(`\`${word}\``);
+      expect(toQuotedKeyExpression(word, new Set())).toBe(`\`${word}\``);
+    },
+  );
+
+  it('quotes a reserved-word map root in bracket form', () => {
+    expect(toQuotedKeyExpression("user['name']", new Set(['user']))).toBe(
+      "`user`['name']",
+    );
+  });
+
   it('quotes a column only when it needs it', () => {
     expect(toQuotedKeyExpression('service-name', knownColumns)).toBe(
       '`service-name`',

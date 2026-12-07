@@ -1,5 +1,13 @@
 # @couchbase-traces/app
 
+## 1.2.2
+
+### Patch Changes
+
+- Fix the filter pane failing with "Only plain SQL++ expressions are allowed in
+  metadata calls": filter conditions now backtick-quote reserved-word field
+  names.
+
 ## 1.2.1
 
 ### Patch Changes

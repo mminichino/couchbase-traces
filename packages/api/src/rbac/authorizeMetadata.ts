@@ -1,5 +1,6 @@
 import { CouchbaseQueryError } from '@couchbase-traces/common-utils/dist/couchbase/errors';
 import { containsCurlCall } from '@couchbase-traces/common-utils/dist/couchbase/explainKeyspaces';
+import { facetKeyValuePath } from '@couchbase-traces/common-utils/dist/couchbase/facetKey';
 import {
   checkSqlFragment,
   type SqlFragmentKind,
@@ -90,6 +91,21 @@ function hydrateKeyConditions(
     }
     return Object.fromEntries(entries);
   });
+}
+
+/**
+ * A facet key (`level`, `` `service-name` ``, `Attrs['k']`) is a field path, not
+ * an expression. The renderer re-quotes every segment (`facetKeyValuePath`), so
+ * a bare reserved word like `level` is safe here, while the expression check
+ * would reject it. Anything that is not a plain path still has to pass the
+ * expression check.
+ */
+async function assertMetadataKey(
+  key: string,
+  authCtx: Partial<QueryAuthContext>,
+): Promise<void> {
+  if (facetKeyValuePath(key) != null) return;
+  await assertNoForbiddenMetadataSql(key, authCtx);
 }
 
 async function assertNoForbiddenMetadataSql(
@@ -321,7 +337,7 @@ export async function executeAuthorizedMetadataOp(args: {
         );
         if (op === 'valuesDistribution') {
           const key = String(payload.key ?? '');
-          await assertNoForbiddenMetadataSql(key, authCtx);
+          await assertMetadataKey(key, authCtx);
           const dist = await withInternalMetadataBypass(() =>
             meta.getValuesDistribution({
               chartConfig: {
@@ -339,7 +355,7 @@ export async function executeAuthorizedMetadataOp(args: {
         const keys = Array.isArray(payload.keys)
           ? payload.keys.map(String)
           : [];
-        for (const k of keys) await assertNoForbiddenMetadataSql(k, authCtx);
+        for (const k of keys) await assertMetadataKey(k, authCtx);
         if (cc.whereLanguage === 'sql' && typeof cc.where === 'string') {
           await assertNoForbiddenMetadataSql(cc.where, authCtx, 'boolean');
         }

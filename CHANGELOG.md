@@ -2,6 +2,34 @@
 
 Release-level highlights. Upstream history is in docs/upstream/CHANGELOG.md.
 
+## v1.2.2 — 2026-12-07
+
+<!-- cbt-release-notes version=1.2.2 inputs=v122-release -->
+
+**Couchbase Traces 1.2.2**
+
+Fixes the filter pane failing after the 1.2.1 upgrade. No breaking changes.
+
+### 🐛 Fixes
+
+- The search filter pane failed with "Only plain SQL++ expressions are allowed
+  in metadata calls: no subqueries, keyspace references, comments or statements"
+  for any field named like a SQL++ reserved word (`level`, `user`, `order`,
+  `value`, `key`, `path`, and others). Facet keys in `keyValues` and
+  `valuesDistribution` are now accepted as field paths, which the query renderer
+  quotes segment by segment. Anything else in the key position, such as an
+  expression, subquery or `CURL` call, is still rejected.
+- Filter conditions the filter pane writes (search filters, saved searches,
+  URLs) backtick-quote reserved-word field names, so selecting a value on
+  `level` no longer produces a condition the structural check rejects. Existing
+  saved searches with the unquoted form are unaffected.
+
+### Images
+
+`ghcr.io/mminichino/couchbase-traces`, `-ingest`, `-reporter` and
+`-otel-collector`, tagged `1.2.2`, `1.2`, `1` and `latest`; Helm chart
+`couchbase-traces-1.2.2`.
+
 ## v1.2.1 — 2026-12-06
 
 <!-- cbt-release-notes version=1.2.1 inputs=v121-release -->
