@@ -44,8 +44,13 @@ const TEMPLATE_SNIPPETS = [
   '{{user.email}}',
   '{{user.name}}',
   '{{user.teams}}',
+  '{{team.id}}',
   '{{user.attributes.dept}}',
 ] as const;
+
+// `{{user.teams}}` and `{{team.id}}` expand to immutable team ids, never names.
+const TEMPLATE_HELP =
+  'Team placeholders expand to team IDs, not names, so renaming a team never changes which rows match. Compare them with fields that hold team IDs.';
 
 const DEFAULT_WILDCARD_FIELDS = [
   'Body',
@@ -300,7 +305,7 @@ export function SourceGrantRowEditor({
                     placeholder={
                       draft.rowFilterLanguage === 'lucene'
                         ? 'ServiceName:"checkout" AND ResourceAttributes.env:{{user.attributes.env}}'
-                        : "ServiceName = 'checkout' AND ResourceAttributes.`team` IN {{user.teams}}"
+                        : "ServiceName = 'checkout' AND ResourceAttributes.`team_id` IN {{user.teams}}"
                     }
                     rows={2}
                     disabled={readOnly}
@@ -315,7 +320,7 @@ export function SourceGrantRowEditor({
                   {!readOnly && (
                     <Group gap={6} align="center">
                       <Text size="xs" c="dimmed">
-                        Insert user attribute:
+                        Insert placeholder:
                       </Text>
                       {TEMPLATE_SNIPPETS.map(tpl => (
                         <Button
@@ -335,6 +340,22 @@ export function SourceGrantRowEditor({
                         </Button>
                       ))}
                     </Group>
+                  )}
+                  <Text size="xs" c="dimmed" data-testid="row-filter-team-help">
+                    {TEMPLATE_HELP}
+                  </Text>
+                  {/\{\{\s*user\.teams\s*\}\}/.test(
+                    draft.rowFilterExpression,
+                  ) && (
+                    <Text
+                      size="xs"
+                      variant="danger"
+                      data-testid="row-filter-user-teams-warning"
+                    >
+                      This filter uses {'{{user.teams}}'}, which now expands to
+                      team IDs only. Before v1.2.1 it also matched team names.
+                      Confirm the compared field holds team IDs.
+                    </Text>
                   )}
                   {localTemplateError ? (
                     <Text size="xs" variant="danger">

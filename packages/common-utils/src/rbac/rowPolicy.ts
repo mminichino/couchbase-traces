@@ -29,11 +29,18 @@ export function resolveTemplateVariable(
     const v = principal?.name?.trim();
     return v ? { status: 'value', value: v } : { status: 'missing' };
   }
+  // Team ids only. Names are mutable, so a rename would silently change what a
+  // filter matches; `memberTeamIds` is built from immutable ids (see
+  // api/rbac/resolve.ts) and is never extended with names here.
   if (key === 'user.teams') {
     const teams = principal?.memberTeamIds?.filter(Boolean) ?? [];
     return teams.length > 0
-      ? { status: 'value', value: teams }
+      ? { status: 'value', value: [...new Set(teams)] }
       : { status: 'missing' };
+  }
+  if (key === 'team.id') {
+    const id = principal?.activeTeamId?.trim();
+    return id ? { status: 'value', value: id } : { status: 'missing' };
   }
   if (key.startsWith('user.attributes.')) {
     const attrName = key.slice('user.attributes.'.length).trim();

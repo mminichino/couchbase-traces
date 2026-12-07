@@ -4,12 +4,18 @@ x-cbt-couchbase-env: &cbt-couchbase-env
   CBT_COUCHBASE_CONNSTR: couchbase://couchbase
   CBT_COUCHBASE_BUCKET: ${CBT_COUCHBASE_BUCKET:-otel}
   CBT_COUCHBASE_SCOPE: ${CBT_COUCHBASE_SCOPE:-default}
-  CBT_COUCHBASE_ADMIN_USER: ${CBT_COUCHBASE_ADMIN_USER:?set CBT_COUCHBASE_ADMIN_USER in .env}
-  CBT_COUCHBASE_ADMIN_PASSWORD: ${CBT_COUCHBASE_ADMIN_PASSWORD:?set CBT_COUCHBASE_ADMIN_PASSWORD in .env}
-  CBT_COUCHBASE_QUERY_USER: ${CBT_COUCHBASE_QUERY_USER:?set CBT_COUCHBASE_QUERY_USER in .env}
-  CBT_COUCHBASE_QUERY_PASSWORD: ${CBT_COUCHBASE_QUERY_PASSWORD:?set CBT_COUCHBASE_QUERY_PASSWORD in .env}
-  CBT_COUCHBASE_INGEST_USER: ${CBT_COUCHBASE_INGEST_USER:?set CBT_COUCHBASE_INGEST_USER in .env}
-  CBT_COUCHBASE_INGEST_PASSWORD: ${CBT_COUCHBASE_INGEST_PASSWORD:?set CBT_COUCHBASE_INGEST_PASSWORD in .env}
+  CBT_COUCHBASE_ADMIN_USER:
+    ${CBT_COUCHBASE_ADMIN_USER:?set CBT_COUCHBASE_ADMIN_USER in .env}
+  CBT_COUCHBASE_ADMIN_PASSWORD:
+    ${CBT_COUCHBASE_ADMIN_PASSWORD:?set CBT_COUCHBASE_ADMIN_PASSWORD in .env}
+  CBT_COUCHBASE_QUERY_USER:
+    ${CBT_COUCHBASE_QUERY_USER:?set CBT_COUCHBASE_QUERY_USER in .env}
+  CBT_COUCHBASE_QUERY_PASSWORD:
+    ${CBT_COUCHBASE_QUERY_PASSWORD:?set CBT_COUCHBASE_QUERY_PASSWORD in .env}
+  CBT_COUCHBASE_INGEST_USER:
+    ${CBT_COUCHBASE_INGEST_USER:?set CBT_COUCHBASE_INGEST_USER in .env}
+  CBT_COUCHBASE_INGEST_PASSWORD:
+    ${CBT_COUCHBASE_INGEST_PASSWORD:?set CBT_COUCHBASE_INGEST_PASSWORD in .env}
   CBT_COUCHBASE_MONITOR_USER: ${CBT_COUCHBASE_MONITOR_USER:-}
   CBT_COUCHBASE_MONITOR_PASSWORD: ${CBT_COUCHBASE_MONITOR_PASSWORD:-}
   CBT_COUCHBASE_RAM_MB: ${CBT_COUCHBASE_RAM_MB:-2048}
@@ -19,7 +25,8 @@ x-cbt-couchbase-env: &cbt-couchbase-env
   # and sessions live there; couchbase-init creates the user.
   CBT_METADATA_BUCKET: ${CBT_METADATA_BUCKET:-cbt_meta}
   CBT_METADATA_USER: ${CBT_METADATA_USER:?set CBT_METADATA_USER in .env}
-  CBT_METADATA_PASSWORD: ${CBT_METADATA_PASSWORD:?set CBT_METADATA_PASSWORD in .env}
+  CBT_METADATA_PASSWORD:
+    ${CBT_METADATA_PASSWORD:?set CBT_METADATA_PASSWORD in .env}
   CBT_METADATA_RAM_MB: ${CBT_METADATA_RAM_MB:-256}
 
 services:
@@ -37,8 +44,7 @@ services:
       - '127.0.0.1:8097:8097'
       - '127.0.0.1:11210:11210'
     healthcheck:
-      test:
-        ['CMD', 'curl', '-fs', 'http://localhost:8091/ui/index.html']
+      test: ['CMD', 'curl', '-fs', 'http://localhost:8091/ui/index.html']
       interval: 5s
       timeout: 5s
       retries: 60
@@ -46,7 +52,9 @@ services:
       - internal
 
   couchbase-init:
-    image: ${CBT_IMAGE_REPO}/${CBT_INGEST_IMAGE_NAME:?set CBT_INGEST_IMAGE_NAME in .env}:${IMAGE_VERSION}
+    image:
+      ${CBT_IMAGE_REPO}/${CBT_INGEST_IMAGE_NAME:?set CBT_INGEST_IMAGE_NAME in
+      .env}:${IMAGE_VERSION}
     environment:
       <<: *cbt-couchbase-env
     entrypoint: ['/bin/bash', '/docker/couchbase/init.sh']
@@ -74,7 +82,8 @@ services:
           'CMD',
           'node',
           '-e',
-          "fetch('http://127.0.0.1:4320/health',{headers:{Authorization:'Bearer '+process.env.CBT_INGEST_TOKEN}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+          "fetch('http://127.0.0.1:4320/health',{headers:{Authorization:'Bearer
+          '+process.env.CBT_INGEST_TOKEN}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
         ]
       interval: 5s
       timeout: 5s
@@ -131,20 +140,23 @@ services:
       CBT_COUCHBASE_INGEST_PASSWORD: ${CBT_COUCHBASE_INGEST_PASSWORD}
       CBT_METADATA_BUCKET: ${CBT_METADATA_BUCKET:-cbt_meta}
       CBT_METADATA_USER: ${CBT_METADATA_USER:?set CBT_METADATA_USER in .env}
-      CBT_METADATA_PASSWORD: ${CBT_METADATA_PASSWORD:?set CBT_METADATA_PASSWORD in .env}
+      CBT_METADATA_PASSWORD:
+        ${CBT_METADATA_PASSWORD:?set CBT_METADATA_PASSWORD in .env}
       SERVER_URL: http://127.0.0.1:${CBT_API_PORT}
       OPAMP_PORT: ${CBT_OPAMP_PORT}
       OTEL_EXPORTER_OTLP_ENDPOINT: 'http://otel-collector:4318'
       OTEL_SERVICE_NAME: 'cbt-oss-app'
       WEBHOOK_HOSTNAME_ALLOWLIST: ${WEBHOOK_HOSTNAME_ALLOWLIST:-}
-      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
+      CBT_MASTER_KEY: ${CBT_MASTER_KEY:-}
+      CBT_ALLOW_PLAINTEXT_SECRETS: ${CBT_ALLOW_PLAINTEXT_SECRETS:-false}
       EXPRESS_SESSION_SECRET: ${EXPRESS_SESSION_SECRET:-}
       CBT_DEFAULT_SOURCES_PRESET: couchbase
       CBT_INGEST_ENDPOINT: http://ingest:4320
       CBT_INGEST_TOKEN: ${CBT_INGEST_TOKEN:?set CBT_INGEST_TOKEN in .env}
       CBT_REPORTER_TOKEN: ${CBT_REPORTER_TOKEN:?set CBT_REPORTER_TOKEN in .env}
       DEFAULT_CONNECTIONS: >-
-        [{"name":"Local Couchbase","kind":"couchbase","host":"couchbase://couchbase","username":"${CBT_COUCHBASE_QUERY_USER}","password":"${CBT_COUCHBASE_QUERY_PASSWORD}","monitorUsername":"${CBT_COUCHBASE_MONITOR_USER:-}","monitorPassword":"${CBT_COUCHBASE_MONITOR_PASSWORD:-}"}]
+        [{"name":"Local
+        Couchbase","kind":"couchbase","host":"couchbase://couchbase","username":"${CBT_COUCHBASE_QUERY_USER}","password":"${CBT_COUCHBASE_QUERY_PASSWORD}","monitorUsername":"${CBT_COUCHBASE_MONITOR_USER:-}","monitorPassword":"${CBT_COUCHBASE_MONITOR_PASSWORD:-}"}]
     networks:
       - internal
     depends_on:

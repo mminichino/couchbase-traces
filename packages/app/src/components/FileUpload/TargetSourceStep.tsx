@@ -56,6 +56,8 @@ export interface TargetSourceStepProps {
   onChangeMapping: (next: UploadMapping) => void;
   onBack: () => void;
   onStarted: (job: UploadJobSummary) => void;
+  /** False when the API has no credential that can create collections. */
+  canProvisionSources?: boolean;
 }
 
 export function TargetSourceStep({
@@ -66,9 +68,10 @@ export function TargetSourceStep({
   onChangeMapping,
   onBack,
   onStarted,
+  canProvisionSources = true,
 }: TargetSourceStepProps) {
   const { can } = usePrivileges();
-  const canCreateSources = can('sources', 'all');
+  const canCreateSources = can('sources', 'all') && canProvisionSources;
   const { data: sources } = useSources();
   const { data: connections } = useConnections();
   const startImport = useStartUploadImport();
@@ -197,11 +200,15 @@ export function TargetSourceStep({
           }}
           data={[
             { label: 'Existing source', value: 'existing' },
-            {
-              label: 'New source',
-              value: 'new',
-              disabled: !canCreateSources,
-            },
+            ...(canProvisionSources
+              ? [
+                  {
+                    label: 'New source',
+                    value: 'new',
+                    disabled: !canCreateSources,
+                  },
+                ]
+              : []),
           ]}
           data-testid="upload-target-mode-control"
         />

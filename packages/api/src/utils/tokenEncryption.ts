@@ -12,10 +12,12 @@ import logger from '@/utils/logger';
  * Stored values are `v1:<provider>:<payload>`. Decryption dispatches on the
  * provider named in the envelope rather than the active one, so switching
  * providers leaves rows written by the previous one readable. Tokens are
- * stored verbatim unless `TOKEN_ENCRYPTION_KEY` is set.
+ * stored verbatim unless `CBT_MASTER_KEY` (alias `TOKEN_ENCRYPTION_KEY`) is
+ * set; production refuses to start without one unless
+ * `CBT_ALLOW_PLAINTEXT_SECRETS=true`.
  *
  * Known limitation: the envelope carries no key id, so rotating
- * `TOKEN_ENCRYPTION_KEY` makes existing rows unreadable. Adding one is what
+ * the master key makes existing rows unreadable. Adding one is what
  * the version field is for.
  */
 
@@ -144,14 +146,14 @@ export function parseEncryptionKey(raw: string | undefined): Buffer {
   const value = raw?.trim();
   if (!value) {
     throw new Error(
-      'TOKEN_ENCRYPTION_KEY is not set; generate one with `openssl rand -base64 32`',
+      'CBT_MASTER_KEY is not set; generate one with `openssl rand -base64 32`',
     );
   }
   const isHex = /^[0-9a-f]{64}$/i.test(value);
   const key = Buffer.from(value, isHex ? 'hex' : 'base64');
   if (key.length !== KEY_BYTES) {
     throw new Error(
-      `TOKEN_ENCRYPTION_KEY must decode to ${KEY_BYTES} bytes, got ${key.length}`,
+      `CBT_MASTER_KEY must decode to ${KEY_BYTES} bytes, got ${key.length}`,
     );
   }
   // Buffer's base64 decoder skips characters outside the alphabet, so a
@@ -159,7 +161,7 @@ export function parseEncryptionKey(raw: string | undefined): Buffer {
   const canonical = key.toString('base64').replace(/=+$/, '');
   if (!isHex && canonical !== value.replace(/=+$/, '')) {
     throw new Error(
-      'TOKEN_ENCRYPTION_KEY must be standard base64 or 64 hex characters',
+      'CBT_MASTER_KEY must be standard base64 or 64 hex characters',
     );
   }
   return key;
@@ -212,7 +214,7 @@ export function createAesGcmProvider(
 
 let localKey: Buffer | undefined;
 const getLocalKey = () =>
-  (localKey ??= parseEncryptionKey(config.TOKEN_ENCRYPTION_KEY));
+  (localKey ??= parseEncryptionKey(config.CBT_MASTER_KEY));
 
 registerTokenEncryptionProvider(
   createAesGcmProvider(LOCAL_PROVIDER, getLocalKey),
@@ -231,9 +233,44 @@ export function selectDefaultProvider(
   return key ? LOCAL_PROVIDER : NONE_PROVIDER;
 }
 
-setActiveTokenEncryptionProvider(
-  selectDefaultProvider(config.TOKEN_ENCRYPTION_KEY),
-);
+setActiveTokenEncryptionProvider(selectDefaultProvider(config.CBT_MASTER_KEY));
+
+/**
+ * Production must not silently store secrets in plain text. Throws unless a
+ * key is configured or the operator opted out with
+ * `CBT_ALLOW_PLAINTEXT_SECRETS=true`.
+ */
+export function assertSecretEncryptionPolicy(opts: {
+  isProd: boolean;
+  hasKey: boolean;
+  allowPlaintext: boolean;
+}): void {
+  if (opts.isProd && !opts.hasKey && !opts.allowPlaintext) {
+    throw new Error(
+      'CBT_MASTER_KEY is not set. Production refuses to store connection, webhook and SSO secrets in plain text. ' +
+        'Generate a key with `openssl rand -base64 32` (alias: TOKEN_ENCRYPTION_KEY), ' +
+        'or set CBT_ALLOW_PLAINTEXT_SECRETS=true to accept plain-text storage.',
+    );
+  }
+}
+
+/** True when the active provider actually encrypts (a key is configured). */
+export function isSecretEncryptionActive(): boolean {
+  return activeProvider.name !== NONE_PROVIDER;
+}
+
+/**
+ * Applies the policy to the live config. Called by `verifyTokenEncryption` and
+ * by `startMetadataStore`, so the API, the alert-check task and serverless
+ * entrypoints all refuse to run production without a key.
+ */
+export function enforceSecretEncryptionPolicy(): void {
+  assertSecretEncryptionPolicy({
+    isProd: config.IS_PROD,
+    hasKey: isSecretEncryptionActive(),
+    allowPlaintext: config.CBT_ALLOW_PLAINTEXT_SECRETS,
+  });
+}
 
 /**
  * Encrypts and decrypts a fixed string at boot so a misconfigured key, KMS
@@ -248,10 +285,11 @@ setActiveTokenEncryptionProvider(
  * written earlier — a key swapped since the last deploy still verifies.
  */
 export async function verifyTokenEncryption(): Promise<void> {
+  enforceSecretEncryptionPolicy();
   if (activeProvider.name === NONE_PROVIDER) {
     disabledCounter.add(1);
     logger.warn(
-      'Token encryption is disabled: third-party tokens will be stored in plain text (set TOKEN_ENCRYPTION_KEY to enable)',
+      'Token encryption is disabled: third-party tokens will be stored in plain text (set CBT_MASTER_KEY to enable)',
     );
     return;
   }

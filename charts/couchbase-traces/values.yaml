@@ -77,7 +77,8 @@ auth:
   apiKey: ''
   # Recommended in production so sessions survive restarts and work across replicas.
   expressSessionSecret: ''
-  # Optional 32-byte hex or base64 key to encrypt stored webhook/integration secrets.
+  # 32-byte hex or base64 master key (CBT_MASTER_KEY) that encrypts stored connection,
+  # webhook and SSO secrets. Required in production unless app.allowPlaintextSecrets=true.
   tokenEncryptionKey: ''
 
 # Seed a default Couchbase connection and log/trace/metric/session sources when
@@ -101,6 +102,9 @@ app:
   frontendUrl: ''
   otelServiceName: cbt-oss-app
   webhookHostnameAllowlist: ''
+  # Let the app start in production without auth.tokenEncryptionKey (CBT_MASTER_KEY).
+  # Stored secrets stay unencrypted; use only for evaluation.
+  allowPlaintextSecrets: false
   service:
     type: ClusterIP
     appPort: 8080

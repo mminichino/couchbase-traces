@@ -78,6 +78,8 @@ gen_user_password() {
   echo "CBT_INGEST_TOKEN=$(gen_secret)$(gen_secret)"
   echo "CBT_REPORTER_TOKEN=$(gen_secret)$(gen_secret)"
   echo "EXPRESS_SESSION_SECRET=$(gen_secret)"
+  # .env.example ships a placeholder; the API refuses to start on a bad key.
+  echo "CBT_MASTER_KEY=$(gen_secret)$(gen_secret)"
 } >"$ENV_FILE"
 
 echo "[stack-smoke] starting stack..."

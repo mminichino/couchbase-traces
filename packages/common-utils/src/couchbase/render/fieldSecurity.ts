@@ -137,7 +137,7 @@ function collectExplicitGrantRootColumns(policy: FieldPolicy): {
   const scalarRoots = new Set<string>();
   const mapRoots = new Set<string>();
   for (const reqField of policy.alwaysAllowed) {
-    if (reqField === ROW_ID_ALIAS || reqField === '__hdx_id') continue;
+    if (reqField === ROW_ID_ALIAS) continue;
     if (reqField.includes('.')) {
       mapRoots.add(reqField.split('.')[0]!);
     } else {
@@ -182,8 +182,7 @@ export async function renderRestrictedStarProjection(
   const candidateNames: string[] = [];
   const seen = new Set<string>();
   const addCandidate = (name: string) => {
-    if (!name || name === ROW_ID_ALIAS || name === '__hdx_id' || seen.has(name))
-      return;
+    if (!name || name === ROW_ID_ALIAS || seen.has(name)) return;
     seen.add(name);
     candidateNames.push(name);
   };

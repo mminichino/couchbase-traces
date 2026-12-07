@@ -221,5 +221,6 @@ assert not resp.json()["errors"]
 | `CBT_DATA_API_BATCH_SIZE` | `500` | Default SQL++ page size for `_update_by_query` / `_delete_by_query` |
 | `CBT_DATA_API_MAX_BY_QUERY_DOCS` | `100000` | Safety cap on documents mutated per by-query call |
 | `CBT_DATA_API_RATE_LIMIT_MAX` | `6000` | Max requests per minute per principal / API key |
+| `CBT_DATA_API_PASSWORD_AUTH` | `true` | Accept Basic auth with a user's email and password. Set `false` to allow API keys only (Basic with a key, `ApiKey`, `Bearer`). Failed password attempts share the login budget (`CBT_AUTH_RATE_LIMIT_MAX` per `CBT_AUTH_RATE_LIMIT_WINDOW_MS`, per client address and per account); once it is spent the API answers `429` with `Retry-After`, even for the right password, until the window ends. API keys are never limited by it. |
 | `CBT_DATA_API_AUTO_CREATE` | `false` | Allow auto-creating collections & Log sources on missing target aliases (requires `manage`) |
 | `CBT_DATA_API_DEFAULT_TIMESTAMP_FIELD` | `@timestamp` | Timestamp field configured on auto-created Log sources |

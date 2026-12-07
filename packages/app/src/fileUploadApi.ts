@@ -109,13 +109,16 @@ export async function extractApiErrorMessage(err: unknown): Promise<string> {
   return err instanceof Error ? err.message : 'Request failed';
 }
 
+export type UploadConfig = {
+  maxBytes: number;
+  /** False when the server has no credential that can create collections. */
+  canProvisionSources?: boolean;
+};
+
 export function useUploadConfig(enabled = true) {
-  return useQuery<{ maxBytes: number }, Error | HTTPError>({
+  return useQuery<UploadConfig, Error | HTTPError>({
     queryKey: UPLOAD_CONFIG_QUERY_KEY,
-    queryFn: () =>
-      cbtServer('uploads/config').json<{
-        maxBytes: number;
-      }>(),
+    queryFn: () => cbtServer('uploads/config').json<UploadConfig>(),
     enabled,
   });
 }

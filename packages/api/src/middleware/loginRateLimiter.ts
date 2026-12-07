@@ -4,7 +4,7 @@ import * as config from '@/config';
 import { recordAudit } from '@/rbac/audit';
 import rateLimiter from '@/utils/rateLimiter';
 
-function resolveAuthRateLimitMax(): number {
+export function resolveAuthRateLimitMax(): number {
   const raw = Number(process.env.CBT_AUTH_RATE_LIMIT_MAX);
   if (Number.isFinite(raw) && raw > 0) {
     return Math.floor(raw);
@@ -16,7 +16,7 @@ function resolveAuthRateLimitMax(): number {
   return 30;
 }
 
-const windowMs = (() => {
+export const authRateLimitWindowMs = (() => {
   const raw = Number(process.env.CBT_AUTH_RATE_LIMIT_WINDOW_MS);
   return Number.isFinite(raw) && raw >= 1_000 ? Math.floor(raw) : 60_000;
 })();
@@ -26,7 +26,7 @@ const windowMs = (() => {
  * initiation/callback endpoints against credential stuffing and state flooding.
  */
 export const loginRateLimiter = rateLimiter({
-  windowMs,
+  windowMs: authRateLimitWindowMs,
   max: () => resolveAuthRateLimitMax(),
   standardHeaders: true,
   legacyHeaders: false,

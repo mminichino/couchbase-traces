@@ -489,7 +489,7 @@ export class Metadata {
       if (sec?.rowPredicate) {
         extraWhere =
           extraWhere != null
-            ? sqlpp`(${extraWhere}) AND (${sec.rowPredicate})`
+            ? sqlpp`(${sec.rowPredicate}) AND (${extraWhere})`
             : sec.rowPredicate;
       }
       if (facetPred) {

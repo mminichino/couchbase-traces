@@ -125,6 +125,13 @@ if (!useLocal) {
         : {}),
     };
   });
+  // "New source" in the upload wizard is hidden without a provisioning
+  // credential. Local runs export the admin login through scripts/e2e-env.sh;
+  // CI calls this runner directly, so it is set here, matching the connection.
+  env.CBT_COUCHBASE_PROVISION_USER =
+    env.CBT_COUCHBASE_PROVISION_USER ?? 'Administrator';
+  env.CBT_COUCHBASE_PROVISION_PASSWORD =
+    env.CBT_COUCHBASE_PROVISION_PASSWORD ?? 'cbt-test-admin';
   env.DEFAULT_CONNECTIONS = JSON.stringify(connections);
   env.DEFAULT_SOURCES = JSON.stringify(sources);
 }

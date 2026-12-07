@@ -83,7 +83,7 @@ export const Logos = () => {
         <AssetCard
           title={`${BRAND_DISPLAY_NAME} logomark`}
           description="Download the SVG as authored (brand fills or currentColor)."
-          filename="clickstack-logomark.svg"
+          filename="couchbase-traces-logomark.svg"
         >
           {logomarkDownload}
         </AssetCard>
@@ -98,7 +98,7 @@ export const Logos = () => {
         </Text>
         <AssetCard
           title={`${BRAND_DISPLAY_NAME} wordmark`}
-          filename="clickstack-wordmark.svg"
+          filename="couchbase-traces-wordmark.svg"
         >
           {wordmark}
         </AssetCard>

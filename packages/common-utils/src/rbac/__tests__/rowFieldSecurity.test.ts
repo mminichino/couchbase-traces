@@ -479,6 +479,44 @@ describe('Phase A4: Row-level and field-level security', () => {
       expect(missingLucene.statement).toBe('(1 = 0)');
     });
 
+    it('expands {{user.teams}} to team ids only and {{team.id}} to the active team id (M10)', async () => {
+      // The principal carries ids only; a rename cannot change the expansion.
+      const principal = makePrincipal({
+        activeTeamId: 'team-id-1',
+        memberTeamIds: ['team-id-1', 'team-id-2', 'team-id-1'],
+      });
+      expect(resolveTemplateVariable('user.teams', principal)).toEqual({
+        status: 'value',
+        value: ['team-id-1', 'team-id-2'],
+      });
+      expect(resolveTemplateVariable(' team.id ', principal)).toEqual({
+        status: 'value',
+        value: 'team-id-1',
+      });
+      expect(
+        resolveTemplateVariable('team.id', makePrincipal({ activeTeamId: '' })),
+      ).toEqual({ status: 'missing' });
+      expect(
+        resolveTemplateVariable(
+          'user.teams',
+          makePrincipal({ memberTeamIds: [] }),
+        ),
+      ).toEqual({ status: 'missing' });
+
+      const sql = await compileSingleRowFilter(
+        {
+          language: 'sqlpp',
+          expression: 'd.TeamId = {{team.id}} AND d.Owner IN {{user.teams}}',
+        },
+        { metadata, tableConnection: tc, principal },
+      );
+      expect(Object.values(sql.parameters)).toContain('team-id-1');
+      expect(Object.values(sql.parameters)).toContainEqual([
+        'team-id-1',
+        'team-id-2',
+      ]);
+    });
+
     it('binds untrusted attribute values as SQL++ parameters in both SQL++ and Lucene without injection', async () => {
       const maliciousPrincipal = makePrincipal({
         email: "alice' OR 1=1 --@acme.io",

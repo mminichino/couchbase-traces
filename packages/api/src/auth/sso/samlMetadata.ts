@@ -3,7 +3,7 @@ import { DOMParser } from '@xmldom/xmldom';
 
 import { SsoProtocolError } from './oidcProvider';
 import { normalizeCertificatePem } from './samlCrypto';
-import { ssrfSafeFetch } from './ssrfGuard';
+import { ssrfSafeFetch } from './ssrfFetch';
 
 export const MAX_SAML_XML_BYTES = 2 * 1024 * 1024; // 2 MiB
 

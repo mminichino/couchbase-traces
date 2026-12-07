@@ -16,6 +16,10 @@ fail() {
 
 command -v helm >/dev/null 2>&1 || fail "helm CLI is not on PATH"
 
+# The reporter is enabled by default and needs a shared token, so every render
+# below that does not set auth.existingSecret passes one inline.
+REPORTER_TOKEN="0123456789abcdef0123456789abcdef0123456789abcdef"
+
 ROOT_VERSION=$(node -p "require('./package.json').version")
 CHART_VERSION=$(awk -F': ' '/^version:/ {print $2; exit}' "${CHART_DIR}/Chart.yaml")
 CHART_APP_VERSION=$(sed -n "s/^appVersion:[[:space:]]*['\"]\\([^'\"]*\\)['\"].*/\\1/p" "${CHART_DIR}/Chart.yaml" | head -n 1)
@@ -26,7 +30,7 @@ CHART_APP_VERSION=$(sed -n "s/^appVersion:[[:space:]]*['\"]\\([^'\"]*\\)['\"].*/
   fail "Chart.yaml appVersion (${CHART_APP_VERSION}) != package.json version (${ROOT_VERSION})"
 
 echo "check-helm-chart: helm lint --strict (default values)"
-helm lint --strict "$CHART_DIR" >/dev/null
+helm lint --strict "$CHART_DIR" --set auth.reporterToken="$REPORTER_TOKEN" >/dev/null
 
 echo "check-helm-chart: helm lint --strict (self-managed + setup + ingress + TLS CA)"
 helm lint --strict "$CHART_DIR" \
@@ -47,7 +51,7 @@ helm lint --strict "$CHART_DIR" \
   --set setup.enabled=true >/dev/null
 
 echo "check-helm-chart: verifying default image tags equal ${ROOT_VERSION}"
-RENDERED=$(helm template cbt "$CHART_DIR")
+RENDERED=$(helm template cbt "$CHART_DIR" --set auth.reporterToken="$REPORTER_TOKEN")
 for repo in \
   "ghcr.io/mminichino/couchbase-traces" \
   "ghcr.io/mminichino/couchbase-traces-ingest" \
@@ -62,6 +66,25 @@ grep -Fq "kind: Job" <<<"$RENDERED_SETUP" ||
   fail "setup.enabled=true did not render a Job"
 if grep -Fq "kind: Secret" <<<"$RENDERED_SETUP"; then
   fail "auth.existingSecret should suppress chart-managed Secret creation"
+fi
+
+echo "check-helm-chart: reporter token validation (M7)"
+# Failing case: reporter enabled (default), no token, no existing Secret.
+if ERR=$(helm template cbt "$CHART_DIR" 2>&1 >/dev/null); then
+  fail "helm template succeeded with reporter.enabled=true and no reporter token or existing Secret"
+fi
+grep -Fq "auth.reporterToken" <<<"$ERR" ||
+  fail "reporter token failure did not mention auth.reporterToken: ${ERR}"
+# Passing cases: inline token, existing Secret, reporter disabled.
+helm template cbt "$CHART_DIR" --set auth.reporterToken="$REPORTER_TOKEN" >/dev/null ||
+  fail "helm template failed with an inline reporter token"
+helm template cbt "$CHART_DIR" --set auth.existingSecret=cbt-secrets >/dev/null ||
+  fail "helm template failed with auth.existingSecret"
+helm template cbt "$CHART_DIR" --set reporter.enabled=false >/dev/null ||
+  fail "helm template failed with reporter.enabled=false"
+# A too-short inline token must still be rejected.
+if helm template cbt "$CHART_DIR" --set auth.reporterToken=short >/dev/null 2>&1; then
+  fail "helm template accepted a reporter token shorter than 32 characters"
 fi
 
 TMP_DIR=$(mktemp -d)

@@ -2,9 +2,9 @@ import { CouchbaseQueryError } from '@couchbase-traces/common-utils/dist/couchba
 import {
   assertSafeRawStatement,
   containsCurlCall,
-  containsSqlSubqueryOrKeyspaceKeyword,
 } from '@couchbase-traces/common-utils/dist/couchbase/explainKeyspaces';
 import { getServiceMapQueryCouchbase } from '@couchbase-traces/common-utils/dist/couchbase/serviceMap';
+import { checkSqlFragment } from '@couchbase-traces/common-utils/dist/couchbase/sqlFragment';
 import { getMetadata } from '@couchbase-traces/common-utils/dist/dataLayer';
 import { hasFeature } from '@couchbase-traces/common-utils/dist/rbac';
 import {
@@ -93,7 +93,7 @@ router.post('/service-map', async (req, res, next) => {
       body.whereLanguage === 'sql' &&
       Boolean(body.where) &&
       (containsCurlCall(body.where!) ||
-        containsSqlSubqueryOrKeyspaceKeyword(body.where!));
+        !checkSqlFragment(body.where!, 'boolean').ok);
     if (needsRaw && !hasFeature(eff, 'rawQuery', 'read')) {
       return await denyQueryAccess({
         reason: 'Missing required privilege: rawQuery (read)',

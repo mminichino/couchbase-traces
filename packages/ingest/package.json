@@ -1,7 +1,7 @@
 {
   "name": "@couchbase-traces/ingest",
   "description": "Couchbase Traces telemetry ingestion service",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "license": "MIT",
   "private": true,
   "engines": {

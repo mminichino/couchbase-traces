@@ -18,35 +18,33 @@ export {
 } from './iacEligibility';
 
 //
-// Single source of truth for everything HyperDX asserts about the ClickHouse
-// Terraform provider (github.com/ClickHouse/terraform-provider-clickhouse).
-// When the provider changes, this file and its tests are the only places to
-// update.
+// Single source of truth for everything Couchbase Traces asserts about its
+// Terraform provider (`cbt`, registry source mminichino/cbt). When the provider
+// changes, this file and its tests are the only places to update.
 //
 // Framework-free and dependency-free on purpose: it lives here rather than in
 // packages/app so the API (and anything agent-facing built on it) can produce
 // the same artefact a human gets from the UI.
 
-const TERRAFORM_PROVIDER_SOURCE = 'ClickHouse/clickhouse';
-// The floor is about dashboards, not about the id form: below it, importing a
-// dashboard carries server-only ids into the config `-generate-config-out`
-// writes, and applying that config is what churns tile ids and takes the tile
-// alerts with them (provider #654, released in 3.24.1; 3.25.0 is the version
-// we pin). The `<team_id>/<resource_id>` id we emit has been accepted since
-// 3.22.0 and does not need this floor.
-const TERRAFORM_PROVIDER_VERSION_CONSTRAINT = '>= 3.25.0';
-// `source = "tile"` with `dashboard_id`/`tile_id` on
-// clickhouse_clickstack_alert, and the `tile_ids` map on
-// clickhouse_clickstack_dashboard, arrive in provider #683. Before moving
-// this, check which release actually shipped #683 rather than assuming the
-// next one — a floor below the shipping release lets `terraform init` pick a
-// provider that rejects a tile alert at apply time. Only a file that actually
-// carries a tile alert asks for it: an export of anything else installs on
-// TERRAFORM_PROVIDER_VERSION_CONSTRAINT, and raising the floor for everyone
-// would break those exports for no reason.
+const TERRAFORM_PROVIDER_SOURCE = 'mminichino/cbt';
+// Name the provider block and its `required_providers` entry use.
+const TERRAFORM_PROVIDER_NAME = 'cbt';
+// Environment variable the provider reads the API key from (ENV_PREFIX CBT_).
+export const TERRAFORM_API_KEY_ENV = 'CBT_API_KEY';
+// The floor is about dashboards, not about the id form: a provider that
+// predates stable tile ids carries server-only ids into the config
+// `-generate-config-out` writes, and applying that config churns tile ids and
+// takes the tile alerts with them. The `<team_id>/<resource_id>` import id
+// does not need this floor.
+const TERRAFORM_PROVIDER_VERSION_CONSTRAINT = '>= 1.0.0';
+// `source = "tile"` with `dashboard_id`/`tile_id` on cbt_alert, and the
+// `tile_ids` map on cbt_dashboard, are part of the `cbt` provider contract
+// from 1.1.0. Only a file that actually carries a tile alert asks for it: an
+// export of anything else installs on TERRAFORM_PROVIDER_VERSION_CONSTRAINT,
+// and raising the floor for everyone would break those exports for no reason.
 // Exported: the per-alert popover names it in its copy, and a second literal
 // there would drift the moment this one moves.
-export const TERRAFORM_PROVIDER_TILE_ALERT_VERSION_CONSTRAINT = '>= 3.28.0';
+export const TERRAFORM_PROVIDER_TILE_ALERT_VERSION_CONSTRAINT = '>= 1.1.0';
 // `import {}` blocks and `-generate-config-out` both landed in Terraform 1.5.
 // Without this, an older CLI fails with a syntax error instead of saying so.
 const TERRAFORM_VERSION_CONSTRAINT = '>= 1.5.0';
@@ -64,12 +62,12 @@ export type IacResourceType =
   | 'webhook';
 
 export const TERRAFORM_RESOURCE_TYPES: Record<IacResourceType, string> = {
-  dashboard: 'clickhouse_clickstack_dashboard',
-  alert: 'clickhouse_clickstack_alert',
-  saved_search: 'clickhouse_clickstack_saved_search',
-  source: 'clickhouse_clickstack_source',
-  connection: 'clickhouse_clickstack_connection',
-  webhook: 'clickhouse_clickstack_webhook',
+  dashboard: 'cbt_dashboard',
+  alert: 'cbt_alert',
+  saved_search: 'cbt_saved_search',
+  source: 'cbt_source',
+  connection: 'cbt_connection',
+  webhook: 'cbt_webhook',
 };
 
 export type IacResourceRef = {
@@ -96,7 +94,7 @@ export type IacConnectionRef = IacImportManifest['connections'][number];
 /**
  * Terraform addresses are derived from the id, never the name.
  *
- * A name-derived address changes when someone renames the resource in HyperDX,
+ * A name-derived address changes when someone renames the resource in Couchbase Traces,
  * and re-exporting then emits a new address for an object Terraform already
  * tracks — which it plans as a destroy of the old one. Ids are immutable and
  * unique, so `<type>_<id>` is both stable across renames and collision-free
@@ -124,7 +122,7 @@ function commentSafeName(name: string | undefined): string | undefined {
   return safe ? safe.slice(0, 120) : undefined;
 }
 
-/** 24-hex id — the only id shape any HyperDX resource has. */
+/** 24-hex id — the only id shape any Couchbase Traces resource has. */
 export const IAC_RESOURCE_ID_RE = /^[0-9a-fA-F]{24}$/;
 
 /**
@@ -144,9 +142,8 @@ function assertResourceId(id: string, label = 'id'): string {
 }
 
 /**
- * Import ids are `<team_id>/<resource_id>`. On ClickHouse Cloud one ClickStack
- * service can back several teams, so a bare resource id does not say which
- * team's resource to read. The team stays out of the Terraform address (see
+ * Import ids are `<team_id>/<resource_id>`. One deployment can host several
+ * teams, so a bare resource id does not say which team's resource to read. The team stays out of the Terraform address (see
  * terraformResourceLabel) — it belongs to the lookup, not the identity.
  */
 export function buildImportBlock(ref: IacResourceRef, teamId: string): string {
@@ -189,29 +186,29 @@ export function buildProviderBlock(
   return `terraform {
   required_version = "${TERRAFORM_VERSION_CONSTRAINT}"
   required_providers {
-    clickhouse = {
+    ${TERRAFORM_PROVIDER_NAME} = {
       source  = "${TERRAFORM_PROVIDER_SOURCE}"
       version = "${providerVersionConstraint(tileAlerts)}"
     }
   }
 }
 
-variable "clickstack_endpoint" {
+variable "cbt_endpoint" {
   description = "Couchbase Traces API endpoint. Defaulted from the browser that generated this file — override if Terraform runs somewhere that origin does not resolve, or if your deployment is served under a path prefix."
   type        = string
   default     = "${endpoint}"
 }
 
-provider "clickhouse" {
-  clickstack_endpoint = var.clickstack_endpoint
-  # Set the CLICKSTACK_API_KEY environment variable to your Personal API
+provider "${TERRAFORM_PROVIDER_NAME}" {
+  endpoint = var.cbt_endpoint
+  # Set the ${TERRAFORM_API_KEY_ENV} environment variable to your Personal API
   # Access Key (Team Settings -> API & Agents). Avoid committing keys.
 }`;
 }
 
 // Connections whose provenance is unknown, or which the server marks as
-// platform-provisioned, are exposed as reference-only locals: on ClickHouse
-// Cloud the provider cannot manage them. Only a connection the server marks
+// platform-provisioned, are exposed as reference-only locals: the provider
+// cannot manage them. Only a connection the server marks
 // explicitly self-managed becomes an import block instead.
 function buildConnectionLocalsBlock(connections: IacConnectionRef[]): string {
   const lines = connections.flatMap(c => {
@@ -278,10 +275,10 @@ export function buildImportFile({
   // to be durable, so the file says so where the user will read it.
   const tileAlertNotice = tileAlerts
     ? `# * Tile alerts in this file need provider ${TERRAFORM_PROVIDER_TILE_ALERT_VERSION_CONSTRAINT},
-#   where clickhouse_clickstack_alert gained source = "tile". The generated
+#   where ${TERRAFORM_RESOURCE_TYPES.alert} gained source = "tile". The generated
 #   config pins dashboard_id and tile_id as literals. If the dashboard is in
 #   this file too, replace them with references —
-#   clickhouse_clickstack_dashboard.<name>.id and
+#   ${TERRAFORM_RESOURCE_TYPES.dashboard}.<name>.id and
 #   ...tile_ids["<tile name>"] — before you apply. If it is not, the literals
 #   hold only while nothing else applies that dashboard, so import it under
 #   Terraform before you do. Tile ids are server-assigned: the first apply of
@@ -300,11 +297,11 @@ ${skipNotices.map(n => `#   - ${n}`).join('\n')}
 # Generated by Couchbase Traces. Review before committing to your repository.
 ${partialWarning}${skipped}#
 # 1. Place this file in your Terraform project.
-#    If your project already declares the ClickHouse provider, delete the
+#    If your project already declares the ${TERRAFORM_PROVIDER_NAME} provider, delete the
 #    "terraform" and "provider" blocks below — Terraform allows only one of
 #    each per module.
-# 2. export CLICKSTACK_API_KEY=<your Personal API Access Key>
-# 3. terraform init          # installs the ClickHouse provider declared above
+# 2. export ${TERRAFORM_API_KEY_ENV}=<your Personal API Access Key>
+# 3. terraform init          # installs the ${TERRAFORM_PROVIDER_NAME} provider declared above
 # 4. terraform plan -generate-config-out=generated.tf
 # 5. Review generated.tf carefully, then: terraform apply
 #
@@ -314,7 +311,7 @@ ${partialWarning}${skipped}#
 #   resources are alpha and do not model every Couchbase Traces feature — PromQL tiles
 #   in particular have no representation. A dashboard's configuration is
 #   written back whole, so applying a config that omits something deletes it.
-# * Check the clickstack_endpoint default above. It comes from the browser that
+# * Check the cbt_endpoint default above. It comes from the browser that
 #   generated this file, so it may not resolve from wherever Terraform runs.
 # * Resource addresses below are derived from each resource's id, so they
 #   survive a rename in Couchbase Traces. The name in the comment above each block is
@@ -323,10 +320,8 @@ ${partialWarning}${skipped}#
 #   "team" attribute. Keep it in generated.tf: the provider marks that
 #   attribute RequiresReplace, so removing or changing it plans a destroy and
 #   recreate rather than an update.
-# * Team-scoped ids need the provider configured with clickstack_endpoint, as
-#   the block below does. A provider configured against the Cloud API instead
-#   (clickstack_service_id) rejects any team-scoped call — on that path a
-#   service is a single Couchbase Traces, so drop the "<team_id>/" prefix.
+# * Team-scoped ids need the provider configured with an endpoint, as the
+#   block below does.
 # * The provider version constraint below is a floor, not decoration. If you
 #   delete the "terraform" block per step 1, check your own declaration
 #   requires ${providerVersionConstraint(tileAlerts)} — older providers write
@@ -420,15 +415,13 @@ export function collectImportableResources(
   }
 
   // A connection is only safe to import when the server affirmatively says it
-  // is self-managed. Platform-provisioned connections (ClickHouse Cloud) can't
-  // be managed by the provider, and `undefined` means nobody has recorded the
-  // provenance — so both fall back to reference-only locals.
+  // is self-managed. Platform-provisioned connections can't be managed by the
+  // provider, and `undefined` means nobody has recorded the provenance — so
+  // both fall back to reference-only locals.
   //
-  // The safe floor is deliberate. No client-side signal distinguishes Cloud
-  // from self-hosted: IS_CLICKHOUSE_BUILD marks the bundled ClickStack
-  // distribution (itself self-hosted), and an origin/domain check breaks on
-  // custom domains and misreads the public `*.clickhouse.com` demo servers.
-  // Only the server knows, via Connection.platformProvisioned.
+  // The safe floor is deliberate. No client-side signal says whether a
+  // connection is platform-provisioned; only the server knows, via
+  // Connection.platformProvisioned.
   //
   // Nothing populates that field yet, so today every connection takes the
   // locals path — the same behaviour as before it existed.

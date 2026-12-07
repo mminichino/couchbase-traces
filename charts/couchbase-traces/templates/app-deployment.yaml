@@ -148,6 +148,10 @@ spec:
             {{- end }}
             - name: OTEL_SERVICE_NAME
               value: {{ .Values.app.otelServiceName | quote }}
+            {{- if .Values.app.allowPlaintextSecrets }}
+            - name: CBT_ALLOW_PLAINTEXT_SECRETS
+              value: "true"
+            {{- end }}
             {{- if ne .Values.app.webhookHostnameAllowlist "" }}
             - name: WEBHOOK_HOSTNAME_ALLOWLIST
               value: {{ .Values.app.webhookHostnameAllowlist | quote }}
@@ -158,7 +162,7 @@ spec:
                   name: {{ $secretName }}
                   key: {{ .Values.auth.secretKeys.expressSessionSecret }}
                   optional: true
-            - name: TOKEN_ENCRYPTION_KEY
+            - name: CBT_MASTER_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ $secretName }}

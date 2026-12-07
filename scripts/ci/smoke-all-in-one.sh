@@ -68,7 +68,10 @@ fi
 # Default Docker /dev/shm (64 MiB) is too small for CB beam/memcached.
 SMOKE_MEMORY="${SMOKE_MEMORY:-8g}"
 SMOKE_SHM_SIZE="${SMOKE_SHM_SIZE:-1g}"
+# The image does not generate a master key, and production refuses to start
+# without one (DEPLOY.md, "Secrets at rest").
 docker run -d --name "$NAME" --memory="${SMOKE_MEMORY}" --shm-size="${SMOKE_SHM_SIZE}" \
+  -e CBT_MASTER_KEY="$(openssl rand -hex 32)" \
   -p "${APP_PORT}:8080" \
   $([ "$HEALTH_ONLY" = 0 ] && echo "-p ${OTLP_PORT}:4318") \
   "$IMAGE"

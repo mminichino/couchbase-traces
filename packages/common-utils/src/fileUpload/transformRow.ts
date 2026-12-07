@@ -1,3 +1,4 @@
+import { isUnsafeIntegerString } from './largeIntegers';
 import { normalizeSeverityToken } from './logPatterns';
 import { parseTimestampValue } from './timestamps';
 import type { FieldValueType, UploadMapping, UploadRowError } from './types';
@@ -40,6 +41,13 @@ function coerceValue(
       const num = Number(str);
       if (!str || Number.isNaN(num) || !Number.isFinite(num)) {
         return { ok: false, reason: `Cannot coerce "${str}" to number` };
+      }
+      if (isUnsafeIntegerString(str)) {
+        // Rounding would silently change the stored value.
+        return {
+          ok: false,
+          reason: `Integer "${str}" is outside the safe number range; use the string type`,
+        };
       }
       return { ok: true, value: num };
     }

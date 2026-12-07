@@ -1,3 +1,4 @@
+import { findAllPaged } from '@/metadata/migrations/paging';
 import { iso } from '@/metadata/schemas/common';
 import { MembershipDocSchema } from '@/metadata/schemas/membership';
 import { type TeamDoc, TeamDocSchema } from '@/metadata/schemas/team';
@@ -33,9 +34,8 @@ export async function migrateV2ToV3RbacRoles(
   const { kv, find } = store;
   const at = iso(now());
 
-  const teamRows = await find.find<unknown>('teams', {
+  const teamRows = await findAllPaged<unknown>(find, 'teams', {
     present: ['createdAt'],
-    orderBy: [{ field: 'createdAt', dir: 'asc' }],
   });
 
   const teamRoleIdsById = new Map<string, string[]>();
@@ -87,7 +87,7 @@ export async function migrateV2ToV3RbacRoles(
 
   // Normalize memberships and backfill `editor` on non-Admin memberships when
   // neither the team nor the membership specifies any role yet (A2 Work Item 2).
-  const allMemberRows = await find.find<unknown>('memberships', {
+  const allMemberRows = await findAllPaged<unknown>(find, 'memberships', {
     present: ['teamId'],
   });
   for (const mRow of allMemberRows) {
@@ -113,10 +113,9 @@ export async function migrateV2ToV3RbacRoles(
     }
   }
 
-  const rows = await find.find<unknown>('users', {
+  const rows = await findAllPaged<unknown>(find, 'users', {
     where: { isVirtual: true },
     present: ['team', 'createdBy'],
-    orderBy: [{ field: 'createdAt', dir: 'asc' }],
   });
 
   let orgKeysBackfilled = 0;

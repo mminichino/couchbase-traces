@@ -246,7 +246,7 @@ describe('couchbase metadata', () => {
     await m.getKeyValues({
       chartConfig: {
         ...chart,
-        where: "(1=1 /** no values selected for variable 'svc' */)",
+        where: '(1=1)',
         whereLanguage: 'sql',
       },
       keys: ['SeverityText'],

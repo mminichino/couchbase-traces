@@ -31,6 +31,7 @@ import {
   useUpdateSecurityMemberRoles,
 } from '@/usePrivileges';
 
+import { AdminTeamNote } from './AdminTeamNote';
 import { readTeamErrorMessage } from './TeamsManagementSection';
 
 type TeamMembersModalProps = {
@@ -187,6 +188,8 @@ export function TeamMembersModal({ team, onClose }: TeamMembersModalProps) {
             </Button>
           </Group>
         )}
+
+        <AdminTeamNote testId="team-modal-admin-team-note" />
 
         <form onSubmit={handleInviteEmail}>
           <Group align="flex-end" gap="xs">

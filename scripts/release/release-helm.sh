@@ -90,7 +90,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-helm lint --strict "$CHART_DIR" >/dev/null
+# The reporter is on by default and requires a token (or an existing Secret).
+helm lint --strict "$CHART_DIR" --set auth.reporterToken="$(printf '%032d' 0)" >/dev/null
 helm package "$CHART_DIR" --destination "$PKG_DIR" >/dev/null
 
 ARCHIVE_NAME="couchbase-traces-${VERSION}.tgz"

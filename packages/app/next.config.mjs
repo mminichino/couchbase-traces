@@ -190,7 +190,7 @@ const nextConfig = {
         output: 'standalone',
       }
     : {}),
-  ...(process.env.NEXT_PUBLIC_CLICKHOUSE_BUILD
+  ...(process.env.NEXT_PUBLIC_CBT_BUILD
     ? {
         assetPrefix: '/couchbase-traces',
         basePath: '/couchbase-traces',

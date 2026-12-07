@@ -300,6 +300,60 @@ describe('POST /couchbase/test', () => {
       tlsCaCertificate: couchbaseConnection.tlsCaCertificate,
     });
   });
+
+  it('refuses a mismatched host without sending any credential', async () => {
+    mockGetConnectionById.mockResolvedValue(couchbaseConnection);
+    const res = await request(makeApp()).post('/couchbase/test').send({
+      host: 'couchbase://attacker.example.net',
+      username: 'reader',
+      connectionId: CONNECTION_ID,
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.error.code).toBe('INVALID_CONNECTION');
+    expect(mockTestConnection).not.toHaveBeenCalled();
+    expect(res.text).not.toContain('top-secret');
+  });
+
+  it('refuses a mismatched CA certificate without sending the password', async () => {
+    mockGetConnectionById.mockResolvedValue(couchbaseConnection);
+    const res = await request(makeApp()).post('/couchbase/test').send({
+      host: 'couchbase://cb.example.com',
+      username: 'reader',
+      tlsCaCertificate: '-----BEGIN CERTIFICATE-----other',
+      connectionId: CONNECTION_ID,
+    });
+    expect(res.status).toBe(400);
+    expect(mockTestConnection).not.toHaveBeenCalled();
+  });
+
+  it('matches the stored host regardless of case', async () => {
+    mockGetConnectionById.mockResolvedValue(couchbaseConnection);
+    mockTestConnection.mockResolvedValue({ success: true });
+    const res = await request(makeApp()).post('/couchbase/test').send({
+      host: 'couchbase://CB.Example.com',
+      connectionId: CONNECTION_ID,
+    });
+    expect(res.status).toBe(200);
+    expect(mockTestConnection.mock.calls[0][0]).toMatchObject({
+      password: 'top-secret',
+    });
+  });
+
+  it('tests a new host with a typed password and no stored CA', async () => {
+    mockGetConnectionById.mockResolvedValue(couchbaseConnection);
+    mockTestConnection.mockResolvedValue({ success: true });
+    const res = await request(makeApp()).post('/couchbase/test').send({
+      host: 'couchbase://other.example.net',
+      username: 'reader',
+      password: 'typed-pw',
+      connectionId: CONNECTION_ID,
+    });
+    expect(res.status).toBe(200);
+    const sent = mockTestConnection.mock.calls[0][0];
+    expect(sent.password).toBe('typed-pw');
+    expect(sent.tlsCaCertificate).toBeUndefined();
+  });
 });
 
 describe('POST /couchbase/test-source', () => {

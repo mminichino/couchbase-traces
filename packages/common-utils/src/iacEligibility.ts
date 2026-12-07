@@ -66,7 +66,7 @@ function tileName(tile: { config?: unknown } | undefined): string | undefined {
  * True when a tile alert's tile can be addressed in generated Terraform.
  *
  * Tile ids are server-assigned, so the provider exposes them as a computed
- * `tile_ids` map on `clickhouse_clickstack_dashboard`, keyed by tile name —
+ * `tile_ids` map on `cbt_dashboard`, keyed by tile name —
  * and a tile whose name is blank or shared with another tile is absent from
  * that map. An alert on one can only ever pin the literal id the server
  * happens to hold today, which the next dashboard apply is free to re-mint,
@@ -135,7 +135,7 @@ const RAW_SQL_EXPORTABLE_DISPLAY_TYPES: ReadonlySet<string> = new Set([
  *
  * The documented flow is `terraform plan -generate-config-out` then `apply`.
  * The provider authenticates with a Personal API Access Key, so it reads
- * through the key-authenticated external API v2 — which is HyperDX's own
+ * through the key-authenticated external API v2 — which is Couchbase Traces' own
  * allowlist converter, not a path around it. Anything that converter cannot
  * represent comes back either dropped (PromQL, handled at the tile level) or
  * substituted with `defaultTileConfig`, an empty Line chart. The write path
@@ -214,7 +214,7 @@ export function isImportableDashboard(dashboard: {
 }
 
 /**
- * A PromQL source has no `clickhouse_clickstack_source` representation — the
+ * A PromQL source has no `cbt_source` representation — the
  * provider models the legacy store-backed kinds. Emitting one produces an import
  * block for a resource the provider cannot read, which fails the plan. Same
  * shape as the tile-alert rule: eligibility decided once, here.

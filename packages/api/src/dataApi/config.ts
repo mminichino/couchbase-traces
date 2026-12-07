@@ -33,6 +33,9 @@ export function getDataApiConfig() {
     kvTimeoutMs: intEnv('CBT_DATA_API_KV_TIMEOUT_MS', 10_000),
     queryTimeoutMs: intEnv('CBT_DATA_API_QUERY_TIMEOUT_MS', 30_000),
     rateLimitMax: intEnv('CBT_DATA_API_RATE_LIMIT_MAX', 6_000),
+    // Basic auth with a user's password. On by default; "false" leaves API keys
+    // (Basic, ApiKey, Bearer) as the only way in.
+    passwordAuth: env.CBT_DATA_API_PASSWORD_AUTH !== 'false',
     defaultTimestampField:
       env.CBT_DATA_API_DEFAULT_TIMESTAMP_FIELD?.trim() || '@timestamp',
     autoCreateSources:

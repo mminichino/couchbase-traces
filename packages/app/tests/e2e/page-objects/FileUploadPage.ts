@@ -79,9 +79,11 @@ export class FileUploadPage {
   async startImportAndWaitForCompletion(expectedWritten: string) {
     await expect(this.startImportButton).toBeEnabled({ timeout: 10_000 });
     await this.startImportButton.click();
-    await expect(this.importStatusStep).toBeVisible({ timeout: 15_000 });
+    // The import request provisions the new collection and index first and only
+    // returns once they are online; the API bounds that wait at 60 s by default.
+    await expect(this.importStatusStep).toBeVisible({ timeout: 90_000 });
     await expect(this.jobStatusBadge).toHaveText('completed', {
-      timeout: 30_000,
+      timeout: 60_000,
     });
     await expect(this.rowsWrittenText).toHaveText(expectedWritten);
   }

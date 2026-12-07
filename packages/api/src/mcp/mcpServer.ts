@@ -26,7 +26,7 @@ const SERVER_INSTRUCTIONS = [
   'structured, chart-ready results:',
   BUILDER_TOOLS_LIST,
   '',
-  'Do NOT reach for cbt_sql first. Raw SQL is a last resort, reserved for',
+  'Do NOT reach for cbt_sql first. Raw SQL++ is a last resort, reserved for',
   `queries the builder tools genuinely cannot express — ${SQL_FALLBACK_CRITERIA}.`,
   'A single-source aggregation, top-N, time-series, or row browse must always',
   'use a builder tool.',

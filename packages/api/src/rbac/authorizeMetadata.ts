@@ -1,8 +1,9 @@
 import { CouchbaseQueryError } from '@couchbase-traces/common-utils/dist/couchbase/errors';
+import { containsCurlCall } from '@couchbase-traces/common-utils/dist/couchbase/explainKeyspaces';
 import {
-  containsCurlCall,
-  containsSqlSubqueryOrKeyspaceKeyword,
-} from '@couchbase-traces/common-utils/dist/couchbase/explainKeyspaces';
+  checkSqlFragment,
+  type SqlFragmentKind,
+} from '@couchbase-traces/common-utils/dist/couchbase/sqlFragment';
 import type {
   DataClient as RawCouchbaseDataClient,
   Keyspace,
@@ -31,6 +32,7 @@ import {
   type SourceLike,
   toDateTuple,
 } from './sourceAccess';
+import { resolveTimestampExpression } from './sourceTimestamps';
 
 const defaultRange = (range: unknown): [Date, Date] =>
   toDateTuple(range) ?? [new Date(Date.now() - 3600_000), new Date()];
@@ -93,15 +95,15 @@ function hydrateKeyConditions(
 async function assertNoForbiddenMetadataSql(
   fragment: string | undefined,
   authCtx: Partial<QueryAuthContext>,
+  kind: SqlFragmentKind = 'expression',
 ): Promise<void> {
   if (
     fragment &&
-    (containsCurlCall(fragment) ||
-      containsSqlSubqueryOrKeyspaceKeyword(fragment))
+    (containsCurlCall(fragment) || !checkSqlFragment(fragment, kind).ok)
   ) {
     return denyQueryAccess({
       reason:
-        'Subqueries and keyspace references are not allowed in metadata expressions',
+        'Only plain SQL++ expressions are allowed in metadata calls: no subqueries, keyspace references, comments or statements',
       statement: fragment,
       authCtx,
     });
@@ -184,6 +186,29 @@ export async function executeAuthorizedMetadataOp(args: {
       authCtx,
     });
 
+  // The timestamp expression comes from the source that maps the keyspace;
+  // only an unmapped keyspace (the source wizard) takes the client's value,
+  // and then only when it is a structurally valid expression (v1.2.1 C2).
+  function tsFor<F extends string | undefined>(
+    tc: {
+      connectionId: string;
+      databaseName: string;
+      scopeName?: string;
+      tableName: string;
+    },
+    clientValue: unknown,
+    fallback: F,
+  ): string | F {
+    const source = findSourcesMatchingKeyspace(teamSources, tc.connectionId, {
+      bucket: tc.databaseName,
+      scope: tc.scopeName || 'default',
+      collection: tc.tableName,
+    }).find(s => hasSourcePrivilege(eff, s, 'read'));
+    return (
+      resolveTimestampExpression({ clientValue, fallback, source }) ?? fallback
+    );
+  }
+
   try {
     switch (op) {
       case 'serverVersion': {
@@ -220,7 +245,11 @@ export async function executeAuthorizedMetadataOp(args: {
           ...extractTc(payload),
           expression: String(payload.expression ?? ''),
         };
-        await assertNoForbiddenMetadataSql(tc.expression, authCtx);
+        await assertNoForbiddenMetadataSql(
+          tc.expression,
+          authCtx,
+          'selectList',
+        );
         await authKs(tc, true);
         return await withInternalMetadataBypass(() =>
           meta.validateExpression(tc),
@@ -234,9 +263,11 @@ export async function executeAuthorizedMetadataOp(args: {
           ...tc,
           column: String(payload.column ?? ''),
           dateRange: toDateTuple(payload.dateRange),
-          timestampValueExpression: payload.timestampValueExpression
-            ? String(payload.timestampValueExpression)
-            : undefined,
+          timestampValueExpression: tsFor(
+            tc,
+            payload.timestampValueExpression,
+            undefined,
+          ),
         };
         return await withInternalMetadataBypass(() =>
           op === 'mapKeys'
@@ -258,8 +289,10 @@ export async function executeAuthorizedMetadataOp(args: {
           meta.getMetricNames({
             ...tc,
             dateRange: defaultRange(payload.dateRange),
-            timestampValueExpression: String(
-              payload.timestampValueExpression ?? 'TimeUnix',
+            timestampValueExpression: tsFor(
+              tc,
+              payload.timestampValueExpression,
+              'TimeUnix',
             ),
             namePattern: payload.namePattern
               ? String(payload.namePattern)
@@ -281,10 +314,11 @@ export async function executeAuthorizedMetadataOp(args: {
           tableName: String(from.tableName ?? ''),
         };
         await authKs(ksArgs, false);
-        const tsExpr =
-          typeof cc.timestampValueExpression === 'string'
-            ? cc.timestampValueExpression
-            : 'TimestampTime';
+        const tsExpr = tsFor(
+          ksArgs,
+          cc.timestampValueExpression,
+          'TimestampTime',
+        );
         if (op === 'valuesDistribution') {
           const key = String(payload.key ?? '');
           await assertNoForbiddenMetadataSql(key, authCtx);
@@ -307,14 +341,14 @@ export async function executeAuthorizedMetadataOp(args: {
           : [];
         for (const k of keys) await assertNoForbiddenMetadataSql(k, authCtx);
         if (cc.whereLanguage === 'sql' && typeof cc.where === 'string') {
-          await assertNoForbiddenMetadataSql(cc.where, authCtx);
+          await assertNoForbiddenMetadataSql(cc.where, authCtx, 'boolean');
         }
         const filters = Array.isArray(cc.filters)
           ? cc.filters.filter(isFilterItem)
           : undefined;
         for (const f of filters ?? []) {
           if (f.type === 'sql')
-            await assertNoForbiddenMetadataSql(f.condition, authCtx);
+            await assertNoForbiddenMetadataSql(f.condition, authCtx, 'boolean');
         }
         return await withInternalMetadataBypass(() =>
           meta.getKeyValues({

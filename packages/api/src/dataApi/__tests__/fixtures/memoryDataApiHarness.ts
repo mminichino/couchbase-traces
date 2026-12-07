@@ -156,7 +156,18 @@ export function createMemoryCouchbaseCollection() {
     createdCollections,
     async query(sql: string, opts?: { parameters?: Record<string, unknown> }) {
       const params = opts?.parameters ?? {};
-      if (sql.startsWith('CREATE ')) {
+      // Catalog reads used by upload provisioning. Created collections are
+      // visible immediately and every index is online with no primary index.
+      if (sql.includes('FROM system:keyspaces')) {
+        const visible = createdCollections.some(
+          entry => entry.split('.', 2)[1] === params.collection,
+        );
+        return { rows: [visible ? 1 : 0] };
+      }
+      if (sql.includes('FROM system:indexes')) {
+        return { rows: [sql.includes('is_primary') ? 0 : 'online'] };
+      }
+      if (sql.startsWith('CREATE ') || sql.startsWith('DROP ')) {
         return { rows: [] };
       }
       if (sql.startsWith('SELECT RAW COUNT(1)')) {

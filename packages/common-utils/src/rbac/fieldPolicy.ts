@@ -5,10 +5,7 @@ import { quoteIdent, type SqlPP, sqlpp } from '@/couchbase/sqlpp';
 import { matchLinearWildcard } from './evaluate';
 import type { FieldGrant } from './privileges';
 
-export const ALWAYS_ALLOWED_INTERNAL_FIELDS: readonly string[] = [
-  ROW_ID_ALIAS,
-  '__hdx_id',
-];
+export const ALWAYS_ALLOWED_INTERNAL_FIELDS: readonly string[] = [ROW_ID_ALIAS];
 
 export const DEFAULT_STRUCTURAL_FIELDS: readonly string[] = [
   'Timestamp',

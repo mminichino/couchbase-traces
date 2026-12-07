@@ -181,6 +181,9 @@ Validate chart values early so invalid configurations fail at render/lint time.
 {{- if and (eq .Values.auth.existingSecret "") (ne .Values.auth.reporterToken "") (lt (len .Values.auth.reporterToken) 32) -}}
 {{- fail "auth.reporterToken must be at least 32 characters" -}}
 {{- end -}}
+{{- if and .Values.reporter.enabled (eq .Values.auth.existingSecret "") (eq .Values.auth.reporterToken "") -}}
+{{- fail "reporter.enabled=true requires auth.reporterToken (>= 32 chars) or auth.existingSecret (with a reporter-token key); set reporter.enabled=false to disable the reporter" -}}
+{{- end -}}
 {{- if not (has .Values.otelCollector.mode (list "opamp" "standalone")) -}}
 {{- fail "otelCollector.mode must be either \"opamp\" or \"standalone\"" -}}
 {{- end -}}

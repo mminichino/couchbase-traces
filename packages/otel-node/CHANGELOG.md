@@ -1,5 +1,11 @@
 # @couchbase-traces/otel-node
 
+## 1.2.1
+
+### Patch Changes
+
+- Version bump with the lock-stepped release.
+
 ## 1.2.0
 
 ### Minor Changes

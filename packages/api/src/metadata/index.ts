@@ -9,6 +9,7 @@ import type {
   MetadataReadiness,
   MetadataStore,
 } from '@/metadata/types';
+import { enforceSecretEncryptionPolicy } from '@/utils/tokenEncryption';
 
 export * from '@/metadata/errors';
 export * from '@/metadata/ids';
@@ -59,6 +60,9 @@ export async function startMetadataStore(
   } = {},
 ): Promise<void> {
   const env = o.env ?? process.env;
+  // C3: before connecting, so a production process without a master key never
+  // reads or writes a secret (the alert task and serverless paths skip server.ts).
+  enforceSecretEncryptionPolicy();
   // Throws MetadataConfigError naming the missing variable (fail fast, C1).
   const cfg = loadMetadataConfig(env);
   // Integration fixtures may have started one already; never leak it.

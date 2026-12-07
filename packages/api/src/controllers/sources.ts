@@ -1,3 +1,4 @@
+import { timestampExpressionError } from '@couchbase-traces/common-utils/dist/couchbase/timestampExpr';
 import { SourceSchemaNoId } from '@couchbase-traces/common-utils/dist/types';
 
 import { getMetadataStore } from '@/metadata';
@@ -13,6 +14,23 @@ function rejectMetaBucketSource(source: SourceInput): void {
   }
 }
 
+/**
+ * The stored timestamp expressions are the only ones a query ever renders
+ * (chart configs cannot supply their own), so they are checked on every save.
+ * An absent or empty value is left to the schema.
+ */
+function rejectInvalidTimestamps(source: SourceInput): void {
+  for (const key of [
+    'timestampValueExpression',
+    'bucketTimestampValueExpression',
+  ]) {
+    const value: unknown = Reflect.get(source, key);
+    if (value == null || value === '') continue;
+    const err = timestampExpressionError(value);
+    if (err) throw new Api400Error(`Invalid ${key}: ${err}`);
+  }
+}
+
 export function getSources(team: string) {
   return getMetadataStore().sources.list(team);
 }
@@ -22,8 +40,9 @@ export function getSource(team: string, sourceId: string) {
   return getMetadataStore().sources.get(team, sourceId);
 }
 
-export function createSource(team: string, source: SourceInput) {
+export async function createSource(team: string, source: SourceInput) {
   rejectMetaBucketSource(source);
+  rejectInvalidTimestamps(source);
   return getMetadataStore().sources.create(team, source);
 }
 
@@ -39,6 +58,7 @@ export async function updateSource(
   source: SourceInput,
 ) {
   rejectMetaBucketSource(source);
+  rejectInvalidTimestamps(source);
   const store = getMetadataStore();
   const existing = await store.sources.get(team, sourceId);
   if (!existing) return null;

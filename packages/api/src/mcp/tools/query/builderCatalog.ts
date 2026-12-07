@@ -28,5 +28,5 @@ export const SQL_FALLBACK_CRITERIA =
  * generic so a single string works for every builder tool.
  */
 export const PREFER_BUILDER_OVER_SQL_NUDGE =
-  'PREFER THIS over cbt_sql. Only drop to raw SQL for things the ' +
+  'PREFER THIS over cbt_sql. Only drop to raw SQL++ for things the ' +
   `builder tools cannot express — ${SQL_FALLBACK_CRITERIA}.`;

@@ -194,6 +194,22 @@ describe('grantDraft helpers & RoleEditorModal RLS/FLS support', () => {
     });
     expect(screen.getByTestId('role-save-button')).not.toBeDisabled();
 
+    // M10: team placeholders are ids only, and `{{user.teams}}` is flagged.
+    expect(screen.getByTestId('row-filter-team-help')).toHaveTextContent(
+      /team ids, not names/i,
+    );
+    expect(
+      screen.queryByTestId('row-filter-user-teams-warning'),
+    ).not.toBeInTheDocument();
+    fireEvent.change(exprInput, {
+      target: { value: 'TeamId:{{user.teams}}' },
+    });
+    expect(
+      screen.getByTestId('row-filter-user-teams-warning'),
+    ).toBeInTheDocument();
+    fireEvent.change(exprInput, {
+      target: { value: 'ServiceName:{{user.attributes.dept}}' },
+    });
     // Open preview drawer and trigger preview mutation
     fireEvent.click(screen.getByTestId('preview-grant-grant-0'));
     const runBtn = await screen.findByTestId('run-role-preview-button');

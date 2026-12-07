@@ -128,6 +128,7 @@ export function FileUploadPage() {
                 fields={analysis.fields}
                 mapping={mapping}
                 onChangeMapping={setMapping}
+                canProvisionSources={configData?.canProvisionSources !== false}
                 onBack={() => setStep(1)}
                 onStarted={job => {
                   setActiveJob(job);

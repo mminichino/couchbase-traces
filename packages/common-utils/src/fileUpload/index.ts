@@ -1,5 +1,6 @@
 export * from './analyzer';
 export * from './csvParser';
+export * from './largeIntegers';
 export * from './logPatterns';
 export * from './ndjsonParser';
 export * from './sniff';

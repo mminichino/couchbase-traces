@@ -35,7 +35,10 @@ const cfg: MetadataConfig = loadMetadataConfig({
 });
 const ok = { ok: true, missing: [], building: [] };
 const sharedKv = () => jest.requireMock('@/metadata/couchbase/kv').__shared;
-const fakeCluster = { close: jest.fn().mockResolvedValue(undefined) };
+const fakeCluster = {
+  close: jest.fn().mockResolvedValue(undefined),
+  query: jest.fn().mockResolvedValue({ rows: [] }),
+};
 
 function store(deps: Record<string, unknown> = {}) {
   return new CouchbaseMetadataStore(cfg, {

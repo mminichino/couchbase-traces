@@ -12,6 +12,9 @@ export type UploadConfig = {
   batchSize: number;
   writerConcurrency: number;
   kvTimeoutMs: number;
+  /** Upper bound for a new collection and its index to become usable. */
+  provisionTimeoutMs: number;
+  provisionPollIntervalMs: number;
 };
 
 function parsePositiveInt(
@@ -48,5 +51,15 @@ export function getUploadConfig(
       256,
     ),
     kvTimeoutMs: parsePositiveInt(env.CBT_UPLOAD_KV_TIMEOUT_MS, 10_000, 60_000),
+    provisionTimeoutMs: parsePositiveInt(
+      env.CBT_UPLOAD_PROVISION_TIMEOUT_MS,
+      60_000,
+      300_000,
+    ),
+    provisionPollIntervalMs: parsePositiveInt(
+      env.CBT_UPLOAD_PROVISION_POLL_MS,
+      250,
+      5000,
+    ),
   };
 }

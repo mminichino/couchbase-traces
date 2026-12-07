@@ -2,6 +2,73 @@
 
 Release-level highlights. Upstream history is in docs/upstream/CHANGELOG.md.
 
+## v1.2.1 — 2026-12-06
+
+<!-- cbt-release-notes version=1.2.1 inputs=v121-release -->
+
+**Couchbase Traces 1.2.1**
+
+Security, data-correctness, and upgrade hardening for 1.2.0. Upgrades from
+v1.1.x are supported and covered by a release-gate test. Requires Couchbase
+Server Enterprise 8.0 or later. No breaking changes to the wire contracts.
+
+### 🔒 Security
+
+- **Structural SQL++ fragment validation**: `where`, `filters[].sql`, `sql_ast`,
+  `aggCondition`, `having`, and SQL in `select`, `groupBy` and `orderBy` must
+  parse as one comment-free boolean or value expression with balanced
+  parentheses and no statements, subqueries, keyspace references or `system:`.
+  Valid fragments no longer need `rawQuery`; users with a row filter or field
+  grant on a source cannot use SQL fragments. The row predicate is rendered
+  last, as `WHERE (rowPredicate) AND (rest)`.
+- **Timestamp expressions come from the source**: client-supplied
+  `timestampValueExpression` and `bucketTimestampValueExpression` are ignored
+  and validated when a source is saved.
+- **Secrets encrypted at rest**: `CBT_MASTER_KEY` (alias `TOKEN_ENCRYPTION_KEY`)
+  seals connection, webhook and SSO secrets. Production refuses to start without
+  a key unless `CBT_ALLOW_PLAINTEXT_SECRETS=true`; existing plaintext values are
+  re-encrypted by the v7 migration.
+- **Team ids in row filters**: `{{user.teams}}` expands to immutable team ids
+  and `{{team.id}}` is new; name-based filters are migrated or flagged.
+- `/couchbase/test` reuses the stored password only when host and CA match the
+  stored connection.
+- OIDC discovery and JWKS fetches go through `ssrfSafeFetch`, which pins the
+  resolved address at connect time, refuses private ranges and redirects to
+  them, and applies timeouts.
+- Data API Basic auth is rate-limited with lockout; `CBT_DATA_API_PASSWORD_AUTH`
+  turns it off.
+
+### 🐛 Fixes
+
+- NDJSON upload parsing is linear and aborts a pending line above `maxDocBytes`.
+- CSV `""` split across a chunk boundary parses correctly.
+- Integers above 2^53 are inferred as `string` and round-trip exactly.
+- Upload into a new source waits for the collection, drops the primary index,
+  uses a provisioning credential, and hides "New source" when none is
+  configured.
+- Metadata migrations v2–v4 are paged; the lease is retried or fails loudly;
+  upgraded alerts get a `runAs` backfill (v7).
+- `helm template` fails when the reporter is enabled with no token or existing
+  Secret.
+- `yarn install` is the clean-clone bootstrap; `make dev` no longer fails in
+  `couchbase-init` and exits non-zero when init fails.
+
+### 📚 Identity and documentation
+
+- Generated infrastructure-as-code targets the `cbt` provider; remaining
+  ClickHouse and HyperDX wording is removed from the UI and MCP tool text.
+- `LICENSE` adds the 2026 copyright line; `NOTICE` and
+  `licenses/Apache-2.0-ClickHouse.txt` stay for the ported telemetry code.
+- `DEPLOY.md` documents every `CBT_*` variable the code reads (checked by
+  `scripts/ci/check-env-docs.mjs`), the v1.1.x upgrade path, Admin-team
+  superusers, and shared storage for uploads across replicas.
+
+### Images
+
+`ghcr.io/mminichino/couchbase-traces`, `-ingest`, `-reporter` and
+`-otel-collector`, tagged `1.2.1`, `1.2`, `1` and `latest`; Helm chart
+`couchbase-traces-1.2.1`.
+
 ## v1.2.0 — 2026-12-06
 
 <!-- cbt-release-notes version=1.2.0 inputs=v120-release -->
@@ -17,27 +84,28 @@ SSO.
 ### ✨ Features
 
 - **Multi-team workspaces & RBAC (`A0`–`A2`)**: users can belong to multiple
-  teams with instant team switching (`x-cbt-team`), built-in roles (`admin`,
-  `editor`, `viewer`, `ingest_only`) plus custom roles across 14 feature areas,
+  teams with instant team switching (`x-cbt-team`), built-in roles (`superuser`,
+  `admin`, `editor`, `viewer`) plus custom roles across 16 feature areas,
   sub-features, source wildcard grants, org-scoped API keys, alert `runAs`
-  execution principals, AES-256-GCM envelope encryption (`CBT_MASTER_KEY`) for
-  sensitive secrets at rest, and structured audit logging across `cbt_meta` and
-  stdout.
+  execution principals, AES-256-GCM envelope encryption (`TOKEN_ENCRYPTION_KEY`)
+  for SSO provider secrets at rest, and structured audit logging across
+  `cbt_meta` and stdout.
 - **Governed query authorization, RLS & FLS (`A3`–`A4`)**: server-rendered
   `/couchbase/query-config`, `EXPLAIN` keyspace gating on raw SQL++
   (`/couchbase/query`), parameterized row-level security predicates (`lucene` or
   AST-restricted SQL++ with `$user.*` / `$team.*` variables), and field-level
   projection/masking (`allow`, `deny`, `sha256`, `redact`) with live role
   preview.
-- **Document & Bulk Data API (`A5`)**: wire-compatible
-  single-document CRUD, optimistic concurrency (`if_seq_no` / `if_primary_term`
-  mapped to Couchbase CAS), streaming `_bulk` NDJSON ingestion (plain + gzip),
-  Query DSL `_count`, `_delete_by_query`, `_update_by_query` with restricted
-  field scripts, async `_tasks`, and standalone shipper listener (`9220`).
+- **Document & Bulk Data API (`A5`)**: wire-compatible single-document CRUD,
+  optimistic concurrency (`if_seq_no` / `if_primary_term` mapped to Couchbase
+  CAS), streaming `_bulk` NDJSON ingestion (plain + gzip), Query DSL `_count`,
+  `_delete_by_query`, `_update_by_query` with restricted field scripts, async
+  `_tasks`, and a standalone shipper listener (`4330`, `CBT_DATA_API_PORT`).
 - **Browser file upload (`A6`)**: streaming chunked CSV, NDJSON, and structured
-  log upload wizard (up to 500 MB) with automatic schema/timestamp inference,
-  field type overrides, new or existing source targeting, and background KV
-  batch import jobs.
+  log upload wizard (default limit 100 MB, hard cap 1 GB via
+  `CBT_UPLOAD_MAX_BYTES`) with automatic schema/timestamp inference, field type
+  overrides, new or existing source targeting, and background KV batch import
+  jobs.
 - **Data & visual reporting (`A7`–`A8`)**: streaming and background CSV, NDJSON,
   and multi-tile ZIP exports with CSV formula-injection mitigation, plus
   headless Playwright Chromium dashboard PDF & PNG rendering via the isolated
@@ -46,8 +114,9 @@ SSO.
 - **Enterprise SSO — OIDC & SAML 2.0 (`A9`–`A10`)**: multi-provider OIDC
   (Authorization Code + S256 PKCE, discovery, encrypted client secrets) and SAML
   2.0 (SP metadata, XML signature verification, encrypted assertions, Replay
-  cache, SP- and IdP-initiated Single Logout), JIT user provisioning, group-to-team
-  and group-to-role claim mapping, and emergency local-admin recovery.
+  cache, SP- and IdP-initiated Single Logout), JIT user provisioning,
+  group-to-team and group-to-role claim mapping, and emergency local-admin
+  recovery.
 - **Security hardening (`A11`)**: global CSRF session guard on state-changing
   cookie routes, session rotation on password/OIDC/SAML login, strict SSRF
   validation on IdP discovery and webhooks, store-scoped privilege caching with
@@ -55,16 +124,23 @@ SSO.
 
 ### ⚠️ Upgrade notes
 
-- **Automatic `cbt_meta` forward migration (`v1` → `v6`)**: existing `v1.1.x`
-  deployments migrate automatically on startup, backfilling memberships,
-  built-in roles, source aliases, envelope-encrypted credentials, and new
-  security/data/reporting collections (`roles`, `memberships`, `audit_logs`,
-  `org_api_keys`, `sso_providers`, `user_identities`, `auth_transactions`,
-  `data_tasks`, `upload_jobs`, `report_jobs`, `report_chunks`, `render_tokens`).
-- **Secrets encryption (`CBT_MASTER_KEY`)**: set `CBT_MASTER_KEY` (32-byte
-  base64/hex key) in production to envelope-encrypt connection passwords,
-  webhook secrets, and SSO provider keys at rest; development setups derive a
-  deterministic key from `SESSION_SECRET` with a startup warning.
+- **Automatic `cbt_meta` forward migration (schema `v1` → `v6`)**: existing
+  `v1.1.x` deployments (schema `v1`) migrate automatically on first start,
+  backfilling memberships (and elevating the original team to the `Admin` team),
+  normalizing role ids, and adding source aliases. The release also adds the
+  `memberships`, `roles`, `audit_logs`, `data_tasks`, `upload_jobs`,
+  `report_jobs`, `report_chunks`, `auth_providers` and `identities` collections
+  to the `cbt_meta` bucket, plus their indexes. Organization API keys are
+  virtual users in the existing `users` collection, not a separate collection.
+- **SSO secret encryption (`TOKEN_ENCRYPTION_KEY`)**: v1.2.0 reads the key from
+  `TOKEN_ENCRYPTION_KEY` (32-byte base64 or 64-character hex). With it set, SSO
+  provider client secrets and signing keys are encrypted at rest with
+  AES-256-GCM; without it they are stored unencrypted. Connection passwords and
+  webhook secrets are **not** encrypted in v1.2.0, and the variable is not
+  required in production. There is no key derivation from `SESSION_SECRET`.
+  Later releases rename the variable to `CBT_MASTER_KEY` (the old name stays an
+  alias) and encrypt connection and webhook secrets as well; see
+  [DEPLOY.md](DEPLOY.md#upgrading-from-v11x).
 
 ### 📋 Supported versions and images
 
@@ -85,8 +161,8 @@ SSO.
 **Couchbase Traces 1.1.4**
 
 Webhook HMAC-SHA256 request signing with zero-downtime secret rotation, complete
-removal of legacy ClickHouse connection identifiers and internal `hdx` naming,
-and zero duplicate-code clones enforced by a blocking `jscpd` CI gate.
+removal of legacy connection identifiers and internal naming, and zero
+duplicate-code clones enforced by a blocking `jscpd` CI gate.
 
 ### ✨ Features
 
@@ -197,15 +273,15 @@ Couchbase scope (for example `logs.app.events`).
 
 **Couchbase Traces 1.1.1**
 
-A maintenance release: the last `@clickhouse/*` packages are gone, replaced
-by Couchbase Traces' own UI components and self-telemetry. The browser bundle
-is about 300 KB (gzip) smaller on first load.
+A maintenance release: the last third-party UI-kit packages are gone, replaced
+by Couchbase Traces' own UI components and self-telemetry. The browser bundle is
+about 300 KB (gzip) smaller on first load.
 
 ### ⚠️ Upgrade notes
 
 - **Renamed setting:** `CLICKSTACK_CAPTURE_HTTP_BODY` is now
-  `CBT_CAPTURE_HTTP_BODY`. The old name is no longer read: if you set it,
-  rename it, or the API and Next.js server stop recording HTTP bodies on their
+  `CBT_CAPTURE_HTTP_BODY`. The old name is no longer read: if you set it, rename
+  it, or the API and Next.js server stop recording HTTP bodies on their
   self-telemetry spans. Nothing else changes; see DEPLOY.md.
 
 ### 🧹 Maintenance
@@ -213,9 +289,9 @@ is about 300 KB (gzip) smaller on first load.
 - **UI**: badges and separators are local components with the same look; the
   ClickHouse UI kit is no longer installed.
 - **Self-telemetry**: the API, task runner and Next.js server use the new
-  `@couchbase-traces/otel-node` package, and the browser RUM and session
-  replay code lives in the app. Session replay records keep the same format,
-  so existing recordings still play.
+  `@couchbase-traces/otel-node` package, and the browser RUM and session replay
+  code lives in the app. Session replay records keep the same format, so
+  existing recordings still play.
 - **Licenses**: the ported Apache-2.0 code is credited in `NOTICE`; the
   dependency license report is regenerated.
 - **CI**: a new check fails on any `@clickhouse/*` dependency or import.
@@ -234,18 +310,17 @@ minutes instead of an hour and a half, and repository cleanups.
 
 - **Setup**: `ingest setup` can set the cluster-wide completed-requests log
   settings, so the product's tagged (`hdx-…`) queries show up in
-  `system:completed_requests`. Set `CBT_COUCHBASE_COMPLETED_THRESHOLD_MS`
-  (`0` logs every request) and optionally `CBT_COUCHBASE_COMPLETED_LIMIT`.
-  Unset leaves the cluster as it is. Setup writes only values that differ,
-  `--dry-run` shows what it would change, and it needs Full Admin or Cluster
-  Admin (without it, setup warns and continues). Capella clusters are skipped
-  with a notice. See DEPLOY.md for the Query memory cost of logging every
-  request.
+  `system:completed_requests`. Set `CBT_COUCHBASE_COMPLETED_THRESHOLD_MS` (`0`
+  logs every request) and optionally `CBT_COUCHBASE_COMPLETED_LIMIT`. Unset
+  leaves the cluster as it is. Setup writes only values that differ, `--dry-run`
+  shows what it would change, and it needs Full Admin or Cluster Admin (without
+  it, setup warns and continues). Capella clusters are skipped with a notice.
+  See DEPLOY.md for the Query memory cost of logging every request.
 
 ### 🐛 Bug Fixes
 
-- **Team settings tests**: "cancel team name editing" no longer reads the
-  "My team" placeholder shown while the team loads; it was the most frequently
+- **Team settings tests**: "cancel team name editing" no longer reads the "My
+  team" placeholder shown while the team loads; it was the most frequently
   retried end-to-end test.
 
 ### 🧹 Maintenance
@@ -253,8 +328,8 @@ minutes instead of an hour and a half, and repository cleanups.
 - CI builds the release images for `linux/amd64` and `linux/arm64` on native
   runners (about 12 minutes each, down from about 95 under emulation). Pull
   requests run them only when Dockerfiles, release scripts, manifests or the
-  lockfile change. A new check fails on the shared-cache pattern that broke
-  the 1.0.0 image build.
+  lockfile change. A new check fails on the shared-cache pattern that broke the
+  1.0.0 image build.
 - The phase specs moved from the repository root to `docs/history/`.
 - The Main workflow no longer triggers on an unused `v1` branch.
 
@@ -264,13 +339,13 @@ minutes instead of an hour and a half, and repository cleanups.
 
 **Couchbase Traces 1.0.2**
 
-A maintenance release: cleanup, two end-to-end test fixes, and a CI check
-that catches the multi-platform image build failure that stopped 1.0.0.
+A maintenance release: cleanup, two end-to-end test fixes, and a CI check that
+catches the multi-platform image build failure that stopped 1.0.0.
 
 ### 🐛 Bug Fixes
 
-- **Dashboards**: the Add menu stays disabled until the dashboard has loaded.
-  A group added right after opening a dashboard could be silently dropped.
+- **Dashboards**: the Add menu stays disabled until the dashboard has loaded. A
+  group added right after opening a dashboard could be silently dropped.
 - **Dashboard tests**: two occasionally retried end-to-end tests now wait for
   the right state instead of racing it: adding a group waits for the save, and
   table cell actions use the hovered cell's own popover rather than one still
@@ -336,15 +411,14 @@ its images and CLI binaries. v1.0.1 fixes both.
 > Tagged (`v1.0.0`) but never published: no images, CLI binaries, or GitHub
 > release exist for it because of D33 and D34. Install 1.0.1 or later.
 
-The first release of Couchbase Traces: the full HyperDX observability product,
-rebranded, running on Couchbase Server Enterprise 8.x and Capella with SQL++ in
-place of ClickHouse. This release includes the 0.1.0 acceptance baseline, which
-was never tagged.
+The first release of Couchbase Traces: a full observability product running on
+Couchbase Server Enterprise 8.x and Capella with SQL++. This release includes
+the 0.1.0 acceptance baseline, which was never tagged.
 
 ### 💥 Breaking Changes
 
-- **Couchbase replaces ClickHouse**: telemetry is stored in Magma collections
-  and queried with SQL++. ClickHouse connections and data cannot be migrated.
+- **Couchbase stores telemetry**: telemetry is stored in Magma collections and
+  queried with SQL++. Data from other stores cannot be migrated.
 - **App metadata is stored in Couchbase**: teams, users, sources, dashboards,
   saved searches, and alerts live in the `cbt_meta` bucket. MongoDB is no longer
   used or supported.

@@ -19,8 +19,8 @@ import type { TerraformSnippet } from './TerraformHelperPanel';
  *
  * `enabled` is the caller's open state, and it gates the whole build: the
  * provider block needs `window.location.origin`, so computing it during
- * render would throw under both Next output modes, including the ClickStack
- * static export where that failure is a build-time crash. Nothing is built
+ * render would throw under both Next output modes, including the static
+ * export where that failure is a build-time crash. Nothing is built
  * until the user opens the surface, which can only happen client-side.
  */
 export function useTerraformSnippets({
@@ -56,7 +56,7 @@ export function useTerraformSnippets({
         // generated config it produces is only durable after a hand edit.
         hint: `Add to your Terraform project, then run \`terraform plan -generate-config-out=generated.tf\` and review before applying. The address is derived from this resource’s id, so it survives a rename in Couchbase Traces.${
           tileAlert
-            ? ' The generated config pins dashboard_id and tile_id as literals — replace them with clickhouse_clickstack_dashboard references before you apply, or a later dashboard apply re-mints the tile id and deletes this alert with the tile it pointed at.'
+            ? ' The generated config pins dashboard_id and tile_id as literals — replace them with cbt_dashboard references before you apply, or a later dashboard apply re-mints the tile id and deletes this alert with the tile it pointed at.'
             : ''
         }`,
         snippet: buildImportBlock({ type, id, name }, teamId),
@@ -67,7 +67,7 @@ export function useTerraformSnippets({
         // convenience. Tucked behind a toggle for the first-time case only.
         label: 'Provider setup',
         collapsible: true,
-        hint: `Add once per Terraform module. Skip if your project already declares the ClickHouse provider${
+        hint: `Add once per Terraform module. Skip if your project already declares the cbt provider${
           tileAlert
             ? `, as long as it requires ${TERRAFORM_PROVIDER_TILE_ALERT_VERSION_CONSTRAINT} — earlier versions cannot model a tile alert`
             : ''

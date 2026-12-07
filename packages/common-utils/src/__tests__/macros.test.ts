@@ -426,7 +426,7 @@ describe('replaceMacros with variables', () => {
           sqlTemplate: 'WHERE $__filter($env)',
           variables,
         }),
-      ).toBe("WHERE (1=1 /** no values selected for variable 'env' */)");
+      ).toBe('WHERE (1=1)');
     });
 
     it('does not expand references that appear in the filters SQL', () => {

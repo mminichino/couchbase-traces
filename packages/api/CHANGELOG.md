@@ -1,5 +1,13 @@
 # @couchbase-traces/api
 
+## 1.2.1
+
+### Patch Changes
+
+- Harden SQL++ fragment validation, source-pinned timestamp expressions, secret
+  encryption at rest, SSRF-safe OIDC fetches, Data API Basic-auth rate limiting,
+  and metadata migrations (v7).
+
 ## 1.2.0
 
 ### Minor Changes

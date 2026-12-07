@@ -499,8 +499,9 @@ function languageSettings(language: TemplateLanguage): LanguageSettings {
   return settings;
 }
 
-const sqlNoOp = (name: string) =>
-  `(1=1 /** no values selected for variable '${name}' */)`;
+// No comment inside: SQL++ fragments are validated as one comment-free
+// expression, and this text is re-validated on its way to the metadata store.
+const SQL_NO_OP = '(1=1)';
 
 /**
  * The variable a macro's name argument refers to, or undefined when the argument
@@ -600,7 +601,7 @@ function expandFilterMacro(args: string[], ctx: VariableContext): string {
     expression = `toString(${variable.expression})`;
   }
 
-  if (variable.values.length === 0) return sqlNoOp(variableName);
+  if (variable.values.length === 0) return SQL_NO_OP;
 
   // SQL++ requires array form (`IN ['a', 'b']`); parenthesized `IN ('a')`
   // is a scalar/subquery and matches nothing.
@@ -621,7 +622,7 @@ function expandConditionalAllMacro(
   const variableName = requireVariableNameArg('conditionalAll', args);
   const variable = requireVariable(ctx, 'conditionalAll', variableName);
 
-  if (variable.values.length === 0) return sqlNoOp(variableName);
+  if (variable.values.length === 0) return SQL_NO_OP;
 
   // The condition is already expanded by `expandTemplate`.
   return `(${args[0]})`;
