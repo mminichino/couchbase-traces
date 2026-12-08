@@ -2,14 +2,13 @@ import React, { useMemo } from 'react';
 import { Metadata } from '@couchbase-traces/common-utils/dist/core/metadata';
 import { isRatioChartConfig } from '@couchbase-traces/common-utils/dist/core/renderChartConfig';
 import { splitAndTrimWithBracket } from '@couchbase-traces/common-utils/dist/core/utils';
+import { isNumericColumn } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import { isBuilderChartConfig } from '@couchbase-traces/common-utils/dist/guards';
 import {
+  columnJsType,
   ColumnMeta,
-  ColumnMetaType,
-  columnTypeToJSType,
   extractColumnReferencesFromKey,
   filterColumnMetaByType,
-  isCHIntegerType,
   JSDataType,
 } from '@couchbase-traces/common-utils/dist/query';
 import {
@@ -267,12 +266,10 @@ function hasAllColumns(columns: ColumnMeta[], requiredColumns: string[]) {
 
 // Metric tables need this optional column to join against the unified `series` table.
 const SERIES_HASH_COLUMN_NAME = 'SeriesHash';
-const SERIES_HASH_COLUMN_TYPE = 'UInt64';
 
 export function hasSeriesHashColumn(columns: ColumnMeta[]) {
   return columns.some(
-    c =>
-      c.name === SERIES_HASH_COLUMN_NAME && c.type === SERIES_HASH_COLUMN_TYPE,
+    c => c.name === SERIES_HASH_COLUMN_NAME && isNumericColumn(c),
   );
 }
 
@@ -378,16 +375,13 @@ export async function inferTableSourceConfig({
   // Check if span Links column is available
   const hasSpanLinks = columns.some(col => col.name === 'Links.TraceId');
 
-  // Old exporter tables store SeverityNumber as Int32, current ones as UInt8.
   // A String column of that name is not the OTel number.
   const hasSeverityNumber = columns.some(
-    col => col.name === 'SeverityNumber' && isCHIntegerType(col.type),
+    col => col.name === 'SeverityNumber' && isNumericColumn(col),
   );
 
   const hasEventName = columns.some(
-    col =>
-      col.name === 'EventName' &&
-      columnTypeToJSType(col.type) === JSDataType.String,
+    col => col.name === 'EventName' && columnJsType(col) === JSDataType.String,
   );
 
   // Check if metadata rollup tables exist and, if so, infer the bucketing
@@ -679,7 +673,7 @@ export function getBuilderValueColumnCount(
  */
 export function useChartNumberFormats(
   config: ChartConfigWithOptTimestamp,
-  meta?: ColumnMetaType[],
+  meta?: ColumnMeta[],
 ): ResolvedNumberFormats {
   const { data: source } = useSource({ id: config.source });
 

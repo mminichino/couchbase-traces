@@ -1,3 +1,4 @@
+import type { ColumnMeta, ColumnType } from '@/couchbase/columnType';
 import type { ResponseJSON } from '@/query';
 import type { QueryAttribution } from '@/query/attribution';
 import type { ChartConfigWithOptDateRange, QuerySettings } from '@/types';
@@ -36,14 +37,14 @@ export interface CouchbaseQueryInputs<F extends CouchbaseFormat = 'JSON'> {
   /** Column order hint */
   columns?: string[];
   /** legacy store type name overrides */
-  columnTypes?: Record<string, string>;
+  columnTypes?: Record<string, ColumnType>;
   timeoutMs?: number;
   scanConsistency?: ScanConsistency;
   queryContext?: { bucket: string; scope: string };
   sourceSettings?: { setting: string; value: string }[];
 }
 
-export type ColumnMeta = { name: string; type: string };
+export type { ColumnMeta, ColumnType };
 
 export type Statistics = {
   elapsed: number;
@@ -82,7 +83,7 @@ export type CouchbaseQueryRequestBody = {
   parameters?: Record<string, unknown>;
   format?: CouchbaseFormat;
   columns?: string[];
-  columnTypes?: Record<string, string>;
+  columnTypes?: Record<string, ColumnType>;
   timeoutMs?: number;
   scanConsistency?: ScanConsistency;
   queryContext?: { bucket: string; scope: string };
@@ -99,7 +100,7 @@ export interface CouchbaseQueryConfigInputs<
   explain?: boolean;
   format?: F;
   columns?: string[];
-  columnTypes?: Record<string, string>;
+  columnTypes?: Record<string, ColumnType>;
   timeoutMs?: number;
   scanConsistency?: ScanConsistency;
   abort_signal?: AbortSignal;
@@ -114,7 +115,7 @@ export type CouchbaseQueryConfigRequestBody = {
   explain?: boolean;
   format?: CouchbaseFormat;
   columns?: string[];
-  columnTypes?: Record<string, string>;
+  columnTypes?: Record<string, ColumnType>;
   timeoutMs?: number;
   scanConsistency?: ScanConsistency;
   queryId?: string;

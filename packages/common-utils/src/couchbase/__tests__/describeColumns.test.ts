@@ -3,11 +3,11 @@
  * exists but is empty (INFER has nothing to read), as upstream DESCRIBE TABLE
  * returns DDL columns for a table with zero rows.
  */
+import type { ColumnMeta } from '@/couchbase/columnType';
 import { describeColumns } from '@/couchbase/describeColumns';
 import { CouchbaseQueryError } from '@/couchbase/errors';
 import { declaredColumns } from '@/couchbase/otelSchema';
 import type { Keyspace } from '@/couchbase/types';
-import type { ColumnMeta } from '@/query/types';
 
 const args = {
   connectionId: 'c1',
@@ -16,8 +16,7 @@ const args = {
 };
 const otelLogs = { bucket: 'otel', scope: 'default', collection: 'otel_logs' };
 
-const column = (name: string, type: string): ColumnMeta => ({
-  ...declaredColumns('otel_logs')![0],
+const column = (name: string, type: ColumnMeta['type']): ColumnMeta => ({
   name,
   type,
 });
@@ -38,24 +37,28 @@ function metadata(
 describe('declaredColumns', () => {
   it('lists the top-level OTel log fields with their declared types', () => {
     const cols = declaredColumns('otel_logs')!;
-    const byName = Object.fromEntries(cols.map(c => [c.name, c.type]));
+    const byName = Object.fromEntries(cols.map(c => [c.name, c]));
     expect(byName).toMatchObject({
-      Timestamp: 'DateTime64(9)',
-      Body: 'String',
-      ServiceName: 'LowCardinality(String)',
-      SeverityNumber: 'UInt8',
-      LogAttributes: 'Map(LowCardinality(String), String)',
+      Timestamp: { type: 'string', hint: 'datetime' },
+      Body: { type: 'string' },
+      ServiceName: { type: 'string', hint: 'category' },
+      SeverityNumber: { type: 'number', hint: 'unsigned' },
+      LogAttributes: { type: 'object', hint: 'map' },
     });
-    expect(cols.every(c => c.default_type === '')).toBe(true);
+    expect(byName.Body.hint).toBeUndefined();
   });
 
   it('reports nested fields as arrays of objects, as stored', () => {
     const byName = Object.fromEntries(
-      declaredColumns('otel_traces')!.map(c => [c.name, c.type]),
+      declaredColumns('otel_traces')!.map(c => [c.name, c]),
     );
-    expect(byName.Events).toBe('Array(JSON)');
-    expect(byName.Links).toBe('Array(JSON)');
-    expect(byName.Duration).toBe('UInt64');
+    expect(byName.Events).toEqual({
+      name: 'Events',
+      type: 'array',
+      items: { type: 'object' },
+    });
+    expect(byName.Links).toMatchObject({ type: 'array' });
+    expect(byName.Duration).toMatchObject({ type: 'number', hint: 'unsigned' });
   });
 
   it('covers every metric kind', () => {
@@ -88,9 +91,9 @@ describe('declaredColumns', () => {
 
 describe('describeColumns', () => {
   it('returns inferred columns without listing keyspaces', async () => {
-    const m = metadata([column('Body', 'String')]);
+    const m = metadata([column('Body', 'string')]);
     await expect(describeColumns(m, args)).resolves.toEqual({
-      columns: [column('Body', 'String')],
+      columns: [column('Body', 'string')],
       origin: 'inferred',
     });
     expect(m.listKeyspaces).not.toHaveBeenCalled();

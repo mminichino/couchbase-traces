@@ -1,5 +1,5 @@
 import { ROW_ID_ALIAS } from '@couchbase-traces/common-utils/dist/couchbase/render';
-import type { ColumnMetaType } from '@couchbase-traces/common-utils/dist/query';
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/query';
 
 import { HIDDEN_ROW_COLUMNS } from '@/couchbase/dialect';
 
@@ -8,8 +8,8 @@ export function isHiddenRowColumn(name: string): boolean {
 }
 
 export function filterVisibleRowMeta(
-  meta: ColumnMetaType[] | undefined,
-): ColumnMetaType[] {
+  meta: ColumnMeta[] | undefined,
+): ColumnMeta[] {
   return meta?.filter(c => !isHiddenRowColumn(c.name)) ?? [];
 }
 

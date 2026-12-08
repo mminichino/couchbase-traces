@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Control, UseFormSetValue, useWatch } from 'react-hook-form';
-import { ColumnMetaType } from '@couchbase-traces/common-utils/dist/query';
+import { ColumnMeta } from '@couchbase-traces/common-utils/dist/query';
 import { SourceKind, TSource } from '@couchbase-traces/common-utils/dist/types';
 
 import { SQLInlineEditorControlled } from '@/components/SQLEditor/SQLInlineEditor';
@@ -30,7 +30,7 @@ export function ExpressionFormRow({
   label: string;
   placeholder?: string;
   helpText?: string;
-  columns?: ColumnMetaType[];
+  columns?: ColumnMeta[];
   sourceKind: SourceKind;
   tableConnection: {
     databaseName: string;

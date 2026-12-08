@@ -5,7 +5,7 @@
 
 import type {
   SqlFrag,
-  ColumnMetaType,
+  ColumnMeta,
 } from '@couchbase-traces/common-utils/dist/query';
 import { sqlExprToAliasMap } from '@couchbase-traces/common-utils/dist/query';
 import { renderChartConfig } from '@couchbase-traces/common-utils/dist/dataLayer';
@@ -352,7 +352,7 @@ export async function buildFullRowQuery(
     /** The rendered SqlFrag from the table query (for alias resolution) */
     tableSqlFrag: SqlFrag;
     /** Column metadata from the table query response */
-    tableMeta: ColumnMetaType[];
+    tableMeta: ColumnMeta[];
     metadata: Metadata;
     /** When provided, only these columns are used in the row WHERE clause */
     primaryKeyColumns?: Set<string>;

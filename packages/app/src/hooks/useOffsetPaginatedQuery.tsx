@@ -14,7 +14,7 @@ import {
 } from '@couchbase-traces/common-utils/dist/guards';
 import type { ResponseJSON } from '@couchbase-traces/common-utils/dist/query';
 import {
-  ColumnMetaType,
+  ColumnMeta,
   type QueryAttribution,
   QueryError,
   sqlExprToResultColumnNames,
@@ -76,7 +76,7 @@ type TPageParam = {
 
 type TQueryFnData = {
   data: Record<string, any>[];
-  meta: ColumnMetaType[];
+  meta: ColumnMeta[];
   sqlExpr: SqlFrag;
   window: TimeWindow;
 };

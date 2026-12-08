@@ -1050,7 +1050,7 @@ describe('useConfigWithAdditionalSelect', () => {
     mockMetadata({
       engineFull:
         'MergeTree ORDER BY Timestamp SETTINGS enable_block_offset_column = 1',
-      columns: [{ name: '__cbt_pk_id', type: 'String' }],
+      columns: [{ name: '__cbt_pk_id', type: 'string' }],
     });
 
     const { result } = renderHook(() =>
@@ -1067,7 +1067,7 @@ describe('useConfigWithAdditionalSelect', () => {
     mockMetadata({
       engineFull:
         'MergeTree ORDER BY Timestamp SETTINGS enable_block_number_column = 1, enable_block_offset_column = 1',
-      columns: [{ name: '__cbt_pk_id', type: 'String' }],
+      columns: [{ name: '__cbt_pk_id', type: 'string' }],
     });
 
     const { result } = renderHook(() =>
@@ -1084,7 +1084,7 @@ describe('useConfigWithAdditionalSelect', () => {
     mockMetadata({
       engineFull:
         'MergeTree ORDER BY Timestamp SETTINGS index_granularity = 8192',
-      columns: [{ name: '__cbt_pk_id', type: 'String' }],
+      columns: [{ name: '__cbt_pk_id', type: 'string' }],
     });
 
     const { result } = renderHook(() =>

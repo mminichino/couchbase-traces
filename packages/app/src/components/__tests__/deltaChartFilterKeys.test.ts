@@ -1,22 +1,40 @@
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
+
 import {
   flattenedKeyToFilterKey,
   flattenedKeyToSqlExpression,
 } from '@/components/deltaChartUtils';
 
-const traceColumnMeta = [
-  { name: 'Timestamp', type: 'DateTime64(9)' },
-  { name: 'TraceId', type: 'String' },
-  { name: 'SpanId', type: 'String' },
-  { name: 'ParentSpanId', type: 'String' },
-  { name: 'ResourceAttributes', type: 'Map(String, String)' },
-  { name: 'SpanAttributes', type: 'Map(String, String)' },
-  { name: 'Events.Timestamp', type: 'Array(DateTime64(9))' },
-  { name: 'Events.Name', type: 'Array(String)' },
-  { name: 'Events.Attributes', type: 'Array(Map(String, String))' },
-  { name: 'Links.TraceId', type: 'Array(String)' },
-  { name: 'Links.SpanId', type: 'Array(String)' },
-  { name: 'Links.Timestamp', type: 'Array(DateTime64(9))' },
-  { name: 'Links.Attributes', type: 'Array(Map(String, String))' },
+const traceColumnMeta: ColumnMeta[] = [
+  { name: 'Timestamp', type: 'string', hint: 'datetime' },
+  { name: 'TraceId', type: 'string' },
+  { name: 'SpanId', type: 'string' },
+  { name: 'ParentSpanId', type: 'string' },
+  { name: 'ResourceAttributes', type: 'object', hint: 'map' },
+  { name: 'SpanAttributes', type: 'object', hint: 'map' },
+  {
+    name: 'Events.Timestamp',
+    type: 'array',
+    items: { type: 'string', hint: 'datetime' },
+  },
+  { name: 'Events.Name', type: 'array', items: { type: 'string' } },
+  {
+    name: 'Events.Attributes',
+    type: 'array',
+    items: { type: 'object', hint: 'map' },
+  },
+  { name: 'Links.TraceId', type: 'array', items: { type: 'string' } },
+  { name: 'Links.SpanId', type: 'array', items: { type: 'string' } },
+  {
+    name: 'Links.Timestamp',
+    type: 'array',
+    items: { type: 'string', hint: 'datetime' },
+  },
+  {
+    name: 'Links.Attributes',
+    type: 'array',
+    items: { type: 'object', hint: 'map' },
+  },
 ];
 
 describe('flattenedKeyToSqlExpression', () => {
@@ -71,9 +89,9 @@ describe('flattenedKeyToSqlExpression', () => {
     ).toBe('SomeUnknownColumn.key');
   });
 
-  it('handles LowCardinality(Map) wrapped types', () => {
-    const meta = [
-      { name: 'LogAttributes', type: 'LowCardinality(Map(String, String))' },
+  it('handles map columns', () => {
+    const meta: ColumnMeta[] = [
+      { name: 'LogAttributes', type: 'object', hint: 'map' },
     ];
     expect(flattenedKeyToSqlExpression('LogAttributes.level', meta)).toBe(
       "LogAttributes['level']",

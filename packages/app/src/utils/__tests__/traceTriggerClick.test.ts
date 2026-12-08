@@ -38,7 +38,9 @@ const click = (timestamp: string, attributes: object = {}) => ({
 
 const clicks = (...data: ReturnType<typeof click>[]) => ({
   data,
-  meta: [{ name: 'timestamp', type: 'DateTime64(9)' }],
+  meta: [
+    { name: 'timestamp', type: 'string' as const, hint: 'datetime' as const },
+  ],
 });
 
 describe('buildTriggerClickQuery', () => {
@@ -130,12 +132,12 @@ describe('pickTriggerClick', () => {
     ).toBeUndefined();
   });
 
-  it('ignores clicks in a whole-second timestamp column', () => {
+  it('ignores clicks when the timestamp column is not a datetime', () => {
     expect(
       pickTriggerClick(
         {
           data: [click('2026-10-22T04:52:37Z')],
-          meta: [{ name: 'timestamp', type: 'DateTime' }],
+          meta: [{ name: 'timestamp', type: 'string' as const }],
         },
         Date.parse('2026-10-22T04:52:37.100Z'),
       ),

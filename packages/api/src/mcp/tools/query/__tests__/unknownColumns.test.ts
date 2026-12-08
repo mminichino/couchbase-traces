@@ -26,12 +26,7 @@ function lookup(inferred: string[] = [], opts: { missing?: boolean } = {}) {
       async (): Promise<ColumnMeta[]> =>
         inferred.map(name => ({
           name,
-          type: 'String',
-          codec_expression: '',
-          comment: '',
-          default_expression: '',
-          default_type: '',
-          ttl_expression: '',
+          type: 'string',
         })),
     ),
     listKeyspaces: jest.fn(async () =>
@@ -125,8 +120,8 @@ describe('builderFieldRoots', () => {
       whereLanguage: 'lucene',
       metadata: {
         getColumns: async () => [
-          { name: 'ServiceName', type: 'String' },
-          { name: 'Body', type: 'String' },
+          { name: 'ServiceName', type: 'string' },
+          { name: 'Body', type: 'string' },
         ],
       },
       databaseName: 'otel',

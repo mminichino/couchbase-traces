@@ -54,7 +54,7 @@ const DATE_RANGE: [Date, Date] = [
 
 const found: ResponseJSON<Record<string, unknown>> = {
   data: [{ Body: 'hello' }],
-  meta: [{ name: 'Body', type: 'String' }],
+  meta: [{ name: 'Body', type: 'string' }],
   rows: 1,
 };
 

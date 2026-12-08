@@ -1,8 +1,9 @@
 import lucene from '@hyperdx/lucene';
 
+import type { ColumnMeta } from '@/couchbase/columnType';
 import { CouchbaseQueryError } from '@/couchbase/errors';
 import { concatSqlPP, quoteIdent, type SqlPP } from '@/couchbase/sqlpp';
-import { columnTypeToJSType, JSDataType } from '@/query';
+import { columnJsType, JSDataType } from '@/query';
 import { genWhereSQL, IMPLICIT_FIELD, parse } from '@/queryParser';
 import { type FieldPolicy, isFieldQueryAllowed } from '@/rbac/fieldPolicy';
 
@@ -27,7 +28,7 @@ export type SerializerMetadata = {
     databaseName: string;
     tableName: string;
     scopeName?: string;
-  }): Promise<{ name: string; type: string }[]>;
+  }): Promise<ColumnMeta[]>;
 };
 
 export type CouchbaseSerializerOptions = {
@@ -58,7 +59,7 @@ export class CouchbaseSerializer {
   readonly params: Record<string, unknown>;
   private readonly bag: ParamBag;
   private readonly opts: CouchbaseSerializerOptions;
-  private columns?: Promise<{ name: string; type: string }[]>;
+  private columns?: Promise<ColumnMeta[]>;
 
   constructor(opts: CouchbaseSerializerOptions) {
     this.opts = opts;
@@ -180,7 +181,7 @@ export class CouchbaseSerializer {
     if (policy && !policy.unrestricted) {
       const mapCols = new Set(
         columns
-          .filter(c => columnTypeToJSType(c.type) === JSDataType.Map)
+          .filter(c => columnJsType(c) === JSDataType.Map)
           .map(c => c.name),
       );
       const explicitField =
@@ -213,7 +214,7 @@ export class CouchbaseSerializer {
         if (!implicitAllowed) {
           const visibleCols = columns.filter(
             c =>
-              columnTypeToJSType(c.type) === JSDataType.String &&
+              columnJsType(c) === JSDataType.String &&
               !policy.alwaysAllowed.has(c.name) &&
               isFieldQueryAllowed(policy, c.name, mapCols),
           );

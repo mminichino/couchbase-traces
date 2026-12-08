@@ -37,7 +37,10 @@ describe('getResponseMetadata', () => {
     expect(
       getResponseMetadata(
         rawSql(DisplayType.Line),
-        data([{ name: 'ts', type: 'DateTime64(3)' }], [{ ts: '2023-01-01' }]),
+        data(
+          [{ name: 'ts', type: 'string', hint: 'datetime' }],
+          [{ ts: '2023-01-01' }],
+        ),
       ),
     ).toBeUndefined();
   });
@@ -48,8 +51,8 @@ describe('getResponseMetadata', () => {
         rawSql(DisplayType.Line),
         data(
           [
-            { name: 'ts', type: 'DateTime64(3)' },
-            { name: 'cnt', type: 'UInt64' },
+            { name: 'ts', type: 'string', hint: 'datetime' },
+            { name: 'cnt', type: 'number', hint: 'unsigned' },
           ],
           [{ ts: '2023-01-01T00:00:00Z', cnt: '3' }],
         ),

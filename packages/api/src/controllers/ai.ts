@@ -133,8 +133,8 @@ export async function getAIMetadata(source: ISource) {
     }
 
     //First show low cardinality fields
-    const isLowCardinality = (type: string) => type.includes('LowCardinality');
-    return isLowCardinality(a.type) && !isLowCardinality(b.type) ? -1 : 1;
+    const isCategory = (f: { hint?: string }) => f.hint === 'category';
+    return isCategory(a) && !isCategory(b) ? -1 : 1;
   });
 
   const allFieldsWithKeys = allFields.map(f => {

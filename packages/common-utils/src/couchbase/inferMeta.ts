@@ -1,6 +1,16 @@
-import type { ColumnMeta } from './types';
-
-export const DATETIME_TYPE = "DateTime64(9, 'UTC')";
+import {
+  arrayOf,
+  BOOLEAN_TYPE,
+  type ColumnMeta,
+  type ColumnType,
+  DATETIME_TYPE,
+  FLOAT_TYPE,
+  INTEGER_TYPE,
+  isIntegerColumn,
+  MAP_TYPE,
+  OBJECT_TYPE,
+  STRING_TYPE,
+} from './columnType';
 
 // Anchored with bounded repetition only, so matching is linear.
 
@@ -41,26 +51,14 @@ function kindOf(v: unknown): Kind {
   return 'object';
 }
 
-const UNWRAPPED = /^(Array|Map|JSON)(\(|$)/;
-
-function wrapNullable(type: string): string {
-  if (UNWRAPPED.test(type) || type.startsWith('Nullable(')) return type;
-  return `Nullable(${type})`;
-}
-
-function unwrapNullable(type: string): { inner: string; nullable: boolean } {
-  const m = /^Nullable\((.*)\)$/.exec(type);
-  return m ? { inner: m[1], nullable: true } : { inner: type, nullable: false };
-}
-
-function arrayInnerType(elements: unknown[]): string {
+function arrayInnerType(elements: unknown[]): ColumnType {
   const nonNull = elements.filter(e => e != null);
-  if (nonNull.length === 0) return 'String';
+  if (nonNull.length === 0) return STRING_TYPE;
   const kinds = new Set(nonNull.map(kindOf));
-  if (kinds.has('array')) return 'JSON';
+  if (kinds.has('array')) return OBJECT_TYPE;
   const inner = typeForNonNull(nonNull, kinds);
-  return inner === 'String' && kinds.size > 1 && !onlyStrings(kinds)
-    ? 'JSON'
+  return inner.type === 'string' && kinds.size > 1 && !onlyStrings(kinds)
+    ? OBJECT_TYPE
     : inner;
 }
 
@@ -68,13 +66,13 @@ function onlyStrings(kinds: Set<Kind>): boolean {
   return [...kinds].every(k => k === 'string' || k === 'datetime');
 }
 
-function typeForNonNull(values: unknown[], kinds: Set<Kind>): string {
+function typeForNonNull(values: unknown[], kinds: Set<Kind>): ColumnType {
   if (kinds.size === 1 && kinds.has('datetime')) return DATETIME_TYPE;
-  if (onlyStrings(kinds)) return 'String';
+  if (onlyStrings(kinds)) return STRING_TYPE;
   if ([...kinds].every(k => k === 'int' || k === 'float')) {
-    return kinds.has('float') ? 'Float64' : 'Int64';
+    return kinds.has('float') ? FLOAT_TYPE : INTEGER_TYPE;
   }
-  if (kinds.size === 1 && kinds.has('bool')) return 'Bool';
+  if (kinds.size === 1 && kinds.has('bool')) return BOOLEAN_TYPE;
   if (kinds.size === 1 && kinds.has('object')) {
     const allStringValues = values.every(
       o =>
@@ -82,43 +80,45 @@ function typeForNonNull(values: unknown[], kinds: Set<Kind>): string {
         o !== null &&
         Object.values(o).every(x => typeof x === 'string'),
     );
-    return allStringValues ? 'Map(String, String)' : 'JSON';
+    return allStringValues ? MAP_TYPE : OBJECT_TYPE;
   }
   if (kinds.size === 1 && kinds.has('array')) {
-    return `Array(${arrayInnerType(values.flatMap(v => (Array.isArray(v) ? v : [])))})`;
+    return arrayOf(
+      arrayInnerType(values.flatMap(v => (Array.isArray(v) ? v : []))),
+    );
   }
-  return 'String';
+  return STRING_TYPE;
 }
 
-/** Type of one column's values, MISSING excluded; `null` values count. */
-export function inferColumnType(values: unknown[]): string {
+/**
+ * Type of one column's values, MISSING and NULL excluded. A column with no
+ * other value is `null`.
+ */
+export function inferColumnType(values: unknown[]): ColumnType {
   const nonNull = values.filter(v => v != null);
-  if (nonNull.length === 0) return 'Nullable(String)';
-  const type = typeForNonNull(nonNull, new Set(nonNull.map(kindOf)));
-  return nonNull.length < values.length ? wrapNullable(type) : type;
+  if (nonNull.length === 0) return { type: 'null' };
+  return typeForNonNull(nonNull, new Set(nonNull.map(kindOf)));
 }
 
-export function widenType(a: string, b: string): string {
-  if (a === b) return a;
-  const ua = unwrapNullable(a);
-  const ub = unwrapNullable(b);
-  let inner: string;
-  if (ua.inner === ub.inner) {
-    inner = ua.inner;
-  } else if (
-    (ua.inner === 'Int64' && ub.inner === 'Float64') ||
-    (ua.inner === 'Float64' && ub.inner === 'Int64')
-  ) {
-    inner = 'Float64';
-  } else {
-    inner = 'String';
+function sameType(a: ColumnType, b: ColumnType): boolean {
+  if (a.type !== b.type || a.hint !== b.hint) return false;
+  if (a.items == null || b.items == null) return a.items === b.items;
+  return sameType(a.items, b.items);
+}
+
+export function widenType(a: ColumnType, b: ColumnType): ColumnType {
+  if (a.type === 'null') return b;
+  if (b.type === 'null' || sameType(a, b)) return a;
+  const numeric = new Set([a.hint, b.hint]);
+  if (numeric.size === 2 && numeric.has('integer') && numeric.has('float')) {
+    return FLOAT_TYPE;
   }
-  return ua.nullable || ub.nullable ? wrapNullable(inner) : inner;
+  return STRING_TYPE;
 }
 
 export function inferMeta(
   rows: Record<string, unknown>[],
-  hints?: { columns?: string[]; columnTypes?: Record<string, string> },
+  hints?: { columns?: string[]; columnTypes?: Record<string, ColumnType> },
 ): ColumnMeta[] {
   const order: string[] = [];
   const seen = new Set<string>();
@@ -146,23 +146,22 @@ export function inferMeta(
   const hinted = new Map(Object.entries(hints?.columnTypes ?? {}));
   return order.map(name => ({
     name,
-    type: hinted.get(name) ?? inferColumnType(values.get(name) ?? []),
+    ...(hinted.get(name) ?? inferColumnType(values.get(name) ?? [])),
   }));
 }
 
 /**
- * Applies legacy store JSON output conventions to one value. 64-bit integers,
- * signed or not, are decimal strings, as ClickHouse JSON quotes them; count
- * columns are typed UInt64 (render/postprocess.ts).
+ * Applies the JSON output conventions to one value. 64-bit integers, signed
+ * or not, are decimal strings, so no precision is lost past 2^53; count
+ * columns are `unsigned` (render/postprocess.ts).
  */
-export function encodeValue(type: string, v: unknown): unknown {
+export function encodeValue(type: ColumnType, v: unknown): unknown {
   if (v === null || v === undefined) return null;
-  const { inner } = unwrapNullable(type);
-  if (inner === 'Int64' || inner === 'UInt64') {
+  if (isIntegerColumn(type)) {
     if (typeof v === 'number' || typeof v === 'bigint') return String(v);
     return typeof v === 'string' ? v : JSON.stringify(v);
   }
-  if (inner === 'String') {
+  if (type.type === 'string' && type.hint !== 'datetime') {
     return typeof v === 'string' ? v : JSON.stringify(v);
   }
   return v;
@@ -174,8 +173,8 @@ export function encodeRow(
 ): Record<string, unknown> {
   const values = new Map(Object.entries(row));
   const out = new Map<string, unknown>();
-  for (const { name, type } of meta) {
-    out.set(name, encodeValue(type, values.get(name)));
+  for (const column of meta) {
+    out.set(column.name, encodeValue(column, values.get(column.name)));
   }
   // Keys not yet described by meta keep their raw value rather than vanish.
   for (const [k, v] of values) {

@@ -64,9 +64,9 @@ describe('history write order (D12)', () => {
           { ts: bucket, ServiceName: 'api', count: 3 },
         ],
         meta: [
-          { name: 'ts', type: 'DateTime64(9)' },
-          { name: 'ServiceName', type: 'String' },
-          { name: 'count', type: 'UInt64' },
+          { name: 'ts', type: 'string', hint: 'datetime' },
+          { name: 'ServiceName', type: 'string' },
+          { name: 'count', type: 'number', hint: 'unsigned' },
         ],
       }),
     };

@@ -387,8 +387,7 @@ const mcpSaveSourceSchema = z.object({
     .optional()
     .describe(
       'Trace sources. Expression for span events, e.g. Events. Expected type: ' +
-        'Nested(Timestamp DateTime64(9), Name LowCardinality(String), ' +
-        'Attributes Map(LowCardinality(String), String)).',
+        'an array of objects with Timestamp, Name and Attributes fields.',
     ),
 
   // ── Highlighted attribute expressions (advanced) ──

@@ -77,15 +77,15 @@ export function cleanKeyExpression(key: string): string {
   return cleanKey;
 }
 
-const isLowCardinality = (type: string) => type.includes('LowCardinality');
+const isLowCardinality = (field: Pick<Field, 'hint'>) =>
+  field.hint === 'category';
 
 // Low-cardinality fields first: they make the most useful facets and groupings.
-export function sortLowCardinalityFirst<T extends Pick<Field, 'type'>>(
+export function sortLowCardinalityFirst<T extends Pick<Field, 'hint'>>(
   fields: T[],
 ): T[] {
   return [...fields].sort(
-    (a, b) =>
-      Number(isLowCardinality(b.type)) - Number(isLowCardinality(a.type)),
+    (a, b) => Number(isLowCardinality(b)) - Number(isLowCardinality(a)),
   );
 }
 

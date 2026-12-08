@@ -87,9 +87,9 @@ describe('couchbaseResultColumnNames with formulas', () => {
     ]);
   });
 
-  // R2b: a zero denominator makes every formula value NULL; ClickHouse still
-  // types the column Float64, and the alert task needs a numeric value column.
-  it('types an all-NULL formula column as nullable Float64', () => {
+  // R2b: a zero denominator makes every formula value NULL; the column is
+  // still a float, and the alert task needs a numeric value column.
+  it('types an all-NULL formula column as a float', () => {
     const row = {
       'Error rate %': null,
       __cbt_time_bucket: '2026-01-01T00:00Z',
@@ -98,8 +98,10 @@ describe('couchbaseResultColumnNames with formulas', () => {
       [row],
       couchbasePostprocessHints({ ...base, showOperandSeries: false }),
     );
-    expect(meta.find(m => m.name === 'Error rate %')?.type).toBe(
-      'Nullable(Float64)',
-    );
+    expect(meta.find(m => m.name === 'Error rate %')).toEqual({
+      name: 'Error rate %',
+      type: 'number',
+      hint: 'float',
+    });
   });
 });

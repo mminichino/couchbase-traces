@@ -206,7 +206,7 @@ describe('Heatmap bucket boundary algorithm', () => {
       gridToPlotData(
         gridFromBucketRows({
           data: [],
-          timestampColumn: { name: 'ts', type: 'DateTime' },
+          timestampColumn: { name: 'ts', type: 'string', hint: 'datetime' },
           generatedTsBuckets: [new Date(0)],
           scaleType,
           effectiveMin,

@@ -21,10 +21,10 @@ const logSource = {
 const metadata = {
   async getColumns() {
     return [
-      { name: 'Timestamp', type: "DateTime64(9, 'UTC')" },
-      { name: 'ServiceName', type: 'String' },
-      { name: 'SeverityText', type: 'String' },
-      { name: 'Body', type: 'String' },
+      { name: 'Timestamp', type: 'string', hint: 'datetime' },
+      { name: 'ServiceName', type: 'string' },
+      { name: 'SeverityText', type: 'string' },
+      { name: 'Body', type: 'string' },
     ];
   },
 };

@@ -18,7 +18,7 @@ import {
 } from '@couchbase-traces/common-utils/dist/core/utils';
 import { isBuilderChartConfig } from '@couchbase-traces/common-utils/dist/guards';
 import {
-  ColumnMetaType,
+  ColumnMeta,
   filterColumnMetaByType,
   inferTimestampColumn,
   JSDataType,
@@ -445,16 +445,13 @@ export const GPU_UTILIZATION_NUMBER_FORMAT: NumberFormat = {
   mantissa: 1,
 };
 
-function inferValueColumns(
-  meta: Array<{ name: string; type: string }>,
-  excluded: Set<string>,
-) {
+function inferValueColumns(meta: ColumnMeta[], excluded: Set<string>) {
   return filterColumnMetaByType(meta, [JSDataType.Number])?.filter(
     c => !excluded.has(c.name),
   );
 }
 
-export function inferGroupColumns(meta: Array<{ name: string; type: string }>) {
+export function inferGroupColumns(meta: ColumnMeta[]) {
   return filterColumnMetaByType(meta, [
     JSDataType.String,
     JSDataType.Map,
@@ -608,7 +605,7 @@ function setLineColors(
 
 function firstGroupColumnIsLogLevel(
   source: TSource | undefined,
-  groupColumns: ColumnMetaType[],
+  groupColumns: ColumnMeta[],
 ) {
   if (!source || groupColumns.length !== 1) return false;
   if (source.kind === SourceKind.Log) {

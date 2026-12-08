@@ -1,3 +1,4 @@
+import { type ColumnType } from '@/couchbase/columnType';
 import { type JSDataType } from '@/query/columnTypes';
 import type {
   BuilderChartConfig,
@@ -246,9 +247,8 @@ export function defaultFieldMetadataDateRange(): [Date, Date] {
     '1 hour',
   );
 }
-export type Field = {
+export type Field = ColumnType & {
   path: string[];
-  type: string;
   jsType: JSDataType | null;
 };
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { tcFromChartConfig } from '@couchbase-traces/common-utils/dist/core/metadata';
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import { getStableSampleExpressionCouchbase } from '@couchbase-traces/common-utils/dist/couchbase/render/eventDeltas';
 import {
   BuilderChartConfigWithDateRange,
@@ -323,7 +324,7 @@ export default function DBDeltaChart({
   const error = outlierError ?? allSpansError;
 
   // Column metadata for field classification (from legacy store response)
-  const columnMeta = useMemo<{ name: string; type: string }[]>(
+  const columnMeta = useMemo<ColumnMeta[]>(
     () => outlierData?.meta ?? inlierData?.meta ?? allSpansData?.meta ?? [],
     [outlierData?.meta, inlierData?.meta, allSpansData?.meta],
   );

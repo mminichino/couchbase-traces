@@ -61,19 +61,31 @@ describe('infer', () => {
     const service = fields.find(
       field => field.path.join('.') === 'ServiceName',
     );
-    expect(inferredToColumnType(service!, fields)).toBe('String');
+    expect(inferredToColumnType(service!, fields)).toEqual({ type: 'string' });
     const duration = fields.find(field => field.path[0] === 'Duration');
-    expect(inferredToColumnType(duration!, fields)).toBe('Int64');
+    expect(inferredToColumnType(duration!, fields)).toEqual({
+      type: 'number',
+      hint: 'integer',
+    });
     const ts = fields.find(field => field.path[0] === 'Timestamp');
-    expect(inferredToColumnType(ts!, fields)).toContain('DateTime64');
+    expect(inferredToColumnType(ts!, fields)).toEqual({
+      type: 'string',
+      hint: 'datetime',
+    });
     const attrs = fields.find(
       field => field.path.length === 1 && field.path[0] === 'LogAttributes',
     );
-    expect(inferredToColumnType(attrs!, fields)).toBe('Map(String, String)');
+    expect(inferredToColumnType(attrs!, fields)).toEqual({
+      type: 'object',
+      hint: 'map',
+    });
     const tags = fields.find(
       field => field.path.length === 1 && field.path[0] === 'Tags',
     );
-    expect(inferredToColumnType(tags!, fields)).toBe('Array(String)');
+    expect(inferredToColumnType(tags!, fields)).toEqual({
+      type: 'array',
+      items: { type: 'string' },
+    });
     expect(parseInfer({ data: [] })).toEqual([]);
   });
 
@@ -124,23 +136,32 @@ describe('couchbase metadata', () => {
     tableName: 'otel_logs',
   };
 
-  it('types inferred strings with the declared LowCardinality OTel type', async () => {
+  it('marks inferred strings the OTel schema declares as categories', async () => {
     const { meta: m } = meta();
     const types = new Map(
-      (await m.getColumns(tc)).map(column => [column.name, column.type]),
+      (await m.getColumns(tc)).map(column => [column.name, column]),
     );
-    // Declared LowCardinality(String) in the OTel logs schema.
-    expect(types.get('ServiceName')).toBe('LowCardinality(String)');
+    // A category in the OTel logs schema.
+    expect(types.get('ServiceName')).toMatchObject({
+      type: 'string',
+      hint: 'category',
+    });
     // Not a declared OTel column: the inferred type stands.
-    expect(types.get('Duration')).toBe('Int64');
-    // A collection without a declared schema keeps plain String.
+    expect(types.get('Duration')).toMatchObject({
+      type: 'number',
+      hint: 'integer',
+    });
+    // A collection without a declared schema keeps a plain string.
     const custom = new Map(
       (await m.getColumns({ ...tc, tableName: 'my_logs' })).map(column => [
         column.name,
-        column.type,
+        column,
       ]),
     );
-    expect(custom.get('ServiceName')).toBe('String');
+    expect(custom.get('ServiceName')).toEqual({
+      name: 'ServiceName',
+      type: 'string',
+    });
   });
 
   it('shapes columns, versions, keyspaces, and sampled values', async () => {
@@ -339,7 +360,7 @@ describe('render skeleton', () => {
   it('assembles a filtered select and rejects unported paths', async () => {
     const rendered = await renderChartConfigCouchbase(
       base as never,
-      { getColumns: async () => [{ name: 'ServiceName', type: 'String' }] },
+      { getColumns: async () => [{ name: 'ServiceName', type: 'string' }] },
       undefined,
     );
     expect(rendered.sql).toContain('FROM `otel`.`default`.`otel_logs` AS d');

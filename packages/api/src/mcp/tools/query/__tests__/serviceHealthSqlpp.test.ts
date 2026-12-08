@@ -17,13 +17,13 @@ import { serviceHealthSchema } from '@/mcp/tools/query/serviceHealth/schema';
 const metadata = {
   async getColumns() {
     return [
-      { name: 'Timestamp', type: "DateTime64(9, 'UTC')" },
-      { name: 'ServiceName', type: 'String' },
-      { name: 'SpanName', type: 'String' },
-      { name: 'SpanKind', type: 'String' },
-      { name: 'StatusCode', type: 'String' },
-      { name: 'StatusMessage', type: 'String' },
-      { name: 'Duration', type: 'UInt64' },
+      { name: 'Timestamp', type: 'string', hint: 'datetime' },
+      { name: 'ServiceName', type: 'string' },
+      { name: 'SpanName', type: 'string' },
+      { name: 'SpanKind', type: 'string' },
+      { name: 'StatusCode', type: 'string' },
+      { name: 'StatusMessage', type: 'string' },
+      { name: 'Duration', type: 'number', hint: 'unsigned' },
     ];
   },
 };

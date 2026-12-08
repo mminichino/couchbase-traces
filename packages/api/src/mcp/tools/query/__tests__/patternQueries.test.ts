@@ -20,10 +20,10 @@ export const logSource: PatternQuerySource = {
 export const metadata = {
   async getColumns() {
     return [
-      { name: 'Timestamp', type: "DateTime64(9, 'UTC')" },
-      { name: 'TimestampTime', type: 'DateTime' },
-      { name: 'ServiceName', type: 'String' },
-      { name: 'Body', type: 'String' },
+      { name: 'Timestamp', type: 'string', hint: 'datetime' },
+      { name: 'TimestampTime', type: 'string', hint: 'datetime' },
+      { name: 'ServiceName', type: 'string' },
+      { name: 'Body', type: 'string' },
     ];
   },
 };

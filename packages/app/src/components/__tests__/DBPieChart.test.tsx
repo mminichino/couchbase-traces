@@ -50,8 +50,8 @@ describe('DBPieChart', () => {
       data: {
         data: [{ test1: 1234, test2: 5678 }],
         meta: [
-          { name: 'test1', type: 'UInt64' },
-          { name: 'test2', type: 'UInt64' },
+          { name: 'test1', type: 'number', hint: 'unsigned' },
+          { name: 'test2', type: 'number', hint: 'unsigned' },
         ],
       },
       isLoading: false,
@@ -77,8 +77,8 @@ describe('DBPieChart', () => {
         { status: 'error', count: 50 },
       ],
       meta: [
-        { name: 'status', type: 'String' },
-        { name: 'count', type: 'UInt64' },
+        { name: 'status', type: 'string' },
+        { name: 'count', type: 'number', hint: 'unsigned' },
       ],
     };
 
@@ -156,8 +156,8 @@ describe('DBPieChart', () => {
           { status: 'timeout', count: 25 },
         ],
         meta: [
-          { name: 'status', type: 'String' },
-          { name: 'count', type: 'UInt64' },
+          { name: 'status', type: 'string' },
+          { name: 'count', type: 'number', hint: 'unsigned' },
         ],
       },
       isLoading: false,
@@ -182,8 +182,8 @@ describe('DBPieChart', () => {
       data: {
         data: manyGroups,
         meta: [
-          { name: 'status', type: 'String' },
-          { name: 'count', type: 'UInt64' },
+          { name: 'status', type: 'string' },
+          { name: 'count', type: 'number', hint: 'unsigned' },
         ],
       },
       isLoading: false,

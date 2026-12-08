@@ -67,11 +67,12 @@ describe('describeCouchbaseTable', () => {
     });
     expect(output.columns).toEqual(
       expect.arrayContaining([
-        { name: 'Timestamp', type: 'DateTime64(9)', jsType: 'date' },
-        { name: 'Body', type: 'String', jsType: 'string' },
+        { name: 'Timestamp', type: 'string', hint: 'datetime', jsType: 'date' },
+        { name: 'Body', type: 'string', jsType: 'string' },
         {
           name: 'LogAttributes',
-          type: 'Map(LowCardinality(String), String)',
+          type: 'object',
+          hint: 'map',
           jsType: 'map',
         },
       ]),
@@ -144,21 +145,21 @@ describe('describeCouchbaseTable', () => {
   });
 
   it('describes a populated collection without listing keyspaces', async () => {
-    mockGetColumns.mockResolvedValue([{ name: 'Body', type: 'String' }]);
+    mockGetColumns.mockResolvedValue([{ name: 'Body', type: 'string' }]);
 
     const result = await describeCouchbaseTable(ctx, input);
 
     expect(result.isError).toBeFalsy();
     const output = JSON.parse(result.content[0].text);
     expect(output.columns).toEqual([
-      { name: 'Body', type: 'String', jsType: 'string' },
+      { name: 'Body', type: 'string', jsType: 'string' },
     ]);
     expect(output.note).toBeUndefined();
     expect(mockListKeyspaces).not.toHaveBeenCalled();
   });
 
   it('reports indexes, the document count, and the sources it backs', async () => {
-    mockGetColumns.mockResolvedValue([{ name: 'Body', type: 'String' }]);
+    mockGetColumns.mockResolvedValue([{ name: 'Body', type: 'string' }]);
     mockIndexes.mockResolvedValue([
       { name: 'ix_logs_ts', type: 'gsi', expression: '`Timestamp` DESC' },
     ]);
@@ -184,7 +185,7 @@ describe('describeCouchbaseTable', () => {
   });
 
   it('points at cbt_save_source when no source reads the collection', async () => {
-    mockGetColumns.mockResolvedValue([{ name: 'Body', type: 'String' }]);
+    mockGetColumns.mockResolvedValue([{ name: 'Body', type: 'string' }]);
 
     const output = JSON.parse(
       (await describeCouchbaseTable(ctx, input)).content[0].text,

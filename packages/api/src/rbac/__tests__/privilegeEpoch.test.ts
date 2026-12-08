@@ -20,13 +20,13 @@ function replica(): { cache: CacheModule; epoch: EpochModule } {
 }
 
 // Only identity matters to the cache, so a stub stands in for the full shape.
-// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-const PRIV = { tag: 'priv' } as unknown as EffectivePrivileges;
+// @ts-expect-error -- the stub deliberately omits the rest of the shape
+const PRIV: EffectivePrivileges = { tag: 'priv' };
 const POLL = 1000;
 
 function storeOf(kv: MetaKv): MetadataStore {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- only `kv` is read
-  return { kv } as unknown as MetadataStore;
+  // @ts-expect-error -- only `kv` is read
+  return { kv };
 }
 
 describe('shared privilege epoch', () => {

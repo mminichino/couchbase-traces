@@ -153,7 +153,7 @@ describe('Phase A3: Query authorization, server-rendered query-config, EXPLAIN g
     });
     mockExecuteQuery.mockImplementation(() =>
       makeFrames(
-        { type: 'meta', meta: [{ name: 'Body', type: 'String' }] },
+        { type: 'meta', meta: [{ name: 'Body', type: 'string' }] },
         { type: 'rows', rows: [{ Body: 'hello-world' }] },
         {
           type: 'end',

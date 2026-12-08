@@ -1,4 +1,5 @@
 import React from 'react';
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import { TSource } from '@couchbase-traces/common-utils/dist/types';
 import { MantineProvider } from '@mantine/core';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -180,7 +181,7 @@ function rowResult({
   meta,
 }: {
   row: Record<string, unknown>;
-  meta: { name: string; type: string }[];
+  meta: ColumnMeta[];
 }) {
   return {
     data: { data: [row], meta },
@@ -250,7 +251,9 @@ describe('DBRowSidePanelInner, "View Trace" row lookup time filter', () => {
           __cbt_timestamp: DISPLAYED_TIMESTAMP,
           __cbt_timestamp_value_0: TIMESTAMP_VALUE,
         },
-        meta: [{ name: '__cbt_timestamp_value_0', type: 'DateTime64(9)' }],
+        meta: [
+          { name: '__cbt_timestamp_value_0', type: 'string', hint: 'datetime' },
+        ],
       }),
     );
   });
@@ -289,8 +292,8 @@ describe('DBRowSidePanelInner, "View Trace" row lookup time filter', () => {
           __cbt_timestamp_value_1: TIMESTAMP_VALUE,
         },
         meta: [
-          { name: '__cbt_timestamp_value_0', type: 'Date' },
-          { name: '__cbt_timestamp_value_1', type: 'DateTime64(9)' },
+          { name: '__cbt_timestamp_value_0', type: 'string' },
+          { name: '__cbt_timestamp_value_1', type: 'string', hint: 'datetime' },
         ],
       }),
     );
@@ -322,18 +325,21 @@ describe('DBRowSidePanelInner, "View Trace" row lookup time filter', () => {
           __cbt_span_id: SPAN_ID,
           __cbt_timestamp_value_0: '2024-05-01',
         },
-        meta: [{ name: '__cbt_timestamp_value_0', type: 'Date' }],
+        meta: [{ name: '__cbt_timestamp_value_0', type: 'string' as const }],
       },
     ],
-  ])('omits the frame timestamp when %s', (_label, result) => {
-    mockUseRowData.mockReturnValue(rowResult(result));
+  ] as [string, { row: Record<string, unknown>; meta: ColumnMeta[] }][])(
+    'omits the frame timestamp when %s',
+    (_label, result) => {
+      mockUseRowData.mockReturnValue(rowResult(result));
 
-    renderInner('row-1');
+      renderInner('row-1');
 
-    fireEvent.click(screen.getByTestId('side-panel-view-trace'));
+      fireEvent.click(screen.getByTestId('side-panel-view-trace'));
 
-    expect(pushedFrame().focusTimestamp).toBeUndefined();
-  });
+      expect(pushedFrame().focusTimestamp).toBeUndefined();
+    },
+  );
 
   describe('with a landed frame', () => {
     function seedFrame(frame: Record<string, unknown>) {

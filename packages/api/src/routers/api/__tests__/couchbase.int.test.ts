@@ -189,12 +189,12 @@ describe('Couchbase API integration', () => {
     expect(result.data).toHaveLength(25);
     expect(result.rows).toBe(25);
     const types = Object.fromEntries(
-      (result.meta ?? []).map(m => [m.name, m.type]),
+      (result.meta ?? []).map(m => [m.name, [m.type, m.hint]]),
     );
     expect(types).toEqual({
-      ts: "DateTime64(9, 'UTC')",
-      level: 'String',
-      service: 'String',
+      ts: ['string', 'datetime'],
+      level: ['string', undefined],
+      service: ['string', undefined],
     });
     const timestamps = result.data.map(r => r.ts);
     expect([...timestamps].sort().reverse()).toEqual(timestamps);

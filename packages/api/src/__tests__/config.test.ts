@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports, n/no-missing-require -- each case re-requires config after changing process.env */
 describe('config', () => {
   describe('FRONTEND_REDIRECT_BASE', () => {
     const ORIGINAL_INLINE = process.env.CBT_PREVIEW_INLINE_API;
@@ -24,7 +25,6 @@ describe('config', () => {
       process.env.FRONTEND_URL = 'https://traces.example.com';
 
       jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports, n/no-missing-require
         const config = require('@/config');
         expect(config.IS_INLINE_API).toBe(false);
         expect(config.FRONTEND_REDIRECT_BASE).toBe(
@@ -39,7 +39,6 @@ describe('config', () => {
       process.env.FRONTEND_URL = 'https://traces.example.com';
 
       jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports, n/no-missing-require
         const config = require('@/config');
         expect(config.IS_INLINE_API).toBe(false);
         expect(config.FRONTEND_REDIRECT_BASE).toBe(
@@ -53,7 +52,6 @@ describe('config', () => {
       process.env.FRONTEND_URL = 'https://private.traces.example.com';
 
       jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports, n/no-missing-require
         const config = require('@/config');
         expect(config.IS_INLINE_API).toBe(true);
         expect(config.FRONTEND_REDIRECT_BASE).toBe('');
@@ -80,7 +78,6 @@ describe('config', () => {
       delete process.env.EXTERNAL_API_RATE_LIMIT_MAX;
 
       jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports, n/no-missing-require
         const config = require('@/config');
         expect(config.EXTERNAL_API_RATE_LIMIT_MAX).toBe(100);
       });
@@ -90,7 +87,6 @@ describe('config', () => {
       process.env.EXTERNAL_API_RATE_LIMIT_MAX = '1000';
 
       jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports, n/no-missing-require
         const config = require('@/config');
         expect(config.EXTERNAL_API_RATE_LIMIT_MAX).toBe(1000);
       });
@@ -100,7 +96,6 @@ describe('config', () => {
       process.env.EXTERNAL_API_RATE_LIMIT_MAX = '1e3';
 
       jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports, n/no-missing-require
         const config = require('@/config');
         expect(config.EXTERNAL_API_RATE_LIMIT_MAX).toBe(1000);
       });
@@ -120,7 +115,6 @@ describe('config', () => {
         process.env.EXTERNAL_API_RATE_LIMIT_MAX = raw;
 
         jest.isolateModules(() => {
-          // eslint-disable-next-line @typescript-eslint/no-require-imports, n/no-missing-require
           const config = require('@/config');
           expect(config.EXTERNAL_API_RATE_LIMIT_MAX).toBe(100);
         });

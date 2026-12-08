@@ -141,10 +141,10 @@ describe('Phase A11: performance gates (privilege cache, SQL++ RLS/FLS, Data API
 
     const metadata = {
       getColumns: async () => [
-        { name: 'Timestamp', type: 'DateTime64(9)' },
-        { name: 'Body', type: 'String' },
-        { name: 'ServiceName', type: 'String' },
-        { name: 'SeverityText', type: 'String' },
+        { name: 'Timestamp', type: 'string', hint: 'datetime' },
+        { name: 'Body', type: 'string' },
+        { name: 'ServiceName', type: 'string' },
+        { name: 'SeverityText', type: 'string' },
       ],
     };
 

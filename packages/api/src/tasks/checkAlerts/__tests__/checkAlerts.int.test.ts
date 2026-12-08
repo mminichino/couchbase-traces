@@ -1241,10 +1241,10 @@ describe('checkAlerts', () => {
       getColumn: jest.fn().mockImplementation(({ column }) => {
         // Provide basic column definitions for common columns to avoid warnings
         const columnMap = {
-          Timestamp: { name: 'Timestamp', type: 'DateTime' },
-          Body: { name: 'Body', type: 'String' },
-          SeverityText: { name: 'SeverityText', type: 'String' },
-          ServiceName: { name: 'ServiceName', type: 'String' },
+          Timestamp: { name: 'Timestamp', type: 'string', hint: 'datetime' },
+          Body: { name: 'Body', type: 'string' },
+          SeverityText: { name: 'SeverityText', type: 'string' },
+          ServiceName: { name: 'ServiceName', type: 'string' },
         };
         return Promise.resolve(columnMap[column]);
       }),
@@ -2021,10 +2021,10 @@ describe('checkAlerts', () => {
       const mockMetadata = {
         getColumn: jest.fn().mockImplementation(({ column }) => {
           const columnMap = {
-            Body: { name: 'Body', type: 'String' },
-            Timestamp: { name: 'Timestamp', type: 'DateTime' },
-            SeverityText: { name: 'SeverityText', type: 'String' },
-            ServiceName: { name: 'ServiceName', type: 'String' },
+            Body: { name: 'Body', type: 'string' },
+            Timestamp: { name: 'Timestamp', type: 'string', hint: 'datetime' },
+            SeverityText: { name: 'SeverityText', type: 'string' },
+            ServiceName: { name: 'ServiceName', type: 'string' },
           };
           return Promise.resolve(columnMap[column]);
         }),

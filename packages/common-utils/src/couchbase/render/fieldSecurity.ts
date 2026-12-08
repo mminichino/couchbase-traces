@@ -4,12 +4,12 @@ import {
   isUsingGroupBy,
 } from '@/core/chartConfig';
 import { splitAndTrimWithBracket } from '@/core/utils';
+import { isMapColumn } from '@/couchbase/columnType';
 import { tokenizeSqlpp } from '@/couchbase/fieldRefs';
 import { rewriteMapSubscripts } from '@/couchbase/mapAccess';
 import { SQLPP_RESERVED_WORDS } from '@/couchbase/reservedWords';
 import type { SerializerMetadata } from '@/couchbase/serializer';
 import { quoteIdent, type SqlPP, sqlpp } from '@/couchbase/sqlpp';
-import { columnTypeToJSType, JSDataType } from '@/query';
 import {
   type FieldPolicy,
   getMapAccessMode,
@@ -54,11 +54,7 @@ export async function loadColumnsAndMapSet(
     scopeName: chartConfig.from.scopeName ?? 'default',
     tableName: chartConfig.from.tableName,
   });
-  const mapColumns = new Set(
-    columns
-      .filter(c => columnTypeToJSType(c.type) === JSDataType.Map)
-      .map(c => c.name),
-  );
+  const mapColumns = new Set(columns.filter(isMapColumn).map(c => c.name));
   return { columns, mapColumns };
 }
 

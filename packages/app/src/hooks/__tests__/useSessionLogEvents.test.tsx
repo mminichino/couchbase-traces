@@ -83,12 +83,12 @@ const queryResult = {
     },
   ],
   meta: [
-    { name: 'timestamp', type: 'DateTime64(9)' },
-    { name: 'timestamp_key', type: 'DateTime' },
-    { name: 'event_name', type: 'String' },
-    { name: 'session_id', type: 'String' },
-    { name: 'body', type: 'String' },
-    { name: 'attributes', type: 'Map(LowCardinality(String), String)' },
+    { name: 'timestamp', type: 'string', hint: 'datetime' },
+    { name: 'timestamp_key', type: 'string', hint: 'datetime' },
+    { name: 'event_name', type: 'string' },
+    { name: 'session_id', type: 'string' },
+    { name: 'body', type: 'string' },
+    { name: 'attributes', type: 'object', hint: 'map' },
   ],
 };
 

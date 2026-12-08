@@ -4,6 +4,7 @@ import {
   parseKeyPath,
   TableConnection,
 } from '@couchbase-traces/common-utils/dist/core/metadata';
+import { isMapColumn } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import { JSDataType } from '@couchbase-traces/common-utils/dist/query';
 import { BuilderChartConfigWithDateRange } from '@couchbase-traces/common-utils/dist/types';
 
@@ -39,7 +40,7 @@ function chartConfigFromTableConnection(
 // Derive top-level Map column names from a fields list. Matches on the
 // canonical `JSDataType.Map` rather than the raw legacy store type string so
 // wrapped Map types (e.g. `LowCardinality(Map(...))`, `Nullable(Map(...))`)
-// are detected too: `columnTypeToJSType` unwraps those wrappers before
+// are detected too: `columnJsType` unwraps those wrappers before
 // classifying. Top-level only (path.length === 1) since nested Map sub-keys
 // surface as deeper path segments and are not themselves Map-typed parents.
 //
@@ -286,7 +287,7 @@ export function useAutoCompleteOptions(
   );
 
   useEffect(() => {
-    if (searchField && !searchField.type.startsWith('Map')) {
+    if (searchField && !isMapColumn(searchField)) {
       loadMoreFacetsForKey(mergePath(searchField.path, [], mapColumns));
     }
   }, [searchField, loadMoreFacetsForKey, mapColumns]);

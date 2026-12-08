@@ -560,12 +560,12 @@ function formatExternalSource(source: SourceDocument) {
  *           example: SpanAttributes
  *         spanEventsValueExpression:
  *           type: string
- *           description: Expression to extract span events. Used to capture events associated with spans. Expected to be Nested ( Timestamp DateTime64(9), Name LowCardinality(String), Attributes Map(LowCardinality(String), String)
+ *           description: Expression to extract span events. Used to capture events associated with spans. Expected to be an array of objects with Timestamp, Name and Attributes fields.
  *           nullable: true
  *           example: Events
  *         spanLinksValueExpression:
  *           type: string
- *           description: Expression to extract span links. Used to capture links from a span to spans in other traces. Expected to be Nested ( TraceId String, SpanId String, TraceState String, Attributes Map(LowCardinality(String), String) )
+ *           description: Expression to extract span links. Used to capture links from a span to spans in other traces. Expected to be an array of objects with TraceId, SpanId, TraceState and Attributes fields.
  *           example: Links
  *         implicitColumnExpression:
  *           type: string

@@ -5,7 +5,7 @@ import {
   metricUnitsQuery,
 } from '@couchbase-traces/common-utils/dist/couchbase/metricQueries';
 import {
-  columnTypeToJSType,
+  columnJsType,
   filterColumnMetaByType,
   JSDataType,
 } from '@couchbase-traces/common-utils/dist/query';
@@ -253,7 +253,7 @@ async function fetchAttributeKeys({
 }): Promise<FetchResult<Record<string, string[]>>> {
   const mapColumns =
     filterColumnMetaByType(columns.columns, [JSDataType.Map])?.filter(
-      c => columnTypeToJSType(c.type) === JSDataType.Map,
+      c => columnJsType(c) === JSDataType.Map,
     ) ?? [];
   if (mapColumns.length === 0) return { ok: true, data: {} };
 

@@ -80,8 +80,8 @@ describe('DBTableChart', () => {
       data: {
         data: [{ column1: 'value1', column2: 'value2' }],
         meta: [
-          { name: 'column1', type: 'String' },
-          { name: 'column2', type: 'String' },
+          { name: 'column1', type: 'string' },
+          { name: 'column2', type: 'string' },
         ],
         sqlExpr: { sql: '', params: {} },
         window: {

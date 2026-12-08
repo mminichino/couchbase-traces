@@ -14,7 +14,6 @@ import {
 } from '@couchbase-traces/common-utils/dist/filters';
 import {
   ColumnMeta,
-  ColumnMetaType,
   filterColumnMetaByType,
   JSDataType,
 } from '@couchbase-traces/common-utils/dist/query';
@@ -120,7 +119,7 @@ export function useColumns(
 
 // Derives a map of DateTime/Date column name → legacy store type.
 export function useDateTimeColumns(
-  columns: ColumnMetaType[] | undefined,
+  columns: ColumnMeta[] | undefined,
 ): Map<string, string> {
   return useMemo(
     () =>
@@ -146,14 +145,14 @@ export function useDateTimeColumns(
  *   are exactly the cells a user can click to filter on, so they win.
  */
 export function useResolvedDateTimeColumns(
-  schemaColumns: ColumnMetaType[] | undefined,
+  schemaColumns: ColumnMeta[] | undefined,
 ): {
   dateTimeColumns: Map<string, string>;
-  onResolvedColumnsChange: (meta: ColumnMetaType[]) => void;
+  onResolvedColumnsChange: (meta: ColumnMeta[]) => void;
 } {
   const schemaDateTimeColumns = useDateTimeColumns(schemaColumns);
 
-  const [resultColumns, setResultColumns] = useState<ColumnMetaType[]>([]);
+  const [resultColumns, setResultColumns] = useState<ColumnMeta[]>([]);
   const resultDateTimeColumns = useDateTimeColumns(resultColumns);
 
   const dateTimeColumns = useMemo(() => {

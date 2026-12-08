@@ -25,12 +25,12 @@ export {
   SAMPLE_RATIO,
   SAMPLE_SIZE,
   semanticBoost,
-  stripTypeWrappers,
 } from '@couchbase-traces/common-utils/dist/core/eventDeltas';
 
-// Local binding for use in filter key helpers below (the re-export above
-// only makes it available to consumers, not to this file's own functions).
-import { stripTypeWrappers } from '@couchbase-traces/common-utils/dist/core/eventDeltas';
+import {
+  type ColumnMeta,
+  isMapColumn,
+} from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 
 // ---------------------------------------------------------------------------
 // UI-only helpers
@@ -161,28 +161,23 @@ function escapeRegExp(s: string): string {
  */
 export function flattenedKeyToSqlExpression(
   key: string,
-  columnMeta: { name: string; type: string }[],
+  columnMeta: ColumnMeta[],
 ): string {
   for (const col of columnMeta) {
-    const baseType = stripTypeWrappers(col.type);
-
-    if (baseType.startsWith('Map(')) {
+    if (isMapColumn(col)) {
       if (key.startsWith(col.name + '.')) {
         const mapKey = key.slice(col.name.length + 1).replace(/'/g, "''");
         return `${col.name}['${mapKey}']`;
       }
-    } else if (baseType.startsWith('Array(')) {
-      const innerType = stripTypeWrappers(baseType.slice('Array('.length, -1));
-      if (innerType.startsWith('Map(')) {
-        const pattern = new RegExp(
-          `^${escapeRegExp(col.name)}\\[(\\d+)\\]\\.(.+)$`,
-        );
-        const match = key.match(pattern);
-        if (match) {
-          const chIndex = parseInt(match[1], 10) + 1;
-          const mapKey = match[2].replace(/'/g, "''");
-          return `${col.name}[${chIndex}]['${mapKey}']`;
-        }
+    } else if (col.type === 'array' && col.items && isMapColumn(col.items)) {
+      const pattern = new RegExp(
+        `^${escapeRegExp(col.name)}\\[(\\d+)\\]\\.(.+)$`,
+      );
+      const match = key.match(pattern);
+      if (match) {
+        const index = parseInt(match[1], 10) + 1;
+        const mapKey = match[2].replace(/'/g, "''");
+        return `${col.name}[${index}]['${mapKey}']`;
       }
     }
   }
@@ -201,7 +196,7 @@ export function flattenedKeyToSqlExpression(
  */
 export function flattenedKeyToFilterKey(
   key: string,
-  columnMeta: { name: string; type: string }[],
+  columnMeta: ColumnMeta[],
 ): string {
   return flattenedKeyToSqlExpression(key, columnMeta);
 }

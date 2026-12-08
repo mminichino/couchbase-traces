@@ -1,6 +1,6 @@
 import {
-  ColumnMetaType,
-  columnTypeToJSType,
+  columnJsType,
+  ColumnMeta,
 } from '@couchbase-traces/common-utils/dist/query';
 import { Row, SortingFnOption } from '@tanstack/react-table';
 
@@ -22,11 +22,11 @@ export const numericRowSortingFn = ((
 }) satisfies SortingFnOption<unknown>;
 
 export const getClientSideSortingFn = (
-  meta: ColumnMetaType[] | undefined,
+  meta: ColumnMeta[] | undefined,
   columnName: string,
 ): SortingFnOption<unknown> => {
   const columnMeta = meta?.find(col => col.name === columnName);
-  const jsType = columnMeta ? columnTypeToJSType(columnMeta.type) : undefined;
+  const jsType = columnMeta ? columnJsType(columnMeta) : undefined;
 
   if (jsType === 'number') {
     return numericRowSortingFn;

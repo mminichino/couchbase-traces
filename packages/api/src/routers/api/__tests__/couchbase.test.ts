@@ -171,7 +171,7 @@ describe('POST /couchbase/query', () => {
     mockGetConnectionById.mockResolvedValue(couchbaseConnection);
     mockExecuteQuery.mockReturnValue(
       frames(
-        { type: 'meta', meta: [{ name: 'level', type: 'String' }] },
+        { type: 'meta', meta: [{ name: 'level', type: 'string' }] },
         { type: 'rows', rows: [{ level: 'info' }] },
         {
           type: 'end',

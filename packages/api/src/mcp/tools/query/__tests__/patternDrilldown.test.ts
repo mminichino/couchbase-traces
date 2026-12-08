@@ -1,4 +1,5 @@
 import { findClickhouseOnlyConstructs } from '@couchbase-traces/common-utils/dist/couchbase/clickhouseOnly';
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import { minePatterns } from '@couchbase-traces/common-utils/dist/drain';
 
 import {
@@ -190,8 +191,8 @@ describe('andSql', () => {
 describe('userWhereAsSql', () => {
   const metadata: Parameters<typeof userWhereAsSql>[0]['metadata'] = {
     getColumns: async () => [
-      { name: 'ServiceName', type: 'String' },
-      { name: 'Body', type: 'String' },
+      { name: 'ServiceName', type: 'string' },
+      { name: 'Body', type: 'string' },
     ],
   };
   const render = (where: string) =>
@@ -231,10 +232,12 @@ describe('userWhereAsSql', () => {
   });
 
   it('forwards non-default scopeName to metadata.getColumns', async () => {
-    const getColumns = jest.fn(async () => [
-      { name: 'ServiceName', type: 'String' },
-      { name: 'Body', type: 'String' },
-    ]);
+    const getColumns = jest.fn(
+      async (): Promise<ColumnMeta[]> => [
+        { name: 'ServiceName', type: 'string' },
+        { name: 'Body', type: 'string' },
+      ],
+    );
     await userWhereAsSql({
       where: 'ServiceName:svc-a',
       whereLanguage: 'lucene',

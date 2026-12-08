@@ -2,6 +2,7 @@ import {
   getStableSampleExpression,
   rankProperties,
 } from '@couchbase-traces/common-utils/dist/core/eventDeltas';
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import { getMetadata } from '@couchbase-traces/common-utils/dist/dataLayer';
 import {
   type BuilderChartConfigWithDateRange,
@@ -321,7 +322,7 @@ export function registerEventDeltas({ context, registerTool }: ToolRegistrar) {
 
       let targetRows: Record<string, any>[];
       let baselineRows: Record<string, any>[];
-      let columnMeta: { name: string; type: string }[] = [];
+      let columnMeta: ColumnMeta[] = [];
       let columnMetaUnavailable = false;
       const abortController = new AbortController();
       try {
@@ -354,10 +355,7 @@ export function registerEventDeltas({ context, registerTool }: ToolRegistrar) {
         baselineRows =
           (baselineRes as { data?: Record<string, any>[] })?.data ?? [];
         if (colsResult) {
-          columnMeta = colsResult.map(c => ({
-            name: c.name,
-            type: c.type,
-          }));
+          columnMeta = colsResult;
         } else {
           // Without column meta the algorithm just won't denylist anything —
           // not fatal, but signal it in the response so the agent knows

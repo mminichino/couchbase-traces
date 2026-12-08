@@ -1,4 +1,4 @@
-import type { ColumnMetaType } from '@couchbase-traces/common-utils/dist/query';
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/query';
 
 import { flattenData } from '@/hooks/useOffsetPaginatedQuery';
 import type { TimeWindow } from '@/utils/searchWindows';
@@ -12,7 +12,7 @@ const window: TimeWindow = {
   direction: 'DESC',
 };
 const sqlExpr = { sql: 'SELECT 1', params: {} };
-const meta: ColumnMetaType[] = [{ name: 'Timestamp', type: 'String' }];
+const meta: ColumnMeta[] = [{ name: 'Timestamp', type: 'string' }];
 
 describe('flattenData', () => {
   it('returns null without pages', () => {

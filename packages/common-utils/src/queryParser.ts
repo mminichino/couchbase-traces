@@ -1,11 +1,7 @@
 import lucene from '@hyperdx/lucene';
 
 import { Metadata, TableConnection } from '@/core/metadata';
-import {
-  columnTypeToJSType,
-  extractInnerArrayJSType,
-  JSDataType,
-} from '@/query/columnTypes';
+import { columnJsType, JSDataType } from '@/query/columnTypes';
 import type { ColumnMeta } from '@/query/types';
 
 /**
@@ -250,10 +246,10 @@ class EnglishSerializer implements Serializer {
       };
     }
 
-    let jsType = columnTypeToJSType(column.type);
+    let jsType = columnJsType(column);
     const isArray = jsType === JSDataType.Array;
-    if (isArray && extractInnerArrayJSType(column.type)) {
-      jsType = extractInnerArrayJSType(column.type);
+    if (isArray && column.items) {
+      jsType = columnJsType(column.items);
     }
 
     return { isArray, type: jsType, fieldPostfix, column: column.name };

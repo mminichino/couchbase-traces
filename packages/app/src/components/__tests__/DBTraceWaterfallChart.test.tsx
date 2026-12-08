@@ -877,8 +877,12 @@ describe('DBTraceWaterfallChartContainer', () => {
   });
 
   it.each([
-    ['has it', [true], { data: [{ name: 'SeverityNumber', type: 'UInt8' }] }],
-    ['lacks it', [false], { data: [{ name: 'SeverityText', type: 'String' }] }],
+    [
+      'has it',
+      [true],
+      { data: [{ name: 'SeverityNumber', type: 'number', hint: 'unsigned' }] },
+    ],
+    ['lacks it', [false], { data: [{ name: 'SeverityText', type: 'string' }] }],
     // A failed lookup still shows logs, just without SeverityNumber.
     ['failed', [false], {}],
     // Held until the columns settle so a changed select can't run it twice.
@@ -1470,7 +1474,7 @@ describe('useEventsAroundFocus', () => {
         selectSeverityNumber,
         beforeData: {
           data: [{ Body: 'log line', SeverityNumber: 17 }],
-          meta: [{ name: 'Body', type: 'String' }],
+          meta: [{ name: 'Body', type: 'string' }],
         },
       });
 

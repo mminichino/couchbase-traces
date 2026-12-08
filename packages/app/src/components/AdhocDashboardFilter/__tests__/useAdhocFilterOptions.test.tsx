@@ -41,31 +41,32 @@ jest.mock('@/hooks/useMetadata', () => ({
     isError: false,
   })),
 }));
-const column = (name: string, type: string): ColumnMeta => ({
-  name,
-  type,
-  codec_expression: '',
-  comment: '',
-  default_expression: '',
-  default_type: '',
-  ttl_expression: '',
-});
+const column = (
+  name: string,
+  type: ColumnMeta['type'],
+  hint?: ColumnMeta['hint'],
+): ColumnMeta => ({ name, type, ...(hint ? { hint } : {}) });
 
 describe('getSqlSourceKeys', () => {
   it('offers scalar columns and the keys inside map and JSON columns, not the whole columns', () => {
     expect(
       getSqlSourceKeys(
         [
-          { path: ['ServiceName'], type: 'String', jsType: JSDataType.String },
-          { path: ['LogAttributes'], type: 'Map', jsType: JSDataType.Map },
-          { path: ['LogAttributes', '1'], type: 'String', jsType: null },
-          { path: ['Body'], type: 'JSON', jsType: JSDataType.JSON },
-          { path: ['Body', 'user.id'], type: 'String', jsType: null },
+          { path: ['ServiceName'], type: 'string', jsType: JSDataType.String },
+          {
+            path: ['LogAttributes'],
+            type: 'object',
+            hint: 'map',
+            jsType: JSDataType.Map,
+          },
+          { path: ['LogAttributes', '1'], type: 'string', jsType: null },
+          { path: ['Body'], type: 'object', jsType: JSDataType.JSON },
+          { path: ['Body', 'user.id'], type: 'string', jsType: null },
         ],
         [
-          column('ServiceName', 'LowCardinality(String)'),
-          column('LogAttributes', 'Map(LowCardinality(String), String)'),
-          column('Body', 'JSON'),
+          column('ServiceName', 'string', 'category'),
+          column('LogAttributes', 'object', 'map'),
+          column('Body', 'object'),
         ],
       ),
     ).toEqual(['ServiceName', "LogAttributes['1']", 'Body.`user`.`id`']);
@@ -77,16 +78,26 @@ describe('getSqlSourceKeys', () => {
         [
           {
             path: ['Timestamp'],
-            type: 'DateTime64(9)',
+            type: 'string',
+            hint: 'datetime',
             jsType: JSDataType.Date,
           },
-          { path: ['Day'], type: 'Date', jsType: JSDataType.Date },
-          { path: ['Body', 'ts'], type: 'DateTime', jsType: JSDataType.Date },
+          {
+            path: ['Day'],
+            type: 'string',
+            jsType: JSDataType.Date,
+          },
+          {
+            path: ['Body', 'ts'],
+            type: 'string',
+            hint: 'datetime',
+            jsType: JSDataType.Date,
+          },
         ],
         [
-          column('Timestamp', 'DateTime64(9)'),
-          column('Day', 'Date'),
-          column('Body', 'JSON'),
+          column('Timestamp', 'string', 'datetime'),
+          column('Day', 'string'),
+          column('Body', 'object'),
         ],
       ),
     ).toEqual(['Day']);
@@ -98,11 +109,12 @@ describe('getSqlSourceKeys', () => {
         [
           {
             path: ['Timestamp'],
-            type: 'DateTime64(9)',
+            type: 'string',
+            hint: 'datetime',
             jsType: JSDataType.Date,
           },
         ],
-        [column('Timestamp', 'DateTime64(9)')],
+        [column('Timestamp', 'string', 'datetime')],
         () => true,
       ),
     ).toEqual(['Timestamp']);
@@ -133,8 +145,8 @@ describe('getSqlSourceColumnKeys', () => {
   it('offers only the scalar columns', () => {
     expect(
       getSqlSourceColumnKeys([
-        column('ServiceName', 'LowCardinality(String)'),
-        column('LogAttributes', 'Map(LowCardinality(String), String)'),
+        column('ServiceName', 'string', 'category'),
+        column('LogAttributes', 'object', 'map'),
       ]),
     ).toEqual(['ServiceName']);
   });
@@ -142,8 +154,8 @@ describe('getSqlSourceColumnKeys', () => {
   it('leaves out DateTime columns', () => {
     expect(
       getSqlSourceColumnKeys([
-        column('Timestamp', "DateTime64(9, 'UTC')"),
-        column('Day', 'Date'),
+        column('Timestamp', 'string', 'datetime'),
+        column('Day', 'string'),
       ]),
     ).toEqual(['Day']);
   });
@@ -251,8 +263,8 @@ describe('useAdhocFilterOptions', () => {
     expect(result.current.values.isLoading).toBe(true);
 
     mockAllFields([
-      [column('SeverityText', 'LowCardinality(String)')],
-      [column('SpanName', 'LowCardinality(String)')],
+      [column('SeverityText', 'string', 'category')],
+      [column('SpanName', 'string', 'category')],
     ]);
     rerender();
 
@@ -266,7 +278,7 @@ describe('useAdhocFilterOptions', () => {
     mockSources = [
       { ...source('logs', SourceKind.Log), implicitColumnExpression: 'Body' },
     ];
-    mockAllFields([[column('SeverityText', 'LowCardinality(String)')]]);
+    mockAllFields([[column('SeverityText', 'string', 'category')]]);
     const suggestionsWhere = {
       where: 'Namespace:$namespace',
       whereLanguage: 'lucene' as const,
@@ -290,7 +302,7 @@ describe('useAdhocFilterOptions', () => {
 
   it('reads every row when its condition is blank', () => {
     mockSources = [source('logs', SourceKind.Log)];
-    mockAllFields([[column('SeverityText', 'LowCardinality(String)')]]);
+    mockAllFields([[column('SeverityText', 'string', 'category')]]);
     renderOptions(filter('sql', ['logs']), 'SeverityText', {
       where: '  ',
       whereLanguage: 'sql',

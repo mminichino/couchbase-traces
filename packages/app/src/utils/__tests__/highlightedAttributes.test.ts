@@ -1,3 +1,4 @@
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import {
   SourceKind,
   TSource,
@@ -33,10 +34,10 @@ describe('getHighlightedAttributesFromData', () => {
     spanKindExpression: 'SpanKind',
   });
 
-  const basicMeta = [
-    { name: 'Body', type: 'String' },
-    { name: 'Timestamp', type: 'DateTime64(9)' },
-    { name: 'method', type: 'String' },
+  const basicMeta: ColumnMeta[] = [
+    { name: 'Body', type: 'string' },
+    { name: 'Timestamp', type: 'string', hint: 'datetime' },
+    { name: 'method', type: 'string' },
   ];
 
   it('extracts attributes from data correctly', () => {
@@ -77,46 +78,52 @@ describe('getHighlightedAttributesFromData', () => {
       },
     ];
 
-    const meta = [
+    const meta: ColumnMeta[] = [
       {
         name: 'Body',
-        type: 'LowCardinality(String)',
+        type: 'string',
+        hint: 'category',
       },
       {
         name: 'Timestamp',
-        type: 'DateTime64(9)',
+        type: 'string',
+        hint: 'datetime',
       },
       {
         name: 'SpanId',
-        type: 'String',
+        type: 'string',
       },
       {
         name: 'ServiceName',
-        type: 'LowCardinality(String)',
+        type: 'string',
+        hint: 'category',
       },
       {
         name: 'method',
-        type: 'String',
+        type: 'string',
       },
       {
         name: "SpanAttributes['http.host']",
-        type: 'String',
+        type: 'string',
       },
       {
         name: 'Duration',
-        type: 'Float64',
+        type: 'number',
+        hint: 'float',
       },
       {
         name: 'ParentSpanId',
-        type: 'String',
+        type: 'string',
       },
       {
         name: 'StatusCode',
-        type: 'LowCardinality(String)',
+        type: 'string',
+        hint: 'category',
       },
       {
         name: 'SpanAttributes',
-        type: 'Map(LowCardinality(String), String)',
+        type: 'object',
+        hint: 'map',
       },
     ];
 
@@ -240,10 +247,10 @@ describe('getHighlightedAttributesFromData', () => {
         isActive: true, // boolean - should be filtered out
       },
     ];
-    const meta = [
-      { name: 'method', type: 'String' },
-      { name: 'count', type: 'Int32' },
-      { name: 'isActive', type: 'Bool' },
+    const meta: ColumnMeta[] = [
+      { name: 'method', type: 'string' },
+      { name: 'count', type: 'number', hint: 'integer' },
+      { name: 'isActive', type: 'boolean' },
     ];
     const attributes = getHighlightedAttributesFromData(
       source,
@@ -288,9 +295,9 @@ describe('getHighlightedAttributesFromData', () => {
       { sqlExpression: "SpanAttributes['http.host']", alias: '' },
     ]);
     const data = [{ "SpanAttributes['http.host']": 'localhost:8080' }];
-    const meta = [
-      { name: "SpanAttributes['http.host']", type: 'String' },
-      { name: 'SpanAttributes', type: 'JSON' },
+    const meta: ColumnMeta[] = [
+      { name: "SpanAttributes['http.host']", type: 'string' },
+      { name: 'SpanAttributes', type: 'object' },
     ];
     const attributes = getHighlightedAttributesFromData(
       source,
@@ -308,7 +315,7 @@ describe('getHighlightedAttributesFromData', () => {
       { sqlExpression: 'ServiceName' } as any, // No alias
     ]);
     const data = [{ ServiceName: 'api-service' }];
-    const meta = [{ name: 'ServiceName', type: 'String' }];
+    const meta: ColumnMeta[] = [{ name: 'ServiceName', type: 'string' }];
     const attributes = getHighlightedAttributesFromData(
       source,
       source.highlightedTraceAttributeExpressions,
@@ -365,9 +372,9 @@ describe('getHighlightedAttributesFromData', () => {
       { method: 'POST', status: '200' },
       { method: 'GET', status: '404' },
     ];
-    const meta = [
-      { name: 'method', type: 'String' },
-      { name: 'status', type: 'String' },
+    const meta: ColumnMeta[] = [
+      { name: 'method', type: 'string' },
+      { name: 'status', type: 'string' },
     ];
     const attributes = getHighlightedAttributesFromData(
       source,
@@ -514,9 +521,9 @@ describe('getHighlightedAttributesFromData', () => {
       { status: '200', endpoint: '/api/comments' },
     ];
 
-    const meta = [
-      { name: 'status', type: 'String' },
-      { name: 'endpoint', type: 'String' },
+    const meta: ColumnMeta[] = [
+      { name: 'status', type: 'string' },
+      { name: 'endpoint', type: 'string' },
     ];
 
     const attributes = getHighlightedAttributesFromData(

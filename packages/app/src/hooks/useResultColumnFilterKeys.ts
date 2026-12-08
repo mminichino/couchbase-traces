@@ -12,7 +12,7 @@ import {
   isRawSqlChartConfig,
 } from '@couchbase-traces/common-utils/dist/guards';
 import {
-  ColumnMetaType,
+  ColumnMeta,
   inferNumericColumn,
   sqlExprToAliasMap,
   sqlExprToSelectColumns,
@@ -48,7 +48,7 @@ const stripAlias = (item: string): string =>
  */
 export function getBuilderFilterKeys(
   config: BuilderChartConfig,
-  meta: ColumnMetaType[],
+  meta: ColumnMeta[],
 ): FilterKeys {
   if (!config.groupBy || config.selectGroupBy === false) {
     return EMPTY_FILTER_KEYS;
@@ -82,7 +82,7 @@ export function getBuilderFilterKeys(
       selectExpressionCount + groupByExpressions.length,
     )
     .forEach((column, index) => {
-      if (isAdhocComparableDataType(column.type))
+      if (isAdhocComparableDataType(column))
         keys.set(column.name, groupByExpressions[index]);
     });
   return keys;
@@ -94,13 +94,13 @@ export function getBuilderFilterKeys(
  */
 export function getRawSqlFilterKeys(
   sqlExpr: SqlFrag,
-  meta: ColumnMetaType[],
+  meta: ColumnMeta[],
 ): FilterKeys {
   const keys = new Map<string, string>();
   const selectColumns = sqlExprToSelectColumns(sqlExpr);
   if (selectColumns && selectColumns.length === meta.length) {
     selectColumns.forEach(({ expression, isGroupBy }, index) => {
-      if (isGroupBy && isAdhocComparableDataType(meta[index].type)) {
+      if (isGroupBy && isAdhocComparableDataType(meta[index])) {
         keys.set(meta[index].name, expression);
       }
     });
@@ -108,8 +108,9 @@ export function getRawSqlFilterKeys(
   }
 
   const aliasMap = sqlExprToAliasMap(sqlExpr);
-  for (const { name, type } of inferGroupColumns(meta) ?? []) {
-    if (isAdhocComparableDataType(type)) {
+  for (const column of inferGroupColumns(meta) ?? []) {
+    const { name } = column;
+    if (isAdhocComparableDataType(column)) {
       // quoteResultColumnNameIfNeeded because the response meta column name may not be correctly quoted
       keys.set(name, aliasMap[name] ?? quoteResultColumnNameIfNeeded(name));
     }
@@ -121,13 +122,13 @@ export function getRawSqlFilterKeys(
  * PromQL label columns, i.e. the non-numeric ones other than the time
  * column, filter on their label.
  */
-export function getPromqlFilterKeys(meta: ColumnMetaType[]): FilterKeys {
+export function getPromqlFilterKeys(meta: ColumnMeta[]): FilterKeys {
   const numeric = new Set(inferNumericColumn(meta)?.map(({ name }) => name));
   return new Map(
     meta
       .filter(
         column =>
-          !numeric.has(column.name) && isAdhocComparableDataType(column.type),
+          !numeric.has(column.name) && isAdhocComparableDataType(column),
       )
       .map(({ name }) => [name, name]),
   );
@@ -144,7 +145,7 @@ export function useResultColumnFilterKeys({
   enabled,
 }: {
   config: ChartConfigWithOptTimestamp;
-  meta: ColumnMetaType[] | undefined;
+  meta: ColumnMeta[] | undefined;
   enabled: boolean;
 }): FilterKeys {
   const metadata = useMetadataWithSettings();

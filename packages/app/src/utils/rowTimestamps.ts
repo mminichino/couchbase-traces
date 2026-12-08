@@ -3,7 +3,7 @@ import {
   classifyTimestampType,
   splitAndTrimWithBracket,
 } from '@couchbase-traces/common-utils/dist/core/utils';
-import { ColumnMetaType } from '@couchbase-traces/common-utils/dist/query';
+import { ColumnMeta } from '@couchbase-traces/common-utils/dist/query';
 
 /**
  * Alias for the i-th column of a source's (possibly composite)
@@ -53,7 +53,7 @@ export function resolveRowTimestampAnchor({
 }: {
   timestampValueExpression: string | undefined;
   row: Record<string, any> | undefined | null;
-  meta: ColumnMetaType[] | undefined;
+  meta: ColumnMeta[] | undefined;
 }): Date | undefined {
   if (!timestampValueExpression?.trim() || row == null || meta == null) {
     return undefined;
@@ -63,9 +63,7 @@ export function resolveRowTimestampAnchor({
 
   splitAndTrimWithBracket(timestampValueExpression).forEach((_, index) => {
     const alias = timestampValueAlias(index);
-    const classified = classifyTimestampType(
-      meta.find(m => m.name === alias)?.type,
-    );
+    const classified = classifyTimestampType(meta.find(m => m.name === alias));
     // Day-precision columns can't locate the event within its day.
     if (classified == null || classified.kind === 'date') {
       return;

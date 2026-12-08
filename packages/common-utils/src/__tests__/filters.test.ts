@@ -1759,22 +1759,37 @@ describe('filters', () => {
   });
 
   describe('isAdhocComparableDataType', () => {
-    it.each([
-      'DateTime',
-      "DateTime('UTC')",
-      'DateTime64(9)',
-      'Nullable(DateTime64(3))',
-      'LowCardinality(Nullable(DateTime))',
-    ])('rejects %s', type => {
-      expect(isAdhocComparableDataType(type)).toBe(false);
+    it('rejects datetime columns', () => {
+      expect(
+        isAdhocComparableDataType({ type: 'string', hint: 'datetime' }),
+      ).toBe(false);
     });
 
-    it.each(['Date', 'Date32', 'String', 'UInt64', 'Dynamic'])(
-      'accepts %s',
-      type => {
-        expect(isAdhocComparableDataType(type)).toBe(true);
-      },
-    );
+    it('rejects arrays and maps holding datetimes', () => {
+      expect(
+        isAdhocComparableDataType({
+          type: 'array',
+          items: { type: 'string', hint: 'datetime' },
+        }),
+      ).toBe(false);
+      expect(
+        isAdhocComparableDataType({
+          type: 'object',
+          hint: 'map',
+          items: { type: 'string', hint: 'datetime' },
+        }),
+      ).toBe(false);
+    });
+
+    it.each([
+      { type: 'string' as const },
+      { type: 'string' as const, hint: 'category' as const },
+      { type: 'number' as const, hint: 'unsigned' as const },
+      { type: 'object' as const },
+      {},
+    ])('accepts %j', column => {
+      expect(isAdhocComparableDataType(column)).toBe(true);
+    });
   });
 
   describe('mergeAdhocConditions', () => {

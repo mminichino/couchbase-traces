@@ -1,5 +1,6 @@
 import type { Metadata } from '@couchbase-traces/common-utils/dist/core/metadata';
 import { escapeSqlString } from '@couchbase-traces/common-utils/dist/core/utils';
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import { CouchbaseSerializer } from '@couchbase-traces/common-utils/dist/couchbase/serializer';
 import {
   genWhereSQL,
@@ -76,7 +77,7 @@ export async function userWhereAsSql({
   metadata: {
     getColumns: (
       args: Parameters<Metadata['getColumns']>[0],
-    ) => Promise<{ name: string; type: string }[]>;
+    ) => Promise<ColumnMeta[]>;
   };
   databaseName: string;
   scopeName?: string;

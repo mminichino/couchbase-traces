@@ -972,7 +972,7 @@ export const getResponseMetadata = (
   const meta =
     data.meta?.map(m => ({
       ...m,
-      jsType: evalstore.columnTypeToJSType(m.type),
+      jsType: evalstore.columnJsType(m),
     })) ?? [];
 
   const valueColumnNames = new Set(

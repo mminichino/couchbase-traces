@@ -193,7 +193,7 @@ describe('explainKeyspaces', () => {
           }
           if (url.endsWith('/api/couchbase/metadata')) {
             return new Response(
-              JSON.stringify([{ name: 'Body', type: 'String' }]),
+              JSON.stringify([{ name: 'Body', type: 'string' }]),
               {
                 status: 200,
                 headers: { 'content-type': 'application/json' },
@@ -217,7 +217,7 @@ describe('explainKeyspaces', () => {
           const ndjson = [
             JSON.stringify({
               type: 'meta',
-              meta: [{ name: 'Body', type: 'String' }],
+              meta: [{ name: 'Body', type: 'string' }],
             }),
             JSON.stringify({ type: 'rows', rows: [{ Body: 'ok' }] }),
             JSON.stringify({
@@ -242,7 +242,7 @@ describe('explainKeyspaces', () => {
         databaseName: 'otel',
         tableName: 'logs',
       });
-      expect(cols).toEqual([{ name: 'Body', type: 'String' }]);
+      expect(cols).toEqual([{ name: 'Body', type: 'string' }]);
 
       const ks = await client.metadataRequest('listKeyspaces', {
         connectionId: 'c1',

@@ -1,26 +1,43 @@
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
+
 import {
   getBaseColumnName,
   isDenylisted,
   isHighCardinality,
   isIdField,
   isTimestampArrayField,
-  stripTypeWrappers,
 } from '@/components/deltaChartUtils';
 
-const traceColumnMeta = [
-  { name: 'Timestamp', type: 'DateTime64(9)' },
-  { name: 'TraceId', type: 'String' },
-  { name: 'SpanId', type: 'String' },
-  { name: 'ParentSpanId', type: 'String' },
-  { name: 'ResourceAttributes', type: 'Map(String, String)' },
-  { name: 'SpanAttributes', type: 'Map(String, String)' },
-  { name: 'Events.Timestamp', type: 'Array(DateTime64(9))' },
-  { name: 'Events.Name', type: 'Array(String)' },
-  { name: 'Events.Attributes', type: 'Array(Map(String, String))' },
-  { name: 'Links.TraceId', type: 'Array(String)' },
-  { name: 'Links.SpanId', type: 'Array(String)' },
-  { name: 'Links.Timestamp', type: 'Array(DateTime64(9))' },
-  { name: 'Links.Attributes', type: 'Array(Map(String, String))' },
+const traceColumnMeta: ColumnMeta[] = [
+  { name: 'Timestamp', type: 'string', hint: 'datetime' },
+  { name: 'TraceId', type: 'string' },
+  { name: 'SpanId', type: 'string' },
+  { name: 'ParentSpanId', type: 'string' },
+  { name: 'ResourceAttributes', type: 'object', hint: 'map' },
+  { name: 'SpanAttributes', type: 'object', hint: 'map' },
+  {
+    name: 'Events.Timestamp',
+    type: 'array',
+    items: { type: 'string', hint: 'datetime' },
+  },
+  { name: 'Events.Name', type: 'array', items: { type: 'string' } },
+  {
+    name: 'Events.Attributes',
+    type: 'array',
+    items: { type: 'object', hint: 'map' },
+  },
+  { name: 'Links.TraceId', type: 'array', items: { type: 'string' } },
+  { name: 'Links.SpanId', type: 'array', items: { type: 'string' } },
+  {
+    name: 'Links.Timestamp',
+    type: 'array',
+    items: { type: 'string', hint: 'datetime' },
+  },
+  {
+    name: 'Links.Attributes',
+    type: 'array',
+    items: { type: 'object', hint: 'map' },
+  },
 ];
 
 describe('getBaseColumnName', () => {
@@ -42,27 +59,6 @@ describe('getBaseColumnName', () => {
 
   it('returns null for malformed array keys', () => {
     expect(getBaseColumnName('Events[0][1]')).toBeNull();
-  });
-});
-
-describe('stripTypeWrappers', () => {
-  it('removes LowCardinality wrapper', () => {
-    expect(stripTypeWrappers('LowCardinality(String)')).toBe('String');
-  });
-
-  it('removes Nullable wrapper', () => {
-    expect(stripTypeWrappers('Nullable(String)')).toBe('String');
-  });
-
-  it('removes nested wrappers', () => {
-    expect(stripTypeWrappers('LowCardinality(Nullable(String))')).toBe(
-      'String',
-    );
-  });
-
-  it('returns unwrapped type as-is', () => {
-    expect(stripTypeWrappers('String')).toBe('String');
-    expect(stripTypeWrappers('Array(String)')).toBe('Array(String)');
   });
 });
 
@@ -90,7 +86,9 @@ describe('isIdField', () => {
   });
 
   it('does not match Map or Array(Map) columns even if name ends in Id', () => {
-    const meta = [{ name: 'MyMapId', type: 'Map(String, String)' }];
+    const meta: ColumnMeta[] = [
+      { name: 'MyMapId', type: 'object', hint: 'map' },
+    ];
     expect(isIdField('MyMapId', meta)).toBe(false);
   });
 
@@ -151,8 +149,12 @@ describe('isTimestampArrayField', () => {
   });
 
   it('handles Array(DateTime64) with timezone parameter', () => {
-    const meta = [
-      { name: 'MyTimestamps', type: "Array(DateTime64(9, 'UTC'))" },
+    const meta: ColumnMeta[] = [
+      {
+        name: 'MyTimestamps',
+        type: 'array',
+        items: { type: 'string', hint: 'datetime' },
+      },
     ];
     expect(isTimestampArrayField('MyTimestamps[0]', meta)).toBe(true);
   });

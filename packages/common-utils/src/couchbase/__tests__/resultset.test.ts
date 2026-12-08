@@ -10,8 +10,8 @@ const FRAMES: Frame[] = [
   {
     type: 'meta',
     meta: [
-      { name: 'id', type: 'String' },
-      { name: 'n', type: 'Int64' },
+      { name: 'id', type: 'string' },
+      { name: 'n', type: 'number', hint: 'integer' },
     ],
   },
   {
@@ -24,9 +24,9 @@ const FRAMES: Frame[] = [
   {
     type: 'meta',
     meta: [
-      { name: 'id', type: 'String' },
-      { name: 'n', type: 'Float64' },
-      { name: 's', type: 'Map(String, String)' },
+      { name: 'id', type: 'string' },
+      { name: 'n', type: 'number', hint: 'float' },
+      { name: 's', type: 'object', hint: 'map' },
     ],
   },
   { type: 'rows', rows: [{ id: 'c\td', n: 2.5, s: { k: 'v' } }] },
@@ -76,9 +76,9 @@ describe('fromFrames: JSON', () => {
     const out = await r.json();
     expect(out).toEqual({
       meta: [
-        { name: 'id', type: 'String' },
-        { name: 'n', type: 'Float64' },
-        { name: 's', type: 'Map(String, String)' },
+        { name: 'id', type: 'string' },
+        { name: 'n', type: 'number', hint: 'float' },
+        { name: 's', type: 'object', hint: 'map' },
       ],
       data: [
         { id: 'a', n: 1, s: null },
@@ -177,7 +177,7 @@ describe('fromFrames: JSONCompactEachRowWithNamesAndTypes', () => {
     expect(await rs('JSONCompactEachRowWithNamesAndTypes').text()).toBe(
       [
         '["id","n"]',
-        '["String","Int64"]',
+        '["string","number"]',
         '["a","1"]',
         '["b,\\"q\\"",null]',
         '["c\\td",2.5,{"k":"v"}]',
@@ -192,7 +192,7 @@ describe('fromFrames: JSONCompactEachRowWithNamesAndTypes', () => {
     );
     expect(batches[0].map(r => r.json())).toEqual([
       ['id', 'n'],
-      ['String', 'Int64'],
+      ['string', 'number'],
       ['a', '1'],
       ['b,"q"', null],
     ]);
@@ -202,17 +202,17 @@ describe('fromFrames: JSONCompactEachRowWithNamesAndTypes', () => {
   it('stream() sends the header even with zero rows', async () => {
     const batches = await readAll(
       rs('JSONCompactEachRowWithNamesAndTypes', [
-        { type: 'meta', meta: [{ name: 'x', type: 'String' }] },
+        { type: 'meta', meta: [{ name: 'x', type: 'string' }] },
         { type: 'end', rows: 0, statistics: STATS },
       ]).stream(),
     );
-    expect(batches.flat().map(r => r.text)).toEqual(['["x"]', '["String"]']);
+    expect(batches.flat().map(r => r.text)).toEqual(['["x"]', '["string"]']);
   });
 });
 
 describe('fromFrames: errors and limits', () => {
   const errorFrames: Frame[] = [
-    { type: 'meta', meta: [{ name: 'a', type: 'Int64' }] },
+    { type: 'meta', meta: [{ name: 'a', type: 'number', hint: 'integer' }] },
     { type: 'rows', rows: [{ a: 1 }] },
     {
       type: 'error',

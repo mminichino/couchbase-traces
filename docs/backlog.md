@@ -19,8 +19,6 @@ without bumping the project version.
 | ID  | Title                                                    | Proposed target    | Size | Blocked on        |
 | --- | -------------------------------------------------------- | ------------------ | ---- | ----------------- |
 | H5  | Reporter sandbox test                                    | 1.3                | S    | —                 |
-| H6  | Tracked `.env` with fixed dev tokens                     | 1.3                | S    | —                 |
-| H7  | SQL++ type names in query responses                      | 1.3                | S    | —                 |
 | H8  | Internal identity cleanup                                | 1.3                | L    | —                 |
 | H9  | Extend the naming guard                                  | 1.3                | S    | H8                |
 | H10 | Rewrite telemetry on the OpenTelemetry JS SDK (optional) | 1.3                | M    | —                 |
@@ -42,26 +40,6 @@ without bumping the project version.
 - **Dependencies:** none.
 - **Acceptance:** A CI or documented manual test starts the reporter with
   restricted profiles and `/ready` returns 200.
-
-### H6: Tracked `.env` with fixed dev tokens
-
-- **Description:** The repository tracks a `.env` with fixed dev tokens, and
-  `DEPLOY.md` tells operators to copy it.
-- **Rationale:** Copying fixed tokens into production is unsafe.
-- **Target:** 1.3.
-- **Dependencies:** none.
-- **Acceptance:** `.env` is untracked, `.env.example` holds placeholders,
-  `DEPLOY.md` says to generate secrets, and `make dev` still works from a clean
-  clone.
-
-### H7: SQL++ type names in query responses
-
-- **Description:** Query responses carry ClickHouse column type names such as
-  `UInt64`.
-- **Rationale:** Users should see SQL++ type names.
-- **Target:** 1.3.
-- **Dependencies:** none.
-- **Acceptance:** Responses use SQL++ type names; UI and API tests are updated.
 
 ### H8: Internal identity cleanup
 

@@ -7,15 +7,21 @@ import { useAllFields } from '@/hooks/useMetadata';
 jest.mock('@/hooks/useMetadata', () => ({
   useAllFields: jest.fn(() => ({
     data: [
-      { path: ['ServiceName'], type: 'String', jsType: 'string' },
+      { path: ['ServiceName'], type: 'string', jsType: 'string' },
       {
         path: ['SeverityText'],
-        type: 'LowCardinality(String)',
+        type: 'string',
+        hint: 'category',
         jsType: 'string',
       },
-      { path: ['LogAttributes', 'user'], type: 'String', jsType: 'string' },
-      { path: ['dash-column'], type: 'String', jsType: 'string' },
-      { path: ['Duration'], type: 'UInt64', jsType: 'number' },
+      { path: ['LogAttributes', 'user'], type: 'string', jsType: 'string' },
+      { path: ['dash-column'], type: 'string', jsType: 'string' },
+      {
+        path: ['Duration'],
+        type: 'number',
+        hint: 'unsigned',
+        jsType: 'number',
+      },
     ],
   })),
   useJsonColumns: () => ({ data: [] }),

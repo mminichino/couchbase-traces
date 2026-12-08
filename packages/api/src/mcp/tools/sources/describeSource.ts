@@ -4,7 +4,7 @@ import {
   queryLanguageForConnection,
 } from '@couchbase-traces/common-utils/dist/dataLayer';
 import {
-  columnTypeToJSType,
+  columnJsType,
   filterColumnMetaByType,
   JSDataType,
 } from '@couchbase-traces/common-utils/dist/query';
@@ -286,18 +286,16 @@ async function describeSourceSchema(
   meta.columns = columns.map(c => ({
     name: c.name,
     type: c.type,
-    jsType: columnTypeToJSType(c.type),
+    ...(c.hint ? { hint: c.hint } : {}),
+    ...(c.items ? { items: c.items } : {}),
+    jsType: columnJsType(c),
   }));
 
   const isMetricSource = source.kind === SourceKind.Metric;
   const mapColumns = filterColumnMetaByType(columns, [JSDataType.Map]) ?? [];
-  const lcColumns = columns.filter(c => {
-    const normalized = c.type.replace(/\s/g, '');
-    return (
-      normalized.startsWith('LowCardinality(') &&
-      (normalized.includes('String') || normalized.includes('string'))
-    );
-  });
+  const lcColumns = columns.filter(
+    c => c.type === 'string' && c.hint === 'category',
+  );
   const metricKinds =
     source.kind === SourceKind.Metric
       ? DISCOVERABLE_METRIC_KINDS.flatMap(kind => {

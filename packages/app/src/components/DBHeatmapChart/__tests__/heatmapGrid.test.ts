@@ -17,7 +17,11 @@ const T1 = '2026-07-06T01:00:00Z';
 // Linear scale with effectiveMin=0 and max=nBuckets centers row j on y=j,
 // so y-values can be asserted directly.
 const baseArgs = {
-  timestampColumn: { name: '__cbt_time_bucket', type: 'DateTime' },
+  timestampColumn: {
+    name: '__cbt_time_bucket',
+    type: 'string' as const,
+    hint: 'datetime' as const,
+  },
   generatedTsBuckets: [new Date(T0), new Date(T1)],
   scaleType: 'linear' as const,
   effectiveMin: 0,

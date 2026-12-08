@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import type { Metadata } from '@couchbase-traces/common-utils/dist/core/metadata';
 
 import type { CliDataClient, SourceResponse } from '@/api/client';
@@ -92,9 +93,7 @@ export function useEventData({
     sql: string;
     params: Record<string, unknown>;
   } | null>(null);
-  const lastTableMetaRef = useRef<Array<{ name: string; type: string }> | null>(
-    null,
-  );
+  const lastTableMetaRef = useRef<ColumnMeta[] | null>(null);
   const [lastExpandedSqlFrag, setLastExpandedSqlFrag] = useState<{
     sql: string;
     params: Record<string, unknown>;
@@ -132,7 +131,7 @@ export function useEventData({
         });
         const json = (await resultSet.json()) as {
           data: EventRow[];
-          meta?: Array<{ name: string; type: string }>;
+          meta?: ColumnMeta[];
         };
         const rows = (json.data ?? []) as EventRow[];
         if (json.meta) {

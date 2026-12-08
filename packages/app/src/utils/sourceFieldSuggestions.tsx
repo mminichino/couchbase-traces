@@ -1,8 +1,11 @@
 import { JSX } from 'react';
 import {
-  ColumnMetaType,
-  columnTypeToJSType,
-  isCHIntegerType,
+  type ColumnType,
+  isNumericColumn,
+} from '@couchbase-traces/common-utils/dist/couchbase/columnType';
+import {
+  columnJsType,
+  ColumnMeta,
   JSDataType,
 } from '@couchbase-traces/common-utils/dist/query';
 import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
@@ -27,45 +30,20 @@ export type FieldCandidates = {
   alternates: string[];
 };
 
-type TypePredicate = (chType: string) => boolean;
+type TypePredicate = (column: ColumnType) => boolean;
 
-/** Peel LowCardinality(...) / Nullable(...) wrappers off a CH type string. */
-function unwrap(chType: string): string {
-  let t = chType.trim();
+/** Any string column, including categories and datetimes stored as text. */
+const isStringy: TypePredicate = c => columnJsType(c) === JSDataType.String;
 
-  while (true) {
-    if (t.startsWith('LowCardinality(') && t.endsWith(')')) {
-      t = t.slice('LowCardinality('.length, -1).trim();
-    } else if (t.startsWith('Nullable(') && t.endsWith(')')) {
-      t = t.slice('Nullable('.length, -1).trim();
-    } else {
-      break;
-    }
-  }
-  return t;
-}
-
-/** String, LowCardinality(String), Nullable(String), FixedString, Enum, UUID. */
-const isStringy: TypePredicate = t =>
-  columnTypeToJSType(t) === JSDataType.String;
-
-/** Map(String, *) or JSON. */
-const isMapLike: TypePredicate = t => {
-  const js = columnTypeToJSType(t);
+/** Uniform string maps or free-form objects. */
+const isMapLike: TypePredicate = c => {
+  const js = columnJsType(c);
   return js === JSDataType.Map || js === JSDataType.JSON;
 };
 
-/** TraceId is 16 bytes: String / UUID / FixedString(16). */
-const isTraceIdType: TypePredicate = t => {
-  const u = unwrap(t);
-  return u === 'String' || u === 'UUID' || u === 'FixedString(16)';
-};
-
-/** SpanId is 8 bytes: String / FixedString(8). */
-const isSpanIdType: TypePredicate = t => {
-  const u = unwrap(t);
-  return u === 'String' || u === 'FixedString(8)';
-};
+/** Trace and span ids are hex strings in OTel documents. */
+const isTraceIdType: TypePredicate = c => c.type === 'string';
+const isSpanIdType: TypePredicate = c => c.type === 'string';
 
 type FieldRule = {
   /** Preferred names, highest-rank first. Matched case-insensitively. */
@@ -127,7 +105,7 @@ const FIELD_RULES: Record<SourceFieldKind, FieldRule> = {
   },
   severityNumberExpression: {
     canonicalNames: ['SeverityNumber', 'severity_number'],
-    typeMatches: isCHIntegerType,
+    typeMatches: isNumericColumn,
     recommendStrategy: 'name-only',
   },
   eventNameExpression: {
@@ -176,7 +154,7 @@ const FIELD_RULES: Record<SourceFieldKind, FieldRule> = {
  * source-config field, plus any other type-compatible candidates.
  */
 export function inferSourceFieldCandidates(
-  columns: ColumnMetaType[],
+  columns: ColumnMeta[],
   fieldKind: SourceFieldKind,
   sourceKind: SourceKind,
 ): FieldCandidates {
@@ -185,7 +163,7 @@ export function inferSourceFieldCandidates(
     rule.canonicalNamesByKind?.[sourceKind] ?? rule.canonicalNames;
 
   // 1. type-compatible columns only
-  const compatible = columns.filter(c => rule.typeMatches(c.type));
+  const compatible = columns.filter(c => rule.typeMatches(c));
 
   // 2. case-insensitive name match, ranked by `canonicalNames` order.
   const byLowerName = new Map<string, string[]>();

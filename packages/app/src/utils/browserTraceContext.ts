@@ -73,8 +73,8 @@ export type BrowserEventResult = Pick<
 export function hasSubSecondTimestamps(
   meta: BrowserEventResult['meta'],
 ): boolean {
-  const type = meta?.find(column => column.name === 'timestamp')?.type;
-  return (classifyTimestampType(type)?.precision ?? 0) > 0;
+  const column = meta?.find(column => column.name === 'timestamp');
+  return (classifyTimestampType(column)?.precision ?? 0) > 0;
 }
 
 /**
