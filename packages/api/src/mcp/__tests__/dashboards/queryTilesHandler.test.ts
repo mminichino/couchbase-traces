@@ -1,6 +1,6 @@
-// Unit test for the clickstack_query_tiles handler's per-tile failure
+// Unit test for the cbt_query_tiles handler's per-tile failure
 // isolation. Mocks the heavy collaborators (metadata store, dashboard
-// conversion, ClickHouse-backed runConfigTile) so we can drive the batch loop
+// conversion, Couchbase-backed runConfigTile) so we can drive the batch loop
 // deterministically without any live services, then assert that a hanging /
 // throwing tile becomes a status:'error' entry while the rest of the batch
 // still resolves and the overall call stays non-error.
@@ -122,7 +122,7 @@ describe('cbt_query_tiles handler — per-tile failure isolation', () => {
     // extra ("Overflow") that must wait for a slot. Drive Date.now so the
     // budget is spent by the time the overflow tile would start: its task must
     // short-circuit to a deadline error WITHOUT calling runConfigTile, proving
-    // the post-deadline drain issues no ClickHouse queries. Deriving the tile
+    // the post-deadline drain issues no Couchbase queries. Deriving the tile
     // count from TILE_QUERY_CONCURRENCY keeps this correct if the constant
     // changes.
     const initialTiles = Array.from(

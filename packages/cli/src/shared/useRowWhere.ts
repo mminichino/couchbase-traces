@@ -14,8 +14,8 @@
 import SHA256 from 'crypto-js/sha256';
 import SqlString from 'sqlstring';
 import {
-  ColumnMetaType,
-  columnTypeToJSType,
+  ColumnMeta,
+  columnJsType,
   JSDataType,
 } from '@couchbase-traces/common-utils/dist/query';
 import { quoteResultColumnNameIfNeeded } from '@couchbase-traces/common-utils/dist/core/metadata';
@@ -43,7 +43,7 @@ export type RowWhereResult = {
   aliasWith: WithClause[];
 };
 
-type ColumnWithMeta = ColumnMetaType & {
+type ColumnWithMeta = ColumnMeta & {
   valueExpr: string;
   jsType: JSDataType | null;
 };
@@ -145,7 +145,7 @@ function processRowToWhereClause(
  * This is the non-React equivalent of the useRowWhere hook.
  */
 export function buildColumnMap(
-  meta: ColumnMetaType[] | undefined,
+  meta: ColumnMeta[] | undefined,
   aliasMap: Record<string, string | undefined> | undefined,
 ): Map<string, ColumnWithMeta> {
   return new Map(
@@ -162,7 +162,7 @@ export function buildColumnMap(
         {
           ...c,
           valueExpr,
-          jsType: columnTypeToJSType(c.type),
+          jsType: columnJsType(c),
         },
       ];
     }),

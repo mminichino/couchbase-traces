@@ -69,6 +69,15 @@ access through a regular team and role instead whenever possible.
 - Delegated administrators can only assign or create roles whose privileges are
   a subset of their own effective privileges.
 
+## Privilege cache and multiple replicas
+
+Resolved privileges are cached per replica (`CBT_RBAC_CACHE_TTL_MS`). Any write
+to roles, memberships, users, or teams bumps the shared `rbac_epoch` counter in
+the `system` collection; each replica compares it every `CBT_RBAC_EPOCH_POLL_MS`
+(default 1 s) and drops its cache when it changed. So a revoked privilege
+applies on every replica within the poll interval plus one read. When the
+counter is unreachable, the cache TTL is the upper bound.
+
 ## Organization API keys
 
 Virtual organization API keys (`POST /api/team/org-keys`) carry explicit

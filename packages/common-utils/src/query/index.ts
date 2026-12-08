@@ -11,14 +11,11 @@ export {
   type QuerySurface,
 } from './attribution';
 export {
-  type ColumnMetaType,
-  columnTypeToJSType,
-  columnTypeToLuceneSearchType,
-  extractInnerArrayJSType,
+  columnJsType,
+  columnSearchType,
   filterColumnMetaByType,
   inferNumericColumn,
   inferTimestampColumn,
-  isCHIntegerType,
   isJSDataTypeJSONStringifiable,
   isJSDataTypeScalar,
   JSDataType,

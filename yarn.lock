@@ -2545,7 +2545,7 @@ __metadata:
     compression: "npm:^1.8.2"
     concurrently: "npm:^9.1.2"
     cors: "npm:^2.8.5"
-    couchbase: "npm:4.7.2"
+    couchbase: "npm:4.8.0"
     cron: "npm:^4.3.1"
     date-fns: "npm:^2.28.0"
     express: "npm:^4.19.2"
@@ -2627,7 +2627,6 @@ __metadata:
     "@opentelemetry/resources": "npm:^2.12.0"
     "@opentelemetry/sdk-logs": "npm:^0.223.0"
     "@opentelemetry/sdk-trace": "npm:^2.12.0"
-    "@opentelemetry/semantic-conventions": "npm:^1.43.0"
     "@playwright/test": "npm:^1.57.0"
     "@rrweb/record": "npm:~2.2.0"
     "@rrweb/replay": "npm:2.1.1"
@@ -2790,16 +2789,14 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@couchbase-traces/common-utils@workspace:packages/common-utils"
   dependencies:
-    "@hyperdx/lucene": "npm:^3.1.1"
     "@stryker-mutator/core": "npm:^9.6.1"
     "@stryker-mutator/jest-runner": "npm:^9.6.1"
     "@stryker-mutator/typescript-checker": "npm:^9.6.1"
-    "@types/hyperdx__lucene": "npm:@types/lucene@*"
     "@types/jest": "npm:^29.5.14"
     "@types/lodash": "npm:^4.14.198"
     "@types/object-hash": "npm:^2.2.1"
     "@types/sqlstring": "npm:^2.3.0"
-    couchbase: "npm:4.7.2"
+    couchbase: "npm:4.8.0"
     date-fns: "npm:^2.28.0"
     date-fns-tz: "npm:^2.0.0"
     dotenv: "npm:^17.2.3"
@@ -2826,7 +2823,7 @@ __metadata:
     "@couchbase-traces/common-utils": "workspace:*"
     "@types/jest": "npm:^29.5.14"
     "@types/node": "npm:^22.15.18"
-    couchbase: "npm:4.7.2"
+    couchbase: "npm:4.8.0"
     eslint: "npm:^9.39.1"
     jest: "npm:^30.2.0"
     ts-jest: "npm:^29.4.11"
@@ -2859,7 +2856,6 @@ __metadata:
     "@types/jest": "npm:^29.5.14"
     "@types/node": "npm:^22.15.18"
     eslint: "npm:^9.39.1"
-    import-in-the-middle: "npm:^3.5.2"
     jest: "npm:^30.2.0"
     rimraf: "npm:^4.4.1"
     ts-jest: "npm:^29.4.11"
@@ -2890,51 +2886,51 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@couchbase/couchbase-darwin-arm64-napi@npm:4.7.2":
-  version: 4.7.2
-  resolution: "@couchbase/couchbase-darwin-arm64-napi@npm:4.7.2"
+"@couchbase/couchbase-darwin-arm64-napi@npm:4.8.0":
+  version: 4.8.0
+  resolution: "@couchbase/couchbase-darwin-arm64-napi@npm:4.8.0"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@couchbase/couchbase-darwin-x64-napi@npm:4.7.2":
-  version: 4.7.2
-  resolution: "@couchbase/couchbase-darwin-x64-napi@npm:4.7.2"
+"@couchbase/couchbase-darwin-x64-napi@npm:4.8.0":
+  version: 4.8.0
+  resolution: "@couchbase/couchbase-darwin-x64-napi@npm:4.8.0"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@couchbase/couchbase-linux-arm64-napi@npm:4.7.2":
-  version: 4.7.2
-  resolution: "@couchbase/couchbase-linux-arm64-napi@npm:4.7.2"
+"@couchbase/couchbase-linux-arm64-napi@npm:4.8.0":
+  version: 4.8.0
+  resolution: "@couchbase/couchbase-linux-arm64-napi@npm:4.8.0"
   conditions: os=linux & cpu=arm64
   languageName: node
   linkType: hard
 
-"@couchbase/couchbase-linux-x64-napi@npm:4.7.2":
-  version: 4.7.2
-  resolution: "@couchbase/couchbase-linux-x64-napi@npm:4.7.2"
+"@couchbase/couchbase-linux-x64-napi@npm:4.8.0":
+  version: 4.8.0
+  resolution: "@couchbase/couchbase-linux-x64-napi@npm:4.8.0"
   conditions: os=linux & cpu=x64
   languageName: node
   linkType: hard
 
-"@couchbase/couchbase-linuxmusl-arm64-napi@npm:4.7.2":
-  version: 4.7.2
-  resolution: "@couchbase/couchbase-linuxmusl-arm64-napi@npm:4.7.2"
+"@couchbase/couchbase-linuxmusl-arm64-napi@npm:4.8.0":
+  version: 4.8.0
+  resolution: "@couchbase/couchbase-linuxmusl-arm64-napi@npm:4.8.0"
   conditions: os=linux & cpu=arm64
   languageName: node
   linkType: hard
 
-"@couchbase/couchbase-linuxmusl-x64-napi@npm:4.7.2":
-  version: 4.7.2
-  resolution: "@couchbase/couchbase-linuxmusl-x64-napi@npm:4.7.2"
+"@couchbase/couchbase-linuxmusl-x64-napi@npm:4.8.0":
+  version: 4.8.0
+  resolution: "@couchbase/couchbase-linuxmusl-x64-napi@npm:4.8.0"
   conditions: os=linux & cpu=x64
   languageName: node
   linkType: hard
 
-"@couchbase/couchbase-win32-x64-napi@npm:4.7.2":
-  version: 4.7.2
-  resolution: "@couchbase/couchbase-win32-x64-napi@npm:4.7.2"
+"@couchbase/couchbase-win32-x64-napi@npm:4.8.0":
+  version: 4.8.0
+  resolution: "@couchbase/couchbase-win32-x64-napi@npm:4.8.0"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
@@ -4101,7 +4097,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@grpc/grpc-js@npm:^1.14.3":
+"@grpc/grpc-js@npm:^1.14.3, @grpc/grpc-js@npm:^1.14.6":
   version: 1.14.7
   resolution: "@grpc/grpc-js@npm:1.14.7"
   dependencies:
@@ -4111,7 +4107,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@grpc/proto-loader@npm:^0.8.0":
+"@grpc/proto-loader@npm:^0.8.0, @grpc/proto-loader@npm:^0.8.1":
   version: 0.8.1
   resolution: "@grpc/proto-loader@npm:0.8.1"
   dependencies:
@@ -4171,13 +4167,6 @@ __metadata:
   version: 0.4.3
   resolution: "@humanwhocodes/retry@npm:0.4.3"
   checksum: 10c0/3775bb30087d4440b3f7406d5a057777d90e4b9f435af488a4923ef249e93615fb78565a85f173a186a076c7706a81d0d57d563a2624e4de2c5c9c66c486ce42
-  languageName: node
-  linkType: hard
-
-"@hyperdx/lucene@npm:^3.1.1":
-  version: 3.1.1
-  resolution: "@hyperdx/lucene@npm:3.1.1"
-  checksum: 10c0/29fc43f5496aac67eb614aa0fb9ed98eb1ccead76051ddb11615408151edf668d1c655a767f3e7c2d33c2ccf06a48049f2f4daa0ee44671e95928d61641b3437
   languageName: node
   linkType: hard
 
@@ -9561,13 +9550,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/hyperdx__lucene@npm:@types/lucene@*":
-  version: 2.1.7
-  resolution: "@types/lucene@npm:2.1.7"
-  checksum: 10c0/5f99af64dc12de2d50bf3b05c9e809652d4f8be76775b29bac52f503f446a53b561aee62b803f9b26a28865bd2460622f12420b729037208259919c853cbe6fa
-  languageName: node
-  linkType: hard
-
 "@types/identity-obj-proxy@npm:^3":
   version: 3.0.2
   resolution: "@types/identity-obj-proxy@npm:3.0.2"
@@ -13324,17 +13306,19 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"couchbase@npm:4.7.2":
-  version: 4.7.2
-  resolution: "couchbase@npm:4.7.2"
+"couchbase@npm:4.8.0":
+  version: 4.8.0
+  resolution: "couchbase@npm:4.8.0"
   dependencies:
-    "@couchbase/couchbase-darwin-arm64-napi": "npm:4.7.2"
-    "@couchbase/couchbase-darwin-x64-napi": "npm:4.7.2"
-    "@couchbase/couchbase-linux-arm64-napi": "npm:4.7.2"
-    "@couchbase/couchbase-linux-x64-napi": "npm:4.7.2"
-    "@couchbase/couchbase-linuxmusl-arm64-napi": "npm:4.7.2"
-    "@couchbase/couchbase-linuxmusl-x64-napi": "npm:4.7.2"
-    "@couchbase/couchbase-win32-x64-napi": "npm:4.7.2"
+    "@couchbase/couchbase-darwin-arm64-napi": "npm:4.8.0"
+    "@couchbase/couchbase-darwin-x64-napi": "npm:4.8.0"
+    "@couchbase/couchbase-linux-arm64-napi": "npm:4.8.0"
+    "@couchbase/couchbase-linux-x64-napi": "npm:4.8.0"
+    "@couchbase/couchbase-linuxmusl-arm64-napi": "npm:4.8.0"
+    "@couchbase/couchbase-linuxmusl-x64-napi": "npm:4.8.0"
+    "@couchbase/couchbase-win32-x64-napi": "npm:4.8.0"
+    "@grpc/grpc-js": "npm:^1.14.6"
+    "@grpc/proto-loader": "npm:^0.8.1"
     cmake-js: "npm:^8.0.0"
     detect-libc: "npm:^2.1.2"
     hdr-histogram-js: "npm:^3.0.1"
@@ -13359,7 +13343,7 @@ __metadata:
   peerDependenciesMeta:
     "@opentelemetry/api":
       optional: true
-  checksum: 10c0/245e70ac0311f78acd537d2e1b9ff7a1a597f2c6cf9eaca236dd671a5c593fc7b642705739d41033a8090849f8f18c5ce39f836ea5ae08a530e11c4479c42a34
+  checksum: 10c0/25d7fbe19ba76db1dd5dbe08ef2704f7a16947ed56bc4d67528b02b08edc0b6ef84a68bb18690336d26d4a12642b660921c2b967b16a24ee1892a15943eb4738
   languageName: node
   linkType: hard
 
@@ -17850,7 +17834,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"import-in-the-middle@npm:^3.0.0, import-in-the-middle@npm:^3.5.2":
+"import-in-the-middle@npm:^3.0.0":
   version: 3.5.3
   resolution: "import-in-the-middle@npm:3.5.3"
   dependencies:

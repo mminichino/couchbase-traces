@@ -211,7 +211,9 @@ function rowResult(row: Record<string, unknown>) {
   return {
     data: {
       data: [row],
-      meta: [{ name: '__cbt_timestamp_value_0', type: 'DateTime64(9)' }],
+      meta: [
+        { name: '__cbt_timestamp_value_0', type: 'string', hint: 'datetime' },
+      ],
     },
     isLoading: false,
     isSuccess: true,

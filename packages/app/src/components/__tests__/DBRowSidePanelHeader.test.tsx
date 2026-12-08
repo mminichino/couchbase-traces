@@ -42,7 +42,7 @@ jest.mock('../LogLevel', () => ({
   default: () => null,
 }));
 
-describe('DBRowSidePanelHeader: body section (HDX-4373)', () => {
+describe('DBRowSidePanelHeader: body section', () => {
   it('renders the configured body content when bodyConfigured + mainContent are truthy', () => {
     renderWithMantine(
       <DBRowSidePanelHeader

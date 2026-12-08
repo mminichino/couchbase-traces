@@ -2302,7 +2302,7 @@ function DBSearchPageContent() {
   // non-local uses a hard navigation so the page's `useQueryStates`
   // (source/where/select/whereLanguage/filters/orderBy) can't merge
   // stale /search state into the destination URL, and so
-  // `router.basePath` is correctly prepended for the /clickstack build.
+  // `router.basePath` is correctly prepended for non-root base paths.
   const onEditCurrentSource = useCallback(() => {
     if (IS_LOCAL_MODE) {
       setModelFormExpanded(true);
@@ -2322,7 +2322,7 @@ function DBSearchPageContent() {
   // `useQueryStates` (source/where/select/whereLanguage/filters/orderBy)
   // can't restore its state into the new URL during the client-side
   // transition, and so `router.basePath` is correctly prepended for
-  // the /clickstack build.
+  // non-root base paths.
   const onManageSources = useMemo(() => {
     if (IS_LOCAL_MODE) return undefined;
     return () => {

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { flatten } from 'flat';
-import { tcFromSource } from '@couchbase-traces/common-utils/dist/core/metadata';
+import { isMapColumn } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import type { ResponseJSON } from '@couchbase-traces/common-utils/dist/query';
 import {
   isLogSource,
@@ -19,7 +19,6 @@ import {
   getSelectAllColumnsQuerySettings,
   useSelectAllColumnsQuerySettings,
 } from '@/hooks/useMaterializedAliasColumnsOption';
-import { useColumns } from '@/hooks/useMetadata';
 import { WithClause } from '@/hooks/useRowWhere';
 import {
   getDisplayedTimestampValueExpression,
@@ -125,33 +124,10 @@ export function useRowData({
       ? eventNameExpr
       : undefined;
 
-  // `*` leaves out ALIAS and MATERIALIZED columns, so the table's columns
-  // decide whether a bare column is selected after all. renderChartConfig
-  // already reads these cached columns before the lookup runs, so waiting on
-  // them adds no query. A Known Columns List names its columns, so it returns
-  // such a column whenever it lists it.
-  const checksEventNameColumn =
-    rowId != null && eventNameColumn != null && knownColumns == null;
-  const { data: columns, isLoading: isColumnsLoading } = useColumns(
-    tcFromSource(source),
-    {
-      enabled: checksEventNameColumn,
-      // A failed DESCRIBE only costs the event name, so the lookup does not
-      // wait out retries.
-      retry: false,
-    },
-  );
-  const isEventNameColumnPending = checksEventNameColumn && isColumnsLoading;
-  // A disabled query still returns columns another page has cached.
-  const eventNameColumnKind = checksEventNameColumn
-    ? columns?.find(column => column.name === eventNameColumn)?.default_type
-    : undefined;
-  const selectsEventNameColumn =
-    eventNameColumnKind === 'ALIAS' || eventNameColumnKind === 'MATERIALIZED';
+  // A plain column comes back with `*`; any other expression needs its own
+  // select under the event-name alias.
   const selectedEventNameExpr =
-    eventNameColumn == null || selectsEventNameColumn
-      ? eventNameExpr
-      : undefined;
+    eventNameColumn == null ? eventNameExpr : undefined;
 
   const baseConfig = {
     source: source.id,
@@ -284,15 +260,7 @@ export function useRowData({
 
   const additionalQuerySettings = useSelectAllColumnsQuerySettings(source);
 
-  // This key replaces the config-derived one, so it has to carry the column
-  // check's effect on the select.
-  const baseQueryKey = [
-    'row_side_panel',
-    rowId,
-    aliasWith,
-    source,
-    selectsEventNameColumn,
-  ];
+  const baseQueryKey = ['row_side_panel', rowId, aliasWith, source];
   // Both halves of the filter are needed for `renderChartConfig` to emit one, so
   // a source with no usable timestamp expression can't be bounded at all.
   const hasWindow = dateRange != null && timestampValueExpr != null;
@@ -306,7 +274,7 @@ export function useRowData({
     },
     {
       queryKey: [...baseQueryKey, dateRange],
-      enabled: rowId != null && hasWindow && !isEventNameColumnPending,
+      enabled: rowId != null && hasWindow,
       additionalQuerySettings,
       staleTime: rowLookupStaleTime,
     },
@@ -328,7 +296,7 @@ export function useRowData({
   // often resolve from cache instead of scanning.
   const fallbackResult = useQueriedChartConfig(baseConfig, {
     queryKey: [...baseQueryKey, undefined],
-    enabled: rowId != null && isFallbackActive && !isEventNameColumnPending,
+    enabled: rowId != null && isFallbackActive,
     additionalQuerySettings,
     staleTime: rowLookupStaleTime,
   });
@@ -339,9 +307,7 @@ export function useRowData({
   // report loading until it settles rather than briefly claiming the row is
   // absent.
   const isLoading =
-    isEventNameColumnPending ||
-    queryResult.isLoading ||
-    (isBoundedEmpty && queryResult.isPending);
+    queryResult.isLoading || (isBoundedEmpty && queryResult.isPending);
 
   // Normalize resource, event and span-event exception attributes to always use flat keys for both JSON and Map columns
   const normalizedData = useMemo(() => {
@@ -370,7 +336,7 @@ export function useRowData({
       );
     }
 
-    if (eventNameColumn != null && !selectsEventNameColumn) {
+    if (eventNameColumn != null) {
       normalizedRow[ROW_DATA_ALIASES.EVENT_NAME] = row[eventNameColumn];
     }
 
@@ -378,7 +344,7 @@ export function useRowData({
       ...queryResult.data,
       data: [normalizedRow],
     };
-  }, [queryResult.data, eventNameColumn, selectsEventNameColumn]);
+  }, [queryResult.data, eventNameColumn]);
 
   return {
     ...queryResult,
@@ -418,26 +384,17 @@ export function rowHasK8sContext(
 export function getJSONColumnNames(meta: ResponseJSON['meta'] | undefined) {
   return (
     meta
-      // The type could either be just 'JSON' or it could be 'JSON(<parameters>)'
-      // this is a basic way to match both cases
-      ?.filter(m => m.type === 'JSON' || m.type.startsWith('JSON('))
+      // Objects without the map hint are free-form JSON.
+      ?.filter(m => m.type === 'object' && m.hint !== 'map')
       .map(m => m.name) ?? []
   );
 }
 
-// Returns the names of Map-typed columns in the result metadata. Used by
-// `mergePath` to keep numeric-looking sub-keys on a Map(String, ...) from
-// collapsing into legacy store array-index syntax (`Map[2]`), which the
-// server rejects with
-// `Illegal types of arguments: Map(String, ...), UInt8 for function
-// arrayElement`. HDX-4369.
+// Returns the names of map-typed columns in the result metadata. Used by
+// `mergePath` to keep numeric-looking sub-keys on a string map from
+// collapsing into array-index syntax (`Map[2]`).
 export function getMapColumnNames(meta: ResponseJSON['meta'] | undefined) {
-  return (
-    meta
-      // Match both `Map(K, V)` and the bare `Map` (rare; defensive).
-      ?.filter(m => m.type === 'Map' || m.type.startsWith('Map('))
-      .map(m => m.name) ?? []
-  );
+  return meta?.filter(m => isMapColumn(m)).map(m => m.name) ?? [];
 }
 
 export function RowPanelLoader({

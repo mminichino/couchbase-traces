@@ -1,4 +1,4 @@
-import { findClickhouseOnlyConstructs } from '@couchbase-traces/common-utils/dist/couchbase/clickhouseOnly';
+import { findNonSqlppConstructs } from '@couchbase-traces/common-utils/dist/couchbase/nonSqlppSyntax';
 
 import { makeLogSource, makeTraceSource } from '@/llm/__fixtures__/sources';
 import { generateCostSqlExpression } from '@/llm/lib/cost';
@@ -10,14 +10,14 @@ import {
   llmGatedSumExpr,
 } from '@/llm/lib/expressions';
 
-// ClickHouse-only forms the LLM dashboard emitted before D10. SQL++ has none
+// Non-SQL++ forms the LLM dashboard emitted before D10. SQL++ has none
 // of them (`if` is a reserved word; the rest are not functions).
-const CLICKHOUSE_FORMS =
+const NON_SQLPP_FORMS =
   /\b(mapContains|indexHint|toFloat64OrZero|toFloat64|toUInt64|sumMap|arrayMap|arraySum|arrayDistinct|arrayConcat|mapKeys|replaceRegexpAll|multiIf|match|if)\(/;
 
 function expectSqlpp(sql: string) {
-  expect(sql).not.toMatch(CLICKHOUSE_FORMS);
-  expect(findClickhouseOnlyConstructs(sql)).toEqual([]);
+  expect(sql).not.toMatch(NON_SQLPP_FORMS);
+  expect(findNonSqlppConstructs(sql)).toEqual([]);
 }
 
 describe('getLLMExpressions (couchbase)', () => {
@@ -50,7 +50,7 @@ describe('getLLMExpressions (couchbase)', () => {
     );
   });
 
-  it('drops the ClickHouse skip-index hint and keeps the value term', () => {
+  it('drops the skip-index hint and keeps the value term', () => {
     expect(expressions.hasSessionId).toBe(`${expressions.sessionId} != ''`);
   });
 

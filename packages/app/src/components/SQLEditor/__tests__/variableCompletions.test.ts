@@ -61,7 +61,7 @@ describe('buildSqlVariableCompletions', () => {
   it('withholds the macros that a chart builder input never expands', () => {
     // Only the variable macros are substituted into builder expressions, so
     // offering $__timeFilter and friends here would suggest SQL that reaches
-    // ClickHouse verbatim.
+    // the server verbatim.
     expect(labels([SERVICE])).not.toContain('$__timeFilter');
     expect(labels([SERVICE])).not.toContain('$__sourceTable');
     expect(labels([SERVICE])).not.toContain('$__filters');

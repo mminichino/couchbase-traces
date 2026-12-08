@@ -12,7 +12,7 @@ export function couchbaseNodeMock(mockClusterQuery: Query) {
     executeQuery: (arg: { inputs?: { query?: string } }) => {
       if (arg?.inputs?.query) mockClusterQuery(arg.inputs.query);
       return (async function* () {
-        yield { type: 'meta', meta: [{ name: 'ServiceName', type: 'String' }] };
+        yield { type: 'meta', meta: [{ name: 'ServiceName', type: 'string' }] };
         yield { type: 'rows', rows: [{ ServiceName: 'checkout' }] };
         yield { type: 'end', rows: 1, statistics: {} };
       })();

@@ -1,7 +1,6 @@
 /**
  * Source map upload logic.
  *
- * Ported from hyperdx-js/packages/cli/src/lib.ts.
  * Authenticates via a service account API key (not session cookies),
  * globs for .js and .js.map files, and uploads them to presigned URLs.
  */

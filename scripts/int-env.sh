@@ -2,7 +2,7 @@
 # Usage: scripts/int-env.sh [KEEP_GLOB...] -- COMMAND [ARGS...]
 #
 # Runs COMMAND with leftover CBT_* / COUCHBASE_* shell variables removed, so a
-# local integration run (make ci-int, make dev-int, port/couchbase-test/run.sh)
+# local integration run (make ci-int, make dev-int, test/harness/couchbase/run.sh)
 # uses the credentials and ports of the stack it starts, not whatever a dev
 # shell exported. Keeps the CI slot (CBT_CI_*, set by the Makefile and by
 # `make dev-int CBT_CI_SLOT=n`) and any extra KEEP_GLOB. Same rules as E2E:
@@ -27,5 +27,5 @@ cbt_isolate_env int "${keep[@]}"
 # The compose stack these targets start has no `test` bucket, so the
 # *.couchbase.int.test.ts suites skip on purpose instead of failing auth.
 export CBT_TEST_COUCHBASE_REQUIRED=0
-echo "[int] CBT_TEST_COUCHBASE_REQUIRED=0: live-cluster suites (*.couchbase.int.test.ts) are skipped here; they run in port/couchbase-test/run.sh." >&2
+echo "[int] CBT_TEST_COUCHBASE_REQUIRED=0: live-cluster suites (*.couchbase.int.test.ts) are skipped here; they run in test/harness/couchbase/run.sh." >&2
 exec "$@"

@@ -166,10 +166,10 @@ describe('DBRowJsonViewer', () => {
     );
   });
 
-  // HDX-4427: "Add to Filters" on a value inside parsed JSON from a String
+  // "Add to Filters" on a value inside parsed JSON from a String
   // column must hand searchFilters the JSONExtract* expression, which is what
   // gets serialized into the WHERE clause. Body here is a String column holding
-  // a JSON string with a dotted key, mirroring the play-clickstack repro.
+  // a JSON string with a dotted key, mirroring a real-world repro.
   it('adds a JSONExtractString filter for a value inside a parsed-JSON string column', () => {
     renderComponent({ Body: JSON.stringify({ 'app.user.currency': 'USD' }) });
 
@@ -393,11 +393,11 @@ describe('DBRowJsonViewer', () => {
       ).toBe("JSONExtractString(LogAttributes.`config`, 'host')");
     });
 
-    // HDX-4369. HyperJson promotes a Map sub-value that is itself a
+    // HyperJson promotes a Map sub-value that is itself a
     // JSON-parseable string to `isInParsedJson=true` with
     // parsedJsonRootPath=[MapCol, key] (see HyperJson.tsx:227-234). When that
     // key is numeric, the inner `mergePath` used to emit `MapCol[N+1]` array
-    // syntax, which ClickHouse rejects with "Illegal types of arguments:
+    // syntax, which the server rejects with "Illegal types of arguments:
     // Map(String, String), UInt8 for function arrayElement". Threading
     // `mapColumns` keeps the Map[\'1\'] subscript.
     it("emits Map['1'] for Map column with numeric sub-key holding parsed JSON", () => {
@@ -438,7 +438,7 @@ describe('DBRowJsonViewer', () => {
 
     it('falls back to array index when mapColumns is empty (unchanged behavior)', () => {
       // Without mapColumns, a numeric segment still gets the array-index
-      // treatment. This pins the pre-HDX-4369 default for the non-Map case
+      // treatment. This pins the previous default for the non-Map case
       // (e.g. an Array(JSON) column whose element holds a parsed JSON value).
       expect(
         buildJSONExtractQuery(['SomeArray', '0', 'id'], ['SomeArray', '0']),

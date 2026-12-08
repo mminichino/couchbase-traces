@@ -2,8 +2,8 @@
 // Fails when "legacy store" (any case) appears in user-visible text: string
 // literals, template literals, and JSX text in packages/{app,api,cli,
 // common-utils}/src (tests excluded), the generated OpenAPI document, package
-// READMEs and agent guides, and docs/config under DOC_DIRS. A mechanical rebrand once replaced "ClickHouse" with that
-// phrase everywhere (B17, docs/v1-release-plan.md); this keeps it from coming
+// READMEs and agent guides, and docs/config under DOC_DIRS. A mechanical rebrand once replaced the old store name with that
+// phrase everywhere (B17, docs/history/v1-release-plan.md); this keeps it from coming
 // back. Comments are not scanned. Deliberate uses go in
 // legacy-store-allowlist.json with a reason.
 import fs from 'node:fs';
@@ -221,7 +221,7 @@ function main() {
   }
   if (failures.length || stale.length) {
     console.error(
-      'Say "Couchbase" for the data store or "SQL++" for syntax (docs/v1-release-plan.md, D2b).',
+      'Say "Couchbase" for the data store or "SQL++" for syntax (docs/history/v1-release-plan.md, D2b).',
     );
     process.exit(1);
   }

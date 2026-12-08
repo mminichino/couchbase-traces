@@ -7,7 +7,7 @@ import {
 
 describe('checkAlerts errors', () => {
   describe('isQueryTimeoutError', () => {
-    it('detects the ClickHouse client request timeout', () => {
+    it('detects the query client request timeout', () => {
       expect(isQueryTimeoutError(new Error('Timeout error.'))).toBe(true);
     });
 
@@ -47,7 +47,7 @@ describe('checkAlerts errors', () => {
       expect(isQueryTimeoutError(err)).toBe(true);
     });
 
-    // BaseClickhouseClient.query wraps failures in a QueryError
+    // The query client wraps failures in a QueryError
     // that copies the message but keeps the original error only on `cause`.
     it('detects server-side TIMEOUT_EXCEEDED wrapped by the query client', () => {
       const wrapper = new Error('Timeout exceeded: elapsed 301.1 seconds');
@@ -96,7 +96,7 @@ describe('checkAlerts errors', () => {
       expect(isQueryTimeoutError(err)).toBe(false);
     });
 
-    it('does not classify other ClickHouse errors as timeouts', () => {
+    it('does not classify other query errors as timeouts', () => {
       expect(
         isQueryTimeoutError(
           new CodedQueryError({
@@ -106,7 +106,9 @@ describe('checkAlerts errors', () => {
           }),
         ),
       ).toBe(false);
-      expect(isQueryTimeoutError(new Error('clickhouse kaput'))).toBe(false);
+      expect(isQueryTimeoutError(new Error('query execution failed'))).toBe(
+        false,
+      );
       expect(isQueryTimeoutError('Timeout error.')).toBe(false);
       expect(isQueryTimeoutError(undefined)).toBe(false);
     });

@@ -3,7 +3,7 @@ import type { BuilderChartConfigWithOptDateRange } from '@/types';
 
 // The row side panel selects `*` plus aliased helpers. `d.*` spreads the
 // document's fields, so hinting a `*` column put `"*": null` into every row
-// (shown as a `*` key in the JSON viewer). ClickHouse never names a column `*`.
+// (shown as a `*` key in the JSON viewer). No real column is named `*`.
 it('does not hint a `*` column for a star select item', () => {
   const config = {
     connection: 'cb',

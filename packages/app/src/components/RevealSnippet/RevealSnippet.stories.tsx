@@ -70,7 +70,7 @@ const CLAUDE_CLI_ONELINER = `claude mcp add cbt -- npx -y @couchbase-traces/mcp-
  * This is the shared primitive behind the Team Settings API-key fields and the
  * MCP install snippets (CLI command, deep-link JSON fallback, plain JSON).
  *
- * Use the **Brand** (HyperDX / ClickStack) and **Theme** (Light / Dark) toolbar
+ * Use the **Brand** and **Theme** (Light / Dark) toolbar
  * toggles to review every combination.
  */
 const meta: Meta<typeof RevealSnippet> = {

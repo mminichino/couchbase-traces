@@ -1,4 +1,4 @@
-// Runs against the container from port/couchbase-test (see run.sh there).
+// Runs against the container from test/harness/couchbase (see run.sh there).
 import type { CouchbaseConnectionConfig } from '@/couchbase/node';
 import {
   ClusterCache,
@@ -154,11 +154,11 @@ describe('Couchbase integration', () => {
         expect(String(row.message)).toMatch(/^fixture message \d+$/);
       }
       const types = Object.fromEntries(
-        (result.meta ?? []).map(m => [m.name, m.type]),
+        (result.meta ?? []).map(m => [m.name, [m.type, m.hint]]),
       );
-      expect(types.ts).toBe("DateTime64(9, 'UTC')");
-      expect(types.level).toBe('String');
-      expect(types.attrs).toBe('Map(String, String)');
+      expect(types.ts).toEqual(['string', 'datetime']);
+      expect(types.level).toEqual(['string', undefined]);
+      expect(types.attrs).toEqual(['object', 'map']);
     },
   );
 

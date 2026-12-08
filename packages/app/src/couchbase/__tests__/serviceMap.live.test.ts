@@ -2,8 +2,8 @@
  * R3 (B6): service map node and edge latency on a live cluster, checked against
  * upstream f172a489c818's query. Upstream groups the server/client join by
  * GROUPING SETS ((server, client), (server)) and takes
- * quantiles(0.5, 0.95, 0.99) of the server span duration per set. ClickHouse
- * keeps every sample below 8192 and interpolates linearly, which is what
+ * quantiles(0.5, 0.95, 0.99) of the server span duration per set. The
+ * reference keeps every sample below 8192 and interpolates linearly, which is what
  * `quantileValue` computes, so the expected rows are derived from the spans
  * here with that reference. The keyspace is swapped for an inline array, so
  * the suite needs no collection. Skipped unless CBT_TEST_COUCHBASE_REQUIRED=1.

@@ -18,7 +18,7 @@ const MCP_PROTOCOL_VERSION = '2024-11-05';
  * Parse a JSON-RPC response body that may be either a plain JSON object
  * (Content-Type: application/json) or a Server-Sent Events stream
  * (Content-Type: text/event-stream, one `data: {...}` line per event).
- * The stateless Streamable HTTP transport used by the HyperDX MCP server
+ * The stateless Streamable HTTP transport used by the Couchbase Traces MCP server
  * replies with SSE, so we extract the first `data:` payload.
  */
 function parseJsonRpcBody(body: string): unknown {

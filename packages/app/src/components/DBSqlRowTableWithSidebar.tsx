@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useQueryState } from 'nuqs';
 import {
-  ColumnMetaType,
+  ColumnMeta,
   QueryError,
 } from '@couchbase-traces/common-utils/dist/query';
 import {
@@ -49,7 +49,7 @@ interface Props {
   enableRowSelection?: boolean;
   selectionResetKey?: string;
   onSelectedRowsChange?: (hasSelectedRows: boolean) => void;
-  onResolvedColumnsChange?: (meta: ColumnMetaType[]) => void;
+  onResolvedColumnsChange?: (meta: ColumnMeta[]) => void;
   // Clicking outside the row side panel (and outside `keepOpenSelector`) closes
   // it. Enabled by default; pass `false` to opt out.
   closeOnClickOutside?: boolean;

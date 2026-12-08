@@ -140,7 +140,7 @@ describe('withDeadline', () => {
   it('does not start the work when the shared deadline is already in the past', async () => {
     // Work scheduled after the batch budget is spent must fail fast WITHOUT
     // invoking the thunk — this is what keeps the post-deadline drain from
-    // issuing any (un-cancellable) ClickHouse queries.
+    // issuing any (un-cancellable) Couchbase queries.
     const start = jest.fn(() => Promise.resolve('too late'));
     await expect(withDeadline(start, Date.now() - 1)).rejects.toBeInstanceOf(
       DeadlineExceededError,
@@ -154,7 +154,7 @@ describe('withDeadline', () => {
   });
 
   it('aborts the signal handed to the work when the deadline fires', async () => {
-    // The signal must fire so the in-flight ClickHouse query is cancelled
+    // The signal must fire so the in-flight Couchbase query is cancelled
     // server-side rather than left running after the batch gives up on it.
     let captured: AbortSignal | undefined;
     const slow = (signal: AbortSignal) => {

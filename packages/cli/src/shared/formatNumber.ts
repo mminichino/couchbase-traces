@@ -14,7 +14,7 @@ import numbro from 'numbro';
 
 import { isRatioChartConfig } from '@couchbase-traces/common-utils/dist/core/renderChartConfig';
 import { isBuilderChartConfig } from '@couchbase-traces/common-utils/dist/guards';
-import type { ColumnMetaType } from '@couchbase-traces/common-utils/dist/query';
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/query';
 import type {
   ChartConfigWithOptDateRange,
   NumberFormat,
@@ -473,7 +473,7 @@ export interface ResolvedNumberFormats {
 export function resolveChartNumberFormats(
   config: ChartConfigWithOptDateRange,
   source: SourceResponse | undefined,
-  meta?: ColumnMetaType[],
+  meta?: ColumnMeta[],
 ): ResolvedNumberFormats {
   // The chart-wide number format does not depend on meta, so that it can be
   // resolved without querying. Further, it prioritizes the config's numberFormat

@@ -1,4 +1,4 @@
-// Mock heavy dependencies that break in unit-test context (no ClickHouse/the store)
+// Mock heavy dependencies that break in unit-test context (no the store)
 jest.mock('@/controllers/sources', () => ({}));
 jest.mock('@/controllers/connection', () => ({}));
 jest.mock('@/utils/trimToolResponse', () => ({
@@ -538,8 +538,8 @@ describe('getQueryErrorType', () => {
   });
 
   it('detects a cross-package CodedQueryError via constructor-name fallback', () => {
-    // Simulate a CodedQueryError from a different copy of
-    // @clickhouse/client-common where instanceof would fail.
+    // Simulate a CodedQueryError from a different copy of the
+    // package where instanceof would fail.
     class CodedQueryError extends Error {
       type: string;
       code: string;
@@ -744,10 +744,10 @@ describe('queryErrorResult', () => {
   it('supports prefix and suffix via the object form', () => {
     const result = queryErrorResult(new Error('boom'), {
       prefix: 'Failed to compute breakdown',
-      suffix: 'The parentFilter must be valid ClickHouse SQL.',
+      suffix: 'The parentFilter must be valid SQL++.',
     });
     expect(result.content[0].text).toBe(
-      'Failed to compute breakdown: boom The parentFilter must be valid ClickHouse SQL.',
+      'Failed to compute breakdown: boom The parentFilter must be valid SQL++.',
     );
   });
 

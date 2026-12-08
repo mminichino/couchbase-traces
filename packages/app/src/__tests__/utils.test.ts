@@ -1367,7 +1367,7 @@ describe('mergePath', () => {
     });
 
     it('numeric sub-segment becomes 1-based array index', () => {
-      // ClickHouse arrays are 1-based but flattened data uses 0-based indices.
+      // SQL++ arrays are 0-based while the displayed index is 1-based but flattened data uses 0-based indices.
       expect(mergePath(['SomeArray', '0'])).toBe('SomeArray[1]');
       expect(mergePath(['SomeArray', '4'])).toBe('SomeArray[5]');
     });
@@ -1391,10 +1391,10 @@ describe('mergePath', () => {
     });
   });
 
-  describe('Map column (HDX-4369)', () => {
+  describe('Map column', () => {
     // Failing reproducer from the issue body: on a Map(String, String), a
     // numeric-looking sub-key must NOT collapse into array-index syntax.
-    // ClickHouse rejects `LogAttributes[2]` against a Map column with
+    // The server rejects `LogAttributes[2]` against a Map column with
     // "Illegal types of arguments: Map(String, String), UInt8 for function
     // arrayElement". The fix adds a `mapColumns` parameter that forces the
     // bracketed string-key form regardless of whether the key parses as a
@@ -1435,7 +1435,7 @@ describe('mergePath', () => {
   describe('SQL escaping of single quotes and backslashes', () => {
     // Keys can contain user-controlled characters (Map sub-keys carry
     // arbitrary text). An unescaped single quote produces malformed SQL like
-    // `Map['it's']`, which ClickHouse parses as the broken token sequence
+    // `Map['it's']`, which the parser reads as the broken token sequence
     // `Map['it']s']`. Backslash must escape first so the quote-escape
     // backslash is not itself doubled.
     it('escapes single quotes in Map sub-keys', () => {

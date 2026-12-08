@@ -1,18 +1,17 @@
 # AGENTS.md
 
-Project context for coding assistants working on Couchbase Traces. Read this file in full before any task. The port phases are complete; their specs are archived in `docs/history/` (`COUCHBASE_PORT_PLAN.md` was never committed, a Phase 0 waiver). Current work is planned in `docs/v1-release-plan.md`; follow the rules here throughout.
+Project context for coding assistants working on Couchbase Traces. Read this file in full before any task. The port phases are complete; their specs are archived in `docs/history/` (`COUCHBASE_PORT_PLAN.md` was never committed, a Phase 0 waiver). Release plans are archived in `docs/history/plans/`; follow the rules here throughout.
 
 ## Goal
 
-Turn this project into Couchbase Traces: the full HyperDX product, rebranded, running on Couchbase Server Enterprise 8.x / Capella with SQL++ in place of ClickHouse. Every HyperDX feature is preserved.
+Couchbase Traces is an observability product (search, charts, dashboards, traces, metrics, session replay, alerts) that runs on Couchbase Server Enterprise 8.x / Capella with SQL++. Couchbase is the only supported data store. Every shipped feature is preserved.
 
 ## Constants
 
-Change these here and nowhere else. The plan and every phase refer to them by name.
+Change these here and nowhere else. Plans refer to them by name.
 
 | Name | Value |
 |---|---|
-| `UPSTREAM_PATH` | `/Users/michael/IdeaProjects/hyperdx` |
 | `ORIGIN_URL` | `https://github.com/mminichino/couchbase-traces.git` |
 | `PRODUCT_NAME` | `Couchbase Traces` |
 | `PRODUCT_SLUG` | `couchbase-traces` |
@@ -33,11 +32,11 @@ Change these here and nowhere else. The plan and every phase refer to them by na
 - Buckets use Magma storage, the 8.0 default.
 - Check every SQL++ function, system keyspace, RBAC role, and REST endpoint against `COUCHBASE_DOCS`, not against older documentation or memory.
 - Use the current Couchbase Node SDK 4.x release that lists Server 8.0 as supported.
-- Dev and CI pin one Enterprise 8.0.x image tag, the latest maintenance release available on Docker Hub. Record the tag in `docs/port-notes.md`.
+- Dev and CI pin one Enterprise 8.0.x image tag, the latest maintenance release available on Docker Hub. Record the tag in `.env.example` (`COUCHBASE_IMAGE`).
 
 ## Scope
 
-Full feature parity with the imported HyperDX commit:
+The product covers:
 
 - Search: Lucene and SQL filters, histogram, results table, row detail, field sidebar, live tail, saved searches, event patterns, event deltas.
 - Chart explorer and dashboards, including every aggregation and chart type.
@@ -49,24 +48,24 @@ Full feature parity with the imported HyperDX commit:
 - Ingestion through the OpenTelemetry collector.
 - Sources and connections, teams, users, auth, API keys, and the external API.
 
-Nothing is removed for being hard to port. A feature is dropped only with written sign-off recorded in `docs/parity.md`.
+A feature is removed only with written sign-off recorded in `CHANGELOG.md`. Earlier sign-offs are in `docs/history/parity.md`.
 
 ## Rules
 
 1. Work one phase at a time. Each phase ends with lint, type check, and unit tests green, then one commit. Do not start the next phase with a red build.
-2. Verify every path and symbol named in the plan against the imported source before editing. Upstream moves fast and names here come from a point-in-time reading. Record corrections in `docs/port-notes.md`.
+2. Verify every path and symbol named in a plan against the current source before editing. Names in a plan come from a point-in-time reading. Record corrections in the plan or the pull request.
 3. Never import the `couchbase` npm package from `packages/app` or from any module the browser bundle reaches. It is a native addon and runs server-side only.
 4. Every SQL++ statement uses named parameters for values. Identifiers are backtick-quoted through one helper that rejects any identifier containing a backtick.
-5. Do not edit ClickHouse modules in place. Build the Couchbase data layer alongside them and switch features over one slice at a time through the seam in Phase 6. ClickHouse code is deleted in Phase 10.
-6. The upstream unit and integration tests are the specification. Port each test with its feature: same inputs, SQL++ expected output, same result shape.
+5. Couchbase is the only data store. Do not add a second backend, a SQL dialect branch, or a compatibility shim for another store.
+6. The unit and integration tests are the specification. Keep each test with its feature and change expected output only when the behavior change is intended.
 7. Never push to `origin` without an explicit instruction from the user. Do not commit credentials, `.env` files with secrets, or Capella connection strings.
-8. Keep `LICENSE` and the upstream copyright line intact in every phase.
-   - The root `LICENSE` is the project's attribution: it carries the DeploySentinel line and the `Copyright (c) 2026 Michael Minichino` line. The only allowed exception is `NOTICE` plus `licenses/Apache-2.0-ClickHouse.txt`, which cover the ported self-telemetry code in `packages/otel-node/src` and `packages/app/src/telemetry` (Apache-2.0). Those files keep their "Ported from @clickhouse/clickstack-… (Apache-2.0), see NOTICE" headers. No other third-party attribution file or user-visible HyperDX or ClickHouse text is allowed.
-9. Stop and ask when: an existing file conflicts with an imported path at Phase 0, brand assets are missing from `BRAND_ASSETS`, or a feature cannot be expressed in SQL++ with the same result shape.
+8. Keep `LICENSE` and the DeploySentinel copyright line intact in every phase.
+   - The root `LICENSE` is the project's only attribution: it carries the DeploySentinel line and the `Copyright (c) 2026 Michael Minichino` line. There is no `NOTICE` and no `licenses/` directory, and no file may carry a "Ported from" header. The self-telemetry code in `packages/otel-node/src` and `packages/app/src/telemetry` is first-party, written from `docs/telemetry.md`. The naming guard (`scripts/ci/check-reference-product-text.mjs`) keeps legacy and reference-product names out of tracked file contents, file names and `yarn.lock` package names, except under `docs/history/` and the entries in `scripts/ci/reference-product-allowlist.json` (each needs a reason, and an entry that stops matching fails the check).
+9. Stop and ask when: brand assets are missing from `BRAND_ASSETS`, or a feature cannot be expressed in SQL++ with the same result shape.
 
-## Upstream conventions
+## Conventions
 
-Merged from docs/upstream-AGENTS.md, .cursor/rules/playwright.mdc, .cursor/rules/ui-sentence-case.mdc, AGENTS.md, CLAUDE.md at upstream commit f172a489c818. The sections above take precedence over anything here.
+Merged from the earlier conventions docs and the Cursor rules for Playwright and UI sentence case. The sections above take precedence over anything here.
 
 ### Commands
 - Use `yarn install` to install dependencies; it also installs the git hooks (husky, via the root `postinstall`; skipped when `HUSKY=0` or there is no `.git`). There is no `yarn setup`: Yarn 4 cannot run a workspace script before the first install.

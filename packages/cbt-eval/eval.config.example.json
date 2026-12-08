@@ -28,23 +28,23 @@
       "args": [
         "run",
         "--with",
-        "mcp-eval-store==0.3.0",
+        "mcp-rawsql==0.3.0",
         "--python",
         "3.10",
-        "mcp-eval-store"
+        "mcp-rawsql"
       ],
       "env": {
-        "EVAL_STORE_HOST": "localhost",
-        "EVAL_STORE_PORT": "30596",
-        "EVAL_STORE_USER": "default",
-        "EVAL_STORE_PASSWORD": "",
-        "EVAL_STORE_SECURE": "false",
-        "EVAL_STORE_VERIFY": "false",
-        "EVAL_STORE_SEND_RECEIVE_TIMEOUT": "10"
+        "EVALSTORE_HOST": "localhost",
+        "EVALSTORE_PORT": "30596",
+        "EVALSTORE_USER": "default",
+        "EVALSTORE_PASSWORD": "",
+        "EVALSTORE_SECURE": "false",
+        "EVALSTORE_VERIFY": "false",
+        "EVALSTORE_SEND_RECEIVE_TIMEOUT": "10"
       },
-      "toolPattern": "mcp__eval_store__*",
-      "label": "ClickHouse MCP",
-      "brandTerms": ["ClickHouse MCP", "evalstore"]
+      "toolPattern": "mcp__rawsql__*",
+      "label": "Raw SQL MCP",
+      "brandTerms": ["Raw SQL MCP", "rawsql"]
     }
   },
   "plugins": {

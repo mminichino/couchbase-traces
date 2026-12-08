@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 
+import type { ColumnMeta } from '@/couchbase/columnType';
 import {
   CouchbaseSearchBuilder,
   type CouchbaseSerializerOptions,
@@ -12,17 +13,17 @@ import {
   toIso30,
 } from '@/couchbase/time';
 
-const columns = [
-  { name: 'ServiceName', type: 'String' },
-  { name: 'SeverityNumber', type: 'UInt8' },
-  { name: 'LogAttributes', type: 'Map(String, String)' },
-  { name: 'ResourceAttributesJSON', type: 'JSON' },
-  { name: 'Body', type: 'String' },
-  { name: 'Timestamp', type: "DateTime64(9, 'UTC')" },
-  { name: 'TraceId', type: 'String' },
-  { name: '__cbt_materialized_k8s.pod.name', type: 'String' },
-  { name: 'SpanAttributes', type: 'Map(String, Nullable(String))' },
-  { name: 'Events', type: 'Array(JSON)' },
+const columns: ColumnMeta[] = [
+  { name: 'ServiceName', type: 'string' },
+  { name: 'SeverityNumber', type: 'number', hint: 'unsigned' },
+  { name: 'LogAttributes', type: 'object', hint: 'map' },
+  { name: 'ResourceAttributesJSON', type: 'object' },
+  { name: 'Body', type: 'string' },
+  { name: 'Timestamp', type: 'string', hint: 'datetime' },
+  { name: 'TraceId', type: 'string' },
+  { name: '__cbt_materialized_k8s.pod.name', type: 'string' },
+  { name: 'SpanAttributes', type: 'object', hint: 'map' },
+  { name: 'Events', type: 'array', items: { type: 'object' } },
 ];
 
 function opts(

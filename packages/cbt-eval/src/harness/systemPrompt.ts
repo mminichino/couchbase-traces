@@ -6,7 +6,7 @@ import type { PromptVariant } from './types';
 /**
  * Caveat injected alongside the FIXED CURRENT TIME anchor.
  *
- * `clickstack_describe_source` samples its `lowCardinalityValues`,
+ * `cbt_describe_source` samples its `lowCardinalityValues`,
  * `mapAttributeValues`, and `mapAttributeKeys` over a fixed wall-clock
  * window (last 24h of REAL time), independent of the anchor above. In evals
  * the seeded data is anchored to a fixed timestamp that can be older than
@@ -78,7 +78,7 @@ export function buildInvestigationSystemPrompt(
   const { traces, logs } = scenarioTables(scenarioName);
   const signalsNote = opts?.signalsNote ?? '';
   const sharedSchema = '';
-  //   `These follow the standard OpenTelemetry ClickHouse schema:
+  //   `These follow the standard OpenTelemetry SQL schema:
   // - traces have Timestamp DateTime64(9), TraceId, SpanId, ParentSpanId,
   //   ServiceName, SpanName, SpanKind, Duration (nanoseconds), StatusCode,
   //   StatusMessage, plus Map(String,String) columns ResourceAttributes and
@@ -146,7 +146,7 @@ plausible story (anchoring) AND ignoring the obvious in favor of busywork
       : '';
 
   return `You are an SRE answering an operational question using
-observability data. The OpenTelemetry data lives in ClickHouse:
+observability data. The OpenTelemetry data lives in the eval store:
 
 - Traces: default.${traces}
 - Logs:   default.${logs}

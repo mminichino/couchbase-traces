@@ -21,9 +21,9 @@ const end = new Date('2025-02-14T00:12:34Z');
 const metadata = {
   async getColumns() {
     return [
-      { name: 'Timestamp', type: "DateTime64(9, 'UTC')" },
-      { name: 'ServiceName', type: 'String' },
-      { name: 'Body', type: 'String' },
+      { name: 'Timestamp', type: 'string', hint: 'datetime' },
+      { name: 'ServiceName', type: 'string' },
+      { name: 'Body', type: 'string' },
     ];
   },
 };

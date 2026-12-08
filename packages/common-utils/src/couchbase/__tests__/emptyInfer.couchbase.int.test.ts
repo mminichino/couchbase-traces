@@ -2,7 +2,7 @@
  * D4: schema inference on a live cluster. INFER on an empty collection fails
  * with 7014 "No documents found, unable to infer schema"; metadata must return
  * an empty schema instead, and pick up columns once documents arrive.
- * Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * Requires test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import { MetadataCache } from '@/core/metadata';
 import { isEmptyInferError } from '@/couchbase/errors';
@@ -90,10 +90,12 @@ describe('D4 schema inference on a live cluster', () => {
   it('infers columns for a collection with documents', async () => {
     if (!live) return;
     const columns = await newMetadata().getColumns(tc(FILLED));
-    expect(Object.fromEntries(columns.map(c => [c.name, c.type]))).toEqual({
-      ServiceName: 'String',
-      Duration: 'Int64',
-      LogAttributes: 'Map(String, String)',
+    expect(
+      Object.fromEntries(columns.map(c => [c.name, [c.type, c.hint]])),
+    ).toEqual({
+      ServiceName: ['string', undefined],
+      Duration: ['number', 'integer'],
+      LogAttributes: ['object', 'map'],
     });
   });
 

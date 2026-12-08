@@ -37,53 +37,21 @@ export function useServiceDashboardTabSources(
 }
 
 export function buildZippedSeriesCte({
-  dialect,
-  connection,
   cteName,
   fromTable,
   groupColumn,
   valuesAlias,
-  timestampValueExpression = '',
 }: {
-  dialect: SqlDialect;
-  connection: string;
   cteName: string;
   fromTable: string;
   groupColumn: string;
   valuesAlias: string;
-  timestampValueExpression?: string;
 }) {
-  if (dialect === 'couchbase') {
-    return {
-      name: cteName,
-      sql: {
-        sql: zipSeriesSqlpp({
-          fromTable,
-          groupColumn,
-          valuesAlias,
-        }),
-        params: {},
-      },
-    };
-  }
   return {
     name: cteName,
-    isSubquery: true as const,
-    chartConfig: {
-      timestampValueExpression,
-      connection,
-      select: [
-        { valueExpression: groupColumn },
-        {
-          valueExpression: `arrayJoin(arrayZip(${valuesAlias}, __cbt_time_buckets))`,
-          alias: 'zipped',
-        },
-      ],
-      from: {
-        databaseName: '',
-        tableName: fromTable,
-      },
-      where: '',
+    sql: {
+      sql: zipSeriesSqlpp({ fromTable, groupColumn, valuesAlias }),
+      params: {},
     },
   };
 }
@@ -131,7 +99,7 @@ export function buildDurationPercentileSelects({
   ];
 }
 
-/** `count` per minute of the searched range (upstream `x / age('mi', …)`). */
+/** `count` per minute of the searched range . */
 export function perMinuteExpr(
   count: string,
   [start, end]: [Date, Date],
@@ -180,7 +148,7 @@ export function getScopedFilters({
   includeNonEmptyEndpointFilter?: boolean;
 }): Filter[] {
   const filters: Filter[] = [...(appliedConfig.additionalFilters || [])];
-  // Database spans are of kind Client. To be cleaned up in HDX-1219
+  // Database spans are of kind Client.
   if (includeIsSpanKindServer) {
     filters.push({
       type: 'sql',

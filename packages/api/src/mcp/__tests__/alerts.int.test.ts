@@ -138,7 +138,7 @@ describe('MCP Alert Tools', () => {
     });
   }
 
-  // ─── clickstack_get_alert ────────────────────────────────────────────────────
+  // ─── cbt_get_alert ────────────────────────────────────────────────────
 
   describe('cbt_get_alert', () => {
     describe('list (no id)', () => {
@@ -332,7 +332,7 @@ describe('MCP Alert Tools', () => {
     });
   });
 
-  // ─── clickstack_save_alert ───────────────────────────────────────────────────
+  // ─── cbt_save_alert ───────────────────────────────────────────────────
 
   describe('cbt_save_alert', () => {
     describe('create', () => {
@@ -1347,7 +1347,7 @@ describe('MCP Alert Tools', () => {
     });
   });
 
-  // ─── clickstack_get_webhook ──────────────────────────────────────────────────
+  // ─── cbt_get_webhook ──────────────────────────────────────────────────
 
   describe('cbt_get_webhook', () => {
     it('should list all webhooks with slim fields', async () => {

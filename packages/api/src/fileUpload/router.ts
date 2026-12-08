@@ -92,6 +92,7 @@ router.get('/config', (_req, res) => {
   const cfg = getUploadConfig();
   res.json({
     maxBytes: cfg.maxBytes,
+    chunkMaxBytes: cfg.chunkMaxBytes,
     // The UI hides "New source" when the API cannot create collections.
     canProvisionSources: isProvisioningConfigured(),
   });

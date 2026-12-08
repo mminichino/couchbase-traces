@@ -152,9 +152,19 @@ export function createMemoryCouchbaseCollection() {
     return true;
   };
 
+  /** Scan consistency of every id-paging query, in call order (H4). */
+  const pageScanConsistency: unknown[] = [];
+
   const cluster = {
     createdCollections,
-    async query(sql: string, opts?: { parameters?: Record<string, unknown> }) {
+    pageScanConsistency,
+    async query(
+      sql: string,
+      opts?: {
+        parameters?: Record<string, unknown>;
+        scanConsistency?: unknown;
+      },
+    ) {
       const params = opts?.parameters ?? {};
       // Catalog reads used by upload provisioning. Created collections are
       // visible immediately and every index is online with no primary index.
@@ -195,6 +205,7 @@ export function createMemoryCouchbaseCollection() {
         return { rows: allowed };
       }
       if (sql.startsWith('SELECT RAW META')) {
+        pageScanConsistency.push(opts?.scanConsistency);
         const afterId = String(params.__after_id ?? '');
         const limit = Number(params.__batch_limit ?? 500);
         const keys = Array.from(docs.keys())

@@ -62,11 +62,11 @@ describe('probeMcp', () => {
     const stdioDef: McpDefinition = {
       type: 'stdio',
       command: 'uvx',
-      toolPattern: 'mcp__clickhouse__*',
-      label: 'ClickHouse',
+      toolPattern: 'mcp__rawsql__*',
+      label: 'SQL',
     };
-    expect(await probeMcp('clickhouse', stdioDef)).toEqual({
-      mcp: 'clickhouse',
+    expect(await probeMcp('rawsql', stdioDef)).toEqual({
+      mcp: 'rawsql',
       ok: true,
     });
   });

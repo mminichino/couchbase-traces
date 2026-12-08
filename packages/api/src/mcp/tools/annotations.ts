@@ -11,8 +11,8 @@ export type ToolBehaviorAnnotations = Required<
   >
 >;
 
-// Every tool reads or writes only the calling team's own ClickStack metadata
-// (Couchbase metadata) and telemetry (legacy store), so none of them is open-world.
+// Every tool reads or writes only the calling team's own metadata and
+// telemetry in Couchbase, so none of them is open-world.
 
 export const READ_ONLY_TOOL: ToolBehaviorAnnotations = {
   readOnlyHint: true,

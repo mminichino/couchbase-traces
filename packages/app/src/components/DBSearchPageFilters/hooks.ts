@@ -124,9 +124,9 @@ function useFacets({
         field => field.jsType && ['string'].includes(field.jsType),
         // todo: add number type with sliders :D
       )
-      .map(({ path, type }) => {
+      .map(({ path, hint }) => {
         return {
-          type,
+          hint,
           path: mergePath(path, jsonColumns ?? [], mapColumns ?? []),
           isMapSubField: path.length > 1,
         };
@@ -134,7 +134,7 @@ function useFacets({
       .filter(
         field =>
           showMoreFields ||
-          field.type.includes('LowCardinality') || // query only low cardinality fields by default
+          field.hint === 'category' || // query only low cardinality fields by default
           field.isMapSubField || // always include Map/JSON sub-fields (e.g. LogAttributes, ResourceAttributes keys)
           (filterState && Object.keys(filterState).includes(field.path)) || // keep selected fields
           isFieldPinned(field.path) || // keep personally pinned fields

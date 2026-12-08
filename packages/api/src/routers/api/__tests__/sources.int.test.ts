@@ -1259,7 +1259,7 @@ describe('sources router', () => {
   describe('local app mode (string team id)', () => {
     // In Local App Mode (IS_LOCAL_APP_MODE) the auth middleware injects a
     // plain string team id ("_local_team_") onto req.user. Regression test
-    // for HDX-4713 where the POST/PUT handlers called teamId.toJSON() — a
+    // for a regression where the POST/PUT handlers called teamId.toJSON() — a
     // method that does not exist on strings — producing an HTTP 500
     // "TypeError: teamId.toJSON is not a function".
     const LOCAL_APP_TEAM_ID = '_local_team_';

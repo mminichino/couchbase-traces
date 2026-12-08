@@ -87,9 +87,9 @@ const distribution = (
 // Bucket rows that line up with the time buckets of `configFor(T0)`.
 const bucketData = {
   meta: [
-    { name: '__cbt_time_bucket', type: 'DateTime' },
-    { name: 'x_bucket', type: 'UInt32' },
-    { name: 'count', type: 'UInt64' },
+    { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
+    { name: 'x_bucket', type: 'number', hint: 'unsigned' },
+    { name: 'count', type: 'number', hint: 'unsigned' },
   ],
   data: [
     { __cbt_time_bucket: new Date(T0).toISOString(), x_bucket: 1, count: '5' },
@@ -280,9 +280,9 @@ describe('DBHeatmapChart series cap', () => {
         ? {
             data: {
               meta: [
-                { name: '__cbt_time_bucket', type: 'DateTime' },
-                { name: 'count()', type: 'UInt64' },
-                { name: 'ServiceName', type: 'String' },
+                { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
+                { name: 'count()', type: 'number', hint: 'unsigned' },
+                { name: 'ServiceName', type: 'string' },
               ],
               data: Array.from({ length: 51 }, (_, i) => ({
                 __cbt_time_bucket: new Date(T0).toISOString(),

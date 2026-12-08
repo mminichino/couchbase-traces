@@ -899,8 +899,8 @@ describe('substituteVariables regex escaping for sql', () => {
     expect(sqlMatch(['api', 'web'])).toBe("match(x, '(api|web)')");
   });
 
-  it("doubles the regex escape so ClickHouse's literal parser keeps it", () => {
-    // Before: `'a\.b'`, where CH drops the unknown escape and `a.b` matches `axb`.
+  it('doubles the regex escape so the literal parser keeps it', () => {
+    // Before: `'a\.b'`, where the unknown escape is dropped and `a.b` matches `axb`.
     expect(sqlMatch(['a.b'])).toBe("match(x, 'a\\\\.b')");
   });
 

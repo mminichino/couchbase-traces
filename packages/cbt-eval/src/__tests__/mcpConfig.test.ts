@@ -28,29 +28,29 @@ const cbtDef: McpDefinition = {
   ],
 };
 
-const clickhouseDef: McpDefinition = {
+const rawsqlDef: McpDefinition = {
   type: 'stdio',
   command: 'uv',
   args: [
     'run',
     '--with',
-    'mcp-clickhouse==0.3.0',
+    'mcp-rawsql==0.3.0',
     '--python',
     '3.10',
-    'mcp-clickhouse',
+    'mcp-rawsql',
   ],
   env: {
-    CLICKHOUSE_HOST: 'localhost',
-    CLICKHOUSE_PORT: '30596',
-    CLICKHOUSE_USER: 'default',
-    CLICKHOUSE_PASSWORD: '',
-    CLICKHOUSE_SECURE: 'false',
-    CLICKHOUSE_VERIFY: 'false',
-    CLICKHOUSE_SEND_RECEIVE_TIMEOUT: '10',
+    EVALSTORE_HOST: 'localhost',
+    EVALSTORE_PORT: '30596',
+    EVALSTORE_USER: 'default',
+    EVALSTORE_PASSWORD: '',
+    EVALSTORE_SECURE: 'false',
+    EVALSTORE_VERIFY: 'false',
+    EVALSTORE_SEND_RECEIVE_TIMEOUT: '10',
   },
-  toolPattern: 'mcp__clickhouse__*',
-  label: 'ClickHouse MCP',
-  brandTerms: ['ClickHouse MCP', 'clickhouse'],
+  toolPattern: 'mcp__rawsql__*',
+  label: 'Raw SQL MCP',
+  brandTerms: ['Raw SQL MCP', 'rawsql'],
 };
 
 describe('buildMcpConfig', () => {
@@ -67,28 +67,28 @@ describe('buildMcpConfig', () => {
     });
   });
 
-  it('emits ClickHouse stdio transport via uv with pinned version + env', () => {
-    const json = buildMcpConfig(clickhouseDef, 'clickhouse') as {
+  it('emits SQL stdio transport via uv with pinned version + env', () => {
+    const json = buildMcpConfig(rawsqlDef, 'rawsql') as {
       mcpServers: {
-        clickhouse: {
+        rawsql: {
           command: string;
           args: string[];
           env: Record<string, string>;
         };
       };
     };
-    expect(json.mcpServers.clickhouse.command).toBe('uv');
-    expect(json.mcpServers.clickhouse.args).toEqual([
+    expect(json.mcpServers.rawsql.command).toBe('uv');
+    expect(json.mcpServers.rawsql.args).toEqual([
       'run',
       '--with',
-      'mcp-clickhouse==0.3.0',
+      'mcp-rawsql==0.3.0',
       '--python',
       '3.10',
-      'mcp-clickhouse',
+      'mcp-rawsql',
     ]);
-    expect(json.mcpServers.clickhouse.env.CLICKHOUSE_HOST).toBe('localhost');
-    expect(json.mcpServers.clickhouse.env.CLICKHOUSE_PORT).toBe('30596');
-    expect(json.mcpServers.clickhouse.env.CLICKHOUSE_SECURE).toBe('false');
+    expect(json.mcpServers.rawsql.env.EVALSTORE_HOST).toBe('localhost');
+    expect(json.mcpServers.rawsql.env.EVALSTORE_PORT).toBe('30596');
+    expect(json.mcpServers.rawsql.env.EVALSTORE_SECURE).toBe('false');
   });
 
   it('uses the MCP key name as the server key (supports arbitrary names)', () => {
@@ -100,7 +100,7 @@ describe('buildMcpConfig', () => {
 describe('allowedToolsPattern', () => {
   it('returns the toolPattern from the definition', () => {
     expect(allowedToolsPattern(cbtDef)).toBe('mcp__cbt__*');
-    expect(allowedToolsPattern(clickhouseDef)).toBe('mcp__clickhouse__*');
+    expect(allowedToolsPattern(rawsqlDef)).toBe('mcp__rawsql__*');
   });
 });
 
@@ -112,9 +112,9 @@ describe('buildSettings', () => {
         deny: [...deniedToolsFor('baseline', cbtDef)],
       },
     });
-    expect(buildSettings(clickhouseDef)).toEqual({
+    expect(buildSettings(rawsqlDef)).toEqual({
       permissions: {
-        allow: ['mcp__clickhouse__*'],
+        allow: ['mcp__rawsql__*'],
         deny: [...DENIED_BUILT_IN_TOOLS],
       },
     });
@@ -151,7 +151,7 @@ describe('buildSettings', () => {
   });
 
   it('does not include per-MCP denied tools for MCPs without deniedTools', () => {
-    const settings = buildSettings(clickhouseDef) as {
+    const settings = buildSettings(rawsqlDef) as {
       permissions: { deny: string[] };
     };
     // Should only have built-in tools denied, no MCP-specific ones
@@ -163,7 +163,7 @@ describe('enabledMcpNames', () => {
   const cfg: EvalConfig = {
     mcps: {
       alpha: { ...cbtDef, label: 'Alpha' },
-      beta: { ...clickhouseDef, label: 'Beta', enabled: true },
+      beta: { ...rawsqlDef, label: 'Beta', enabled: true },
       gamma: { ...cbtDef, label: 'Gamma', enabled: false },
     },
   };

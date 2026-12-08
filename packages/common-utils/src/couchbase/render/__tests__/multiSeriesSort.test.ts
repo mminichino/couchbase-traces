@@ -10,7 +10,7 @@ import {
 } from './multiSeriesFixtures';
 
 // D17: upstream renderChartConfig.test.ts "outer HAVING / ORDER BY / LIMIT >
-// expression group-by ORDER BY (companion sort columns)" (HDX-5202), same
+// expression group-by ORDER BY (companion sort columns)", same
 // inputs. An ORDER BY repeating a group-by expression (a table's default
 // orderBy is the groupBy text) cannot be evaluated over the joined rows.
 // Upstream adds `__cbt_sort_<n>` companion columns; the SQL++ branches

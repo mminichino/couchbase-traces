@@ -32,7 +32,7 @@ const makeAlert = (overrides: Record<string, unknown> = {}): any => ({
 });
 
 // A raw SQL inline alert needs no source and skips materialized-view
-// optimization, so processAlert reaches evaluation without ClickHouse.
+// optimization, so processAlert reaches evaluation without Couchbase.
 const makeDetails = (alert: any): any => ({
   alert,
   previousMap: new Map(),

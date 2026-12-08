@@ -1,6 +1,6 @@
 /**
  * D17: HAVING, ORDER BY and LIMIT on multi-series and ratio metric charts,
- * run on a live cluster. Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * run on a live cluster. Requires test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import { clusterCache } from '@/couchbase/node';
 import { toIso30 } from '@/couchbase/time';

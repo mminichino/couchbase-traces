@@ -160,9 +160,15 @@ function mergeMeta(
       changed = true;
       continue;
     }
-    const widened = widenType(existing.type, b.type);
-    if (widened !== existing.type) {
-      existing.type = widened;
+    const widened = widenType(existing, b);
+    if (
+      widened.type !== existing.type ||
+      widened.hint !== existing.hint ||
+      widened.items !== existing.items
+    ) {
+      existing.type = widened.type;
+      existing.hint = widened.hint;
+      existing.items = widened.items;
       changed = true;
     }
   }

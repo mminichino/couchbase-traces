@@ -21,7 +21,13 @@ import {
   type UpdateRoleBody,
 } from '@couchbase-traces/common-utils/dist/rbac';
 import type { TeamSummary } from '@couchbase-traces/common-utils/dist/types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type InfiniteData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import api, { cbtServer } from '@/api';
 import { IS_LOCAL_MODE } from '@/config';
@@ -283,13 +289,28 @@ export function useUpdateSecurityMemberRoles() {
   });
 }
 
+export type AuditLogPage = {
+  data: AuditLogEntry[];
+  hasMore: boolean;
+  nextCursor?: string;
+};
+
+/** Newest-first audit entries, one cursor page at a time (see `fetchNextPage`). */
 export function useSecurityAuditLogs(
-  filters: Partial<AuditLogQuery>,
+  filters: Partial<Omit<AuditLogQuery, 'cursor'>>,
   enabled = true,
 ) {
-  return useQuery<{ data: AuditLogEntry[] }>({
+  return useInfiniteQuery<
+    AuditLogPage,
+    HTTPError,
+    InfiniteData<AuditLogPage>,
+    unknown[],
+    string | undefined
+  >({
     queryKey: [...SECURITY_AUDIT_LOGS_QUERY_KEY, filters],
-    queryFn: () => {
+    initialPageParam: undefined,
+    getNextPageParam: last => (last.hasMore ? last.nextCursor : undefined),
+    queryFn: ({ pageParam }) => {
       const searchParams = new URLSearchParams();
       if (filters.action) searchParams.set('action', filters.action);
       if (filters.actorEmail)
@@ -297,9 +318,10 @@ export function useSecurityAuditLogs(
       if (filters.outcome) searchParams.set('outcome', filters.outcome);
       if (filters.teamId) searchParams.set('teamId', filters.teamId);
       searchParams.set('limit', String(filters.limit ?? 50));
-      return cbtServer('security/audit-logs', { searchParams }).json<{
-        data: AuditLogEntry[];
-      }>();
+      if (pageParam) searchParams.set('cursor', pageParam);
+      return cbtServer('security/audit-logs', {
+        searchParams,
+      }).json<AuditLogPage>();
     },
     enabled: enabled && !IS_LOCAL_MODE,
   });

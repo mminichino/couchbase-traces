@@ -1,5 +1,16 @@
 # @couchbase-traces/common-utils
 
+## 1.3.0
+
+### Minor Changes
+
+- Add `ColumnType` and `ColumnMeta` (`type`, `hint`, `items`) in place of
+  string-matched type names.
+- Replace the third-party Lucene parser with a first-party one that returns the
+  same AST.
+- Add `FindSpec` `range` and `keyset` paging.
+- Couchbase Node SDK 4.8.0.
+
 ## 1.2.2
 
 ### Patch Changes
@@ -29,10 +40,10 @@
 
 ### Patch Changes
 
-- Rename ClickHouse-prefixed key expression helpers (`toQuotedKeyExpression`,
-  `toKeyExpression`, `cleanKeyExpression`) and internal `__hdx_*` prefixes to
-  `__cbt_*`, drop legacy ClickHouse connection schema fields, fold
-  duplicate-code clones, and lower ESLint `--max-warnings` cap to `79`.
+- Rename key expression helpers (`toQuotedKeyExpression`, `toKeyExpression`,
+  `cleanKeyExpression`) and internal key prefixes to `__cbt_*`, drop legacy
+  connection schema fields, fold duplicate-code clones, and lower ESLint
+  `--max-warnings` cap to `79`.
 
 ## 1.1.3
 

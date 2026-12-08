@@ -1,6 +1,11 @@
 BUILD_PLATFORMS = linux/arm64,linux/amd64
 
-include .env
+# `.env` is untracked. The rule below creates it (with generated secrets) on a
+# clean clone; make then re-reads it.
+-include .env
+
+.env:
+	@./scripts/dev-env-init.sh
 
 # ---------------------------------------------------------------------------
 # Multi-agent / worktree isolation
@@ -139,7 +144,7 @@ ci-lint:
 	yarn dupes:all
 	scripts/ci/check-openapi-sync.sh
 	scripts/ci/check-no-mongo.sh
-	scripts/ci/check-no-clickhouse-packages.sh
+	scripts/ci/check-no-tracked-env.sh
 	node scripts/ci/check-legacy-store-text.mjs
 	node scripts/ci/check-reference-product-text.mjs
 	node scripts/ci/check-env-docs.mjs
@@ -281,7 +286,7 @@ dev-e2e:
 
 
 
-# Release versioning (docs/v1-release-plan.md section 5.1).
+# Release versioning (docs/history/v1-release-plan.md section 5.1).
 .PHONY: version
 version:
 	@test -n "$(VERSION)" || { echo "usage: make version VERSION=X.Y.Z" >&2; exit 2; }

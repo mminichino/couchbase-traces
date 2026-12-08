@@ -674,7 +674,6 @@ describe('buildImportFile', () => {
     });
 
     expect(file).toContain('RequiresReplace');
-    expect(file).not.toContain('clickstack_service_id');
   });
 
   it('explains that addresses survive a rename, and warns about whole-body writes', () => {
@@ -693,10 +692,10 @@ describe('buildImportFile', () => {
       endpoint: 'https://couchbase-traces.example.com/api',
       teamId: TEAM_ID,
       resources: [],
-      connectionLocals: [{ id: ID, name: 'Local ClickHouse' }],
+      connectionLocals: [{ id: ID, name: 'Local Couchbase' }],
     });
     expect(file).toContain('locals {');
-    expect(file).toContain('# Local ClickHouse');
+    expect(file).toContain('# Local Couchbase');
     // Bare id, not the team-scoped import form: a local is a value other
     // resources reference, not an address Terraform imports through.
     expect(file).toContain(`connection_${ID}_id = "${ID}"`);
@@ -768,7 +767,7 @@ describe('collectImportableResources', () => {
 
   const withConnections = emptyManifest({
     ...manifest,
-    connections: [{ id: '6'.repeat(24), name: 'Local ClickHouse' }],
+    connections: [{ id: '6'.repeat(24), name: 'Local Couchbase' }],
   });
 
   // Provenance is tri-state; only an explicit `false` licenses an import.
@@ -779,7 +778,7 @@ describe('collectImportableResources', () => {
     );
     expect(resources).toEqual([]);
     expect(connectionLocals).toEqual([
-      { id: '6'.repeat(24), name: 'Local ClickHouse' },
+      { id: '6'.repeat(24), name: 'Local Couchbase' },
     ]);
   });
 
@@ -790,7 +789,7 @@ describe('collectImportableResources', () => {
         connections: [
           {
             id: '6'.repeat(24),
-            name: 'Cloud ClickHouse',
+            name: 'Cloud Couchbase',
             platformProvisioned: true,
           },
         ],
@@ -808,7 +807,7 @@ describe('collectImportableResources', () => {
         connections: [
           {
             id: '6'.repeat(24),
-            name: 'Local ClickHouse',
+            name: 'Local Couchbase',
             platformProvisioned: false,
           },
         ],
@@ -816,7 +815,7 @@ describe('collectImportableResources', () => {
       ['connection'],
     );
     expect(resources).toEqual([
-      { type: 'connection', id: '6'.repeat(24), name: 'Local ClickHouse' },
+      { type: 'connection', id: '6'.repeat(24), name: 'Local Couchbase' },
     ]);
     expect(connectionLocals).toEqual([]);
   });

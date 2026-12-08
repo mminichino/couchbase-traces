@@ -84,7 +84,7 @@ const PATTERNS: RedactionPattern[] = [
   // with embedded credentials. Schemes listed alphabetically.
   {
     name: 'basic-auth-url',
-    re: /\b(amqps?|clickhouse|couchbase|ftp|https?|kafka(?:\+ssl)?|ldaps?|mariadb|mongodb(?:\+srv)?|mssql|mysql|nats|postgres(?:ql)?|rediss?|sftp|smtps?|snowflake|sqlserver|ssh|wss?):\/\/([^/\s:@]+):([^/\s]+)@([^/\s@]+)/gi,
+    re: /\b(amqps?|couchbase|ftp|https?|kafka(?:\+ssl)?|ldaps?|mariadb|mongodb(?:\+srv)?|mssql|mysql|nats|postgres(?:ql)?|rediss?|sftp|smtps?|snowflake|sqlserver|ssh|wss?):\/\/([^/\s:@]+):([^/\s]+)@([^/\s@]+)/gi,
     replace: '$1://[REDACTED]:[REDACTED]@$4',
   },
   // Authorization: Bearer xxx. RFC 6750's b64token alphabet

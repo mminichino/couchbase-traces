@@ -153,7 +153,7 @@ describe('Phase A3: Query authorization, server-rendered query-config, EXPLAIN g
     });
     mockExecuteQuery.mockImplementation(() =>
       makeFrames(
-        { type: 'meta', meta: [{ name: 'Body', type: 'String' }] },
+        { type: 'meta', meta: [{ name: 'Body', type: 'string' }] },
         { type: 'rows', rows: [{ Body: 'hello-world' }] },
         {
           type: 'end',
@@ -912,7 +912,6 @@ describe('Phase A3: Query authorization, server-rendered query-config, EXPLAIN g
     const deniedAudits = await store.auditLogs.query({
       action: 'query.denied',
       limit: 50,
-      offset: 0,
     });
     expect(deniedAudits.data.length).toBeGreaterThanOrEqual(8);
 

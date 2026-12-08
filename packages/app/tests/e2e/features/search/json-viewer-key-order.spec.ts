@@ -3,8 +3,8 @@ import { expect, test } from '../../utils/base-test';
 
 const VIEWER_OPTIONS_KEY = 'cbt_json_viewer_options';
 
-// HDX-5115: the viewer sorts keys alphabetically, which is the right default
-// for wide ClickHouse Map columns but hides the stored column order. The view
+// the viewer sorts keys alphabetically, which is the right default
+// for wide Map columns but hides the stored column order. The view
 // options menu makes the order a choice.
 test.describe('JSON viewer key order', { tag: ['@search'] }, () => {
   async function openParsedTab(searchPage: SearchPage) {
@@ -37,7 +37,7 @@ test.describe('JSON viewer key order', { tag: ['@search'] }, () => {
 
     // Couchbase documents have no stored column order: the Query service
     // returns object fields sorted by name, so "original" matches ascending
-    // here. Upstream asserts the ClickHouse column order differs; on Couchbase
+    // here. Upstream asserts the column order differs; on Couchbase
     // the same keys must come back, with no synthetic `*` column.
     const originalKeys = await sidePanel.getJsonViewerTopLevelKeys();
     expect(new Set(originalKeys)).toEqual(new Set(ascKeys));

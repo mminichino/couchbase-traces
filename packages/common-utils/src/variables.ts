@@ -1,6 +1,5 @@
-import lucene from '@hyperdx/lucene';
-
 import { rewriteSqlInValueLists } from '@/couchbase/sqlInLists';
+import * as lucene from '@/lucene';
 
 import {
   escapeSqlString,
@@ -153,9 +152,8 @@ const BRACED_REFERENCE_REGEX = new RegExp(
 );
 
 /**
- * ClickHouse's line comment introducers, per the `lineCommentTypes` of the
- * tokenizer this repo already formats and highlights with (`sql-formatter`'s
- * clickhouse dialect).
+ * Line comment introducers, per the `lineCommentTypes` of the tokenizer this
+ * repo already formats and highlights with (`sql-formatter`).
  */
 const LINE_COMMENT_STARTS = ['--', '#'] as const;
 

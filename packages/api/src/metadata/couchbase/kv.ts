@@ -4,6 +4,7 @@ import {
   type Cluster,
   type Collection,
   RawBinaryTranscoder,
+  type Transcoder,
 } from 'couchbase';
 
 import { collectionOf } from '@/metadata/couchbase/cluster';
@@ -18,6 +19,16 @@ import type {
 } from '@/metadata/types';
 
 const GET_MANY_CONCURRENCY = 32;
+
+/**
+ * Returns the stored bytes whatever datatype flags the server set. A counter
+ * such as `42` is valid JSON, so the server may flag it as JSON, which
+ * RawBinaryTranscoder refuses to decode.
+ */
+const rawBytesTranscoder: Transcoder = {
+  encode: (value: Buffer) => new RawBinaryTranscoder().encode(value),
+  decode: (bytes: Buffer) => Buffer.from(bytes),
+};
 
 /** Our Cas is opaque; only tokens the SDK handed out are ever passed back. */
 function isSdkCas(cas: Cas): cas is Cas & SdkCas {
@@ -169,7 +180,7 @@ export class CouchbaseKv implements MetaKv {
   async getBinary(c: MetaCollection, key: string): Promise<Buffer | null> {
     try {
       const res = await this.coll(c).get(key, {
-        transcoder: new RawBinaryTranscoder(),
+        transcoder: rawBytesTranscoder,
       });
       if (Buffer.isBuffer(res.content)) {
         return res.content;
@@ -182,6 +193,21 @@ export class CouchbaseKv implements MetaKv {
       const mapped = fromCouchbaseError(err, { secrets: [this.cfg.password] });
       if (mapped instanceof NotFoundError) return null;
       throw mapped;
+    }
+  }
+
+  async increment(
+    c: MetaCollection,
+    key: string,
+    o: { initial: number },
+  ): Promise<number> {
+    try {
+      const res = await this.coll(c)
+        .binary()
+        .increment(key, 1, { initial: o.initial });
+      return Number(res.value);
+    } catch (err) {
+      return this.fail(err, `${c}:${key}`);
     }
   }
 }

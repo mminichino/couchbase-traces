@@ -217,7 +217,7 @@ function renderInner(rowId: string) {
   );
 }
 
-describe('DBRowSidePanelInner, span link "Open trace" push wiring (HDX-3191)', () => {
+describe('DBRowSidePanelInner, span link "Open trace" push wiring', () => {
   beforeEach(() => {
     resetQueryState();
     mockUseRowData.mockReset();

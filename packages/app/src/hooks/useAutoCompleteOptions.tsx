@@ -4,6 +4,7 @@ import {
   parseKeyPath,
   TableConnection,
 } from '@couchbase-traces/common-utils/dist/core/metadata';
+import { isMapColumn } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import { JSDataType } from '@couchbase-traces/common-utils/dist/query';
 import { BuilderChartConfigWithDateRange } from '@couchbase-traces/common-utils/dist/types';
 
@@ -39,13 +40,13 @@ function chartConfigFromTableConnection(
 // Derive top-level Map column names from a fields list. Matches on the
 // canonical `JSDataType.Map` rather than the raw legacy store type string so
 // wrapped Map types (e.g. `LowCardinality(Map(...))`, `Nullable(Map(...))`)
-// are detected too: `columnTypeToJSType` unwraps those wrappers before
+// are detected too: `columnJsType` unwraps those wrappers before
 // classifying. Top-level only (path.length === 1) since nested Map sub-keys
 // surface as deeper path segments and are not themselves Map-typed parents.
 //
 // Exported separately so a regression in `useAutoCompleteOptions`'s Map
 // derivation trips a unit test: dropping or breaking this filter would
-// silently re-introduce the array-index emission HDX-4369 fixed.
+// silently re-introduce the array-index emission fixed.
 export function deriveMapColumnsFromFields(
   fields: readonly Field[] | undefined,
 ): string[] {
@@ -279,14 +280,14 @@ export function useAutoCompleteOptions(
 
   // Map columns from the field list, so a path like `['LogAttributes', '1']`
   // on a Map(String, ...) renders as `LogAttributes['1']` instead of the
-  // illegal array `LogAttributes[2]`. HDX-4369.
+  // illegal array `LogAttributes[2]`.
   const mapColumns = useMemo(
     () => deriveMapColumnsFromFields(fields),
     [fields],
   );
 
   useEffect(() => {
-    if (searchField && !searchField.type.startsWith('Map')) {
+    if (searchField && !isMapColumn(searchField)) {
       loadMoreFacetsForKey(mergePath(searchField.path, [], mapColumns));
     }
   }, [searchField, loadMoreFacetsForKey, mapColumns]);

@@ -10,7 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { MetricExplorerModal } from '@/components/MetricExplorer/MetricExplorerModal';
 import type { MetricCatalogEntry } from '@/utils/metricNameTree';
 
-// Every metric lookup hits ClickHouse directly from the browser, so the
+// Every metric lookup hits the data store directly from the browser, so the
 // explorer is exercised against mocked hooks rather than a query client.
 jest.mock('@/hooks/useMetricCatalog', () => ({
   useMetricCatalog: jest.fn(),
@@ -179,7 +179,7 @@ describe('MetricExplorerModal', () => {
     mockUseMetricCatalog.mockReturnValue({
       entries: [
         ...Array.from({ length: 1200 }, (_, i) =>
-          g(`ClickHouseAsyncMetrics_metric_${i}`),
+          g(`ServerAsyncMetrics_metric_${i}`),
         ),
         g('system.cpu.utilization'),
         g('zookeeper.connection.active'),
@@ -191,7 +191,7 @@ describe('MetricExplorerModal', () => {
     const tree = screen.getByTestId('metric-explorer-tree');
 
     expect(
-      within(tree).getByText('ClickHouseAsyncMetrics_metric'),
+      within(tree).getByText('ServerAsyncMetrics_metric'),
     ).toBeInTheDocument();
     expect(within(tree).getByText('system.cpu')).toBeInTheDocument();
     expect(within(tree).getByText('zookeeper.connection')).toBeInTheDocument();

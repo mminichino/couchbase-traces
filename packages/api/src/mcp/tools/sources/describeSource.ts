@@ -4,7 +4,7 @@ import {
   queryLanguageForConnection,
 } from '@couchbase-traces/common-utils/dist/dataLayer';
 import {
-  columnTypeToJSType,
+  columnJsType,
   filterColumnMetaByType,
   JSDataType,
 } from '@couchbase-traces/common-utils/dist/query';
@@ -131,7 +131,7 @@ async function describeSourceSchema(
     connectionId,
     queryLanguage: await queryLanguageForConnection(connectionId),
     timestampColumn: source.timestampValueExpression,
-    // Round-trippable config for clickstack_save_source (clone / read-modify-
+    // Round-trippable config for cbt_save_source (clone / read-modify-
     // write); includes fields the curated summary below omits.
     config: extractSourceConfig(source),
   };
@@ -286,18 +286,16 @@ async function describeSourceSchema(
   meta.columns = columns.map(c => ({
     name: c.name,
     type: c.type,
-    jsType: columnTypeToJSType(c.type),
+    ...(c.hint ? { hint: c.hint } : {}),
+    ...(c.items ? { items: c.items } : {}),
+    jsType: columnJsType(c),
   }));
 
   const isMetricSource = source.kind === SourceKind.Metric;
   const mapColumns = filterColumnMetaByType(columns, [JSDataType.Map]) ?? [];
-  const lcColumns = columns.filter(c => {
-    const normalized = c.type.replace(/\s/g, '');
-    return (
-      normalized.startsWith('LowCardinality(') &&
-      (normalized.includes('String') || normalized.includes('string'))
-    );
-  });
+  const lcColumns = columns.filter(
+    c => c.type === 'string' && c.hint === 'category',
+  );
   const metricKinds =
     source.kind === SourceKind.Metric
       ? DISCOVERABLE_METRIC_KINDS.flatMap(kind => {
@@ -466,7 +464,7 @@ async function describeSourceSchema(
   // For metric sources, sample distinct MetricName values per discoverable
   // kind (including the non-queryable summary kind, so agents know those
   // metrics exist) so the agent has a starter list without needing a
-  // follow-up call to clickstack_list_metrics for the common case
+  // follow-up call to cbt_list_metrics for the common case
   // (<= 20 metrics/kind).
   // Defensively check for MetricUnit / MetricDescription columns: they
   // exist on the standard OTel Collector schema but a custom metric table

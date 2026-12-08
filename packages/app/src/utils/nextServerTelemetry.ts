@@ -65,7 +65,7 @@ function serviceNameFromResourceAttributes(raw: string | undefined) {
 }
 
 /**
- * The HyperDX image (the docker-compose app service, which sets cbt-oss-app)
+ * The app image (the docker-compose app service, which sets cbt-oss-app)
  * and the all-in-one image run the API, the check-alerts task and this server
  * in one container with one OTEL_SERVICE_NAME, so this server reports as that
  * name plus `-next`.

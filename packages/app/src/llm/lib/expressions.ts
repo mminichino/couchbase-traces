@@ -5,7 +5,7 @@ import {
 } from '@couchbase-traces/common-utils/dist/types';
 
 import { generateCostSqlExpression } from './cost';
-import { buildAnyKeyExistsSql, buildLLMSpanSqlPredicate } from './detect';
+import { buildLLMSpanSqlPredicate } from './detect';
 import {
   LLMSql,
   llmSql,
@@ -22,20 +22,14 @@ import {
 
 type AttrCtx = { field: string; isJsonColumn: boolean; sql: LLMSql };
 
-function fieldAccess({ field, isJsonColumn, sql }: AttrCtx, key: string) {
-  return isJsonColumn && sql.dialect === 'clickhouse'
-    ? `toString(${field}.\`${key}\`)`
-    : sql.mapValue(field, key);
+function fieldAccess({ field, sql }: AttrCtx, key: string) {
+  return sql.mapValue(field, key);
 }
 
 /** First non-empty string among the given attribute keys ('' when none). */
 function coalesceString(ctx: AttrCtx, keys: readonly string[]): string {
-  const [nullif, coalesce] =
-    ctx.sql.dialect === 'clickhouse'
-      ? ['nullif', 'coalesce']
-      : ['NULLIF', 'COALESCE'];
-  const args = keys.map(key => `${nullif}(${fieldAccess(ctx, key)}, '')`);
-  return `${coalesce}(${args.join(', ')}, '')`;
+  const args = keys.map(key => `NULLIF(${fieldAccess(ctx, key)}, '')`);
+  return `COALESCE(${args.join(', ')}, '')`;
 }
 
 /**
@@ -231,42 +225,7 @@ function getLLMAttributeExpressions({
   const str = (keys: readonly string[]) => coalesceString(ctx, keys);
   const num = (keys: readonly string[]) => greatestNumber(ctx, keys);
 
-  /** Rows carrying any of these keys. Index-friendly — see buildKeyExistsSql. */
-  const anyKeyExists = (keys: readonly string[]) =>
-    buildAnyKeyExistsSql({ attributeField, keys, isJsonColumn, dialect });
-
-  /**
-   * Wrap a presence term that exists only to prune granules.
-   *
-   * `indexHint` feeds its argument to skip-index analysis but returns true at
-   * execution, so the keys are never re-tested per surviving row. This is the
-   * same thing queryParser.ts does with `mapKeyIndexExpression`.
-   *
-   * Only safe when a value term follows that already implies presence. A bare
-   * presence filter must not be wrapped — `indexHint` alone matches every row.
-   */
-  const prunableKeys = (keys: readonly string[], hint: (x: string) => string) =>
-    hint(anyKeyExists(keys));
-
-  /**
-   * Pair a value term with a pruning hint over the keys it reads.
-   *
-   * `valueTerm` alone defines the result; the hint only lets the index drop
-   * granules, so it must be implied by `valueTerm` to be sound.
-   *
-   * Only worth adding in WHERE position — skip-index analysis does not look at
-   * the select list, so a gate used solely inside an aggregate should pass its
-   * value term through unhinted rather than pay the query-length cost.
-   *
-   * On JSON columns there is no key index to prune with, so the value term is
-   * emitted alone. Same on Couchbase, which has no skip-index hint.
-   */
-  const withKeyPruning = (keys: readonly string[], valueTerm: string) =>
-    isJsonColumn || !sql.indexHint
-      ? valueTerm
-      : `(${prunableKeys(keys, sql.indexHint)} AND ${valueTerm})`;
-
-  /** "Any of these keys holds a non-empty value", before any pruning hint. */
+  /** "Any of these keys holds a non-empty value". */
   const anyKeyNonEmpty = (keys: readonly string[]) => `${str(keys)} != ''`;
 
   /**
@@ -276,11 +235,8 @@ function getLLMAttributeExpressions({
    * pairs this gate with a coalesced value expression it groups by, so such a
    * row would show up as a blank bar/row whose drill-in link goes nowhere.
    *
-   * The value term costs no extra per-part size lookups during planning: it
-   * reads the same keys the paired group-by expression already reads.
    */
-  const anyKeyHasValue = (keys: readonly string[]) =>
-    withKeyPruning(keys, anyKeyNonEmpty(keys));
+  const anyKeyHasValue = (keys: readonly string[]) => anyKeyNonEmpty(keys);
 
   // Derived from TOOL_NAME_KEYS rather than restated: a span whose tool name
   // resolves is a tool call, so the two must not drift. gen_ai.tool.call.id is
@@ -377,49 +333,28 @@ function getLLMAttributeExpressions({
     hasProvidedCost: `(${providedCost} > 0)`,
     /**
      * See REPORTED_TOKEN_KEYS: gates sums so wrapper spans don't double count.
-     * Unhinted — perServiceElectionExpr only ever embeds this inside select-list
-     * aggregates, where a hint cannot prune and would just lengthen a query this
-     * file already keeps under max_query_size (see LLM_COST_SQL_ALIAS).
+     * perServiceElectionExpr embeds this inside select-list aggregates.
      */
     hasReportedTokens: anyKeyNonEmpty(REPORTED_TOKEN_KEYS),
     hasSessionId: anyKeyHasValue(SESSION_ID_KEYS),
     // Numeric rather than non-empty: it feeds a latency percentile, and a
-    // zero would drag p50/p95 down. Same shape as anyKeyHasValue otherwise —
-    // `> 0` implies the key is present, so presence is pruning only.
-    hasTtft: withKeyPruning(TTFT_MS_KEYS, `${num(TTFT_MS_KEYS)} > 0`),
+    // zero would drag p50/p95 down.
+    hasTtft: `${num(TTFT_MS_KEYS)} > 0`,
     hasUserId: anyKeyHasValue(USER_ID_KEYS),
     hasFinishReason: anyKeyHasValue(FINISH_REASON_KEYS),
     /**
-     * Tool-call rows, for WHERE position.
-     *
-     * The `= 'TOOL'` term stays a value comparison — it discriminates one
-     * OpenInference span kind from the others, and the query builder already
-     * rewrites equality onto the attribute-items index. The remaining terms
-     * gate a group-by on toolName, so they keep their value check too.
-     *
-     * The hint sits above the OR, not inside it: a skip index can only drop a
-     * granule when every arm of an OR is decidable by that same index, and the
-     * span-kind arm is not. Hoisting is sound because both arms imply one of
-     * the hinted keys.
+     * Tool-call rows. The `= 'TOOL'` term discriminates one OpenInference span
+     * kind from the others; the remaining terms gate a group-by on toolName,
+     * so they keep their value check too.
      */
-    isToolSpan: withKeyPruning(
-      ['openinference.span.kind', ...TOOL_SPAN_KEYS],
-      isToolSpanMatch,
-    ),
-    /**
-     * isToolSpan for select-list aggregate positions (`aggCondition`), which
-     * renderChartConfig emits inside countIf/sumIf. Skip-index analysis never
-     * reaches the select list, so the hint would fold to a constant while
-     * lengthening every query — see withKeyPruning.
-     */
-    isToolSpanUnhinted: isToolSpanMatch,
+    isToolSpan: isToolSpanMatch,
   };
 }
 
 export function getLLMExpressions(
   source: TTraceSource,
   jsonColumns: string[],
-  dialect: SqlDialect = 'clickhouse',
+  dialect: SqlDialect = 'couchbase',
 ) {
   const attributeField = source.eventAttributesExpression || 'SpanAttributes';
   const isJsonColumn = jsonColumns.includes(attributeField);
@@ -467,7 +402,7 @@ export type LLMExpressions = ReturnType<typeof getLLMExpressions>;
 export function getLLMLogExpressions(
   source: TLogSource,
   jsonColumns: string[],
-  dialect: SqlDialect = 'clickhouse',
+  dialect: SqlDialect = 'couchbase',
 ) {
   const attributeField = source.eventAttributesExpression || 'LogAttributes';
   const isJsonColumn = jsonColumns.includes(attributeField);

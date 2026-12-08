@@ -52,7 +52,6 @@ describe('v1.2.1: SQL++ fragment policy', () => {
     const audits = await getMetadataStore().auditLogs.query({
       action: 'query.denied',
       limit: 50,
-      offset: 0,
     });
     expect(audits.data.length).toBeGreaterThanOrEqual(1);
   });

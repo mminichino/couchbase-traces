@@ -21,7 +21,7 @@ function extractFacts(row: RowData, severityText?: string): EventFacts {
   // Duration from useRowData comes as the raw column value (not converted).
   // OTel default durationPrecision=9 means nanoseconds. Always divide by
   // 1e6 to get milliseconds -- this matches the default OTel schema and
-  // the HyperDX demo. For non-default precisions the timing will be
+  // the demo. For non-default precisions the timing will be
   // slightly off but this is a novelty feature so that's fine.
   const durationMs =
     rawDuration != null && !isNaN(rawDuration) && rawDuration > 0

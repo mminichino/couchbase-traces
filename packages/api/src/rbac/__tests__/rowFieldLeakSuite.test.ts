@@ -251,7 +251,7 @@ describe('Phase A4: Row-level & field-level security leak suite', () => {
           });
         }
         return makeFrames(
-          { type: 'meta', meta: [{ name: 'ServiceName', type: 'String' }] },
+          { type: 'meta', meta: [{ name: 'ServiceName', type: 'string' }] },
           { type: 'rows', rows: [{ ServiceName: 'checkout' }] },
           {
             type: 'end',

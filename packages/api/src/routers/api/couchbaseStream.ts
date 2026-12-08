@@ -1,3 +1,4 @@
+import { ColumnTypeSchema } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import {
   type CouchbaseErrorCode,
   CouchbaseQueryError,
@@ -43,7 +44,7 @@ import logger from '@/utils/logger';
 export const commonStreamOptionsShape = {
   format: z.enum(COUCHBASE_FORMATS).optional(),
   columns: z.array(z.string()).optional(),
-  columnTypes: z.record(z.string()).optional(),
+  columnTypes: z.record(ColumnTypeSchema).optional(),
   timeoutMs: z.number().int().positive().optional(),
   scanConsistency: z.enum(['not_bounded', 'request_plus']).optional(),
   queryId: z.string().max(64).optional(),

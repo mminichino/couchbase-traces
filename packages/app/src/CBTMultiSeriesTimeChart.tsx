@@ -1988,7 +1988,7 @@ export const MemoChart = memo(function MemoChart({
       // stay readable. Done via a class toggle + CSS on the recharts fill paths
       // rather than swapping each <Area>'s fill prop, so the chart's ~N Area
       // elements are not re-created on every hover enter/leave.
-      // `rr-block` tells the HyperDX/rrweb session-replay recorder to capture
+      // `rr-block` tells the rrweb session-replay recorder to capture
       // this chart as a placeholder rather than serializing its (very large)
       // SVG DOM on every mutation — the dominant session-replay cost on
       // high-cardinality dashboards.

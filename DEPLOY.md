@@ -76,7 +76,7 @@ Install the chart against a self-managed Couchbase Server Enterprise 8.x cluster
 or Capella:
 
 ```bash
-helm upgrade --install couchbase-traces couchbase-traces/couchbase-traces --version 1.2.2 \
+helm upgrade --install couchbase-traces couchbase-traces/couchbase-traces --version 1.3.0 \
   --namespace couchbase-traces \
   --set couchbase.connectionString="couchbases://cb.example.cloud.couchbase.com" \
   --set auth.existingSecret=cbt-secrets \
@@ -260,8 +260,19 @@ through `@couchbase-traces/otel-node` when `CBT_API_KEY` is set.
 ## All-in-one Docker Compose Stack
 
 The easiest way to get started from scratch is the product Docker Compose stack
-(Couchbase, ingest, OpenTelemetry collector, API, and UI). Copy `.env.example`
-to `.env`, set required secrets, then:
+(Couchbase, ingest, OpenTelemetry collector, API, and UI). The repository does
+not track a `.env`. Create one with generated secrets, then start the stack:
+
+```bash
+scripts/dev-env-init.sh
+```
+
+The script copies `.env.example` to `.env` and replaces every `CHANGE_ME_*`
+value with `openssl rand -hex 24` (`openssl rand -hex 32` for `CBT_MASTER_KEY`).
+It never overwrites an existing `.env`. Without the script, copy `.env.example`
+and generate each secret yourself. Back up the generated `CBT_MASTER_KEY`: it
+encrypts stored connection, webhook, and SSO secrets, and they cannot be read
+without it.
 
 To get started, clone this repository and run the following command:
 
@@ -279,10 +290,10 @@ such as ufw. See the
 [Docker docs](https://docs.docker.com/engine/network/packet-filtering-firewalls/#docker-and-ufw)
 for more information.
 
-Generate a secret once with `openssl rand -hex 32`, then set
+Generate a session secret once with `openssl rand -hex 32`, then set
 `EXPRESS_SESSION_SECRET=<generated value>` in `.env.local`, which Git ignores.
-Do not put the secret in the tracked root `.env`. Compose forwards this value to
-the app container when you load `.env.local` after `.env`:
+Compose forwards this value to the app container when you load `.env.local`
+after `.env`:
 
 ```bash
 docker compose --env-file .env --env-file .env.local up -d
@@ -290,14 +301,12 @@ docker compose --env-file .env --env-file .env.local up -d
 
 Reuse the same secret across restarts and all replicas. Without it the API
 generates one per process, which signs users out on every restart and prevents
-replicas from sharing sessions. The old public value is not a production secret.
+replicas from sharing sessions.
 
-The tracked `.env` also ships a fixed development `CBT_MASTER_KEY` (all zeros).
-It exists only so a local `docker compose up` starts. Never use it for a real
-deployment: anyone with the repository knows it. Generate your own key with
-`openssl rand -hex 32` and set `CBT_MASTER_KEY=<generated value>` in
-`.env.local`, as for the session secret above. `.env.example` shows the
-placeholder and the generation command. Compose also forwards
+`CBT_MASTER_KEY` is generated into `.env` by `scripts/dev-env-init.sh`. For a
+deployment that does not use that file, generate your own key with
+`openssl rand -hex 32` and set `CBT_MASTER_KEY=<generated value>`. Never reuse a
+key that appeared in a repository. Compose also forwards
 `CBT_ALLOW_PLAINTEXT_SECRETS` (default `false`).
 
 ## Single-container all-in-one (local build)
@@ -328,21 +337,28 @@ product, and invite people to it deliberately. See [docs/rbac.md](docs/rbac.md).
 
 ### File uploads with more than one API replica
 
-Uploads arrive as 2 MB chunks that the API stages on the local disk of the pod
-that received them, in `CBT_UPLOAD_TEMP_DIR` (default
-`<os.tmpdir()>/cbt-uploads`). The import then reads the staged file back. With
-several API replicas, every chunk request of one upload and its import must
-reach the same replica, or the upload fails with a missing-session or
-missing-chunk error. Choose one:
+By default the API stages upload chunks in the `upload_chunks` collection of the
+`cbt_meta` bucket, so any replica can receive any chunk and run the import. No
+shared volume or sticky routing is needed. Chunks (up to
+`CBT_UPLOAD_CHUNK_MAX_BYTES`, default 8 MiB) expire with the collection's 7-day
+`maxTTL`, and sessions that are never committed are swept after
+`CBT_UPLOAD_ABANDONED_TTL_MS`. Existing deployments get the collection when
+`couchbase-init` (or `CBT_METADATA_AUTO_PROVISION`) runs; schema version 8
+requires it.
 
-- Mount storage that every replica shares (for example a ReadWriteMany volume)
-  at `CBT_UPLOAD_TEMP_DIR`. The Helm chart does not mount one; you must add it.
-- Route one client to one replica with sticky sessions (cookie or client-IP
-  affinity on the Ingress or load balancer).
-- Run a single API replica (`app.replicaCount=1`, the chart default).
+Set `CBT_UPLOAD_STAGING=local` to stage on the local disk of one replica in
+`CBT_UPLOAD_TEMP_DIR` instead. Then every chunk request of an upload and its
+import must reach the same replica: mount shared storage, use sticky sessions,
+or run one replica. See [docs/upload.md](docs/upload.md).
 
-Sessions that are never committed are swept after `CBT_UPLOAD_ABANDONED_TTL_MS`.
-See [docs/upload.md](docs/upload.md).
+### Privilege changes with more than one API replica
+
+Every replica caches resolved privileges for `CBT_RBAC_CACHE_TTL_MS`. A role,
+membership, or user change bumps a counter (`rbac_epoch`) in the `system`
+collection, and each replica reads that counter at most every
+`CBT_RBAC_EPOCH_POLL_MS` (default 1000, range 100 to 60000). A revoked privilege
+therefore applies on every replica within the poll interval plus one read. If
+the counter cannot be read or bumped, the replica falls back to the cache TTL.
 
 ## Upgrading from v1.1.x
 
@@ -420,6 +436,7 @@ unless a row says otherwise.
 | ------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `CBT_MASTER_KEY`                | unset                   | 32-byte key (64 hex characters or standard base64) that encrypts stored secrets with AES-256-GCM. Alias `TOKEN_ENCRYPTION_KEY`. Required in production unless `CBT_ALLOW_PLAINTEXT_SECRETS=true`. See [Secrets at rest](#secrets-at-rest) |
 | `CBT_ALLOW_PLAINTEXT_SECRETS`   | `false`                 | `true` lets a production process start without a master key and stores secrets unencrypted. Evaluation only                                                                                                                               |
+| `CBT_RBAC_EPOCH_POLL_MS`        | `1000`                  | How often a replica reads the shared privilege epoch, in ms (100 to 60000). Bounds how long a revoked privilege lives on another replica                                                                                                  |
 | `CBT_RBAC_CACHE_TTL_MS`         | `5000`                  | How long resolved privileges are cached per user, in ms. `0` disables the cache, so a role change applies at once at the cost of more metadata reads                                                                                      |
 | `CBT_AUTH_RATE_LIMIT_MAX`       | `30` (`500` in test/CI) | Failed password attempts allowed per window, per client address and per account, on login and Data API Basic password auth                                                                                                                |
 | `CBT_AUTH_RATE_LIMIT_WINDOW_MS` | `60000`                 | Window for `CBT_AUTH_RATE_LIMIT_MAX`, in ms. Values below `1000` are ignored                                                                                                                                                              |
@@ -470,20 +487,22 @@ The Data API listens on its own port. See [docs/data-api.md](docs/data-api.md).
 
 ### File upload
 
-The upload staging directory is local to each API replica. See
+Chunks are staged in Couchbase by default, so replicas share them. See
 [File uploads with more than one API replica](#file-uploads-with-more-than-one-api-replica)
 and [docs/upload.md](docs/upload.md).
 
-| Variable                          | Default                     | Purpose                                                                         |
-| --------------------------------- | --------------------------- | ------------------------------------------------------------------------------- |
-| `CBT_UPLOAD_MAX_BYTES`            | `104857600` (100 MB)        | Largest upload, in bytes. Values above `1073741824` (1 GB) are capped           |
-| `CBT_UPLOAD_TEMP_DIR`             | `<os.tmpdir()>/cbt-uploads` | Directory that stages chunks and error CSVs                                     |
-| `CBT_UPLOAD_ABANDONED_TTL_MS`     | `86400000` (24 hours)       | Age after which an uncommitted upload session is swept                          |
-| `CBT_UPLOAD_BATCH_SIZE`           | `500` (max `5000`)          | Documents per key-value batch                                                   |
-| `CBT_UPLOAD_WRITER_CONCURRENCY`   | `64` (max `256`)            | Concurrent key-value writes per import job                                      |
-| `CBT_UPLOAD_KV_TIMEOUT_MS`        | `10000` (max `60000`)       | Per-document write timeout, in ms                                               |
-| `CBT_UPLOAD_PROVISION_TIMEOUT_MS` | `60000` (max `300000`)      | Total wait for a new collection and its timestamp index to become usable, in ms |
-| `CBT_UPLOAD_PROVISION_POLL_MS`    | `250` (max `5000`)          | Poll interval while waiting for that, in ms                                     |
+| Variable                          | Default                     | Purpose                                                                              |
+| --------------------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
+| `CBT_UPLOAD_MAX_BYTES`            | `104857600` (100 MB)        | Largest upload, in bytes. Values above `1073741824` (1 GB) are capped                |
+| `CBT_UPLOAD_STAGING`              | `couchbase`                 | `couchbase` stages chunks and error CSVs in `upload_chunks`; `local` uses the disk   |
+| `CBT_UPLOAD_CHUNK_MAX_BYTES`      | `8388608` (8 MiB)           | Largest chunk a client may send (max 16 MiB). Clients read it from `/uploads/config` |
+| `CBT_UPLOAD_TEMP_DIR`             | `<os.tmpdir()>/cbt-uploads` | Directory for `local` staging only                                                   |
+| `CBT_UPLOAD_ABANDONED_TTL_MS`     | `86400000` (24 hours)       | Age after which an uncommitted upload session is swept                               |
+| `CBT_UPLOAD_BATCH_SIZE`           | `500` (max `5000`)          | Documents per key-value batch                                                        |
+| `CBT_UPLOAD_WRITER_CONCURRENCY`   | `64` (max `256`)            | Concurrent key-value writes per import job                                           |
+| `CBT_UPLOAD_KV_TIMEOUT_MS`        | `10000` (max `60000`)       | Per-document write timeout, in ms                                                    |
+| `CBT_UPLOAD_PROVISION_TIMEOUT_MS` | `60000` (max `300000`)      | Total wait for a new collection and its timestamp index to become usable, in ms      |
+| `CBT_UPLOAD_PROVISION_POLL_MS`    | `250` (max `5000`)          | Poll interval while waiting for that, in ms                                          |
 
 ### Reporting and export
 
@@ -520,6 +539,39 @@ The Chromium reporting worker (`couchbase-traces-reporter` image).
 | `CBT_REPORTER_HEARTBEAT_INTERVAL_MS` | `10000` (max `60000`)              | Heartbeat interval for a running render, in ms                         |
 | `CBT_REPORTER_SHUTDOWN_GRACE_MS`     | `25000` (max `120000`)             | Time a stopping worker waits for running renders, in ms                |
 | `CBT_CHROMIUM_EXECUTABLE_PATH`       | unset (the bundled Chromium)       | Path of a Chromium binary to use instead                               |
+
+#### Sandbox profiles
+
+The worker starts Chromium with its own sandbox on, and it never passes
+`--no-sandbox`. That sandbox builds user, PID and network namespaces and chroots
+into an empty directory, which Docker's default seccomp profile only allows with
+`CAP_SYS_ADMIN`. The reporter drops every capability, so use the profile in
+`packages/reporter/security/` instead of adding capabilities:
+
+```bash
+docker run --security-opt seccomp=packages/reporter/security/seccomp.json \
+  --security-opt no-new-privileges --cap-drop ALL \
+  --read-only --tmpfs /tmp --shm-size 256m -e HOME=/tmp \
+  ghcr.io/mminichino/couchbase-traces-reporter:X.Y.Z
+```
+
+`seccomp.json` is Docker's default profile with the capability-gated and
+`ptrace` entries removed, and `clone`, `chroot`, `unshare` and `setns` allowed
+without a capability. Each added entry carries a `comment` saying why.
+
+On a host with AppArmor, load `apparmor-cbt-reporter` and add
+`--security-opt apparmor=cbt-reporter`:
+
+```bash
+sudo apparmor_parser -r -W packages/reporter/security/apparmor-cbt-reporter
+```
+
+On Kubernetes the chart sets `seccompProfile.type: RuntimeDefault`. If your
+runtime's default blocks Chromium's sandbox, put `seccomp.json` under the
+kubelet's seccomp directory on each node and set
+`reporter.securityContext.seccompProfile` to `type: Localhost` with the
+profile's path. CI runs `scripts/ci/check-reporter-sandbox.sh`, which starts the
+image under these options, waits for `/ready` and renders a PDF.
 
 ### Single sign-on
 
@@ -584,11 +636,11 @@ chart runs the same setup as a job.
 
 ### Docker Compose images
 
-| Variable                  | Default                                       | Purpose                                      |
-| ------------------------- | --------------------------------------------- | -------------------------------------------- |
-| `CBT_IMAGE_REPO`          | `ghcr.io` (`.env`)                            | Registry that Compose pulls every image from |
-| `CBT_INGEST_IMAGE_NAME`   | `mminichino/couchbase-traces-ingest` (`.env`) | Ingest image name; required by Compose       |
-| `CBT_REPORTER_IMAGE_NAME` | `mminichino/couchbase-traces-reporter`        | Reporter image name                          |
+| Variable                  | Default                                               | Purpose                                      |
+| ------------------------- | ----------------------------------------------------- | -------------------------------------------- |
+| `CBT_IMAGE_REPO`          | `ghcr.io` (`.env.example`)                            | Registry that Compose pulls every image from |
+| `CBT_INGEST_IMAGE_NAME`   | `mminichino/couchbase-traces-ingest` (`.env.example`) | Ingest image name; required by Compose       |
+| `CBT_REPORTER_IMAGE_NAME` | `mminichino/couchbase-traces-reporter`                | Reporter image name                          |
 
 ### Self-telemetry and CLI
 

@@ -13,8 +13,8 @@ import {
   rowIdWhereLiteral,
 } from '@couchbase-traces/common-utils/dist/couchbase/render';
 import {
-  ColumnMetaType,
-  columnTypeToJSType,
+  columnJsType,
+  ColumnMeta,
   JSDataType,
 } from '@couchbase-traces/common-utils/dist/query';
 import { WithClauseSchema } from '@couchbase-traces/common-utils/dist/types';
@@ -39,7 +39,7 @@ export type RowWhereResult = {
   aliasWith: WithClause[];
 };
 
-type ColumnWithMeta = ColumnMetaType & {
+type ColumnWithMeta = ColumnMeta & {
   valueExpr: string;
   jsType: JSDataType | null;
 };
@@ -143,7 +143,7 @@ export default function useRowWhere({
   aliasMap,
   primaryKeyColumns,
 }: {
-  meta?: ColumnMetaType[];
+  meta?: ColumnMeta[];
   aliasMap?: Record<string, string | undefined>; // map alias -> valueExpr, undefined is not supported
   primaryKeyColumns?: Set<string>;
 }) {
@@ -163,7 +163,7 @@ export default function useRowWhere({
             {
               ...c,
               valueExpr: valueExpr,
-              jsType: columnTypeToJSType(c.type),
+              jsType: columnJsType(c),
             },
           ];
         }),

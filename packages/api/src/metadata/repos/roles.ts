@@ -9,6 +9,7 @@ import {
 
 import { BuiltInRoleImmutableError, ValidationError } from '@/metadata/errors';
 import { type Id, isValidId, newId } from '@/metadata/ids';
+import { pageCollection } from '@/metadata/migrations/paging';
 import {
   getDoc,
   mutateDoc,
@@ -237,51 +238,61 @@ export class RoleRepository {
     await this.kv.remove('roles', id);
     await releaseUnique(this.kv, ROLE_NAME, [normalizeName(doc.name)], id);
 
-    // Clean up any references to this deleted role on teams, memberships, and virtual keys.
-    const [teamRows, memberRows, virtualRows] = await Promise.all([
-      this.deps.find.find<unknown>('teams', { present: ['createdAt'] }),
-      this.deps.find.find<unknown>('memberships', { present: ['userId'] }),
-      this.deps.find.find<unknown>('users', {
-        where: { isVirtual: true },
-        present: ['team'],
-      }),
-    ]);
+    // Clean up any references to this deleted role on teams, memberships, and
+    // virtual keys. Each collection is paged: a bare find stops at 1,000 rows
+    // and would leave the role on every row after that.
+    const teamRows = pageCollection<unknown>(this.deps.find, 'teams', {
+      present: ['createdAt'],
+    });
+    const memberRows = pageCollection<unknown>(this.deps.find, 'memberships', {
+      present: ['userId'],
+    });
+    const virtualRows = pageCollection<unknown>(this.deps.find, 'users', {
+      where: { isVirtual: true },
+      present: ['team'],
+    });
 
-    for (const row of teamRows) {
-      const parsed = TeamDocSchema.safeParse(row.value);
-      if (parsed.success && parsed.data.roleIds.includes(id)) {
-        await mutateDoc(this.kv, TeamDocSchema, 'teams', row.key, cur => ({
-          ...cur,
-          roleIds: cur.roleIds.filter(r => r !== id),
-          updatedAt: iso(this.now()),
-        }));
-      }
-    }
-
-    for (const row of memberRows) {
-      const parsed = MembershipDocSchema.safeParse(row.value);
-      if (parsed.success && parsed.data.roleIds.includes(id)) {
-        await mutateDoc(
-          this.kv,
-          MembershipDocSchema,
-          'memberships',
-          row.key,
-          cur => ({
+    for await (const page of teamRows) {
+      for (const row of page) {
+        const parsed = TeamDocSchema.safeParse(row.value);
+        if (parsed.success && parsed.data.roleIds.includes(id)) {
+          await mutateDoc(this.kv, TeamDocSchema, 'teams', row.key, cur => ({
             ...cur,
             roleIds: cur.roleIds.filter(r => r !== id),
-          }),
-        );
+            updatedAt: iso(this.now()),
+          }));
+        }
       }
     }
 
-    for (const row of virtualRows) {
-      const parsed = UserDocSchema.safeParse(row.value);
-      if (parsed.success && parsed.data.roleIds.includes(id)) {
-        await mutateDoc(this.kv, UserDocSchema, 'users', row.key, cur => ({
-          ...cur,
-          roleIds: cur.roleIds.filter(r => r !== id),
-          updatedAt: iso(this.now()),
-        }));
+    for await (const page of memberRows) {
+      for (const row of page) {
+        const parsed = MembershipDocSchema.safeParse(row.value);
+        if (parsed.success && parsed.data.roleIds.includes(id)) {
+          await mutateDoc(
+            this.kv,
+            MembershipDocSchema,
+            'memberships',
+            row.key,
+            cur => ({
+              ...cur,
+              roleIds: cur.roleIds.filter(r => r !== id),
+            }),
+          );
+        }
+      }
+    }
+
+    for await (const page of virtualRows) {
+      for (const row of page) {
+        const parsed = UserDocSchema.safeParse(row.value);
+        if (parsed.success && parsed.data.roleIds.includes(id)) {
+          await mutateDoc(this.kv, UserDocSchema, 'users', row.key, cur => ({
+            ...cur,
+            roleIds: cur.roleIds.filter(r => r !== id),
+            updatedAt: iso(this.now()),
+          }));
+        }
       }
     }
 

@@ -78,7 +78,8 @@ const mockFields: Field[] = [
   {
     path: ['ResourceAttributes'],
     jsType: JSDataType.Map,
-    type: 'map',
+    type: 'object',
+    hint: 'map',
   },
   {
     path: ['ResourceAttributes', 'service.name'],
@@ -359,9 +360,9 @@ describe('tokenizeAtCursor', () => {
     },
     {
       name: 'splits two paired-quote fields on the space between them',
-      input: 'ServiceName:"clickhouse" SeverityText:"debug"',
+      input: 'ServiceName:"checkout" SeverityText:"debug"',
       expectedToken: 'SeverityText:"debug"',
-      expectedTokens: ['ServiceName:"clickhouse"', 'SeverityText:"debug"'],
+      expectedTokens: ['ServiceName:"checkout"', 'SeverityText:"debug"'],
     },
     {
       name: 'preserves escaped quotes inside a quoted region',
@@ -471,19 +472,29 @@ describe('tokenizeAtCursor', () => {
   });
 });
 
-// HDX-4369: pins the threading from "field list" -> "mapColumns" inside
+// pins the threading from "field list" -> "mapColumns" inside
 // useAutoCompleteOptions. The hook uses the derived array as the third
 // argument to mergePath when computing `searchKeys`, so a regression here
 // silently re-introduces the illegal `Map[N+1]` SQL.
 describe('deriveMapColumnsFromFields', () => {
   it('returns top-level Map column names', () => {
     const fields: Field[] = [
-      { path: ['LogAttributes'], jsType: JSDataType.Map, type: 'map' },
-      { path: ['ResourceAttributes'], jsType: JSDataType.Map, type: 'map' },
+      {
+        path: ['LogAttributes'],
+        jsType: JSDataType.Map,
+        type: 'object',
+        hint: 'map',
+      },
+      {
+        path: ['ResourceAttributes'],
+        jsType: JSDataType.Map,
+        type: 'object',
+        hint: 'map',
+      },
       {
         path: ['ServiceName'],
         jsType: JSDataType.String,
-        type: 'String',
+        type: 'string',
       },
     ];
     expect(deriveMapColumnsFromFields(fields)).toEqual([
@@ -492,21 +503,22 @@ describe('deriveMapColumnsFromFields', () => {
     ]);
   });
 
-  it('matches wrapped Map types via the canonical jsType', () => {
-    // columnTypeToJSType peels off LowCardinality(...) and
-    // Nullable(...) before classifying, so jsType is the canonical signal.
-    // A raw-string check on f.type would miss these wrappers and silently
-    // fall through to the array-index path in mergePath.
+  it('matches map columns via the canonical jsType', () => {
+    // jsType is the canonical signal; a raw check on f.type would miss
+    // some map shapes and silently fall through to the array-index path in
+    // mergePath.
     const fields: Field[] = [
       {
         path: ['LowCardMap'],
         jsType: JSDataType.Map,
-        type: 'LowCardinality(Map(String, String))',
+        type: 'object',
+        hint: 'map',
       },
       {
         path: ['NullableMap'],
         jsType: JSDataType.Map,
-        type: 'Nullable(Map(String, UInt8))',
+        type: 'object',
+        hint: 'map',
       },
     ];
     expect(deriveMapColumnsFromFields(fields)).toEqual([
@@ -520,11 +532,16 @@ describe('deriveMapColumnsFromFields', () => {
     // themselves Map-typed parents; including them would change mergePath's
     // semantics for the outer column.
     const fields: Field[] = [
-      { path: ['ResourceAttributes'], jsType: JSDataType.Map, type: 'Map' },
+      {
+        path: ['ResourceAttributes'],
+        jsType: JSDataType.Map,
+        type: 'object',
+        hint: 'map',
+      },
       {
         path: ['ResourceAttributes', 'service.name'],
         jsType: JSDataType.String,
-        type: 'String',
+        type: 'string',
       },
     ];
     expect(deriveMapColumnsFromFields(fields)).toEqual(['ResourceAttributes']);
@@ -532,9 +549,14 @@ describe('deriveMapColumnsFromFields', () => {
 
   it('excludes non-Map columns even when path.length === 1', () => {
     const fields: Field[] = [
-      { path: ['BodyJson'], jsType: JSDataType.JSON, type: 'JSON' },
-      { path: ['Timestamp'], jsType: JSDataType.Date, type: 'DateTime64(9)' },
-      { path: ['Body'], jsType: JSDataType.String, type: 'String' },
+      { path: ['BodyJson'], jsType: JSDataType.JSON, type: 'object' },
+      {
+        path: ['Timestamp'],
+        jsType: JSDataType.Date,
+        type: 'string',
+        hint: 'datetime',
+      },
+      { path: ['Body'], jsType: JSDataType.String, type: 'string' },
     ];
     expect(deriveMapColumnsFromFields(fields)).toEqual([]);
   });

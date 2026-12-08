@@ -2,7 +2,7 @@
  * Selecting an at-prefixed JSON key breaks row details.
  *
  * When a displayed SELECT column is a JSON subcolumn whose key is not a bare
- * identifier (e.g. `ResourceAttributesJSON.`@request_id``), ClickHouse reports
+ * identifier (e.g. `ResourceAttributesJSON.`@request_id``), the server reports
  * the result column name without backticks (`ResourceAttributesJSON.@request_id`).
  * The row side panel rebuilds a WHERE clause from the displayed columns to fetch
  * the full row; before the fix it used that bare name verbatim, producing

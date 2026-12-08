@@ -101,10 +101,10 @@ describe('Metadata on an empty collection', () => {
       return [{ d: { ServiceName: 'api', Duration: 5 } }];
     });
     const columns = await meta.getColumns(tc);
-    expect(columns.map(c => [c.name, c.type])).toEqual([
-      // Declared LowCardinality in the OTel logs schema.
-      ['ServiceName', 'LowCardinality(String)'],
-      ['Duration', 'Int64'],
+    expect(columns).toEqual([
+      // A category in the OTel logs schema.
+      { name: 'ServiceName', type: 'string', hint: 'category' },
+      { name: 'Duration', type: 'number', hint: 'integer' },
     ]);
   });
 

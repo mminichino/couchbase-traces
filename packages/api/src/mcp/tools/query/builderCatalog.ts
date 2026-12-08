@@ -1,6 +1,6 @@
 /**
  * Shared "prefer the builder tools over raw SQL" steering, defined once so the
- * server instructions, the clickstack_sql description, and the builder tools'
+ * server instructions, the cbt_sql description, and the builder tools'
  * descriptions can't drift apart.
  */
 

@@ -1,3 +1,5 @@
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
+
 import {
   getRowLookupWindow,
   getTimestampValueSelects,
@@ -49,10 +51,12 @@ describe('getTimestampValueSelects', () => {
 describe('resolveRowTimestampAnchor', () => {
   const TIMESTAMP = '2024-05-01T14:23:11.123456789Z';
 
-  function metaFor(types: string[]) {
-    return types.map((type, index) => ({
+  // 'datetime' is an ISO timestamp column; 'day' is a date-only string column.
+  function metaFor(kinds: ('datetime' | 'day')[]): ColumnMeta[] {
+    return kinds.map((kind, index) => ({
       name: timestampValueAlias(index),
-      type,
+      type: 'string',
+      ...(kind === 'datetime' ? { hint: 'datetime' as const } : {}),
     }));
   }
 
@@ -61,7 +65,7 @@ describe('resolveRowTimestampAnchor', () => {
       resolveRowTimestampAnchor({
         timestampValueExpression: 'Timestamp',
         row: { __cbt_timestamp_value_0: TIMESTAMP },
-        meta: metaFor(['DateTime64(9)']),
+        meta: metaFor(['datetime']),
       }),
     ).toEqual(new Date(TIMESTAMP));
   });
@@ -77,7 +81,7 @@ describe('resolveRowTimestampAnchor', () => {
           __cbt_timestamp_value_0: '2024-05-01',
           __cbt_timestamp_value_1: TIMESTAMP,
         },
-        meta: metaFor(['Date', 'DateTime64(9)']),
+        meta: metaFor(['day', 'datetime']),
       }),
     ).toEqual(new Date(TIMESTAMP));
   });
@@ -90,21 +94,7 @@ describe('resolveRowTimestampAnchor', () => {
           __cbt_timestamp_value_0: TIMESTAMP,
           __cbt_timestamp_value_1: '2024-05-01',
         },
-        meta: metaFor(['DateTime64(9)', 'Date32']),
-      }),
-    ).toEqual(new Date(TIMESTAMP));
-  });
-
-  it('prefers the highest-precision column', () => {
-    const coarse = '2024-05-01T14:23:11Z';
-    expect(
-      resolveRowTimestampAnchor({
-        timestampValueExpression: 'EventSecond, EventNano',
-        row: {
-          __cbt_timestamp_value_0: coarse,
-          __cbt_timestamp_value_1: TIMESTAMP,
-        },
-        meta: metaFor(['DateTime', 'DateTime64(9)']),
+        meta: metaFor(['datetime', 'day']),
       }),
     ).toEqual(new Date(TIMESTAMP));
   });
@@ -118,17 +108,7 @@ describe('resolveRowTimestampAnchor', () => {
           __cbt_timestamp_value_0: TIMESTAMP,
           __cbt_timestamp_value_1: later,
         },
-        meta: metaFor(['DateTime64(9)', 'DateTime64(9)']),
-      }),
-    ).toEqual(new Date(TIMESTAMP));
-  });
-
-  it('looks through a Nullable wrapper and a timezone argument', () => {
-    expect(
-      resolveRowTimestampAnchor({
-        timestampValueExpression: 'Timestamp',
-        row: { __cbt_timestamp_value_0: TIMESTAMP },
-        meta: metaFor(["Nullable(DateTime64(3, 'UTC'))"]),
+        meta: metaFor(['datetime', 'datetime']),
       }),
     ).toEqual(new Date(TIMESTAMP));
   });
@@ -138,14 +118,14 @@ describe('resolveRowTimestampAnchor', () => {
       resolveRowTimestampAnchor({
         timestampValueExpression: 'Timestamp',
         row: { __cbt_timestamp_value_0: 1714573391 },
-        meta: metaFor(['DateTime']),
+        meta: metaFor(['datetime']),
       }),
     ).toEqual(new Date(1714573391 * 1000));
   });
 
   // Every rejection path returns undefined so callers fall back to an
   // unbounded lookup instead of a window around a bogus instant.
-  it.each([
+  it.each<[string, Parameters<typeof resolveRowTimestampAnchor>[0]]>([
     [
       'every column is day-precision',
       {
@@ -154,7 +134,7 @@ describe('resolveRowTimestampAnchor', () => {
           __cbt_timestamp_value_0: '2024-05-01',
           __cbt_timestamp_value_1: '2024-05-01',
         },
-        meta: metaFor(['Date', 'Date32']),
+        meta: metaFor(['day', 'day']),
       },
     ],
     [
@@ -162,7 +142,7 @@ describe('resolveRowTimestampAnchor', () => {
       {
         timestampValueExpression: 'Timestamp',
         row: { __cbt_timestamp_value_0: TIMESTAMP },
-        meta: metaFor(['String']),
+        meta: metaFor(['day']),
       },
     ],
     [
@@ -170,7 +150,7 @@ describe('resolveRowTimestampAnchor', () => {
       {
         timestampValueExpression: 'Timestamp',
         row: { __cbt_timestamp_value_0: TIMESTAMP },
-        meta: [{ name: 'Timestamp', type: 'DateTime64(9)' }],
+        meta: [{ name: 'Timestamp', type: 'string', hint: 'datetime' }],
       },
     ],
     [
@@ -178,7 +158,7 @@ describe('resolveRowTimestampAnchor', () => {
       {
         timestampValueExpression: 'Timestamp',
         row: {},
-        meta: metaFor(['DateTime64(9)']),
+        meta: metaFor(['datetime']),
       },
     ],
     [
@@ -186,7 +166,7 @@ describe('resolveRowTimestampAnchor', () => {
       {
         timestampValueExpression: 'Timestamp',
         row: { __cbt_timestamp_value_0: 'not-a-timestamp' },
-        meta: metaFor(['DateTime64(9)']),
+        meta: metaFor(['datetime']),
       },
     ],
     [
@@ -202,7 +182,7 @@ describe('resolveRowTimestampAnchor', () => {
       {
         timestampValueExpression: 'Timestamp',
         row: null,
-        meta: metaFor(['DateTime64(9)']),
+        meta: metaFor(['datetime']),
       },
     ],
     [
@@ -210,7 +190,7 @@ describe('resolveRowTimestampAnchor', () => {
       {
         timestampValueExpression: '   ',
         row: { __cbt_timestamp_value_0: TIMESTAMP },
-        meta: metaFor(['DateTime64(9)']),
+        meta: metaFor(['datetime']),
       },
     ],
   ])('returns undefined when %s', (_label, args) => {

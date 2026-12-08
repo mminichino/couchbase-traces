@@ -12,8 +12,7 @@ export function quantileValue(sorted: number[], p: number): number | null {
 }
 
 /**
- * Linear-interpolation quantile of a sorted SQL++ array, as `quantileValue`
- * and ClickHouse's `quantile` (reservoir, interpolated). `sorted` is repeated
+ * Linear-interpolation quantile of a sorted SQL++ array, as `quantileValue`. `sorted` is repeated
  * as text; NULL when the array is empty or NULL. `level` is an expression,
  * normally a named parameter.
  */

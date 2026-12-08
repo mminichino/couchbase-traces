@@ -83,6 +83,16 @@ export interface MetaKv {
   ): Promise<Cas>;
   /** Reads raw binary bytes stored via `upsertBinary`; null when missing. */
   getBinary(c: MetaCollection, key: string): Promise<Buffer | null>;
+  /**
+   * Atomically adds one to a counter document and returns the new value. The
+   * first call creates it with `initial`. Counter documents are ASCII decimal
+   * text, so `getBinary` reads the current value without changing it.
+   */
+  increment(
+    c: MetaCollection,
+    key: string,
+    o: { initial: number },
+  ): Promise<number>;
 }
 
 export type FindScalar = string | number | boolean;
@@ -111,6 +121,17 @@ export type FindSpec = {
   limit?: number;
   /** Rows to skip after ordering; pair it with a stable `orderBy`. */
   offset?: number;
+  /** Inclusive bounds on a field, for example a time window. */
+  range?: { field: string; gte?: FindScalar; lte?: FindScalar }[];
+  /**
+   * Keyset paging over exactly one `orderBy` field, with the document key as
+   * the tie-breaker (ascending, after the field's own direction). Pass `after`
+   * (the field value and key of the last row of the previous page) to read the
+   * next page; omit it for the first page. Rows written during paging that sort
+   * before the cursor are not visited. Unlike `offset`, cost does not grow with
+   * the page number, and the 1,000-row cap applies per page.
+   */
+  keyset?: { after?: { value: FindScalar; key: string } };
   /** Overrides CBT_METADATA_QUERY_TIMEOUT_MS for this read (SQL++ backends). */
   timeoutMs?: number;
 };
@@ -128,13 +149,13 @@ export interface MetaFind {
   find<T>(c: MetaCollection, spec: FindSpec): Promise<Found<T>[]>;
   count(
     c: MetaCollection,
-    spec: Omit<FindSpec, 'orderBy' | 'offset'>,
+    spec: Omit<FindSpec, 'orderBy' | 'offset' | 'keyset'>,
   ): Promise<number>;
   /** Distinct elements of an array field across the matching documents. */
   distinct(
     c: MetaCollection,
     field: string,
-    spec: Omit<FindSpec, 'orderBy' | 'offset' | 'limit'>,
+    spec: Omit<FindSpec, 'orderBy' | 'offset' | 'limit' | 'keyset'>,
   ): Promise<string[]>;
 }
 

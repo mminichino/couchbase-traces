@@ -1,0 +1,4200 @@
+[
+  { "q": "", "ast": {} },
+  { "q": "  ", "ast": {} },
+  {
+    "q": "foo",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "foo bar",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "bar",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 4, "line": 1, "column": 5 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a:b",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a.b:c",
+    "ast": {
+      "left": {
+        "field": "a.b",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "term": "c",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 4, "line": 1, "column": 5 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "\"foo bar\"",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo bar",
+        "quoted": true,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 9, "line": 1, "column": 10 }
+        },
+        "proximity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a:\"x y\"",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "x y",
+        "quoted": true,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "proximity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "foo*",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo*",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "f?o",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "f?o",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "-foo",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": "-"
+      }
+    }
+  },
+  {
+    "q": "+foo",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": "+"
+      }
+    }
+  },
+  {
+    "q": "!foo",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": "!"
+      }
+    }
+  },
+  {
+    "q": "foo~",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": 0.5,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "foo~0.8",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "similarity": 0.8,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "foo~2",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": 0.5,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "2",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 4, "line": 1, "column": 5 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "foo^2",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": 2,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "foo^0.5",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "similarity": null,
+        "boost": 0.5,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "foo^1.5",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": 1,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": ".5",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 5, "line": 1, "column": 6 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "foo^0",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "\"a b\"~2",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a b",
+        "quoted": true,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "proximity": 2,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "\"a b\"~0",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a b",
+        "quoted": true,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "\"a b\"~", "error": true },
+  { "q": "\"a b\"^3~1", "error": true },
+  {
+    "q": "\"a b\"~1^3",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a b",
+        "quoted": true,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 9, "line": 1, "column": 10 }
+        },
+        "proximity": 1,
+        "boost": 3,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a:\"b\"^3",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "b",
+        "quoted": true,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "proximity": null,
+        "boost": 3,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a:[1 TO 5]",
+    "ast": {
+      "left": {
+        "term_min": "1",
+        "term_max": "5",
+        "inclusive": "both",
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        }
+      }
+    }
+  },
+  {
+    "q": "a:{1 TO 5}",
+    "ast": {
+      "left": {
+        "term_min": "1",
+        "term_max": "5",
+        "inclusive": "none",
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        }
+      }
+    }
+  },
+  {
+    "q": "a:[1 TO 5}",
+    "ast": {
+      "left": {
+        "term_min": "1",
+        "term_max": "5",
+        "inclusive": "left",
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        }
+      }
+    }
+  },
+  {
+    "q": "a:{1 TO 5]",
+    "ast": {
+      "left": {
+        "term_min": "1",
+        "term_max": "5",
+        "inclusive": "right",
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        }
+      }
+    }
+  },
+  {
+    "q": "[1 TO 5]",
+    "ast": {
+      "left": {
+        "term_min": "1",
+        "term_max": "5",
+        "inclusive": "both",
+        "field": "<implicit>",
+        "fieldLocation": null
+      }
+    }
+  },
+  {
+    "q": "a:[* TO 5]",
+    "ast": {
+      "left": {
+        "term_min": "*",
+        "term_max": "5",
+        "inclusive": "both",
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        }
+      }
+    }
+  },
+  { "q": "a:[ 1 TO 5 ]", "error": true },
+  { "q": "a:[1 to 5]", "error": true },
+  {
+    "q": "a:[2020-01-01T00:00:00 TO 2021-01-01T00:00:00]",
+    "ast": {
+      "left": {
+        "term_min": "2020-01-01T00:00:00",
+        "term_max": "2021-01-01T00:00:00",
+        "inclusive": "both",
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        }
+      }
+    }
+  },
+  { "q": "a:[1 TO 5]^2", "error": true },
+  {
+    "q": "a AND b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "AND",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 6, "line": 1, "column": 7 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a OR b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "OR",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 5, "line": 1, "column": 6 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "NOT a",
+    "ast": {
+      "start": "NOT",
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 4, "line": 1, "column": 5 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a AND NOT b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "AND NOT",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 10, "line": 1, "column": 11 },
+          "end": { "offset": 11, "line": 1, "column": 12 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a OR NOT b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "OR NOT",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 9, "line": 1, "column": 10 },
+          "end": { "offset": 10, "line": 1, "column": 11 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a NOT b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "NOT",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 6, "line": 1, "column": 7 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a && b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "&&",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 5, "line": 1, "column": 6 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a || b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "||",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 5, "line": 1, "column": 6 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "&& a",
+    "ast": {
+      "start": "&&",
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 3, "line": 1, "column": 4 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "AND a",
+    "ast": {
+      "start": "AND",
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 4, "line": 1, "column": 5 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "NOT", "ast": { "operator": "NOT" } },
+  { "q": "AND", "ast": { "operator": "AND" } },
+  {
+    "q": "OR AND",
+    "ast": {
+      "start": "OR",
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "AND",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 3, "line": 1, "column": 4 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "OR AND foo",
+    "ast": {
+      "start": "OR",
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "AND",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 3, "line": 1, "column": 4 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 7, "line": 1, "column": 8 },
+          "end": { "offset": 10, "line": 1, "column": 11 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a AND",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a OR ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a AND AND b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "AND",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 10, "line": 1, "column": 11 },
+          "end": { "offset": 11, "line": 1, "column": 12 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a AND OR b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "AND",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 9, "line": 1, "column": 10 },
+          "end": { "offset": 10, "line": 1, "column": 11 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "NOT NOT a",
+    "ast": {
+      "start": "NOT",
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "NOT",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 4, "line": 1, "column": 5 },
+          "end": { "offset": 8, "line": 1, "column": 9 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 8, "line": 1, "column": 9 },
+          "end": { "offset": 9, "line": 1, "column": 10 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a AND(b)",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "AND",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 2, "line": 1, "column": 3 },
+            "end": { "offset": 5, "line": 1, "column": 6 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "left": {
+            "field": "<implicit>",
+            "fieldLocation": null,
+            "term": "b",
+            "quoted": false,
+            "regex": false,
+            "termLocation": {
+              "start": { "offset": 6, "line": 1, "column": 7 },
+              "end": { "offset": 7, "line": 1, "column": 8 }
+            },
+            "similarity": null,
+            "boost": null,
+            "prefix": null
+          },
+          "parenthesized": true
+        }
+      }
+    }
+  },
+  {
+    "q": "a&&b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a&&b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "(a b)",
+    "ast": {
+      "left": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "a",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 1, "line": 1, "column": 2 },
+            "end": { "offset": 3, "line": 1, "column": 4 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "b",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 3, "line": 1, "column": 4 },
+            "end": { "offset": 4, "line": 1, "column": 5 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "parenthesized": true
+      }
+    }
+  },
+  {
+    "q": "(a OR b) AND c",
+    "ast": {
+      "left": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "a",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 1, "line": 1, "column": 2 },
+            "end": { "offset": 3, "line": 1, "column": 4 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "OR",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "b",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 6, "line": 1, "column": 7 },
+            "end": { "offset": 7, "line": 1, "column": 8 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "parenthesized": true
+      },
+      "operator": "AND",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "c",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 13, "line": 1, "column": 14 },
+          "end": { "offset": 14, "line": 1, "column": 15 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a:(b c)",
+    "ast": {
+      "left": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "b",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 3, "line": 1, "column": 4 },
+            "end": { "offset": 5, "line": 1, "column": 6 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "c",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 5, "line": 1, "column": 6 },
+            "end": { "offset": 6, "line": 1, "column": 7 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "parenthesized": true,
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        }
+      }
+    }
+  },
+  {
+    "q": "a:(+b -c)",
+    "ast": {
+      "left": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "b",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 3, "line": 1, "column": 4 },
+            "end": { "offset": 6, "line": 1, "column": 7 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": "+"
+        },
+        "operator": "<implicit>",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "c",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 6, "line": 1, "column": 7 },
+            "end": { "offset": 8, "line": 1, "column": 9 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": "-"
+        },
+        "parenthesized": true,
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        }
+      }
+    }
+  },
+  {
+    "q": "(a)",
+    "ast": {
+      "left": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "a",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 1, "line": 1, "column": 2 },
+            "end": { "offset": 2, "line": 1, "column": 3 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "parenthesized": true
+      }
+    }
+  },
+  {
+    "q": "((a))",
+    "ast": {
+      "left": {
+        "left": {
+          "left": {
+            "field": "<implicit>",
+            "fieldLocation": null,
+            "term": "a",
+            "quoted": false,
+            "regex": false,
+            "termLocation": {
+              "start": { "offset": 2, "line": 1, "column": 3 },
+              "end": { "offset": 3, "line": 1, "column": 4 }
+            },
+            "similarity": null,
+            "boost": null,
+            "prefix": null
+          },
+          "parenthesized": true
+        },
+        "parenthesized": true
+      }
+    }
+  },
+  { "q": "()", "error": true },
+  { "q": "( )", "error": true },
+  { "q": "(a", "error": true },
+  { "q": "a)", "error": true },
+  { "q": "a:()", "error": true },
+  { "q": "-(a b)", "error": true },
+  { "q": "a:", "error": true },
+  { "q": ":a", "error": true },
+  {
+    "q": "a: b",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 3, "line": 1, "column": 4 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "a :b", "error": true },
+  { "q": "a:b:c", "error": true },
+  {
+    "q": "a:b/c",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "b/c",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "/x/",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "/x/",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a/b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a/b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a\\:b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a\\:b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a:b\\ c",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "b\\ c",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a\\",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a\\",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "\"a\\\"b\"",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a\\\"b",
+        "quoted": true,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "proximity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "\"a\\b\"", "error": true },
+  { "q": "\"unclosed", "error": true },
+  {
+    "q": "'a b'",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "'a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b'",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 3, "line": 1, "column": 4 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a:>5",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": ">5",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a:>=5",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": ">=5",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "-a:b",
+    "ast": {
+      "left": {
+        "field": "-a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 3, "line": 1, "column": 4 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "+a:b -c",
+    "ast": {
+      "left": {
+        "field": "+a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 3, "line": 1, "column": 4 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "c",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 5, "line": 1, "column": 6 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": "-"
+      }
+    }
+  },
+  {
+    "q": "a:-b",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": "-"
+      }
+    }
+  },
+  {
+    "q": "a:!b",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": "!"
+      }
+    }
+  },
+  {
+    "q": "--a",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "-a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": "-"
+      }
+    }
+  },
+  { "q": "a - b", "error": true },
+  {
+    "q": "service.name:foo-bar",
+    "ast": {
+      "left": {
+        "field": "service.name",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 12, "line": 1, "column": 13 }
+        },
+        "term": "foo-bar",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 13, "line": 1, "column": 14 },
+          "end": { "offset": 20, "line": 1, "column": 21 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a:1.5",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "1.5",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a\nb",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 2, "column": 1 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 2, "column": 1 },
+          "end": { "offset": 3, "line": 2, "column": 2 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a\tb",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "  a  AND   b  ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "AND",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 11, "line": 1, "column": 12 },
+          "end": { "offset": 14, "line": 1, "column": 15 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a OR b AND c",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "OR",
+      "right": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "b",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 5, "line": 1, "column": 6 },
+            "end": { "offset": 7, "line": 1, "column": 8 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "AND",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "c",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 11, "line": 1, "column": 12 },
+            "end": { "offset": 12, "line": 1, "column": 13 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        }
+      }
+    }
+  },
+  {
+    "q": "a AND b OR c",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "AND",
+      "right": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "b",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 6, "line": 1, "column": 7 },
+            "end": { "offset": 8, "line": 1, "column": 9 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "OR",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "c",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 11, "line": 1, "column": 12 },
+            "end": { "offset": 12, "line": 1, "column": 13 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        }
+      }
+    }
+  },
+  {
+    "q": "a AND b c",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "AND",
+      "right": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "b",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 6, "line": 1, "column": 7 },
+            "end": { "offset": 8, "line": 1, "column": 9 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "c",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 8, "line": 1, "column": 9 },
+            "end": { "offset": 9, "line": 1, "column": 10 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        }
+      }
+    }
+  },
+  {
+    "q": "a b AND c",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "b",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 2, "line": 1, "column": 3 },
+            "end": { "offset": 4, "line": 1, "column": 5 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "AND",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "c",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 8, "line": 1, "column": 9 },
+            "end": { "offset": 9, "line": 1, "column": 10 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        }
+      }
+    }
+  },
+  {
+    "q": "a and b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "and",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 2, "line": 1, "column": 3 },
+            "end": { "offset": 6, "line": 1, "column": 7 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "b",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 6, "line": 1, "column": 7 },
+            "end": { "offset": 7, "line": 1, "column": 8 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        }
+      }
+    }
+  },
+  {
+    "q": "ORACLE x",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "ORACLE",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "x",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 7, "line": 1, "column": 8 },
+          "end": { "offset": 8, "line": 1, "column": 9 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a ORx b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "ORx",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 2, "line": 1, "column": 3 },
+            "end": { "offset": 6, "line": 1, "column": 7 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "b",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 6, "line": 1, "column": 7 },
+            "end": { "offset": 7, "line": 1, "column": 8 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        }
+      }
+    }
+  },
+  {
+    "q": "a:(b AND c) d",
+    "ast": {
+      "left": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "b",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 3, "line": 1, "column": 4 },
+            "end": { "offset": 5, "line": 1, "column": 6 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "AND",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "c",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 9, "line": 1, "column": 10 },
+            "end": { "offset": 10, "line": 1, "column": 11 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "parenthesized": true,
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        }
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "d",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 12, "line": 1, "column": 13 },
+          "end": { "offset": 13, "line": 1, "column": 14 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a:b OR c:d",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "OR",
+      "right": {
+        "field": "c",
+        "fieldLocation": {
+          "start": { "offset": 7, "line": 1, "column": 8 },
+          "end": { "offset": 8, "line": 1, "column": 9 }
+        },
+        "term": "d",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 9, "line": 1, "column": 10 },
+          "end": { "offset": 10, "line": 1, "column": 11 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "\"a\"\"b\"",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": true,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "proximity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": true,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 3, "line": 1, "column": 4 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "proximity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a\"b\"",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": true,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 1, "line": 1, "column": 2 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "proximity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "(a)b",
+    "ast": {
+      "left": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "a",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 1, "line": 1, "column": 2 },
+            "end": { "offset": 2, "line": 1, "column": 3 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "parenthesized": true
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 3, "line": 1, "column": 4 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "(a)(b)",
+    "ast": {
+      "left": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "a",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 1, "line": 1, "column": 2 },
+            "end": { "offset": 2, "line": 1, "column": 3 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "parenthesized": true
+      },
+      "operator": "<implicit>",
+      "right": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "b",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 4, "line": 1, "column": 5 },
+            "end": { "offset": 5, "line": 1, "column": 6 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "parenthesized": true
+      }
+    }
+  },
+  {
+    "q": "é日",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "é日",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a:é",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "é",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "*:*",
+    "ast": {
+      "left": {
+        "field": "*",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "*",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "*",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "*",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "a:*",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "*",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "*a",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "*a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "a^", "error": true },
+  { "q": "a^b", "error": true },
+  { "q": "a^2^3", "error": true },
+  {
+    "q": "a~1~2",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": 0.5,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "1",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 2, "line": 1, "column": 3 },
+            "end": { "offset": 4, "line": 1, "column": 5 }
+          },
+          "similarity": 0.5,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "2",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 4, "line": 1, "column": 5 },
+            "end": { "offset": 5, "line": 1, "column": 6 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        }
+      }
+    }
+  },
+  {
+    "q": "a~^2",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": 0.5,
+        "boost": 2,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "a^2~", "error": true },
+  { "q": "b 1) OR NOT||", "error": true },
+  { "q": "0.5~^ \\:f:( ) ", "error": true },
+  { "q": "^2OR NOT ~ !{ foo", "error": true },
+  { "q": "NOT]AND ", "error": true },
+  { "q": "a:a: f:(-\"x y\"  ", "error": true },
+  { "q": "+:", "error": true },
+  { "q": ": 1 ", "error": true },
+  {
+    "q": "NOT ANDTO||NOT",
+    "ast": {
+      "start": "NOT",
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "ANDTO||NOT",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 4, "line": 1, "column": 5 },
+          "end": { "offset": 14, "line": 1, "column": 15 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "~ +^ \"OR NOT OR NOT", "error": true },
+  { "q": "{~ [~ ? ", "error": true },
+  {
+    "q": "1\\x.y",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "1\\x.y",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "a: ~2}", "error": true },
+  {
+    "q": "* ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "*",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "TO",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "TO",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "~2+ ", "error": true },
+  {
+    "q": "-b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": "-"
+      }
+    }
+  },
+  { "q": "{ \\: ", "error": true },
+  {
+    "q": "x.y ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "x.y",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "a:(", "error": true },
+  {
+    "q": "TO ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "TO",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "^2a !a OR \"x y\"", "error": true },
+  { "q": "~ f:(^2 ", "error": true },
+  { "q": "( x.y:", "error": true },
+  { "q": "+[1 TO 5]}", "error": true },
+  { "q": "OR \"x y\"{+ [1 TO 5]]|| ", "error": true },
+  { "q": "\\ )a: [1 TO 5] ", "error": true },
+  { "q": "^~\"x y\" \"x y\" \\", "error": true },
+  {
+    "q": "a-1 [1 TO 5]TO ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a-1",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "left": {
+          "term_min": "1",
+          "term_max": "5",
+          "inclusive": "both",
+          "field": "<implicit>",
+          "fieldLocation": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "TO",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 12, "line": 1, "column": 13 },
+            "end": { "offset": 15, "line": 1, "column": 16 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        }
+      }
+    }
+  },
+  { "q": "^ \" foo~2~2", "error": true },
+  { "q": "b TO [ TO *\\: ", "error": true },
+  { "q": "}b", "error": true },
+  { "q": "OR NOT^2~2+\"x y\" f:(\\ ", "error": true },
+  { "q": "a }+   ~2 ", "error": true },
+  { "q": "{ ", "error": true },
+  { "q": "] ~-[ \\", "error": true },
+  { "q": "] ^2^2 ", "error": true },
+  { "q": "ORAND !\" +: ", "error": true },
+  { "q": "OR NOT", "ast": { "operator": "OR NOT" } },
+  {
+    "q": " 1 ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "1",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 1, "line": 1, "column": 2 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "f:( ~2 } 1! \\: ", "error": true },
+  { "q": "\\{} :! ", "error": true },
+  { "q": "f:( 0.5 AND NOT[ 1", "error": true },
+  { "q": "{ a} ", "error": true },
+  { "q": "0.5[|| OR NOT [1 TO 5]\"x y\"", "error": true },
+  { "q": "]", "error": true },
+  { "q": "OR NOT^\\\\:||", "error": true },
+  { "q": " \\: )\\: a}", "error": true },
+  { "q": "^f:(OR NOT\\:", "error": true },
+  {
+    "q": "AND! [1 TO 5]&&+ ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "AND!",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "left": {
+          "term_min": "1",
+          "term_max": "5",
+          "inclusive": "both",
+          "field": "<implicit>",
+          "fieldLocation": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "&&+",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 13, "line": 1, "column": 14 },
+            "end": { "offset": 17, "line": 1, "column": 18 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        }
+      }
+    }
+  },
+  { "q": "~* AND NOTAND?  : ", "error": true },
+  { "q": "} &&^2a:{AND", "error": true },
+  {
+    "q": "*:  x.yOR NOT0.5 &&",
+    "ast": {
+      "left": {
+        "field": "*",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "x.yOR",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 4, "line": 1, "column": 5 },
+          "end": { "offset": 10, "line": 1, "column": 11 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "NOT0.5",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 10, "line": 1, "column": 11 },
+          "end": { "offset": 17, "line": 1, "column": 18 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "OR NOT&&&&^NOT } ", "error": true },
+  { "q": "OR NOTNOT  a:~2", "error": true },
+  { "q": "a:~~AND||0.5 ", "error": true },
+  { "q": ": ORf:( ", "error": true },
+  { "q": "x.yb ^2 AND NOT-~2x.y", "error": true },
+  { "q": "0.5 :", "error": true },
+  { "q": "* foo :AND\\:", "error": true },
+  {
+    "q": "b&& ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b&&",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "*! [1 TO 5] ~? { x.y", "error": true },
+  {
+    "q": "1 OR",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "1",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "\\ TO*",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "\\ TO*",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "][1 TO 5]NOT {! ", "error": true },
+  { "q": "\\ x.y ANDORNOT  ! ", "error": true },
+  { "q": ")- ~2AND NOT", "error": true },
+  { "q": "\\f:(x.yTO OR 0.5 TO", "error": true },
+  { "q": "}&&TO \\: ", "error": true },
+  { "q": "AND NOT", "ast": { "operator": "AND NOT" } },
+  { "q": "OR ? }AND NOTAND", "error": true },
+  {
+    "q": "1\"x y\" ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "1",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "x y",
+        "quoted": true,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 1, "line": 1, "column": 2 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "proximity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "\" ~2()OR\\: ", "error": true },
+  { "q": ": ", "error": true },
+  { "q": "- !  \"", "error": true },
+  {
+    "q": "a",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "NOT ] ]? ", "error": true },
+  {
+    "q": "\\~1",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "\\~1",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "0.5{ NOT\"? ", "error": true },
+  { "q": "\\: ^) ", "error": true },
+  {
+    "q": "foo\\:*NOT",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "foo\\:*NOT",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 9, "line": 1, "column": 10 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "*foo- ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "*foo-",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "a:   ", "error": true },
+  {
+    "q": "x.yANDNOT^2",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "x.yANDNOT",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 11, "line": 1, "column": 12 }
+        },
+        "similarity": null,
+        "boost": 2,
+        "prefix": null
+      }
+    }
+  },
+  { "q": " \"x y\" a\\::", "error": true },
+  {
+    "q": "||a:\"x y\"~2 a",
+    "ast": {
+      "left": {
+        "field": "||a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "term": "x y",
+        "quoted": true,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 4, "line": 1, "column": 5 },
+          "end": { "offset": 12, "line": 1, "column": 13 }
+        },
+        "proximity": 2,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 12, "line": 1, "column": 13 },
+          "end": { "offset": 13, "line": 1, "column": 14 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "\\ OR ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "\\ OR",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": ": ( ", "error": true },
+  { "q": "0.5 \"x y\"f:( &&1TO ^2 ", "error": true },
+  { "q": "OR NOT x.yx.yx.y:f:(^2", "error": true },
+  { "q": "f:(!", "error": true },
+  { "q": "[x.y \"x y\" OR ", "error": true },
+  {
+    "q": "a:b~ a ",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": 0.5,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 5, "line": 1, "column": 6 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "[( ", "error": true },
+  { "q": "- ORb [ ", "error": true },
+  { "q": "OR NOTNOT-![ ", "error": true },
+  {
+    "q": "\\? ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "\\?",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "&& a* ",
+    "ast": {
+      "start": "&&",
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a*",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 3, "line": 1, "column": 4 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "&& [^NOT~ ", "error": true },
+  { "q": "^2 \"x y\" +a:", "error": true },
+  { "q": "f:( ", "error": true },
+  { "q": "~:( ~)foo", "error": true },
+  { "q": ")", "error": true },
+  { "q": "b ^~ ^ AND NOT ", "error": true },
+  {
+    "q": "0.5OR NOT[1 TO 5]",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "0.5OR",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "NOT",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 6, "line": 1, "column": 7 },
+            "end": { "offset": 9, "line": 1, "column": 10 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "term_min": "1",
+          "term_max": "5",
+          "inclusive": "both",
+          "field": "<implicit>",
+          "fieldLocation": null
+        }
+      }
+    }
+  },
+  { "q": "b?OR ) ]foo foo ", "error": true },
+  { "q": "[1 TO 5]AND NOT]", "error": true },
+  { "q": "{  + OR(OR NOT", "error": true },
+  {
+    "q": "AND* AND  \\ x.y\\: ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "AND*",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "AND",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "\\ x.y\\:",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 10, "line": 1, "column": 11 },
+          "end": { "offset": 18, "line": 1, "column": 19 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "^\\+ [1 TO 5]NOTx.y foo", "error": true },
+  { "q": "  b ) ~foo[{ ", "error": true },
+  { "q": ") AND NOT||foo \"", "error": true },
+  { "q": "+ &&\\:", "error": true },
+  { "q": "OR NOT ^2)b~2", "error": true },
+  { "q": "1*  -", "error": true },
+  { "q": "\"x y\" (", "error": true },
+  { "q": "0.5 NOT:   ~ ( ", "error": true },
+  { "q": "AND ", "ast": { "operator": "AND" } },
+  { "q": "AND NOT[  ", "error": true },
+  {
+    "q": "0.5",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "0.5",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "? ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "?",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "+ ( a* 0.5", "error": true },
+  { "q": "-", "error": true },
+  { "q": "\"[ * ", "error": true },
+  { "q": "\" {||1a^ 1 ", "error": true },
+  {
+    "q": "a:1",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "1",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "a:^", "error": true },
+  {
+    "q": "[1 TO 5]? ",
+    "ast": {
+      "left": {
+        "term_min": "1",
+        "term_max": "5",
+        "inclusive": "both",
+        "field": "<implicit>",
+        "fieldLocation": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "?",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 8, "line": 1, "column": 9 },
+          "end": { "offset": 10, "line": 1, "column": 11 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "\\",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "\\",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "bTO ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "bTO",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "}^1}0.5", "error": true },
+  {
+    "q": "a\"x y\"b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "x y",
+          "quoted": true,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 1, "line": 1, "column": 2 },
+            "end": { "offset": 6, "line": 1, "column": 7 }
+          },
+          "proximity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "b",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 6, "line": 1, "column": 7 },
+            "end": { "offset": 7, "line": 1, "column": 8 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        }
+      }
+    }
+  },
+  { "q": "||OR NOTNOT 0.5 ) -?", "error": true },
+  {
+    "q": "a:0.5foo- ",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "0.5foo-",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 10, "line": 1, "column": 11 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "(}\" f:(- foo ", "error": true },
+  { "q": "]b ", "error": true },
+  { "q": "&& ", "ast": { "operator": "&&" } },
+  { "q": "AND NOT^\"AND", "error": true },
+  { "q": "a:\" ^2OR NOT\\: }", "error": true },
+  { "q": "^ foo ANDa foo ", "error": true },
+  { "q": "||: ( : a:", "error": true },
+  { "q": "^2 NOT^~2", "error": true },
+  { "q": "  }~\\", "error": true },
+  { "q": "!", "error": true },
+  { "q": "[1 TO 5] ( + * 0.5} ", "error": true },
+  { "q": "[1 TO 5]\"x y\"0.5 || - ", "error": true },
+  {
+    "q": "fooOR ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "fooOR",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "~ OR NOT[1 TO 5] *[1 TO 5] ", "error": true },
+  {
+    "q": "*[1 TO 5] b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "*",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "left": {
+          "term_min": "1",
+          "term_max": "5",
+          "inclusive": "both",
+          "field": "<implicit>",
+          "fieldLocation": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "b",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 10, "line": 1, "column": 11 },
+            "end": { "offset": 11, "line": 1, "column": 12 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        }
+      }
+    }
+  },
+  { "q": "f:()NOT} )\" && ", "error": true },
+  { "q": "^2 ! ^a: [", "error": true },
+  {
+    "q": "\"x y\" TO &&\"x y\" OR NOT AND NOT ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "x y",
+        "quoted": true,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "proximity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "TO",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 6, "line": 1, "column": 7 },
+            "end": { "offset": 9, "line": 1, "column": 10 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "left": {
+            "field": "<implicit>",
+            "fieldLocation": null,
+            "term": "&&",
+            "quoted": false,
+            "regex": false,
+            "termLocation": {
+              "start": { "offset": 9, "line": 1, "column": 10 },
+              "end": { "offset": 11, "line": 1, "column": 12 }
+            },
+            "similarity": null,
+            "boost": null,
+            "prefix": null
+          },
+          "operator": "<implicit>",
+          "right": {
+            "field": "<implicit>",
+            "fieldLocation": null,
+            "term": "x y",
+            "quoted": true,
+            "regex": false,
+            "termLocation": {
+              "start": { "offset": 11, "line": 1, "column": 12 },
+              "end": { "offset": 17, "line": 1, "column": 18 }
+            },
+            "proximity": null,
+            "boost": null,
+            "prefix": null
+          }
+        }
+      }
+    }
+  },
+  { "q": ": {{x.y", "error": true },
+  { "q": "} ", "error": true },
+  {
+    "q": "a: \\\" NOT  NOT \\:",
+    "ast": {
+      "left": {
+        "field": "a",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "term": "\\\"",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 3, "line": 1, "column": 4 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "NOT",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "\\:",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 15, "line": 1, "column": 16 },
+          "end": { "offset": 17, "line": 1, "column": 18 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "-[TOa", "error": true },
+  { "q": "OR ", "ast": { "operator": "OR" } },
+  { "q": "f:(f:(\\ \\ ![TO", "error": true },
+  { "q": "( x.y( ^2 b:", "error": true },
+  { "q": ": 0.5 +||: ", "error": true },
+  { "q": "+  OR NOT  \\: :b", "error": true },
+  { "q": ":x.y", "error": true },
+  { "q": "TOOR 1a )", "error": true },
+  { "q": "[ \\:bbOR NOT", "error": true },
+  { "q": "OR NOT + NOTAND1", "error": true },
+  {
+    "q": "OR b 1? ",
+    "ast": {
+      "start": "OR",
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 3, "line": 1, "column": 4 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "1?",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 5, "line": 1, "column": 6 },
+          "end": { "offset": 8, "line": 1, "column": 9 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "~ \\ ) )AND", "error": true },
+  {
+    "q": "b[1 TO 5][1 TO 5] foo ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 1, "line": 1, "column": 2 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "left": {
+          "term_min": "1",
+          "term_max": "5",
+          "inclusive": "both",
+          "field": "<implicit>",
+          "fieldLocation": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "left": {
+            "term_min": "1",
+            "term_max": "5",
+            "inclusive": "both",
+            "field": "<implicit>",
+            "fieldLocation": null
+          },
+          "operator": "<implicit>",
+          "right": {
+            "field": "<implicit>",
+            "fieldLocation": null,
+            "term": "foo",
+            "quoted": false,
+            "regex": false,
+            "termLocation": {
+              "start": { "offset": 18, "line": 1, "column": 19 },
+              "end": { "offset": 22, "line": 1, "column": 23 }
+            },
+            "similarity": null,
+            "boost": null,
+            "prefix": null
+          }
+        }
+      }
+    }
+  },
+  { "q": "\" }\"} ][(", "error": true },
+  { "q": "NOT ~\\: ", "error": true },
+  {
+    "q": "|| AND",
+    "ast": {
+      "start": "||",
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "AND",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 3, "line": 1, "column": 4 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "?[ ^ [", "error": true },
+  { "q": "-b- ! AND NOT}foo", "error": true },
+  { "q": "a{TO{ :x.y  ", "error": true },
+  { "q": "+", "error": true },
+  { "q": "f:( ~", "error": true },
+  { "q": "[ ", "error": true },
+  { "q": "NOT ", "ast": { "operator": "NOT" } },
+  { "q": ")foo", "error": true },
+  { "q": "1TO]", "error": true },
+  {
+    "q": "&&b",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "&&b",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 3, "line": 1, "column": 4 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "\"foo (", "error": true },
+  { "q": "(b { : ", "error": true },
+  {
+    "q": "a NOT\\+",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "a",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "NOT\\+",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 2, "line": 1, "column": 3 },
+          "end": { "offset": 7, "line": 1, "column": 8 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": " +NOT *  ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "NOT",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 1, "line": 1, "column": 2 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": "+"
+      },
+      "operator": "<implicit>",
+      "right": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "*",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 6, "line": 1, "column": 7 },
+          "end": { "offset": 9, "line": 1, "column": 10 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  { "q": "OR NOT [ x.y", "error": true },
+  { "q": "?[1 TO 5]!~2-] ", "error": true },
+  { "q": "a:*\"x y\" b[", "error": true },
+  {
+    "q": "NOT [1 TO 5]",
+    "ast": {
+      "start": "NOT",
+      "left": {
+        "term_min": "1",
+        "term_max": "5",
+        "inclusive": "both",
+        "field": "<implicit>",
+        "fieldLocation": null
+      }
+    }
+  },
+  { "q": "~^a: \\:fooAND\\ ", "error": true },
+  {
+    "q": "!TO   AND ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "TO",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 6, "line": 1, "column": 7 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": "!"
+      }
+    }
+  },
+  { "q": "foo :^2) \"", "error": true },
+  { "q": "~OR{", "error": true },
+  { "q": " ~2", "error": true },
+  {
+    "q": "\\foo",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "\\foo",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 4, "line": 1, "column": 5 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      }
+    }
+  },
+  {
+    "q": "aa:[1 TO 5]OR NOT ",
+    "ast": {
+      "left": {
+        "term_min": "1",
+        "term_max": "5",
+        "inclusive": "both",
+        "field": "aa",
+        "fieldLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 2, "line": 1, "column": 3 }
+        }
+      }
+    }
+  },
+  { "q": ": ( 1TO) \"x y\" f:( ", "error": true },
+  { "q": "|| bfoo( : \" x.y", "error": true },
+  { "q": "\\:( || AND NOT^2 [1 TO 5]", "error": true },
+  { "q": "foo} f:( x.y\\: ", "error": true },
+  { "q": "&&", "ast": { "operator": "&&" } },
+  { "q": "af:(-[1 TO 5]}", "error": true },
+  { "q": "^2 0.5 *NOT &&NOT", "error": true },
+  { "q": "\\|| ~}[1 TO 5]a ", "error": true },
+  { "q": "\"x y\"\"x y\"} ~", "error": true },
+  { "q": "||f:(  *", "error": true },
+  { "q": "~2) [1 TO 5] *", "error": true },
+  {
+    "q": "x.y? *TO\"x y\"0.5TO ",
+    "ast": {
+      "left": {
+        "field": "<implicit>",
+        "fieldLocation": null,
+        "term": "x.y?",
+        "quoted": false,
+        "regex": false,
+        "termLocation": {
+          "start": { "offset": 0, "line": 1, "column": 1 },
+          "end": { "offset": 5, "line": 1, "column": 6 }
+        },
+        "similarity": null,
+        "boost": null,
+        "prefix": null
+      },
+      "operator": "<implicit>",
+      "right": {
+        "left": {
+          "field": "<implicit>",
+          "fieldLocation": null,
+          "term": "*TO",
+          "quoted": false,
+          "regex": false,
+          "termLocation": {
+            "start": { "offset": 5, "line": 1, "column": 6 },
+            "end": { "offset": 8, "line": 1, "column": 9 }
+          },
+          "similarity": null,
+          "boost": null,
+          "prefix": null
+        },
+        "operator": "<implicit>",
+        "right": {
+          "left": {
+            "field": "<implicit>",
+            "fieldLocation": null,
+            "term": "x y",
+            "quoted": true,
+            "regex": false,
+            "termLocation": {
+              "start": { "offset": 8, "line": 1, "column": 9 },
+              "end": { "offset": 13, "line": 1, "column": 14 }
+            },
+            "proximity": null,
+            "boost": null,
+            "prefix": null
+          },
+          "operator": "<implicit>",
+          "right": {
+            "field": "<implicit>",
+            "fieldLocation": null,
+            "term": "0.5TO",
+            "quoted": false,
+            "regex": false,
+            "termLocation": {
+              "start": { "offset": 13, "line": 1, "column": 14 },
+              "end": { "offset": 19, "line": 1, "column": 20 }
+            },
+            "similarity": null,
+            "boost": null,
+            "prefix": null
+          }
+        }
+      }
+    }
+  },
+  { "q": "~ - x.y", "error": true }
+]

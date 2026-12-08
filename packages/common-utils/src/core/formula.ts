@@ -1,5 +1,5 @@
 /**
- * Parser / validator for metric formula expressions (HDX-5078).
+ * Parser / validator for metric formula expressions.
  *
  * A formula is a letter-ref arithmetic expression over the chart's `select`
  * series: `A` references `select[0]`, `B` references `select[1]`, and so on
@@ -17,9 +17,9 @@
  *   number     := digits ('.' digits)? | '.' digits
  *
  * The expression parses to a validated AST which the query renderer
- * (HDX-5079) compiles into a SQL projection over pivoted per-series columns.
+ * compiles into a SQL projection over pivoted per-series columns.
  * Validation failures are returned as structured results so the chart editor
- * (HDX-5080) can surface inline errors.
+ * can surface inline errors.
  */
 
 // ─── AST ─────────────────────────────────────────────────────────────────────

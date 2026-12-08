@@ -1,216 +1,177 @@
-import { resourceFromAttributes } from '@opentelemetry/resources';
-import {
-  InMemoryLogRecordExporter,
-  LoggerProvider,
-  SimpleLogRecordProcessor,
-} from '@opentelemetry/sdk-logs';
-
-import { hasSignalPath, resolveUrl, signalUrl } from '@/telemetry/endpoints';
-import { MutationLimiter, type RrwebEvent } from '@/telemetry/mutationLimiter';
+import { MutationLimiter } from '@/telemetry/replay/limiter';
 import {
   MAX_CHUNK_BYTES,
   splitIntoChunks,
   toOtlpJson,
-} from '@/telemetry/replayExport';
+} from '@/telemetry/replay/otlp';
+import {
+  isFromBlockedFrame,
+  isUserInput,
+  type Mirror,
+  type RrwebEvent,
+} from '@/telemetry/replay/rrweb';
 
-describe('collector endpoints', () => {
-  it.each([
-    ['https://c.example:4318', 'https://c.example:4318/v1/traces'],
-    ['https://c.example:4318/', 'https://c.example:4318/v1/traces'],
-    ['https://c.example/otel', 'https://c.example/otel/v1/traces'],
-    ['https://c.example/otel/v1/logs', 'https://c.example/otel/v1/traces'],
-    ['https://c.example/v1/traces//', 'https://c.example/v1/traces'],
-  ])('builds the traces URL from %s', (endpoint, expected) => {
-    expect(signalUrl(endpoint, 'traces')).toBe(expected);
-  });
-
-  it('resolves a relative proxy path against the page', () => {
-    expect(signalUrl('/otel', 'logs')).toBe(`${location.origin}/otel/v1/logs`);
-  });
-
-  it.each([undefined, '', 'ftp://c.example', 'http://[bad'])(
-    'rejects %p',
-    endpoint => {
-      expect(signalUrl(endpoint, 'logs')).toBeUndefined();
-    },
-  );
-
-  it('drops the fragment', () => {
-    expect(resolveUrl('https://c.example/v1/logs#x')?.href).toBe(
-      'https://c.example/v1/logs',
-    );
-  });
-
-  it('detects an endpoint that already names a signal', () => {
-    expect(hasSignalPath('https://c.example/v1/logs')).toBe(true);
-    expect(hasSignalPath('https://c.example/otel')).toBe(false);
-  });
+const utf8 = (s: string) => new TextEncoder().encode(s).byteLength;
+const incremental = (data: object): RrwebEvent => ({
+  type: 3,
+  timestamp: 1,
+  data,
 });
 
 describe('splitIntoChunks', () => {
-  const utf8 = (s: string) => new TextEncoder().encode(s).byteLength;
-
   it('keeps a small event whole', () => {
     expect(splitIntoChunks('{"a":1}')).toEqual(['{"a":1}']);
   });
 
-  it('cuts only between code points and round-trips exactly', () => {
+  it('cuts between code points and round-trips', () => {
     const json = 'a€😀'.repeat(50);
     const chunks = splitIntoChunks(json, 16);
     expect(chunks.join('')).toBe(json);
     for (const chunk of chunks) {
       expect(utf8(chunk)).toBeLessThanOrEqual(16);
-      expect(chunk).not.toMatch(/\uFFFD/);
-      // No chunk may start or end inside a surrogate pair.
-      expect(chunk.charCodeAt(0)).not.toBeGreaterThanOrEqual(0xdc00);
+      expect(chunk).not.toContain('\uFFFD');
     }
   });
 
-  it('defaults to 950 KiB chunks', () => {
-    const json = 'x'.repeat(MAX_CHUNK_BYTES + 1);
-    expect(splitIntoChunks(json).map(c => c.length)).toEqual([
-      MAX_CHUNK_BYTES,
-      1,
-    ]);
+  it('uses 972,800 bytes by default', () => {
+    expect(MAX_CHUNK_BYTES).toBe(972_800);
+    const chunks = splitIntoChunks('x'.repeat(MAX_CHUNK_BYTES + 1));
+    expect(chunks.map(utf8)).toEqual([MAX_CHUNK_BYTES, 1]);
   });
 });
 
 describe('toOtlpJson', () => {
-  it('writes the replay record layout the session player reads', () => {
-    // A record as the SDK hands it to the exporter.
-    const exporter = new InMemoryLogRecordExporter();
-    const provider = new LoggerProvider({
-      resource: resourceFromAttributes({ 'service.name': 'app' }),
-      processors: [new SimpleLogRecordProcessor({ exporter })],
-    });
-    provider.getLogger('rum.rr-web', '1.0.0').emit({
-      timestamp: [1, 5],
-      observedTimestamp: [2, 0],
-      body: '{"type":2}',
-      attributes: {
-        'session.id': 's1',
-        'rr-web.event': 7,
-        'rr-web.chunk': 1,
-        'rr-web.total-chunks': 1,
-        'rr-web.offset': 12,
-        ratio: 0.5,
-        ok: true,
-        roles: ['a'],
-        gone: undefined,
-      },
-    });
-    const [record] = exporter.getFinishedLogRecords();
-    expect(JSON.parse(toOtlpJson([record]))).toEqual({
-      resourceLogs: [
+  it('writes one record per chunk in the rum.rr-web scope', () => {
+    const body = JSON.parse(
+      toOtlpJson({ 'service.name': 's' }, [
         {
-          resource: {
-            attributes: [
-              { key: 'service.name', value: { stringValue: 'app' } },
-            ],
-          },
-          scopeLogs: [
-            {
-              scope: { name: 'rum.rr-web', version: '1.0.0' },
-              logRecords: [
-                {
-                  timeUnixNano: '1000000005',
-                  observedTimeUnixNano: '2000000000',
-                  body: { stringValue: '{"type":2}' },
-                  attributes: [
-                    { key: 'session.id', value: { stringValue: 's1' } },
-                    { key: 'rr-web.event', value: { intValue: '7' } },
-                    { key: 'rr-web.chunk', value: { intValue: '1' } },
-                    { key: 'rr-web.total-chunks', value: { intValue: '1' } },
-                    { key: 'rr-web.offset', value: { intValue: '12' } },
-                    { key: 'ratio', value: { doubleValue: 0.5 } },
-                    { key: 'ok', value: { boolValue: true } },
-                    {
-                      key: 'roles',
-                      value: {
-                        arrayValue: { values: [{ stringValue: 'a' }] },
-                      },
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
+          time: 1500,
+          body: 'chunk',
+          attributes: { 'session.id': 'x', 'rr-web.chunk': 1 },
         },
-      ],
-    });
+      ]),
+    );
+    const scope = body.resourceLogs[0].scopeLogs[0];
+    expect(scope.scope.name).toBe('rum.rr-web');
+    expect(scope.logRecords[0].body).toEqual({ stringValue: 'chunk' });
+    expect(scope.logRecords[0].timeUnixNano).toBe('1500000000');
+    expect(scope.logRecords[0].attributes).toEqual([
+      { key: 'session.id', value: { stringValue: 'x' } },
+      { key: 'rr-web.chunk', value: { intValue: '1' } },
+    ]);
+    expect(body.resourceLogs[0].resource.attributes[0].key).toBe(
+      'service.name',
+    );
+  });
+});
+
+describe('isUserInput', () => {
+  it.each([
+    [{ source: 1 }, true],
+    [{ source: 3 }, true],
+    [{ source: 6 }, true],
+    [{ source: 12 }, true],
+    [{ source: 2, type: 2 }, true],
+    [{ source: 2, type: 5 }, false],
+    [{ source: 2, type: 6 }, false],
+    [{ source: 5, userTriggered: true }, true],
+    [{ source: 5, userTriggered: false }, false],
+    [{ source: 0 }, false],
+  ])('%j -> %s', (data, expected) => {
+    expect(isUserInput(incremental(data))).toBe(expected);
+  });
+
+  it('ignores non-incremental events', () => {
+    expect(isUserInput({ type: 2, timestamp: 1 })).toBe(false);
   });
 });
 
 describe('MutationLimiter', () => {
-  const mutation = (ids: number[], extra = {}): RrwebEvent => ({
-    type: 3,
-    timestamp: 0,
-    data: {
-      source: 0,
-      attributes: ids.map(id => ({ id, attributes: {} })),
-      adds: [],
-      removes: [],
-      texts: [],
-      ...extra,
-    },
+  let now = 0;
+  const nodes = new Map<number, Node>();
+  const mirror: Mirror = {
+    getNode: id => nodes.get(id) ?? null,
+    getId: node =>
+      [...nodes].find(([, candidate]) => candidate === node)?.[0] ?? -1,
+    getMeta: () => null,
+  };
+  const attrEvent = (ids: number[]) =>
+    incremental({ source: 0, attributes: ids.map(id => ({ id })) });
+  const field = (event: RrwebEvent, name: string): unknown[] =>
+    Reflect.get(Object(event.data), name);
+  const count = (event: RrwebEvent) => field(event, 'attributes').length;
+
+  beforeEach(() => {
+    now = 0;
+    nodes.clear();
   });
 
-  it('passes events that are not attribute mutations', () => {
-    const limiter = new MutationLimiter(jest.fn());
-    const event = { type: 2, timestamp: 0, data: {} };
-    expect(limiter.filter(event, () => null, 0)).toBe(event);
-  });
+  it('allows a burst of 100 and then 10 a second, and asks for a snapshot', () => {
+    nodes.set(1, document.createElement('div'));
+    const onDrop = jest.fn();
+    const limiter = new MutationLimiter(mirror, onDrop, () => now);
+    const burst = limiter.limit(attrEvent(Array(100).fill(1)));
+    expect(count(burst)).toBe(100);
+    expect(onDrop).not.toHaveBeenCalled();
 
-  it('allows a burst of 100 per node, then about 10 a second', () => {
-    const onBlocked = jest.fn();
-    const limiter = new MutationLimiter(onBlocked);
-    const node = document.createElement('div');
-    const getNode = () => node;
-    for (let i = 0; i < 100; i++) {
-      expect(limiter.filter(mutation([1]), getNode, 0)).toBeDefined();
-    }
-    expect(onBlocked).not.toHaveBeenCalled();
-    expect(limiter.filter(mutation([1]), getNode, 0)).toBeUndefined();
-    expect(onBlocked).toHaveBeenCalledTimes(1);
-    // 100 ms refills one token.
-    expect(limiter.filter(mutation([1]), getNode, 100)).toBeDefined();
+    const dropped = limiter.limit(attrEvent([1, 1]));
+    expect(count(dropped)).toBe(0);
+    expect(onDrop).toHaveBeenCalledTimes(1);
+
+    now += 1000;
+    expect(count(limiter.limit(attrEvent(Array(15).fill(1))))).toBe(10);
   });
 
   it('keeps the rest of an event whose attribute changes were dropped', () => {
-    const limiter = new MutationLimiter(jest.fn());
-    const node = document.createElement('div');
-    for (let i = 0; i < 100; i++) limiter.filter(mutation([1]), () => node, 0);
-    const kept = limiter.filter(
-      mutation([1], { adds: [{ parentId: 1 }] }),
-      () => node,
-      0,
-    );
-    expect(kept?.data).toMatchObject({
-      attributes: [],
-      adds: [{ parentId: 1 }],
+    nodes.set(1, document.createElement('div'));
+    const limiter = new MutationLimiter(mirror, jest.fn(), () => now);
+    limiter.limit(attrEvent(Array(100).fill(1)));
+    const event = incremental({
+      source: 0,
+      attributes: [{ id: 1 }],
+      texts: [{ id: 2 }],
     });
+    const result = limiter.limit(event);
+    expect(field(result, 'texts')).toHaveLength(1);
+    expect(count(result)).toBe(0);
   });
 
-  it('shares one bucket across an svg', () => {
-    const limiter = new MutationLimiter(jest.fn());
+  it('shares one budget between the children of an svg', () => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    const a = svg.appendChild(
-      document.createElementNS('http://www.w3.org/2000/svg', 'circle'),
-    );
-    const b = svg.appendChild(
-      document.createElementNS('http://www.w3.org/2000/svg', 'rect'),
-    );
-    const nodes: Record<number, Node> = { 1: a, 2: b };
-    for (let i = 0; i < 50; i++) {
-      limiter.filter(mutation([1, 2]), id => nodes[id], 0);
-    }
-    expect(limiter.filter(mutation([2]), id => nodes[id], 0)).toBeUndefined();
+    const a = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    const b = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    svg.append(a, b);
+    nodes.set(1, svg);
+    nodes.set(2, a);
+    nodes.set(3, b);
+    const limiter = new MutationLimiter(mirror, jest.fn(), () => now);
+    limiter.limit(attrEvent(Array(100).fill(2)));
+    expect(count(limiter.limit(attrEvent([3])))).toBe(0);
   });
 
-  it('keeps mutations of nodes rrweb no longer knows', () => {
-    const limiter = new MutationLimiter(jest.fn());
-    for (let i = 0; i < 200; i++) {
-      expect(limiter.filter(mutation([9]), () => null, 0)).toBeDefined();
-    }
+  it('passes other events and unknown nodes through', () => {
+    const limiter = new MutationLimiter(mirror, jest.fn(), () => now);
+    const scroll = incremental({ source: 3 });
+    expect(limiter.limit(scroll)).toBe(scroll);
+    expect(count(limiter.limit(attrEvent(Array(500).fill(99))))).toBe(500);
+  });
+});
+
+describe('isFromBlockedFrame', () => {
+  it('detects events inside a blocked iframe placeholder', () => {
+    const blocked = document.createElement('iframe');
+    const mirror: Mirror = {
+      getNode: id => (id === 7 ? blocked : null),
+      getId: () => -1,
+      getMeta: node =>
+        node === blocked ? { attributes: { rr_width: '10px' } } : null,
+    };
+    expect(isFromBlockedFrame(incremental({ source: 5, id: 7 }), mirror)).toBe(
+      true,
+    );
+    expect(isFromBlockedFrame(incremental({ source: 5, id: 8 }), mirror)).toBe(
+      false,
+    );
+    expect(isFromBlockedFrame({ type: 2, timestamp: 1 }, mirror)).toBe(false);
   });
 });

@@ -22,12 +22,6 @@ describe('dialectExpr', () => {
     );
   });
 
-  it('keeps ClickHouse JSONExtractString', () => {
-    expect(
-      jsonExtractString("LogAttributes['object']", ['type'], 'clickhouse'),
-    ).toBe("JSONExtractString(LogAttributes['object'], 'type')");
-  });
-
   it('maps groupArray / tupleElement / uuid', () => {
     expect(groupArrayExpr('x', 'couchbase')).toBe('ARRAY_AGG(x)');
     expect(tupleElementExpr('zipped', 1, 'couchbase')).toBe('zipped[0]');
@@ -50,18 +44,11 @@ describe('dialectExpr', () => {
     const end = new Date('2026-01-01T01:00:59.999Z');
 
     it('is the whole minutes between two instants for couchbase', () => {
-      // age('mi', …) counts whole elapsed minutes.
       expect(elapsedMinutesExpr(start, end, 'couchbase')).toBe('60');
-    });
-
-    it('keeps the ClickHouse age() form', () => {
-      expect(elapsedMinutesExpr(start, end, 'clickhouse')).toBe(
-        "age('mi', toDateTime(1767225600), toDateTime(1767229259.999))",
-      );
     });
   });
   describe('groupByCell', () => {
-    it('reads the ClickHouse arrayElement column', () => {
+    it('reads the arrayElement-named column', () => {
       const row = { "arrayElement(ResourceAttributes, 'k8s.pod.name')": 'p1' };
       expect(groupByCell(row, 'ResourceAttributes', 'k8s.pod.name')).toBe('p1');
     });
@@ -76,12 +63,6 @@ describe('dialectExpr', () => {
     });
   });
   describe('spanExceptionAttributesExpr', () => {
-    it('keeps the ClickHouse Nested index form', () => {
-      expect(spanExceptionAttributesExpr('Events')).toBe(
-        "Events.Attributes[indexOf(Events.Name, 'exception')]",
-      );
-    });
-
     it('selects the first exception event over the event array', () => {
       expect(spanExceptionAttributesExpr('Events', 'couchbase')).toBe(
         "IFMISSINGORNULL(FIRST e.`Attributes` FOR e IN Events WHEN e.`Name` = 'exception' END, {})",
@@ -93,12 +74,9 @@ describe('dialectExpr', () => {
       expect(durationMsExpr('Duration', 9, 'couchbase')).toBe(
         'IFMISSINGORNULL(TONUMBER(Duration), 0) * 1000 / POWER(10, 9)',
       );
-      expect(durationMsExpr('Duration', 9)).toBe(
-        'toFloat64OrZero(toString(Duration)) * pow(10, 3) / pow(10, toInt8OrZero(toString(9)))',
-      );
     });
 
-    it('builds a span row id without cityHash64 on couchbase', () => {
+    it('builds a span row id from the joined ids', () => {
       const ids: [string, string, string] = [
         'TraceId',
         'ParentSpanId',
@@ -107,14 +85,10 @@ describe('dialectExpr', () => {
       expect(spanRowIdExpr(ids, 'couchbase')).toBe(
         "CONCAT2(':', IFMISSINGORNULL(TOSTRING(TraceId), ''), IFMISSINGORNULL(TOSTRING(ParentSpanId), ''), IFMISSINGORNULL(TOSTRING(SpanId), ''))",
       );
-      expect(spanRowIdExpr(ids)).toBe(
-        'toString(cityHash64(TraceId, ParentSpanId, SpanId))',
-      );
     });
 
     it('quotes a constant string column', () => {
       expect(stringLiteralExpr("it's", 'couchbase')).toBe("'it''s'");
-      expect(stringLiteralExpr('span')).toBe("CAST('span', 'String')");
     });
   });
 });

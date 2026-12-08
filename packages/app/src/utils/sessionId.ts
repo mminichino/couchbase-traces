@@ -1,9 +1,10 @@
 import type { TTraceSource } from '@couchbase-traces/common-utils/dist/types';
 
+import type { SqlDialect } from '@/couchbase/dialectExpr';
 import type { FieldExpressionGenerator } from '@/hooks/useFieldExpressionGenerator';
 import { SESSION_TABLE_EXPRESSIONS } from '@/source';
 
-/** `rum.sessionId` is the legacy HyperDX SDK's key, `session.id` is OTel's. */
+/** `rum.sessionId` is the legacy browser SDK's key, `session.id` is OTel's. */
 export type SessionIdKey = 'rum.sessionId' | 'session.id';
 
 type SessionIdColumns = { resource: string; attrs: string };
@@ -40,14 +41,11 @@ export function traceSessionIdColumns(
 export function sessionIdKeyExpr(
   getFieldExpression: FieldExpressionGenerator,
   cols: SessionIdColumns,
-  dialect: 'clickhouse' | 'couchbase' = 'clickhouse',
+  _dialect: SqlDialect = 'couchbase',
 ): string {
   const rumSessionId = getFieldExpression(cols.resource, 'rum.sessionId');
   const otelSessionId = getFieldExpression(cols.attrs, 'session.id');
-  if (dialect === 'couchbase') {
-    return `CASE WHEN ${rumSessionId} != '' THEN ${rumSessionId} ELSE ${otelSessionId} END`;
-  }
-  return `if(${rumSessionId} != '', ${rumSessionId}, ${otelSessionId})`;
+  return `CASE WHEN ${rumSessionId} != '' THEN ${rumSessionId} ELSE ${otelSessionId} END`;
 }
 
 /**

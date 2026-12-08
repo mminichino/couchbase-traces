@@ -1,7 +1,7 @@
 /**
  * D20: grouped charts mixing gauge or sum series with histogram series, run
  * on a live cluster. Ports upstream queryChartConfig.int.test.ts `grpmix`
- * cases (same inputs, same result shape). Requires port/couchbase-test
+ * cases (same inputs, same result shape). Requires test/harness/couchbase
  * (CBT_TEST_COUCHBASE_*).
  */
 import { clusterCache } from '@/couchbase/node';

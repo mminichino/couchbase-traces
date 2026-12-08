@@ -78,8 +78,8 @@ function capitalise(text) {
 }
 
 // Capitalises a fragment promoted to a sentence of its own, leaving a leading
-// code span alone — `clickstack_emerging_signals` must not become
-// `Clickstack_emerging_signals`.
+// code span alone — `emerging_signals_tool` must not become
+// `Emerging_signals_tool`.
 function capitaliseSentence(text) {
   return text.startsWith('`') ? text : capitalise(text);
 }
@@ -213,7 +213,7 @@ function headline(item) {
   const raw = bold ? bold[1] : firstSentence(item);
   const text = stripInlineMarkdown(raw).replace(/\s+/g, ' ').trim();
   // A headline that opens with a code span keeps its case: the release notes
-  // write those as `clickstack_emerging_signals`, and capitalising renames the
+  // write those as `emerging_signals_tool`, and capitalising renames the
   // thing to something that does not exist.
   return raw.startsWith('`') ? text : capitalise(text);
 }

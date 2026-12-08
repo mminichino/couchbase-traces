@@ -44,7 +44,7 @@ describe('useSourceDataPresence', () => {
     );
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.hasData).toBe(true);
-    // SQL++ only: no ClickHouse system.tables probe.
+    // SQL++ only: no system.tables probe.
     expect(queries().join('\n')).not.toMatch(/system\.tables|total_rows/);
     expect(queries()).toContain(
       'SELECT RAW COUNT(*) FROM `otel`.`default`.`otel_logs`',

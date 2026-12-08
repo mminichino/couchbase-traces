@@ -50,9 +50,9 @@ export const useDataClient = (options: DataClientOptions = {}): DataClient => {
 
 function namesToColumnMetaResponse(names: string[]): ResponseJSON<ColumnMeta> {
   return {
-    data: names.map(name => ({ name, type: 'String' })),
-    meta: [{ name: 'name', type: 'String' }],
-  } as ResponseJSON<ColumnMeta>;
+    data: names.map(name => ({ name, type: 'string' as const })),
+    meta: [{ name: 'name', type: 'string' as const }],
+  };
 }
 
 export function useDatabasesDirect(

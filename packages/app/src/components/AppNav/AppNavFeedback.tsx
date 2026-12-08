@@ -60,7 +60,7 @@ const AppNavFeedbackInner = () => {
   const [state, setState] = useState<FeedbackState>('idle');
   const router = useRouter();
 
-  // Only show when HyperDX SDK is active (non-local mode),
+  // Only show when the browser SDK is active (non-local mode),
   // or when overridden via: localStorage.setItem('cbt-feedback-enabled', 'true')
   const sdkEnabled = !IS_LOCAL_MODE || forceEnabled === true;
 

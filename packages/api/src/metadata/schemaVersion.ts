@@ -134,6 +134,8 @@ export async function runPendingMigrations(
         'Completed metadata migration v3 -> v4 (source aliases)',
       );
     }
+    // v7 -> v8 only added the `upload_chunks` collection (provisioning creates
+    // it), so it has no data step either.
     // v4 -> v5 (reporting) and v5 -> v6 (SSO) only added collections, indexes
     // and optional fields that Zod read defaults cover; neither rewrites an
     // existing document, so they have no data step. Do not add one here

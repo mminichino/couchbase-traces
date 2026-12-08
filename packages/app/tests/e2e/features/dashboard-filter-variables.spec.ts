@@ -3,7 +3,7 @@
  * other variables, so one filter's option list can be narrowed by another's
  * selection.
  *
- * Every test here is `@full-stack`: the option lists come from real ClickHouse
+ * Every test here is `@full-stack`: the option lists come from the real data store
  * queries against the full-stack webServer (see playwright.config.ts).
  *
  * The seed data makes the narrowing checkable: default logs are generated with

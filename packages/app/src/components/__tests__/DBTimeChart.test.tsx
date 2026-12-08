@@ -166,8 +166,8 @@ describe('DBTimeChart', () => {
       data: {
         data: [],
         meta: [
-          { name: 'timestamp', type: 'DateTime' },
-          { name: 'value', type: 'UInt64' },
+          { name: 'timestamp', type: 'string', hint: 'datetime' },
+          { name: 'value', type: 'number', hint: 'unsigned' },
         ],
         rows: 0,
         isComplete: true,
@@ -323,9 +323,9 @@ describe('DBTimeChart', () => {
       group: `g${i}`,
     }));
     const highCardinalityMeta = [
-      { name: 'timestamp', type: 'DateTime' },
-      { name: 'value', type: 'UInt64' },
-      { name: 'group', type: 'String' },
+      { name: 'timestamp', type: 'string', hint: 'datetime' },
+      { name: 'value', type: 'number', hint: 'unsigned' },
+      { name: 'group', type: 'string' },
     ];
 
     const groupByConfig = {
@@ -580,8 +580,8 @@ describe('DBTimeChart', () => {
             { ts: 1704067260, count: 17 },
           ],
           meta: [
-            { name: 'ts', type: 'DateTime' },
-            { name: 'count', type: 'UInt64' },
+            { name: 'ts', type: 'string', hint: 'datetime' },
+            { name: 'count', type: 'number', hint: 'unsigned' },
           ],
           rows: 2,
           isComplete: true,
@@ -625,9 +625,9 @@ describe('DBTimeChart', () => {
             { ts: 1704067260, errors: 3, warnings: 8 },
           ],
           meta: [
-            { name: 'ts', type: 'DateTime' },
-            { name: 'errors', type: 'UInt64' },
-            { name: 'warnings', type: 'UInt64' },
+            { name: 'ts', type: 'string', hint: 'datetime' },
+            { name: 'errors', type: 'number', hint: 'unsigned' },
+            { name: 'warnings', type: 'number', hint: 'unsigned' },
           ],
           rows: 2,
           isComplete: true,

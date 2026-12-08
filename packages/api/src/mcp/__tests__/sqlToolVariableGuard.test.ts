@@ -1,6 +1,6 @@
-// Unit test for the clickstack_sql input guard that rejects the variable
+// Unit test for the cbt_sql input guard that rejects the variable
 // macros. Mocks runConfigTile so the accepted cases prove "the guard let this
-// through" without needing ClickHouse: the guard returns before any query, so
+// through" without needing Couchbase: the guard returns before any query, so
 // whether runConfigTile was called is exactly the signal under test.
 
 const mockRunConfigTile = jest.fn();
@@ -69,7 +69,7 @@ describe('cbt_sql variable macro guard', () => {
 
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain('only resolve for a tile on a dashboard');
-    // The point of rejecting up front: ClickHouse never sees the literal
+    // The point of rejecting up front: the query service never sees the literal
     // macro text, so the agent gets this instead of a syntax error on '$'.
     expect(mockRunConfigTile).not.toHaveBeenCalled();
   });

@@ -147,7 +147,7 @@ describe('MCP Dashboard Tools - cbt_query_tiles', () => {
           displayType: 'table',
           connectionId,
           sourceId,
-          // Upstream reads a column that does not exist, a ClickHouse error.
+          // Upstream reads a column that does not exist, an error.
           // SQL++ would read it as MISSING; the MCP unknown-column check
           // (Q53) rejects it against the OTel schema instead.
           sqlTemplate:
@@ -443,7 +443,7 @@ describe('MCP Dashboard Tools - cbt_query_tiles', () => {
 
       expect(result.isError).toBeFalsy();
       const parsed = JSON.parse(getFirstText(result));
-      // Before variables were threaded in, the macro text reached ClickHouse
+      // Before variables were threaded in, the macro text reached Couchbase
       // verbatim and this came back as a syntax error.
       expect(parsed.summary).toMatchObject({ total: 1, ok: 1, error: 0 });
     });

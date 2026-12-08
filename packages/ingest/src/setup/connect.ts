@@ -2,7 +2,7 @@ import { SetupError } from '@/setup/errors';
 
 // D30: right after clusterInit (or a password change), ns_server answers REST
 // with the new admin password at once, but the data service (memcached) takes
-// about a second longer to learn it. Measured on enterprise-8.0.3: REST 200 at
+// about a second longer to learn it. Measured on enterprise-8.0.4: REST 200 at
 // +70 ms, SDK connect `AuthenticationFailureError` until roughly +1 s. A setup
 // that connects in that window fails. Retry only that error, with bounded
 // backoff, so a genuinely wrong password still fails within the deadline.

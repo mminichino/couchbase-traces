@@ -17,6 +17,19 @@
 #   CBT_DEV_SLOT=5 . scripts/dev-env.sh
 # ---------------------------------------------------------------------------
 
+# The root .env is untracked and holds generated secrets; create it on a clean
+# clone (an existing one is never touched).
+"${BASH_SOURCE[0]%/*}/dev-env-init.sh" || return 1
+
+# The dev API accepts the collector's ingestion key, which compose reads from
+# .env. Export the same value so both sides agree (dotenv does not override it).
+if [ -z "${CBT_API_KEY:-}" ] && [ -f "${BASH_SOURCE[0]%/*}/../.env" ]; then
+  CBT_API_KEY=$(sed -n 's/^CBT_API_KEY=//p' "${BASH_SOURCE[0]%/*}/../.env" | tail -n 1)
+fi
+export CBT_API_KEY
+INGESTION_API_KEY="$CBT_API_KEY"
+export INGESTION_API_KEY
+
 # shellcheck source=./slots.sh
 . "${BASH_SOURCE[0]%/*}/slots.sh"
 cbt_dev_ports

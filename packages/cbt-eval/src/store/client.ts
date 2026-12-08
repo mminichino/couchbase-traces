@@ -44,7 +44,7 @@ function parseEvalStoreErrorBody(text: string): Error {
       type: match.groups.type,
     });
   }
-  return new Error(text.trim() || 'ClickHouse request failed');
+  return new Error(text.trim() || 'eval store request failed');
 }
 
 export function createEvalStoreClient(

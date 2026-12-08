@@ -1,7 +1,7 @@
 /**
  * D10: page query shapes that only the query engine rejects (syntax errors on
  * dotted aliases and parenthesized IN lists, 4210 on reused select aliases,
- * unknown CRC32). Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * unknown CRC32). Requires test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import { setChartSelectsAlias } from '@/core/chartConfig';
 import { crc32 } from '@/couchbase/fn/scalar';
@@ -262,8 +262,7 @@ describe('D10 /llm and /sessions select aliases on a live cluster', () => {
       ],
       groupBy: 'Service',
     });
-    // count() is UInt64 upstream, which ClickHouse JSON quotes; the ratio is
-    // a Float64 and stays a number.
+    // Counts come back as quoted strings; the ratio stays a number.
     expect(rows).toEqual([
       expect.objectContaining({
         Service: 'api',

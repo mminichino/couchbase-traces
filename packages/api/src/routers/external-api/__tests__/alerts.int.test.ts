@@ -2811,7 +2811,7 @@ describe('External API Alerts', () => {
           {
             timestamp: errorTimestamp,
             type: AlertErrorType.QUERY_ERROR,
-            message: 'ClickHouse returned 500',
+            message: 'Query service returned 500',
           },
         ],
       });
@@ -2825,7 +2825,7 @@ describe('External API Alerts', () => {
         AlertErrorType.QUERY_ERROR,
       );
       expect(res.body.data.executionErrors[0].message).toBe(
-        'ClickHouse returned 500',
+        'Query service returned 500',
       );
       expect(res.body.data.executionErrors[0].timestamp).toBe(
         errorTimestamp.toISOString(),

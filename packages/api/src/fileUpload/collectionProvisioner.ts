@@ -74,6 +74,15 @@ export function isTransientDdlError(err: unknown): boolean {
   return TRANSIENT_DDL_ERROR.test(errorText(err));
 }
 
+const INDEX_NOT_FOUND = /index not found|\bindex_not_found\b/i;
+
+function isIndexNotFound(err: unknown): boolean {
+  return (
+    (err instanceof Error && err.name === 'IndexNotFoundError') ||
+    INDEX_NOT_FOUND.test(errorText(err))
+  );
+}
+
 const defaultSleep = (ms: number) =>
   new Promise<void>(resolve => setTimeout(resolve, ms));
 
@@ -206,7 +215,14 @@ export async function provisionUploadCollection(
   await runDdl(
     `CREATE INDEX IF NOT EXISTS ${quoteIdent(UPLOAD_TS_INDEX_NAME)} ON ${ksSql}(${quoteIdent(opts.timestampField)} DESC)`,
   );
-  await runDdl(`DROP PRIMARY INDEX IF EXISTS ON ${ksSql}`);
+  // A just-created collection has no primary index. On a slow cluster the index
+  // service can answer "index not found" even with IF EXISTS, which already
+  // means there is nothing to drop.
+  try {
+    await runDdl(`DROP PRIMARY INDEX IF EXISTS ON ${ksSql}`);
+  } catch (err) {
+    if (!isIndexNotFound(err)) throw err;
+  }
 
   await poll(
     'INDEX_NOT_ONLINE',

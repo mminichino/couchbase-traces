@@ -18,7 +18,7 @@ import { callTool, createTestClient, getFirstText } from './mcpTestUtils';
 
 const TOOL = 'cbt_service_health';
 const HOUR = 60 * 60 * 1000;
-// ClickHouse is shared across tests and files, so scope every query to this
+// The telemetry bucket is shared across tests and files, so scope every query to this
 // run's services.
 const RUN = `sh${Date.now()}`;
 const svc = (name: string) => `${RUN}-${name}`;

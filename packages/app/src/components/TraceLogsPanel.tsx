@@ -124,7 +124,7 @@ export default function TraceLogsPanel({
   // string's own; `select` also seeds the page's SELECT input, which is blank
   // without it.
   // `router.basePath` rather than a root-relative path: a hard navigation isn't
-  // prefixed for the /clickstack build the way `next/link` would be.
+  // prefixed for non-root base paths the way `next/link` would be.
   const searchUrl = `${router.basePath}/search?${new URLSearchParams({
     source: logSource.id,
     select: encodeURIComponent(logSource.defaultTableSelectExpression),

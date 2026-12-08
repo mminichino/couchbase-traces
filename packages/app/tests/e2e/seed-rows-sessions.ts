@@ -2,7 +2,7 @@
  * Rows the upstream E2E seed writes that the Couchbase seed lacked (D15 and
  * the gaps found alongside it): legacy `rum.sessionId` sessions and their
  * spans, the cross-trace span-link pair, and the parsed-JSON Body log. Same
- * generators and values as upstream `seed-clickhouse.ts`, built as documents.
+ * generators and values as the original seeds, built as documents.
  */
 import { JSON_BODY_LOG, SPAN_LINK_SEED } from './seed-data';
 

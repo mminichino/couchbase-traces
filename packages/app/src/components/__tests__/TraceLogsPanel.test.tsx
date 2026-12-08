@@ -229,7 +229,7 @@ describe('TraceLogsPanel', () => {
 
   it("prefixes the link with the deployment's base path", () => {
     // A hard navigation isn't prefixed the way `next/link` would be, and the
-    // ClickHouse build mounts the app under /clickstack.
+    // A non-root base path mounts the app under a prefix.
     mockBasePath = '/couchbase-traces';
     renderPanel();
 

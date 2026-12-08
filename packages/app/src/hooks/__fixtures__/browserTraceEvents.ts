@@ -64,7 +64,7 @@ export const timingResult = {
       },
     },
   ],
-  meta: [{ name: 'timestamp', type: 'DateTime64(9)' }],
+  meta: [{ name: 'timestamp', type: 'string', hint: 'datetime' }],
 };
 
 export const clickResult = {
@@ -81,10 +81,10 @@ export const clickResult = {
     },
   ],
   meta: [
-    { name: 'timestamp', type: 'DateTime64(9)' },
-    { name: 'event_name', type: 'String' },
-    { name: 'session_id', type: 'String' },
-    { name: 'body', type: 'String' },
-    { name: 'attributes', type: 'Map(LowCardinality(String), String)' },
+    { name: 'timestamp', type: 'string', hint: 'datetime' },
+    { name: 'event_name', type: 'string' },
+    { name: 'session_id', type: 'string' },
+    { name: 'body', type: 'string' },
+    { name: 'attributes', type: 'object', hint: 'map' },
   ],
 };

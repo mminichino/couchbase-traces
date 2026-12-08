@@ -55,7 +55,7 @@ test.describe('Saved Search Functionality', () => {
     async () => {
       /**
        * Saving used to leave the page through `window.location`, which reloads
-       * the whole app and 404s on the static ClickStack export, where
+       * the whole app and 404s on the static export, where
        * /search/<id> has no exported document.
        */
       await searchPage.performSearch('ServiceName:frontend');

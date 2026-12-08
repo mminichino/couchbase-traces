@@ -95,6 +95,7 @@ export const APP_COLLECTIONS = [
   'preset_dashboard_filters',
   'data_tasks',
   'upload_jobs',
+  'upload_chunks',
   'report_jobs',
   'report_chunks',
   'auth_providers',

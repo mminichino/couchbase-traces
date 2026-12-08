@@ -15,7 +15,7 @@ function chunkRows(
   const size = Math.ceil(body.length / total);
   return Array.from({ length: total }, (_, i) => ({
     b: body.slice(i * size, (i + 1) * size),
-    ck: String(i + 1), // ClickHouse map values come back as strings
+    ck: String(i + 1), // map values come back as strings
     tcks: String(total),
     ev: String(eventId),
     ts,
@@ -65,8 +65,8 @@ describe('createRrwebChunkAssembler', () => {
   });
 
   it('reassembles multi-chunk events arriving out of order', () => {
-    // The regression from ClickHouse/ClickStack#2569: all chunks of an event
-    // share one timestamp, so ClickHouse may return them in any order.
+    // The regression: all chunks of an event
+    // share one timestamp, so the query may return them in any order.
     const { assembler, events, errors } = makeAssembler();
     const event = { type: 2, timestamp: 4, data: { text: 'y'.repeat(500) } };
     const rows = chunkRows(event, 4, 9);
@@ -211,7 +211,7 @@ describe('createRrwebChunkAssembler', () => {
   });
 
   it('keys large event ids from newer SDKs without losing precision', () => {
-    // clickstack-browser 1.2.1 starts event numbers at a random value below
+    // browser SDK 1.2.1 starts event numbers at a random value below
     // 2^52, which needs more than 32 bits.
     const { assembler, events, errors } = makeAssembler();
     const eventA = { type: 2, timestamp: 1, data: { text: 'j'.repeat(300) } };

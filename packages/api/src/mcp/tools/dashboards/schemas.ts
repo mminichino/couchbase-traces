@@ -1,6 +1,6 @@
 // prose-lint: allow-file
 // MCP tool descriptions intentionally use the established en-dash
-// separator (e.g. "Source ID – call clickstack_list_sources") for LLM
+// separator (e.g. "Source ID – call cbt_list_sources") for LLM
 // readability. Reformatting all separators is out of scope here.
 import {
   AggregateFunctionSchema,
@@ -313,8 +313,8 @@ const mcpTileSelectItemSchema = z
           'delta over each bucket instead of the raw gauge value.',
       ),
     // The REST v2 dialect's spelling of the same flag. Accepted so a select
-    // item read back from the external API (or clickstack_get_alert /
-    // clickstack_get_dashboard, which emit the REST dialect) can be resent
+    // item read back from the external API (or cbt_get_alert /
+    // cbt_get_dashboard, which emit the REST dialect) can be resent
     // verbatim without silently clearing the delta flag; normalized onto
     // `isDelta` in the transform below.
     periodAggFn: z

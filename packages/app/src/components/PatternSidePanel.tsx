@@ -73,8 +73,8 @@ export default function PatternSidePanel({
 
   const getRowWhere = useRowWhere({
     meta: [
-      { name: 'body', type: 'String' },
-      { name: 'ts', type: 'DateTime64(9)' },
+      { name: 'body', type: 'string' },
+      { name: 'ts', type: 'string', hint: 'datetime' },
     ],
     aliasMap: {
       body: bodyValueExpression,

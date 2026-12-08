@@ -1,6 +1,6 @@
 /**
  * SQL++ forms of the raw SQL tile templates upstream's specs type in
- * ClickHouse SQL. Raw SQL tiles run as written, so on Couchbase they are
+ * the original SQL dialect. Raw SQL tiles run as written, so on Couchbase they are
  * SQL++: the E2E Logs collection, `COUNT(*)`, and the time-range parameters
  * as `$startDateMilliseconds` / `$endDateMilliseconds` / `$intervalSeconds`
  * (`couchbase/render/macros.ts`) compared against `STR_TO_MILLIS(Timestamp)`.

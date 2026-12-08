@@ -1,6 +1,6 @@
 /**
  * Shared setup for the renderer tests that run against the cluster started by
- * port/couchbase-test/run.sh (CBT_TEST_COUCHBASE_*). Collections live in
+ * test/harness/couchbase/run.sh (CBT_TEST_COUCHBASE_*). Collections live in
  * `test`.`app`; every suite seeds its own.
  */
 import type { ChartConfigWithOptDateRangeEx } from '@/core/chartConfig';
@@ -29,7 +29,7 @@ const ADMIN_PASSWORD =
   process.env.CBT_TEST_COUCHBASE_ADMIN_PASSWORD || 'cbt-test-admin';
 
 /**
- * `CBT_TEST_COUCHBASE_REQUIRED`: `1` (port/couchbase-test/run.sh) fails the
+ * `CBT_TEST_COUCHBASE_REQUIRED`: `1` (test/harness/couchbase/run.sh) fails the
  * run when the cluster is unreachable; `0` (make ci-int, make dev-int, CI's
  * int job) skips without probing, because those stacks have no `test` bucket;
  * unset probes and skips with a warning.
@@ -45,7 +45,7 @@ export function liveMode(
 }
 
 export function intentionalSkipNotice(suite: string): string {
-  return `${suite}: skipped on purpose (CBT_TEST_COUCHBASE_REQUIRED=0); it runs in port/couchbase-test/run.sh.`;
+  return `${suite}: skipped on purpose (CBT_TEST_COUCHBASE_REQUIRED=0); it runs in test/harness/couchbase/run.sh.`;
 }
 
 export const ks = (c: string) => `\`test\`.\`app\`.\`${c}\``;
@@ -77,7 +77,7 @@ export async function probeLive(
   }
   const probe = await testConnection(conn, 15000);
   if (probe.success) return true;
-  const msg = `${suite} skipped: ${conn.host} is unreachable (${probe.error.code}: ${probe.error.message}). Start it with port/couchbase-test/run.sh.`;
+  const msg = `${suite} skipped: ${conn.host} is unreachable (${probe.error.code}: ${probe.error.message}). Start it with test/harness/couchbase/run.sh.`;
   if (mode === 'required') throw new Error(msg);
   console.warn(msg);
   return false;

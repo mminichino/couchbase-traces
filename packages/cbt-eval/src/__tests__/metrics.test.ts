@@ -320,7 +320,7 @@ describe('metric generation determinism + anchoring', () => {
   });
 });
 
-describe('metric → ClickHouse row mappers', () => {
+describe('metric → SQL row mappers', () => {
   it('gauge maps to a second-resolution DateTime + empty exemplars', () => {
     const row = __metricMappers.gauge(
       makeGauge({

@@ -1,6 +1,6 @@
 /**
  * Phase 7a: crafted exponential-histogram points vs reference implementation.
- * Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * Requires test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import type { CouchbaseConnectionConfig } from '@/couchbase/node';
 import { clusterCache, CouchbaseNodeClient } from '@/couchbase/node';

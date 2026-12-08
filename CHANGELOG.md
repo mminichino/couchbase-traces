@@ -1,6 +1,84 @@
 # Couchbase Traces Changelog
 
-Release-level highlights. Upstream history is in docs/upstream/CHANGELOG.md.
+Release-level highlights.
+
+## v1.3.0 — 2026-12-08
+
+<!-- cbt-release-notes version=1.3.0 inputs=v130-release -->
+
+**Couchbase Traces 1.3.0**
+
+Multi-replica correctness, SQL++ column types on the wire, secrets hygiene, and
+an internal identity cleanup. Requires Couchbase Server Enterprise 8.0 or later.
+Upgrades from 1.2.x are supported: the new `upload_chunks` collection (metadata
+schema version 8) and the two audit-log indexes are created by the existing
+provisioning paths (`couchbase-init`, the Helm setup job, or
+`CBT_METADATA_AUTO_PROVISION`).
+
+### ⚠️ Breaking changes
+
+- **Query response column types are SQL++ types.** Query results, external API
+  v2, MCP tools, the CLI and the app now describe each column with `type` (a
+  SQL++ `TYPE()` value such as `number`, `string`, `object` or `array`), an
+  optional `hint` (`integer`, `unsigned`, `float`, `datetime`, `map` or
+  `category`) and `items` for arrays and maps. The old type strings (`UInt64`,
+  `Float64`, `Nullable(...)`, `LowCardinality(...)`) are gone. API v2 and MCP
+  clients that parse `type` must switch to the new vocabulary.
+- **Audit log paging uses a cursor.** `GET /security/audit-logs` takes an opaque
+  `cursor` and returns `nextCursor` while `hasMore`; `offset` is removed. The
+  time window and actor filters now run in the database, so results no longer
+  depend on how many newer rows exist.
+- **`.env` is no longer tracked.** Create it with `scripts/dev-env-init.sh`,
+  which copies `.env.example` and replaces every `CHANGE_ME_*` value with a
+  random secret. It never overwrites an existing file. Updating an existing
+  checkout removes the previously tracked `.env`, so run the script afterwards;
+  deployments that used the old file should rotate its fixed development tokens.
+- **Audit log indexes.** `ix_audit_team_ts` and `ix_audit_ts` are replaced by
+  `ix_audit_team_ts_id` and `ix_audit_ts_id`. The old indexes are no longer used
+  and can be dropped.
+
+### ✨ Features and fixes
+
+- **Privilege changes reach every replica at once.** A shared epoch counter in
+  `cbt_meta` invalidates the privilege cache on all API replicas when a role,
+  team or membership changes, instead of waiting out `CBT_RBAC_CACHE_TTL_MS`. If
+  the counter cannot be read, replicas fall back to the TTL and log a
+  rate-limited warning.
+- **Chunked uploads work with any number of replicas.** Chunks are staged in the
+  new `upload_chunks` collection (7-day `maxTTL`) instead of local disk, so any
+  replica can serve any chunk. `local` staging remains available for
+  single-replica installs. See `DEPLOY.md` for sizing.
+- **By-query tasks see recent writes.** Every page of the id scan behind
+  `_update_by_query` uses `RequestPlus` (it used `NotBounded` after the first
+  page), so a document written just before or by the task is not missed.
+- **Role deletion and audit log paging are complete.** Deleting a role pages
+  through every team, membership and virtual user instead of the first 1,000;
+  the audit log is paged by key with a Load more button in the security tab.
+- **Reporter sandbox.** Seccomp and AppArmor profiles for the reporter image,
+  with a CI check that renders a PDF under them. The Helm chart defaults the
+  reporter to `seccompProfile: RuntimeDefault`.
+- **Couchbase Node SDK 4.8.0** in the API, ingest service and common-utils.
+- **Couchbase Server Enterprise 8.0.4** is the pinned dev and CI image.
+- **Flaky test fix (D34).** The Data API password-auth rate-limit test no longer
+  times out on CI runners.
+
+### 🧹 Internal
+
+- Self-telemetry (`packages/otel-node`, `packages/app/src/telemetry`) is
+  first-party code written from `docs/telemetry.md`. `NOTICE` and `licenses/`
+  are removed; `LICENSE` is the only attribution file.
+- The Lucene query parser is first-party (`packages/common-utils/src/lucene`).
+- Dead legacy-dialect code, constants, error classes, comments and test fixtures
+  are removed. Live test harnesses moved to `test/harness/`; historical specs,
+  plans and notes moved to `docs/history/`.
+- The naming guard now covers legacy product names in file contents, file names
+  and `yarn.lock` package names, with a stale-allowlist check.
+
+### Images
+
+`ghcr.io/mminichino/couchbase-traces`, `-ingest`, `-reporter` and
+`-otel-collector`, tagged `1.3.0`, `1.3`, `1` and `latest`; Helm chart
+`couchbase-traces-1.3.0`.
 
 ## v1.2.2 — 2026-12-07
 

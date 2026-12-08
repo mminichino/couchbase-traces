@@ -104,7 +104,7 @@ describe('Single Invocation Alert Test', () => {
     // Create team
     const team = await createTeam({ name: 'Test Team' });
 
-    // Create connection to ClickHouse
+    // Create connection to Couchbase
     const connection = await seedConnection({
       host: TEST_COUCHBASE_CONNECTION.host,
       kind: 'couchbase',
@@ -253,7 +253,7 @@ describe('Single Invocation Alert Test', () => {
     expect(messageBody).toContain('isLive=false');
   });
 
-  it('should include saved search filters in alert ClickHouse query', async () => {
+  it('should include saved search filters in alert Couchbase query', async () => {
     jest.spyOn(slack, 'postMessageToWebhook').mockResolvedValue(null as any);
 
     const team = await createTeam({ name: 'Test Team' });
@@ -792,10 +792,10 @@ describe('Single Invocation Alert Test', () => {
     const mockMetadata = {
       getColumn: jest.fn().mockImplementation(({ column }) => {
         const columnMap = {
-          ServiceName: { name: 'ServiceName', type: 'String' },
-          Timestamp: { name: 'Timestamp', type: 'DateTime' },
-          SeverityText: { name: 'SeverityText', type: 'String' },
-          Body: { name: 'Body', type: 'String' },
+          ServiceName: { name: 'ServiceName', type: 'string' },
+          Timestamp: { name: 'Timestamp', type: 'string', hint: 'datetime' },
+          SeverityText: { name: 'SeverityText', type: 'string' },
+          Body: { name: 'Body', type: 'string' },
         };
         return Promise.resolve(columnMap[column]);
       }),

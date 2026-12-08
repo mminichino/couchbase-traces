@@ -491,7 +491,7 @@ describe('RawLogTable', () => {
       expect(onRowDetailsClick).toHaveBeenCalledTimes(1);
     });
 
-    // The ClickHouse dashboard's slow-query list renders inline details with no
+    // A dashboard's slow-query list renders inline details with no
     // side panel behind them.
     it('expands inline regardless of the preference when there is no side panel', async () => {
       renderTable(<RawLogTable {...baseProps} />, 'sidePanel');
@@ -787,7 +787,7 @@ describe('appendSelectWithAdditionalKeys', () => {
     });
   });
 
-  // Tests matching the actual ClickHouse schemas in docker/otel-collector/schema/seed/
+  // Tests matching the actual OTel table schemas
 
   it('otel_logs schema: ORDER BY (toStartOfFiveMinutes(Timestamp), ServiceName, Timestamp), PARTITION BY toDate(Timestamp)', () => {
     const result = appendSelectWithAdditionalKeys(
@@ -1021,7 +1021,7 @@ describe('useConfigWithAdditionalSelect', () => {
         partition_key: 'toDate(TimestampTime)',
         engine: 'SharedMergeTree',
         engine_full:
-          "SharedMergeTree('/clickhouse/tables/{uuid}/{shard}', '{replica}') PARTITION BY toDate(TimestampTime) PRIMARY KEY (ServiceName, TimestampTime) ORDER BY (ServiceName, TimestampTime, Timestamp) SETTINGS index_granularity = 8192, ttl_only_drop_parts = 1",
+          "SharedMergeTree('/tables/{uuid}/{shard}', '{replica}') PARTITION BY toDate(TimestampTime) PRIMARY KEY (ServiceName, TimestampTime) ORDER BY (ServiceName, TimestampTime, Timestamp) SETTINGS index_granularity = 8192, ttl_only_drop_parts = 1",
       },
     });
     mockUseColumns.mockReturnValue({ data: [] });
@@ -1050,7 +1050,7 @@ describe('useConfigWithAdditionalSelect', () => {
     mockMetadata({
       engineFull:
         'MergeTree ORDER BY Timestamp SETTINGS enable_block_offset_column = 1',
-      columns: [{ name: '__cbt_pk_id', type: 'String' }],
+      columns: [{ name: '__cbt_pk_id', type: 'string' }],
     });
 
     const { result } = renderHook(() =>
@@ -1067,7 +1067,7 @@ describe('useConfigWithAdditionalSelect', () => {
     mockMetadata({
       engineFull:
         'MergeTree ORDER BY Timestamp SETTINGS enable_block_number_column = 1, enable_block_offset_column = 1',
-      columns: [{ name: '__cbt_pk_id', type: 'String' }],
+      columns: [{ name: '__cbt_pk_id', type: 'string' }],
     });
 
     const { result } = renderHook(() =>
@@ -1084,7 +1084,7 @@ describe('useConfigWithAdditionalSelect', () => {
     mockMetadata({
       engineFull:
         'MergeTree ORDER BY Timestamp SETTINGS index_granularity = 8192',
-      columns: [{ name: '__cbt_pk_id', type: 'String' }],
+      columns: [{ name: '__cbt_pk_id', type: 'string' }],
     });
 
     const { result } = renderHook(() =>

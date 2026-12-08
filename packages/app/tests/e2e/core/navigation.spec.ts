@@ -264,7 +264,7 @@ test.describe('Navigation', { tag: ['@core'] }, () => {
       // at that release's tag — main's changelog describes whatever has shipped
       // since, which a deployment behind main is not running.
       // Couchbase Traces tags releases `v<version>` (port-notes B9), not
-      // upstream's `@hyperdx/app@<version>` changeset tags.
+      // scoped-package `@<scope>/app@<version>` changeset tags.
       await expect(
         drawer.getByTestId('whats-new-counts').first(),
       ).toHaveAttribute(

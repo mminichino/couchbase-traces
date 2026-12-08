@@ -199,7 +199,7 @@ describe('MCP Trace Tools', () => {
     });
   });
 
-  // ─── clickstack_trace_waterfall ───────────────────────────────────────────────
+  // ─── cbt_trace_waterfall ───────────────────────────────────────────────
 
   describe('cbt_trace_waterfall', () => {
     it('should return error for non-existent source', async () => {
@@ -241,7 +241,7 @@ describe('MCP Trace Tools', () => {
 
     describe('with seeded trace data', () => {
       // Use unique names to avoid collisions with other test suites —
-      // otel_traces is NOT truncated between tests (see clearClickhouseTables).
+      // otel_traces is NOT truncated between tests.
       const TRACE_ID = 'aaaabbbbccccddddeeeeffffgggghhhh';
       const ROOT_SPAN_ID = '1111111111111111';
       const CHILD_A_SPAN_ID = '2222222222222222';
@@ -1054,7 +1054,7 @@ describe('MCP Trace Tools', () => {
     });
   });
 
-  // ─── clickstack_trace_top_time_consuming_operations ───────────────────────────
+  // ─── cbt_trace_top_time_consuming_operations ───────────────────────────
 
   describe('cbt_trace_top_time_consuming_operations', () => {
     it('should return error for non-existent source', async () => {
@@ -1121,7 +1121,7 @@ describe('MCP Trace Tools', () => {
 
     describe('with seeded trace data', () => {
       // Use unique names to avoid collisions with other test suites —
-      // otel_traces is NOT truncated between tests (see clearClickhouseTables).
+      // otel_traces is NOT truncated between tests.
       const TRACE_ID_1 = 'aaaa1111bbbb2222cccc3333dddd4444';
       const TRACE_ID_2 = 'eeee5555ffff6666aaaa7777bbbb8888';
       const PARENT_SVC = 'trc-test-api-gateway';
@@ -1362,7 +1362,7 @@ describe('MCP Trace Tools', () => {
       it.each([
         ['client request timeout', new Error('Timeout error.')],
         [
-          'ClickHouse TIMEOUT_EXCEEDED',
+          'query TIMEOUT_EXCEEDED',
           new CodedQueryError({
             code: '159',
             type: 'TIMEOUT_EXCEEDED',

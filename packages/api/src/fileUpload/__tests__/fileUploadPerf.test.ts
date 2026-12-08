@@ -10,10 +10,8 @@ import {
   startUploadJobExecution,
   waitForUploadJob,
 } from '@/fileUpload/jobRunner';
-import {
-  createUploadSession,
-  getSessionPayloadPath,
-} from '@/fileUpload/tempStorage';
+import { localPayloadPath } from '@/fileUpload/staging';
+import { createUploadSession } from '@/fileUpload/tempStorage';
 import {
   createMemoryStore,
   type MemoryStore,
@@ -33,6 +31,7 @@ describe('Phase A6 100 MB NDJSON streaming import performance', () => {
   beforeEach(async () => {
     await fsp.mkdir(baseTmp, { recursive: true });
     tmpDir = await fsp.mkdtemp(path.join(baseTmp, 'perf-'));
+    process.env.CBT_UPLOAD_STAGING = 'local';
     process.env.CBT_UPLOAD_TEMP_DIR = tmpDir;
     process.env.CBT_UPLOAD_MAX_BYTES = String(200 * 1024 * 1024);
     process.env.CBT_UPLOAD_BATCH_SIZE = '2000';
@@ -41,6 +40,7 @@ describe('Phase A6 100 MB NDJSON streaming import performance', () => {
 
   afterEach(async () => {
     setUploadWriterFactoryForTests(null);
+    delete process.env.CBT_UPLOAD_STAGING;
     delete process.env.CBT_UPLOAD_TEMP_DIR;
     delete process.env.CBT_UPLOAD_MAX_BYTES;
     delete process.env.CBT_UPLOAD_BATCH_SIZE;
@@ -98,7 +98,7 @@ describe('Phase A6 100 MB NDJSON streaming import performance', () => {
       totalBytes: exactBytes,
     });
 
-    const payloadPath = getSessionPayloadPath(session.sessionId);
+    const payloadPath = localPayloadPath(session.sessionId);
     const chunkRows = 2000;
     const chunkBuf = Buffer.from(sampleLine.repeat(chunkRows), 'utf8');
     await new Promise<void>((resolve, reject) => {

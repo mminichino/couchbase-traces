@@ -1,3 +1,15 @@
+import {
+  arrayOf,
+  BOOLEAN_TYPE,
+  type ColumnType,
+  DATETIME_TYPE,
+  FLOAT_TYPE,
+  INTEGER_TYPE,
+  isMapColumn,
+  MAP_TYPE,
+  OBJECT_TYPE,
+  STRING_TYPE,
+} from '@/couchbase/columnType';
 import { isIsoDateTime } from '@/couchbase/inferMeta';
 
 export type InferredField = {
@@ -34,41 +46,39 @@ export function parseInfer(result: unknown): InferredField[] {
 export function inferredToColumnType(
   field: InferredField,
   childFields: InferredField[],
-): string {
-  const types = field.types.filter(t => t !== 'missing');
-  const nullable = types.includes('null');
-  const concrete = types.filter(t => t !== 'null');
-  if (concrete.length === 0) return 'Nullable(String)';
-  if (concrete.length > 1) {
-    return nullable ? 'Nullable(String)' : 'String';
-  }
-  const type = wrap(columnType(concrete[0], field, childFields), nullable);
-  return type;
+): ColumnType {
+  const concrete = field.types.filter(t => t !== 'missing' && t !== 'null');
+  if (concrete.length === 0) return { type: 'null' };
+  if (concrete.length > 1) return STRING_TYPE;
+  return columnType(concrete[0], field, childFields);
+}
+
+function holdsObjects(t: ColumnType): boolean {
+  return t.type === 'object' || (t.items != null && holdsObjects(t.items));
 }
 
 function columnType(
   type: string,
   field: InferredField,
   childFields: InferredField[],
-): string {
+): ColumnType {
   if (type === 'string') {
     const samples = field.samples.filter(
       (s): s is string => typeof s === 'string',
     );
-    if (samples.length > 0 && samples.every(isIsoDateTime)) {
-      return "DateTime64(9, 'UTC')";
-    }
-    return 'String';
+    return samples.length > 0 && samples.every(isIsoDateTime)
+      ? DATETIME_TYPE
+      : STRING_TYPE;
   }
   if (type === 'number') {
     const nums = field.samples.filter(
       (s): s is number => typeof s === 'number',
     );
     return nums.length > 0 && nums.every(n => Number.isInteger(n))
-      ? 'Int64'
-      : 'Float64';
+      ? INTEGER_TYPE
+      : FLOAT_TYPE;
   }
-  if (type === 'boolean') return 'Bool';
+  if (type === 'boolean') return BOOLEAN_TYPE;
   if (type === 'object') {
     const children = childFields.filter(
       c =>
@@ -78,7 +88,7 @@ function columnType(
     const allStrings =
       children.length > 0 &&
       children.every(c => c.types.every(t => t === 'string' || t === 'null'));
-    return allStrings ? 'Map(String, String)' : 'JSON';
+    return allStrings ? MAP_TYPE : OBJECT_TYPE;
   }
   if (type === 'array') {
     const item = childFields.find(
@@ -87,30 +97,17 @@ function columnType(
         c.path.at(-1) === '[]' &&
         samePrefix(c.path, field.path),
     );
-    if (!item) return 'Array(JSON)';
+    if (!item) return arrayOf(OBJECT_TYPE);
     const inner = inferredToColumnType(
       item,
       childFields.filter(c => c.path[field.path.length] === '[]'),
     );
-    if (inner === 'JSON' || inner.includes('JSON') || inner.startsWith('Map')) {
-      return 'Array(JSON)';
+    if (holdsObjects(inner) || isMapColumn(inner)) {
+      return arrayOf(OBJECT_TYPE);
     }
-    return `Array(${inner.replace(/^Nullable\((.*)\)$/, '$1')})`;
+    return arrayOf(inner);
   }
-  return 'String';
-}
-
-function wrap(type: string, nullable: boolean): string {
-  if (!nullable) return type;
-  if (
-    type.startsWith('Array(') ||
-    type.startsWith('Map(') ||
-    type === 'JSON' ||
-    type.startsWith('Nullable(')
-  ) {
-    return type;
-  }
-  return `Nullable(${type})`;
+  return STRING_TYPE;
 }
 
 function unwrap(result: unknown): InferNode[] {

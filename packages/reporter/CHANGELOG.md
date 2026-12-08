@@ -1,5 +1,11 @@
 # @couchbase-traces/reporter
 
+## 1.3.0
+
+### Minor Changes
+
+- Add seccomp and AppArmor profiles and a sandbox CI check.
+
 ## 1.2.2
 
 ### Patch Changes

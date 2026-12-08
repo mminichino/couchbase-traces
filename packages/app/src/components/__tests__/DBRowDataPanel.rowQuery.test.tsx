@@ -14,7 +14,7 @@ jest.mock('@/query', () => ({
   useDataClient: () => ({ queryChartConfig: mockQueryChartConfig }),
 }));
 jest.mock('@/couchbase/connection', () => ({
-  useConnectionKind: () => 'clickhouse',
+  useConnectionKind: () => 'couchbase',
 }));
 jest.mock('@/hooks/useMetadata', () => ({
   useColumns: () => ({ data: undefined, isLoading: false }),
@@ -54,7 +54,7 @@ const DATE_RANGE: [Date, Date] = [
 
 const found: ResponseJSON<Record<string, unknown>> = {
   data: [{ Body: 'hello' }],
-  meta: [{ name: 'Body', type: 'String' }],
+  meta: [{ name: 'Body', type: 'string' }],
   rows: 1,
 };
 

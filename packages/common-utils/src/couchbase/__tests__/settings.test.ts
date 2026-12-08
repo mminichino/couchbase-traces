@@ -140,7 +140,7 @@ describe('resolveQueryOptions other options', () => {
     ).toThrow(CouchbaseQueryError);
   });
 
-  it('logs ignored ClickHouse settings once per key', () => {
+  it('logs ignored settings once per key', () => {
     const logger = {
       debug: jest.fn(),
       info: jest.fn(),

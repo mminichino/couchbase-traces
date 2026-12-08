@@ -1,13 +1,26 @@
 /**
- * The OTel collection fields as ingest writes them, with the column types the
- * upstream ClickHouse DDL declares. Ingest builds documents and setup docs
+ * The OTel collection fields as ingest writes them, with their declared column
+ * types. Ingest builds documents and setup docs
  * from these; the describe tools fall back to them for an empty collection,
  * as upstream DESCRIBE TABLE reports DDL columns with zero rows.
  *
  * Plain data, but server-only by convention: the app lint config forbids
  * importing it into the browser bundle.
  */
-import type { ColumnMeta } from '@/query/types';
+import {
+  arrayOf,
+  BOOLEAN_TYPE,
+  CATEGORY_TYPE,
+  type ColumnMeta,
+  type ColumnType,
+  DATETIME_TYPE,
+  FLOAT_TYPE,
+  INTEGER_TYPE,
+  MAP_TYPE,
+  OBJECT_TYPE,
+  STRING_TYPE,
+  UNSIGNED_TYPE,
+} from './columnType';
 
 export type CollectionName =
   | 'otel_logs'
@@ -222,6 +235,37 @@ const FIELDS_BY_COLLECTION: ReadonlyMap<string, readonly FieldSpec[]> = new Map<
 ]);
 
 /**
+ * `columnType` records the upstream DDL type that the model parity tests and
+ * the generated data-model doc compare against; this is the one place it is
+ * read as a column type.
+ */
+function declaredType(f: FieldSpec): ColumnType {
+  switch (f.encoding) {
+    case 'timestamp_ns':
+    case 'timestamp_s':
+      return DATETIME_TYPE;
+    case 'number':
+      if (f.columnType.startsWith('Float')) return FLOAT_TYPE;
+      return f.columnType.startsWith('UInt') ? UNSIGNED_TYPE : INTEGER_TYPE;
+    case 'bool':
+      return BOOLEAN_TYPE;
+    case 'map':
+      return MAP_TYPE;
+    case 'array': {
+      const inner = /^Array\((.*)\)$/.exec(f.columnType)?.[1] ?? '';
+      if (inner.startsWith('Float')) return arrayOf(FLOAT_TYPE);
+      return arrayOf(inner.startsWith('UInt') ? UNSIGNED_TYPE : INTEGER_TYPE);
+    }
+    case 'nested':
+      return arrayOf(OBJECT_TYPE);
+    default:
+      return f.columnType.startsWith('LowCardinality')
+        ? CATEGORY_TYPE
+        : STRING_TYPE;
+  }
+}
+
+/**
  * Declared top-level columns for an OTel collection, or undefined for any
  * other collection. Nested fields are stored as arrays of objects, which is
  * how INFER reports them once documents exist.
@@ -229,13 +273,5 @@ const FIELDS_BY_COLLECTION: ReadonlyMap<string, readonly FieldSpec[]> = new Map<
 export function declaredColumns(collection: string): ColumnMeta[] | undefined {
   const fields = FIELDS_BY_COLLECTION.get(collection);
   if (!fields) return undefined;
-  return fields.map(f => ({
-    codec_expression: '',
-    comment: '',
-    default_expression: '',
-    default_type: '',
-    ttl_expression: '',
-    name: f.name,
-    type: f.encoding === 'nested' ? 'Array(JSON)' : f.columnType,
-  }));
+  return fields.map(f => ({ name: f.name, ...declaredType(f) }));
 }

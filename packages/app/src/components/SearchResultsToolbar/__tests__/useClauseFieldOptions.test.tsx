@@ -12,21 +12,21 @@ jest.mock('@/hooks/useMetadata', () => ({
   useAllFields: jest.fn(),
 }));
 
-const column = (name: string, type: string): ColumnMeta => ({
+const column = (
+  name: string,
+  type: ColumnMeta['type'],
+  hint?: ColumnMeta['hint'],
+): ColumnMeta => ({
   name,
   type,
-  codec_expression: '',
-  comment: '',
-  default_expression: '',
-  default_type: '',
-  ttl_expression: '',
+  ...(hint ? { hint } : {}),
 });
 
 const columns = [
-  column('ServiceName', 'LowCardinality(String)'),
-  column('Timestamp', 'DateTime64(9)'),
-  column('service-name', 'String'),
-  column('my-map', 'Map(String, String)'),
+  column('ServiceName', 'string', 'category'),
+  column('Timestamp', 'string', 'datetime'),
+  column('service-name', 'string'),
+  column('my-map', 'object', 'map'),
 ];
 
 function mockAllFields(
@@ -54,14 +54,15 @@ describe('useClauseFieldOptions', () => {
   it('quotes column names that are not bare identifiers', () => {
     mockAllFields(
       [
-        { path: ['ServiceName'], type: 'String', jsType: JSDataType.String },
+        { path: ['ServiceName'], type: 'string', jsType: JSDataType.String },
         {
           path: ['Timestamp'],
-          type: 'DateTime64(9)',
+          type: 'string',
+          hint: 'datetime',
           jsType: JSDataType.Date,
         },
-        { path: ['service-name'], type: 'String', jsType: JSDataType.String },
-        { path: ['my-map', 'k'], type: 'String', jsType: null },
+        { path: ['service-name'], type: 'string', jsType: JSDataType.String },
+        { path: ['my-map', 'k'], type: 'string', jsType: null },
       ],
       false,
     );

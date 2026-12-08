@@ -50,10 +50,10 @@ describe('phase 6 SQL++', () => {
     const where = await new CouchbaseSearchBuilder('service:"svc-1"', {
       metadata: {
         getColumns: async () => [
-          { name: 'service', type: 'String' },
-          { name: 'attrs', type: 'Map(String, String)' },
-          { name: 'ts', type: "DateTime64(9, 'UTC')" },
-          { name: 'level', type: 'String' },
+          { name: 'service', type: 'string' as const },
+          { name: 'attrs', type: 'object' as const, hint: 'map' as const },
+          { name: 'ts', type: 'string' as const, hint: 'datetime' as const },
+          { name: 'level', type: 'string' as const },
         ],
       },
       tc: {
@@ -79,7 +79,7 @@ describe('phase 6 SQL++', () => {
     const attr = await new CouchbaseSearchBuilder('attrs.host:"host-1"', {
       metadata: {
         getColumns: async () => [
-          { name: 'attrs', type: 'Map(String, String)' },
+          { name: 'attrs', type: 'object' as const, hint: 'map' as const },
         ],
       },
       tc: {

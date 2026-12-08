@@ -5,7 +5,7 @@
 import { keyspace, quoteIdent } from './sqlpp';
 
 /** Raise when a release makes a non-additive document change (plan §2.6). */
-export const METADATA_SCHEMA_VERSION = 7;
+export const METADATA_SCHEMA_VERSION = 8;
 
 export const METADATA_DEFAULTS = {
   bucket: 'cbt_meta',
@@ -41,6 +41,8 @@ export const METADATA_COLLECTIONS = [
   { name: 'preset_dashboard_filters', maxTTL: 0 },
   { name: 'data_tasks', maxTTL: ONE_DAY_S },
   { name: 'upload_jobs', maxTTL: SEVEN_DAYS_S },
+  // Chunk staging for uploads; every write also sets its own, shorter expiry.
+  { name: 'upload_chunks', maxTTL: SEVEN_DAYS_S },
   { name: 'report_jobs', maxTTL: SEVEN_DAYS_S },
   { name: 'report_chunks', maxTTL: SEVEN_DAYS_S },
   { name: 'auth_providers', maxTTL: 0 },
@@ -101,14 +103,16 @@ export const METADATA_INDEXES: readonly MetadataIndexSpec[] = [
     keys: [f('name')],
   },
   {
-    name: 'ix_audit_team_ts',
+    // The document id is a key so the keyset page order
+    // (timestamp DESC, id ASC) is the index order and no sort is needed.
+    name: 'ix_audit_team_ts_id',
     collection: 'audit_logs',
-    keys: [f('teamId'), `${f('timestamp')} DESC`],
+    keys: [f('teamId'), `${f('timestamp')} DESC`, 'META().`id`'],
   },
   {
-    name: 'ix_audit_ts',
+    name: 'ix_audit_ts_id',
     collection: 'audit_logs',
-    keys: [`${f('timestamp')} DESC`, f('action')],
+    keys: [`${f('timestamp')} DESC`, 'META().`id`', f('action')],
   },
   {
     name: 'ix_invites_team',

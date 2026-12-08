@@ -13,7 +13,7 @@ const APP_PORT = process.env.CBT_E2E_APP_PORT || '21300';
 const APP_LOCAL_PORT = process.env.CBT_E2E_APP_LOCAL_PORT || '21200';
 
 // next dev loads .env.development, which sets CBT_API_KEY, so without this the
-// e2e Next server and browser export HyperDX's own telemetry to collector ports that
+// e2e Next server and browser export the app's own telemetry to collector ports that
 // do not exist in e2e. The failed exports add retries and load to parallel runs.
 const NO_SELF_TELEMETRY = 'CBT_EXPORTER_ENABLED=false';
 

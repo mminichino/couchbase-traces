@@ -1,5 +1,6 @@
 import { setChartSelectsAlias } from '@couchbase-traces/common-utils/dist/core/chartConfig';
 import { renderChartConfig } from '@couchbase-traces/common-utils/dist/core/renderChartConfig';
+import type { ColumnType } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import { CouchbaseQueryError } from '@couchbase-traces/common-utils/dist/couchbase/errors';
 import { assertSafeRawStatement } from '@couchbase-traces/common-utils/dist/couchbase/explainKeyspaces';
 import type { CouchbaseConnectionConfig } from '@couchbase-traces/common-utils/dist/couchbase/node';
@@ -225,7 +226,7 @@ export async function authorizeAndRenderChartConfig(args: {
   authCtx?: Partial<QueryAuthContext>;
 }): Promise<{
   rendered: { sql: string; params: Record<string, unknown> };
-  hints: { columns?: string[]; columnTypes?: Record<string, string> };
+  hints: { columns?: string[]; columnTypes?: Record<string, ColumnType> };
   source?: SourceLike;
 }> {
   const hydrated = rehydrateChartConfigDates(args.config);

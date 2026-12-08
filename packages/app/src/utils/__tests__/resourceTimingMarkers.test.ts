@@ -1,3 +1,5 @@
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
+
 import {
   logSource,
   SPAN_START,
@@ -12,7 +14,9 @@ import {
 } from '@/utils/resourceTimingMarkers';
 
 const traceRows = [{ SpanId: 'span-1', Timestamp: SPAN_START }];
-const TIMESTAMP_META = [{ name: 'timestamp', type: 'DateTime64(9)' }];
+const TIMESTAMP_META: ColumnMeta[] = [
+  { name: 'timestamp', type: 'string' as const, hint: 'datetime' as const },
+];
 
 const prefixed = (values: Record<string, string>) =>
   Object.fromEntries(
@@ -177,9 +181,14 @@ describe('getResourceTimingMarkers', () => {
       TIMESTAMP_META,
     ],
     [
-      'the timestamp column is whole seconds',
+      'the timestamp column is not a datetime',
       traceRows,
-      [{ name: 'timestamp', type: 'DateTime' }],
+      [
+        {
+          name: 'timestamp',
+          type: 'string' as const,
+        },
+      ],
     ],
   ])('draws a log but keeps its row when %s', (_name, spans, meta) => {
     const { markersBySpanId, drawnRowCounts } = draw(

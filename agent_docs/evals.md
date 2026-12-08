@@ -185,11 +185,11 @@ curl -s -o /dev/null -w "Main MCP: %{http_code}\n" \
 # Expected: 406 (SSE endpoint, wrong HTTP method — but proves auth works)
 ```
 
-### 5. Seed both ClickHouse eval store instances
+### 5. Seed both eval store instances
 
 `setup-eval` creates the Couchbase Traces account and Sources but does **not** seed
 telemetry data. The `run` command's auto-seed only writes to the single
-ClickHouse eval store in the top-level `evalstore` config, so you must seed each
+eval store in the top-level `evalstore` config, so you must seed each
 instance explicitly:
 
 ```bash
@@ -219,7 +219,7 @@ yarn workspace @couchbase-traces/cbt-eval dev run <scenario> \
 The eval harness automatically loads `ANTHROPIC_API_KEY` (or `AI_API_KEY`)
 from `.env.local` at the monorepo root via `dotenvx`. If the key isn't there,
 either add it to `.env.local` or export it in your shell. Check `.env.local`
-files in other worktrees or `~/sites/hyperdx/.env.local` for existing keys.
+files in other worktrees or `~/sites/couchbase-traces/.env.local` for existing keys.
 
 For single-MCP runs, the harness auto-seeds on first run if the scenario
 tables are empty. For dual-slot A/B runs, seed both instances explicitly
@@ -265,11 +265,11 @@ yarn workspace @couchbase-traces/cbt-eval dev run error-root-cause \
   --mcp cbt --model claude-opus-4-6 --runs 3
 ```
 
-### Non-Couchbase Traces MCP (e.g. raw ClickHouse)
+### Non-Couchbase Traces MCP (e.g. raw SQL)
 
 The framework works with any MCP. The `evalstore` stdio MCP is included by
 default in `eval.config.json` after setup. Use it to compare Couchbase Traces's MCP
-against querying the ClickHouse eval store directly.
+against querying the eval store directly.
 
 ```bash
 yarn workspace @couchbase-traces/cbt-eval dev run error-root-cause \
@@ -365,6 +365,6 @@ bash -c 'export CBT_DEV_SLOT=98 && source scripts/dev-env.sh 2>/dev/null && \
 bash -c 'export CBT_DEV_SLOT=99 && source scripts/dev-env.sh 2>/dev/null && \
   docker compose -p cbt-dev-99 -f docker-compose.dev.yml down'
 
-# Drop eval data from the ClickHouse eval store (optional)
+# Drop eval data from the eval store (optional)
 yarn workspace @couchbase-traces/cbt-eval dev drop <scenario>
 ```

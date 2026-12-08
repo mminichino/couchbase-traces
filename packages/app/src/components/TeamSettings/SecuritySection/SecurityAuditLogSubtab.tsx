@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AuditOutcomeSchema } from '@couchbase-traces/common-utils/dist/rbac';
 import {
+  Button,
   Card,
   Code,
   Group,
@@ -33,17 +34,18 @@ export function SecurityAuditLogSubtab({ active }: { active: boolean }) {
     ? AuditOutcomeSchema.parse(outcomeFilter)
     : undefined;
 
-  const { data, isLoading } = useSecurityAuditLogs(
-    {
-      action: actionFilter.trim() || undefined,
-      actorEmail: actorFilter.trim() || undefined,
-      outcome: parsedOutcome,
-      limit: 50,
-    },
-    active,
-  );
+  const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } =
+    useSecurityAuditLogs(
+      {
+        action: actionFilter.trim() || undefined,
+        actorEmail: actorFilter.trim() || undefined,
+        outcome: parsedOutcome,
+        limit: 50,
+      },
+      active,
+    );
 
-  const entries = data?.data ?? [];
+  const entries = data?.pages.flatMap(p => p.data) ?? [];
 
   return (
     <Card data-testid="security-audit-log-section">
@@ -142,6 +144,19 @@ export function SecurityAuditLogSubtab({ active }: { active: boolean }) {
               ))}
             </Table.Tbody>
           </Table>
+        )}
+        {hasNextPage && (
+          <Group justify="center" p="sm">
+            <Button
+              variant="secondary"
+              size="xs"
+              loading={isFetchingNextPage}
+              onClick={() => void fetchNextPage()}
+              data-testid="security-audit-log-load-more"
+            >
+              Load more
+            </Button>
+          </Group>
         )}
       </Card.Section>
     </Card>

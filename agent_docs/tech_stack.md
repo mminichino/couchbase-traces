@@ -13,5 +13,5 @@
 Self-instrumentation uses `@couchbase-traces/otel-node` (`packages/otel-node`,
 API and Next.js server) and `packages/app/src/telemetry` (browser RUM and
 session replay), both on the plain OpenTelemetry SDKs — not part of the
-telemetry data path. No `@clickhouse/*` package is installed;
-`scripts/ci/check-no-clickhouse-packages.sh` keeps it that way.
+telemetry data path. No third-party database-vendor package is installed;
+a CI guard keeps it that way.

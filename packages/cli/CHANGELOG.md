@@ -1,5 +1,11 @@
 # @couchbase-traces/cli
 
+## 1.3.0
+
+### Minor Changes
+
+- Read SQL++ column types and hints from query responses.
+
 ## 1.2.2
 
 ### Patch Changes
@@ -22,9 +28,9 @@
 
 ### Patch Changes
 
-- Rename `x-hdx-team` header to `x-cbt-team`, `~/.config/hyperdx` config paths
-  to `~/.config/couchbase-traces`, and ClickHouse-named expression helpers; fold
-  duplicate-code clones across CLI commands and TUI views.
+- Rename the team header to `x-cbt-team`, move config paths to
+  `~/.config/couchbase-traces`, and rename former-product expression helpers;
+  fold duplicate-code clones across CLI commands and TUI views.
 
 ## 1.1.3
 

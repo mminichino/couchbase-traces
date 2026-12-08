@@ -80,7 +80,7 @@ describe('buildChartConfig', () => {
     const config = build(gpu, 'gpu-utilization-card', where);
     expect(config.groupBy).toContain("Attributes['hw.id']");
     expect(config.groupBy).toContain("Attributes['hw.gpu.task']");
-    // Comma-joined so ClickHouse sees two group columns, which DBTimeChart
+    // Comma-joined so the query sees two group columns, which DBTimeChart
     // renders as "<device> · <task>".
     expect(config.groupBy).toBe(
       gpu.charts

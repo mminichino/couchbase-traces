@@ -4,7 +4,7 @@ import {
 } from '@couchbase-traces/common-utils/dist/couchbase/describeColumns';
 import { keyspace } from '@couchbase-traces/common-utils/dist/couchbase/sqlpp';
 import { getMetadata } from '@couchbase-traces/common-utils/dist/dataLayer';
-import { columnTypeToJSType } from '@couchbase-traces/common-utils/dist/query';
+import { columnJsType } from '@couchbase-traces/common-utils/dist/query';
 
 import type { ToolResult } from '@/mcp/tools/types';
 import { mcpUserError } from '@/mcp/utils/errors';
@@ -192,7 +192,9 @@ export async function describeCouchbaseTable(
             columns: columns.map(c => ({
               name: c.name,
               type: c.type,
-              jsType: columnTypeToJSType(c.type),
+              ...(c.hint ? { hint: c.hint } : {}),
+              ...(c.items ? { items: c.items } : {}),
+              jsType: columnJsType(c),
             })),
             indexes,
             ...(emptyNote && { note: emptyNote }),

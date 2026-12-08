@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Sets or checks every Couchbase Traces version location from one semver input
-// (docs/v1-release-plan.md section 5.1). Replaces version.sh, whose
+// (docs/history/v1-release-plan.md section 5.1). Replaces version.sh, whose
 // `changeset version` can only increment and so cannot take 2.44.0 to 1.0.0.
 //
 //   node scripts/release/set-version.mjs <version> [--check] [--dry-run]

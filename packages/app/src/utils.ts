@@ -390,8 +390,7 @@ export function getLogSeverityLevel({
  * (`--click-global-color-text-link-default`). All other hues are
  * straight from Observable 10. Unified across themes.
  *
- * **JS is the source of truth for categorical hues.** Both HyperDX and
- * ClickStack resolve `--color-chart-{hue}` to the same hex today, so
+ * **JS is the source of truth for categorical hues.** Every theme resolves `--color-chart-{hue}` to the same hex today, so
  * the JS readers (`getColorFromCSSVariable`, `getColorFromCSSToken`)
  * return values directly from this object without round-tripping
  * through `getComputedStyle`. The matching `--color-chart-{hue}` CSS
@@ -1157,7 +1156,7 @@ export const formatUptime = (seconds: number) => {
 // with a numeric-looking key (`"1"`) collapses into the array branch and
 // legacy store rejects the resulting `LogAttributes[2]` with
 // `Illegal types of arguments: Map(String, String), UInt8 for function
-// arrayElement`. HDX-4369.
+// arrayElement`.
 // Escape backslash and single-quote inside a key before interpolating it
 // into a single-quoted SQL string. Keys can contain user-controlled
 // characters (Map sub-keys, JSON field names from the row data) and an

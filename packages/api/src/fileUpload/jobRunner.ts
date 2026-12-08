@@ -1,6 +1,4 @@
-import fs from 'node:fs';
 import { StringDecoder } from 'node:string_decoder';
-import zlib from 'node:zlib';
 
 import {
   type ParsedRecordItem,
@@ -23,7 +21,11 @@ import {
   type UploadWriterFactory,
 } from './batchWriter';
 import { getUploadConfig } from './config';
-import { appendJobErrorsCsv, getSessionPayloadPath } from './tempStorage';
+import {
+  appendJobErrorsCsv,
+  openUploadText,
+  UploadStorageError,
+} from './tempStorage';
 
 export {
   type PreparedUploadDoc,
@@ -98,13 +100,21 @@ async function executeJobInternal(
     return;
   }
 
-  const payloadPath = getSessionPayloadPath(job.sessionId);
+  let bytesProcessed = 0;
+  let textSource: AsyncIterable<Buffer>;
   try {
-    await fs.promises.access(payloadPath);
-  } catch {
+    // Opened before the job is marked running, so a payload that expired (or
+    // was never staged here) fails the job instead of retrying forever.
+    textSource = await openUploadText(job.sessionId, job.gzipped, n => {
+      bytesProcessed += n;
+    });
+  } catch (err) {
     await store.uploadJobs.updateProgress(job.team, job._id, {
       status: 'failed',
-      errorMessage: 'Temporary upload payload file is missing or expired',
+      errorMessage:
+        err instanceof UploadStorageError
+          ? 'Temporary upload payload is missing or expired'
+          : 'Temporary upload payload could not be opened',
       completedAt: iso(new Date()),
     });
     return;
@@ -122,7 +132,6 @@ async function executeJobInternal(
   let rowsRead = job.rowsRead;
   let rowsWritten = job.rowsWritten;
   let rowsFailed = job.rowsFailed;
-  let bytesProcessed = 0;
   let minTs = job.minTimestampIso;
   let maxTs = job.maxTimestampIso;
   const errorSample: UploadRowError[] = [...job.errorSample];
@@ -240,17 +249,6 @@ async function executeJobInternal(
   };
 
   try {
-    const rawStream = fs.createReadStream(payloadPath, {
-      highWaterMark: 256 * 1024,
-    });
-    rawStream.on('data', (buf: Buffer | string) => {
-      bytesProcessed +=
-        typeof buf === 'string' ? Buffer.byteLength(buf) : buf.length;
-    });
-    const textSource = job.gzipped
-      ? rawStream.pipe(zlib.createGunzip())
-      : rawStream;
-
     let cancelled = false;
     for await (const chunk of textSource) {
       const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
@@ -259,7 +257,6 @@ async function executeJobInternal(
         const { items, errors } = extractor.push(str);
         if (await handleParsed(items, errors)) {
           cancelled = true;
-          rawStream.destroy();
           break;
         }
       }

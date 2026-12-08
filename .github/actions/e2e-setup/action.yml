@@ -104,7 +104,7 @@ runs:
         container=$(docker compose -p e2e-0 -f packages/app/tests/e2e/docker-compose.yml ps -q couchbase)
         container=$(docker inspect -f '{{.Name}}' "$container" | sed 's#^/##')
         export CBT_PARITY_COUCHBASE_CONTAINER="$container"
-        bash port/golden/lib/couchbase-init.sh
+        bash test/harness/golden/lib/couchbase-init.sh
         docker exec "$container" /opt/couchbase/bin/couchbase-cli setting-alternate-address \
           -c 127.0.0.1:8091 -u Administrator -p cbt-test-admin \
           --set --node 127.0.0.1 --hostname localhost \

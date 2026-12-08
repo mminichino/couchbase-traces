@@ -73,13 +73,13 @@ describe('ErrorsTab', () => {
     const sessionCondition = logConditions.find((c: string) =>
       c.includes("'ses_123'"),
     );
-    expect(sessionCondition).toContain("LogAttributes['session.id']");
+    expect(sessionCondition).toContain('LogAttributes.`session.id`');
     // Same for the user scope: matched against the log source's own column,
     // not the trace source's.
     const userCondition = logConditions.find((c: string) =>
       c.includes("'alice@x.com'"),
     );
-    expect(userCondition).toContain("LogAttributes['user.email']");
+    expect(userCondition).toContain('LogAttributes.`user.email`');
   });
 
   it('renders only the trace tile without a log source', () => {

@@ -2,7 +2,7 @@
   "api": {
     "as-any": 71,
     "ts-ignore": 0,
-    "eslint-disable": 30,
+    "eslint-disable": 25,
     "@source": 0
   },
   "app": {

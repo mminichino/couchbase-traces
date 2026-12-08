@@ -1,5 +1,5 @@
 /**
- * Query REST client for the app's live-cluster tests (port/couchbase-test).
+ * Query REST client for the app's live-cluster tests (test/harness/couchbase).
  * HTTP rather than the Couchbase SDK: the SDK is a native addon and stays out
  * of packages/app (AGENTS.md rule 3).
  */

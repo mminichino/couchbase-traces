@@ -30,7 +30,7 @@ const mockCopy = jest.mocked(copyTextToClipboard);
 
 const HTTP_CLIENT_SPAN = {
   'url.scheme': 'https',
-  'server.address': 'example-api.clickhouse.com',
+  'server.address': 'example-api.example.com',
   'url.path': '/users',
   'http.request.method': 'POST',
   'http.response.status_code': 503,
@@ -68,7 +68,7 @@ describe('NetworkPropertySubpanel', () => {
 
       expect(getBadge('POST')).toBeInTheDocument();
       expect(
-        screen.getByText('https://example-api.clickhouse.com/users'),
+        screen.getByText('https://example-api.example.com/users'),
       ).toBeInTheDocument();
       expect(getBadge('503 Service Unavailable').dataset.state).toBe('danger');
       // Instrumentations set error.type to the status code the badge shows.
@@ -85,7 +85,7 @@ describe('NetworkPropertySubpanel', () => {
     });
 
     it('renders a hostless request that got no response', () => {
-      // The HyperDX browser SDK reports status 0 for a request with no response.
+      // Browser SDKs report status 0 for a request with no response.
       renderPanel({
         'http.method': 'GET',
         'http.target': '/users',

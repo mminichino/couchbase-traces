@@ -1,3 +1,4 @@
+import { type ColumnMeta, ColumnMetaSchema } from '@/couchbase/columnType';
 import type { SerializerMetadata } from '@/couchbase/serializer';
 
 export function couchbaseMetadataRef(metadata: unknown): SerializerMetadata {
@@ -12,15 +13,10 @@ export function couchbaseMetadataRef(metadata: unknown): SerializerMetadata {
       async getColumns(args) {
         const columns: unknown = await read(args);
         if (!Array.isArray(columns)) return [];
-        const out: { name: string; type: string }[] = [];
+        const out: ColumnMeta[] = [];
         for (const column of columns) {
-          if (column == null || typeof column !== 'object') continue;
-          if (!('name' in column) || typeof column.name !== 'string') continue;
-          const type =
-            'type' in column && typeof column.type === 'string'
-              ? column.type
-              : '';
-          out.push({ name: column.name, type });
+          const parsed = ColumnMetaSchema.safeParse(column);
+          if (parsed.success) out.push(parsed.data);
         }
         return out;
       },

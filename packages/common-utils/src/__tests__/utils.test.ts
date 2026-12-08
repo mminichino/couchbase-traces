@@ -624,7 +624,7 @@ describe('utils', () => {
       );
     });
 
-    it('always hides operand series for formula configs (HDX-5080)', () => {
+    it('always hides operand series for formula configs', () => {
       // A number chart displays the first value column of the result, so the
       // formula column must be the only projection — even when the stored
       // config shows operand series on other display types.
@@ -3348,12 +3348,17 @@ describe('utils', () => {
   });
 
   describe('pickBucketTimestampColumn', () => {
+    const DATETIME = { type: 'string', hint: 'datetime' } as const;
+    const PLAIN = { type: 'string' } as const;
+
     // Stubs the small subset of Metadata that pickBucketTimestampColumn needs.
-    function makeMetadata(types: Record<string, string>) {
+    function makeMetadata(
+      types: Record<string, { type: 'string'; hint?: 'datetime' }>,
+    ) {
       return {
         getColumn: async ({ column }: { column: string }) =>
           // eslint-disable-next-line security/detect-object-injection
-          types[column] ? { type: types[column] } : undefined,
+          types[column],
       };
     }
 
@@ -3364,7 +3369,7 @@ describe('utils', () => {
     };
 
     it('single-column input passes through unchanged', async () => {
-      const metadata = makeMetadata({ Timestamp: 'DateTime64(9)' });
+      const metadata = makeMetadata({ Timestamp: DATETIME });
       expect(
         await pickBucketTimestampColumn({
           timestampValueExpression: 'Timestamp',
@@ -3385,10 +3390,10 @@ describe('utils', () => {
       expect(getColumn).not.toHaveBeenCalled();
     });
 
-    it('multi-column: highest-precision DateTime wins, Date skipped (EventDate, EventTime)', async () => {
+    it('multi-column: a datetime column wins over a plain string', async () => {
       const metadata = makeMetadata({
-        EventDate: 'Date',
-        EventTime: 'DateTime',
+        EventDate: PLAIN,
+        EventTime: DATETIME,
       });
       expect(
         await pickBucketTimestampColumn({
@@ -3399,25 +3404,10 @@ describe('utils', () => {
       ).toBe('EventTime');
     });
 
-    it('multi-column: DateTime64 beats DateTime (EventDate, EventTime, Timestamp)', async () => {
+    it('multi-column: on a tie the earlier token wins', async () => {
       const metadata = makeMetadata({
-        EventDate: 'Date',
-        EventTime: 'DateTime',
-        Timestamp: 'DateTime64(9)',
-      });
-      expect(
-        await pickBucketTimestampColumn({
-          timestampValueExpression: 'EventDate, EventTime, Timestamp',
-          metadata,
-          ...opts,
-        }),
-      ).toBe('Timestamp');
-    });
-
-    it('multi-column: order does not change the pick (Timestamp first)', async () => {
-      const metadata = makeMetadata({
-        Timestamp: 'DateTime64(9)',
-        EventTime: 'DateTime',
+        Timestamp: DATETIME,
+        EventTime: DATETIME,
       });
       expect(
         await pickBucketTimestampColumn({
@@ -3428,10 +3418,10 @@ describe('utils', () => {
       ).toBe('Timestamp');
     });
 
-    it('all-Date fallback: returns first token with a warn', async () => {
+    it('no datetime column: returns the first token with a warn', async () => {
       const metadata = makeMetadata({
-        EventDate: 'Date',
-        OtherDate: 'Date',
+        EventDate: PLAIN,
+        OtherDate: PLAIN,
       });
       expect(
         await pickBucketTimestampColumn({
@@ -3442,65 +3432,9 @@ describe('utils', () => {
       ).toBe('EventDate');
     });
 
-    it('Nullable(DateTime) still classifies as DateTime', async () => {
-      const metadata = makeMetadata({
-        EventDate: 'Date',
-        EventTime: 'Nullable(DateTime)',
-      });
-      expect(
-        await pickBucketTimestampColumn({
-          timestampValueExpression: 'EventDate, EventTime',
-          metadata,
-          ...opts,
-        }),
-      ).toBe('EventTime');
-    });
-
-    it('DateTime with an explicit timezone still classifies as DateTime', async () => {
-      const metadata = makeMetadata({
-        EventDate: 'Date',
-        EventTime: "DateTime('UTC')",
-      });
-      expect(
-        await pickBucketTimestampColumn({
-          timestampValueExpression: 'EventDate, EventTime',
-          metadata,
-          ...opts,
-        }),
-      ).toBe('EventTime');
-    });
-
-    it('Nullable(DateTime) with an explicit timezone still classifies as DateTime', async () => {
-      const metadata = makeMetadata({
-        EventDate: 'Date',
-        EventTime: "Nullable(DateTime('Europe/Berlin'))",
-      });
-      expect(
-        await pickBucketTimestampColumn({
-          timestampValueExpression: 'EventDate, EventTime',
-          metadata,
-          ...opts,
-        }),
-      ).toBe('EventTime');
-    });
-
-    it('higher DateTime64 precision wins over lower', async () => {
-      const metadata = makeMetadata({
-        TsMs: 'DateTime64(3)',
-        TsNs: 'DateTime64(9)',
-      });
-      expect(
-        await pickBucketTimestampColumn({
-          timestampValueExpression: 'TsMs, TsNs',
-          metadata,
-          ...opts,
-        }),
-      ).toBe('TsNs');
-    });
-
     it('unresolvable column does not block resolution of the resolvable sibling', async () => {
       const metadata = makeMetadata({
-        EventTime: 'DateTime',
+        EventTime: DATETIME,
         // CteAlias intentionally omitted; metadata.getColumn returns undefined
       });
       expect(

@@ -68,7 +68,7 @@ export function buildJSONExtractQuery(
   // column whose sub-value is a JSON-parseable string (HyperJson promotes those
   // to `isInParsedJson=true`, see HyperJson.tsx:227). Thread `mapColumns` so a
   // numeric-looking Map sub-key renders as `Map['1']` instead of the array
-  // `Map[2]`. See HDX-4369.
+  // `Map[2]`.
   const baseColumn = mergePath(parsedJsonRootPath, jsonColumns, mapColumns);
   const jsonPathArgs = nestedPath.map(p => `'${p}'`).join(', ');
   return `${jsonExtractFn}(${baseColumn}, ${jsonPathArgs})`;
@@ -405,7 +405,7 @@ export function DBRowJsonViewer({
   jsonColumns?: string[];
   // Map column names from the result-set metadata. Threaded into
   // `mergePath` so numeric-looking sub-keys on a Map render as
-  // `Map['key']` instead of the array `Map[N+1]`. HDX-4369.
+  // `Map['key']` instead of the array `Map[N+1]`.
   mapColumns?: string[];
   // Only a viewer of the whole row from `useRowData` is affected by the option,
   // and only when the source's row query would change.

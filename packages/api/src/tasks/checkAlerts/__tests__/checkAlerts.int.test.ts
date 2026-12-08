@@ -1241,10 +1241,10 @@ describe('checkAlerts', () => {
       getColumn: jest.fn().mockImplementation(({ column }) => {
         // Provide basic column definitions for common columns to avoid warnings
         const columnMap = {
-          Timestamp: { name: 'Timestamp', type: 'DateTime' },
-          Body: { name: 'Body', type: 'String' },
-          SeverityText: { name: 'SeverityText', type: 'String' },
-          ServiceName: { name: 'ServiceName', type: 'String' },
+          Timestamp: { name: 'Timestamp', type: 'string', hint: 'datetime' },
+          Body: { name: 'Body', type: 'string' },
+          SeverityText: { name: 'SeverityText', type: 'string' },
+          ServiceName: { name: 'ServiceName', type: 'string' },
         };
         return Promise.resolve(columnMap[column]);
       }),
@@ -1259,7 +1259,7 @@ describe('checkAlerts', () => {
       getSetting: jest.fn().mockResolvedValue(undefined),
     } as any;
 
-    // Create a mock clickhouse client
+    // Create a mock data client
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     const mockDataClient = {
       query: jest.fn().mockResolvedValue({
@@ -2021,10 +2021,10 @@ describe('checkAlerts', () => {
       const mockMetadata = {
         getColumn: jest.fn().mockImplementation(({ column }) => {
           const columnMap = {
-            Body: { name: 'Body', type: 'String' },
-            Timestamp: { name: 'Timestamp', type: 'DateTime' },
-            SeverityText: { name: 'SeverityText', type: 'String' },
-            ServiceName: { name: 'ServiceName', type: 'String' },
+            Body: { name: 'Body', type: 'string' },
+            Timestamp: { name: 'Timestamp', type: 'string', hint: 'datetime' },
+            SeverityText: { name: 'SeverityText', type: 'string' },
+            ServiceName: { name: 'ServiceName', type: 'string' },
           };
           return Promise.resolve(columnMap[column]);
         }),
@@ -3269,7 +3269,7 @@ describe('checkAlerts', () => {
         return { ...fixture, dashboard, tile };
       };
 
-      it('records a QUERY_ERROR and does not touch state/history when the ClickHouse query fails', async () => {
+      it('records a QUERY_ERROR and does not touch state/history when the Couchbase query fails', async () => {
         const {
           team,
           webhook,
@@ -3306,7 +3306,7 @@ describe('checkAlerts', () => {
 
         jest
           .spyOn(dataClient, 'queryChartConfig')
-          .mockRejectedValueOnce(new Error('clickhouse kaput'));
+          .mockRejectedValueOnce(new Error('query execution failed'));
 
         await processAlertAtTime(
           new Date('2023-11-16T22:12:00.000Z'),
@@ -3336,7 +3336,7 @@ describe('checkAlerts', () => {
           AlertErrorType.QUERY_ERROR,
         );
         expect(updated!.executionErrors![0].message).toContain(
-          'clickhouse kaput',
+          'query execution failed',
         );
         // ...and persisted as an ERROR history row for the evaluation window
         // (5m interval at 22:12 → window start 22:10)
@@ -3355,11 +3355,11 @@ describe('checkAlerts', () => {
           AlertErrorType.QUERY_ERROR,
         );
         expect(errorHistories[0].errors![0].message).toContain(
-          'clickhouse kaput',
+          'query execution failed',
         );
       });
 
-      it('leaves OK state untouched when the ClickHouse query fails', async () => {
+      it('leaves OK state untouched when the Couchbase query fails', async () => {
         const {
           team,
           webhook,
@@ -3448,7 +3448,7 @@ describe('checkAlerts', () => {
           },
         );
 
-        // The exact message the ClickHouse client rejects with when
+        // The exact message the query client rejects with when
         // request_timeout elapses.
         jest
           .spyOn(dataClient, 'queryChartConfig')
@@ -7838,7 +7838,7 @@ describe('checkAlerts', () => {
     });
 
     // ── Multi-series metric tiles ──
-    // A multi-series metric chart is one ClickHouse query with a value column
+    // A multi-series metric chart is one Couchbase query with a value column
     // per series. The alert compares the threshold against the LAST series'
     // value, and a series with no row at a bucket yields NULL, which
     // processAlert skips.
@@ -8129,7 +8129,7 @@ describe('checkAlerts', () => {
       expect(slack.postMessageToWebhook).not.toHaveBeenCalled();
     });
 
-    // ── Metric formula tiles (HDX-5080) ──
+    // ── Metric formula tiles ──
     // A tile with `formulas` derives its displayed series from the operand
     // series (letter refs: A = select[0], ...). The alert must evaluate the
     // FORMULA value — never a raw operand — regardless of the tile's
@@ -8628,7 +8628,7 @@ describe('checkAlerts', () => {
       expect(history.state).toBe('OK');
 
       // Should have 3 entries in lastValues (one for each time bucket checked)
-      // Even though ClickHouse only returns rows with data, the system should populate all 3 buckets
+      // Even though the query only returns rows with data, the system should populate all 3 buckets
       expect(history.lastValues.length).toBe(3);
 
       // Verify the lastValues are in chronological order and have correct data
@@ -11589,7 +11589,7 @@ describe('checkAlerts', () => {
     const server = getServer();
 
     // Materialized-view configuration was removed with the other
-    // ClickHouse-only features (5f64b57, a signed-off drop): a source's
+    // non-SQL++ features (5f64b57, a signed-off drop): a source's
     // `materializedViews` is dropped and alerts always read the base
     // collection. Upstream created an AggregatingMergeTree rollup here.
     const createSavedSearchWithMVSource = async (savedSearchWhere: string) => {

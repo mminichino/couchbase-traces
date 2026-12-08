@@ -1,5 +1,5 @@
 /**
- * The second "database" upstream's `seed-clickhouse.ts` creates for
+ * The second "database" the seed helpers create for
  * `metric-table-autofill.spec.ts`: `e2e_metrics_alt` with empty gauge and sum
  * tables. On Couchbase a database is a bucket, so this creates a 100 MiB Magma
  * bucket (the 8.0 minimum, 128 vBuckets by default) next to `otel` (1024 MiB)

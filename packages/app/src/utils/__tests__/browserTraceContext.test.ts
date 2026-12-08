@@ -1,3 +1,5 @@
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
+
 import {
   browserSpan,
   logSource,
@@ -114,20 +116,20 @@ describe('getBrowserTraceContext', () => {
 });
 
 describe('hasSubSecondTimestamps', () => {
-  it.each([
-    ["Nullable(DateTime64(9, 'UTC'))", true],
-    ['DateTime64(0)', false],
-    ['DateTime', false],
-  ])('reads a %s timestamp column as %p', (type, expected) => {
-    expect(hasSubSecondTimestamps([{ name: 'timestamp', type }])).toBe(
-      expected,
-    );
+  it.each<[string, ColumnMeta, boolean]>([
+    ['datetime', { name: 'timestamp', type: 'string', hint: 'datetime' }, true],
+    ['plain string', { name: 'timestamp', type: 'string' }, false],
+    ['number', { name: 'timestamp', type: 'number' }, false],
+  ])('reads a %s timestamp column as %p', (_label, column, expected) => {
+    expect(hasSubSecondTimestamps([column])).toBe(expected);
   });
 
   it('is false without a timestamp column', () => {
     expect(hasSubSecondTimestamps(undefined)).toBe(false);
     expect(
-      hasSubSecondTimestamps([{ name: 'ts', type: 'DateTime64(9)' }]),
+      hasSubSecondTimestamps([
+        { name: 'ts', type: 'string', hint: 'datetime' },
+      ]),
     ).toBe(false);
   });
 });

@@ -1,9 +1,7 @@
 /**
  * SQL++ for the MCP metric discovery tools (cbt_list_metrics,
  * cbt_describe_metric, and the metric-name sample in cbt_describe_source).
- * Upstream built these with ClickHouse `{x:Identifier}` parameters,
- * `argMax`/`anyLast`, `mapKeys` and `groupUniqArray` (Q26). Values are named
- * parameters, keyspaces go through `keyspace()`, and the time window uses the
+ * Values are named parameters, keyspaces go through `keyspace()`, and the time window uses the
  * source's timestamp columns as the trace tools do.
  */
 import { CouchbaseQueryError } from '@/couchbase/errors';
@@ -236,7 +234,7 @@ FROM (
 /**
  * Distinct values per (map column, key), as upstream's
  * `groupUniqArray(n)(col[key])`; result field `param<i>` matches `keys[i]`.
- * Values are read as strings, as from a ClickHouse `Map(String, String)`.
+ * Values are read as strings.
  * The caller caps each list at its `n` (SQL++ has no bounded ARRAY_AGG).
  */
 export function metricAttributeValuesQuery(

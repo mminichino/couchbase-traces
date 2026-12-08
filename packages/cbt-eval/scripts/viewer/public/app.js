@@ -934,7 +934,7 @@
     section.appendChild(el('h2', {}, scenario.scenario));
 
     // Forward-compat: the aggregate/summary layer (reports/aggregate.ts) does
-    // not yet emit adoption stats (that's HDX-4785). Only surface the adoption
+    // not yet emit adoption stats (that's the adoption-stats follow-up). Only surface the adoption
     // metric row + per-check table when the summary actually carries the data,
     // so the viewer lights up automatically once aggregation lands.
     const hasAdoption = Object.values(scenario.cells || {}).some(
@@ -1145,7 +1145,7 @@
     }
 
     // Adoption per-check (forward-compatible: only when the summary carries
-    // adoption.perCheck, populated once HDX-4785 extends aggregate.ts).
+    // adoption.perCheck, populated once the adoption-stats follow-up extends aggregate.ts).
     const allAdoptionChecks = new Set();
     for (const cell of Object.values(scenario.cells || {})) {
       if (cell?.adoption?.perCheck) {

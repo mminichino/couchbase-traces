@@ -21,7 +21,7 @@ const TARGET_STYLE: CSSProperties = {
   overflowWrap: 'anywhere',
 };
 
-// The legacy HyperDX browser SDK reports 0 when the request never got a
+// Legacy browser SDKs report 0 when the request never got a
 // response (network error, CORS, aborted).
 export function formatHttpStatus(
   statusCode: number,

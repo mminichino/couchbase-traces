@@ -504,7 +504,7 @@ export async function getRRWebTimestampExpression(
  * the stream order deterministic.
  * https://github.com/mminichino/couchbase-traces/issues/2569
  *
- * SDKs up to clickstack-browser 1.2.0 restart `rr-web.offset` on every page
+ * SDKs up to browser 1.2.0 restart `rr-web.offset` on every page
  * load, so the full-precision timestamp (see getRRWebTimestampExpression)
  * sorts ahead of it: at second precision, rows of two page loads in the same
  * second interleave. The source's own timestamp stays first to match the
@@ -522,7 +522,6 @@ export function buildRRWebStreamChartConfig({
   offset,
   getSessionSourceFieldExpression,
   preciseTimestampExpression,
-  dialect = 'clickhouse',
 }: {
   source: {
     id?: string;
@@ -539,7 +538,6 @@ export function buildRRWebStreamChartConfig({
   offset: number;
   getSessionSourceFieldExpression: FieldExpressionGenerator;
   preciseTimestampExpression: string;
-  dialect?: 'clickhouse' | 'couchbase';
 }) {
   const eventAttributeExpression = (key: string) =>
     getSessionSourceFieldExpression(
@@ -547,14 +545,10 @@ export function buildRRWebStreamChartConfig({
       key,
     );
 
-  const bodyTypeExpr =
-    dialect === 'couchbase'
-      ? rrwebBodyTypeExpr(SESSION_TABLE_EXPRESSIONS.implicitColumnExpression)
-      : `simpleJSONExtractInt(${SESSION_TABLE_EXPRESSIONS.implicitColumnExpression}, 'type')`;
-  const uint64 = (expr: string) =>
-    dialect === 'couchbase'
-      ? toUInt64OrZeroCouchbase(expr)
-      : `toUInt64OrZero(${expr})`;
+  const bodyTypeExpr = rrwebBodyTypeExpr(
+    SESSION_TABLE_EXPRESSIONS.implicitColumnExpression,
+  );
+  const uint64 = (expr: string) => toUInt64OrZeroCouchbase(expr);
 
   return {
     // FIXME: add mappings to session source
@@ -688,7 +682,6 @@ export function useRRWebEventStream(
         metadata,
       );
       await resolveConnectionKind(source.connection);
-      const dialect = 'couchbase' as const;
       const rrwebConfig = buildRRWebStreamChartConfig({
         source,
         serviceName,
@@ -700,7 +693,6 @@ export function useRRWebEventStream(
         offset: parseInt(offset),
         getSessionSourceFieldExpression,
         preciseTimestampExpression,
-        dialect,
       });
 
       const format = 'JSONEachRow';

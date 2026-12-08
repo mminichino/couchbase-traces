@@ -3,14 +3,14 @@
  * (SQL by default, or Lucene), `filters`, and aggConditions in the source
  * CTE, as upstream renderMetricWhere does, and an unaliased Sum select
  * returns a `Value` column. Ports upstream
- * api/src/clickhouse/__tests__/renderChartConfig.int.test.ts "ignores other
+ * the upstream renderChartConfig integration test "ignores other
  * metrics, filtered attribute series, and points outside the requested
  * range", "excludes lower-scale filtered series and unrelated metrics
  * before choosing the normalized scale", and "sum values as without rate
  * computation" (same inputs and rows; that case's `'5 minutes'` is written
  * `'5 minute'`, the only form SQLIntervalSchema accepts). Gauge, histogram
  * `filters`, and aggCondition cases follow the same rule on this port's
- * fixtures. Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * fixtures. Requires test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import { clusterCache } from '@/couchbase/node';
 import { declaredColumns } from '@/couchbase/otelSchema';

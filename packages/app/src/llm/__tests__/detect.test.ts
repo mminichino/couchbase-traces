@@ -44,34 +44,21 @@ describe('isLLMSpan', () => {
 });
 
 describe('buildLLMSpanSqlPredicate', () => {
-  // mapContains, not `col['k'] != ''`: only the former can be served by a
-  // mapKeys() skip index, and it is not a subcolumn reference so it stays out
-  // of the per-part size lookups PREWHERE planning does on CH 26.3+.
-  it('builds a map-column predicate with mapContains', () => {
+  // A path test (`IS NOT MISSING`), not `col.`k` != ''`: plain field access
+  // lets the planner use attribute indexes.
+  it('builds a presence predicate over the marker keys', () => {
     const predicate = buildLLMSpanSqlPredicate({
       attributeField: 'SpanAttributes',
       isJsonColumn: false,
     });
     expect(predicate).toContain(
-      "mapContains(SpanAttributes, 'gen_ai.operation.name')",
+      'SpanAttributes.`gen_ai.operation.name` IS NOT MISSING',
     );
     expect(predicate).toContain(
-      "mapContains(SpanAttributes, 'llm.model_name')",
+      'SpanAttributes.`llm.model_name` IS NOT MISSING',
     );
     expect(predicate).not.toContain("!= ''");
     expect(predicate.startsWith('(')).toBe(true);
     expect(predicate.endsWith(')')).toBe(true);
-  });
-
-  // JSON paths are real subcolumns; mapContains does not apply to them.
-  it('builds a JSON-column predicate with backtick paths', () => {
-    const predicate = buildLLMSpanSqlPredicate({
-      attributeField: 'SpanAttributes',
-      isJsonColumn: true,
-    });
-    expect(predicate).toContain(
-      "toString(SpanAttributes.`gen_ai.operation.name`) != ''",
-    );
-    expect(predicate).not.toContain('mapContains');
   });
 });

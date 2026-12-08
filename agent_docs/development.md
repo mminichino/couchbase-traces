@@ -95,7 +95,7 @@ CBT_DEV_SLOT=5 make dev
 
 ### Worktrees With the Same Folder Name
 
-If your worktrees share a folder name (`a/hyperdx`, `b/hyperdx`), they get the
+If your worktrees share a folder name (`a/cbt`, `b/cbt`), they get the
 same slot and clash. Set `CBT_SLOT_FROM=path` in your shell profile to hash each
 worktree's full path instead. It applies to the dev stack, integration tests,
 E2E tests, and the dev portal.
@@ -291,7 +291,7 @@ yarn run lint
 
 ## Vercel Preview Deployments (Inline API)
 
-The `hyperdx-private` Vercel project deploys the `@couchbase-traces/app` Next.js app for
+The private preview Vercel project deploys the `@couchbase-traces/app` Next.js app for
 preview environments. Normally `/api/*` requests proxy to a separately deployed
 API service (`SERVER_URL`). For PR previews we instead **inline the entire
 Express API** into the Next.js serverless function so a single Vercel deployment

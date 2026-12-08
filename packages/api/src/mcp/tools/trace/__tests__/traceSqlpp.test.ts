@@ -1,4 +1,4 @@
-// D3: the trace tools send SQL++ with named parameters, never ClickHouse
+// D3: the trace tools send SQL++ with named parameters, never
 // `{name:Type}` placeholders or functions. Runs both handlers against mocked
 // sources and a DataClient that records each statement, so the assertion
 // covers exactly what reaches Couchbase.
@@ -26,7 +26,7 @@ jest.mock('@couchbase-traces/common-utils/dist/dataLayer', () => ({
   getMetadata: () => ({}),
 }));
 
-import { findClickhouseOnlyConstructs } from '@couchbase-traces/common-utils/dist/couchbase/clickhouseOnly';
+import { findNonSqlppConstructs } from '@couchbase-traces/common-utils/dist/couchbase/nonSqlppSyntax';
 import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
@@ -95,7 +95,7 @@ const sent = () =>
 function expectSqlppWithNamedParams() {
   expect(sent().length).toBeGreaterThan(0);
   for (const { query, query_params } of sent()) {
-    expect(findClickhouseOnlyConstructs(query)).toEqual([]);
+    expect(findNonSqlppConstructs(query)).toEqual([]);
     expect(query).not.toMatch(/\{\w+:\w+\}/);
     // `otel`.`default`.`otel_x`: every keyspace part is quoted.
     expect(query).toMatch(/FROM `otel`\.`default`\.`otel_(traces|logs)`/);

@@ -15,7 +15,7 @@ import {
 
 const mockUseQueriedChartConfig = jest.fn();
 jest.mock('@/couchbase/connection', () => ({
-  useConnectionKind: () => 'clickhouse',
+  useConnectionKind: () => 'couchbase',
 }));
 
 jest.mock('@/hooks/useChartConfig', () => ({
@@ -69,7 +69,7 @@ const EXPECTED_SELECT = [
 ];
 
 describe('getReverseSpanLinksConfig', () => {
-  it('builds an index-friendly has() conjunct plus an exact-pair arrayExists', () => {
+  it('matches the (TraceId, SpanId) pair over the Links array', () => {
     const config = getReverseSpanLinksConfig({
       source: TRACE_SOURCE,
       traceId: TRACE_ID,
@@ -78,7 +78,7 @@ describe('getReverseSpanLinksConfig', () => {
     });
 
     expect(config?.where).toBe(
-      `has(Links.SpanId, '${SPAN_ID}') AND arrayExists((lt, ls) -> lt = '${TRACE_ID}' AND ls = '${SPAN_ID}', Links.TraceId, Links.SpanId)`,
+      `ANY l IN Links SATISFIES l.\`TraceId\` = '${TRACE_ID}' AND l.\`SpanId\` = '${SPAN_ID}' END`,
     );
     expect(config?.whereLanguage).toBe('sql');
   });
@@ -173,7 +173,7 @@ describe('getLinkedSpansConfig', () => {
     { TraceId: 'trace-b', SpanId: 'span-b' },
   ];
 
-  it('matches trace ids for index pruning and exact pairs via tuple IN', () => {
+  it('matches trace ids for index pruning and exact pairs', () => {
     const config = getLinkedSpansConfig({
       source: TRACE_SOURCE,
       links: LINKS,
@@ -181,7 +181,7 @@ describe('getLinkedSpansConfig', () => {
     });
 
     expect(config?.where).toBe(
-      "TraceId IN ('trace-a', 'trace-b') AND (TraceId, SpanId) IN (('trace-a', 'span-a'), ('trace-b', 'span-b'))",
+      "TraceId IN ['trace-a', 'trace-b'] AND ((TraceId = 'trace-a' AND SpanId = 'span-a') OR (TraceId = 'trace-b' AND SpanId = 'span-b'))",
     );
     expect(config?.whereLanguage).toBe('sql');
     expect(config?.select).toEqual(EXPECTED_SELECT);
@@ -195,7 +195,7 @@ describe('getLinkedSpansConfig', () => {
     });
 
     expect(config?.where).toBe(
-      "TraceId IN ('trace-a', 'trace-b') AND (TraceId, SpanId) IN (('trace-a', 'span-a'), ('trace-b', 'span-b'))",
+      "TraceId IN ['trace-a', 'trace-b'] AND ((TraceId = 'trace-a' AND SpanId = 'span-a') OR (TraceId = 'trace-b' AND SpanId = 'span-b'))",
     );
   });
 

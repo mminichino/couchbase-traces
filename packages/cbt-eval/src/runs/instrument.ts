@@ -185,7 +185,7 @@ function matchQueriesToCalls(
 
   let unmatched = 0;
   for (const q of queries) {
-    // ClickHouse returns toString(DateTime64(6)) as 'YYYY-MM-DD HH:MM:SS.uuuuuu'
+    // eval store returns toString(DateTime64(6)) as 'YYYY-MM-DD HH:MM:SS.uuuuuu'
     // (UTC, space-separated). Convert to ISO so Date.parse() accepts it.
     const isoForm = q.event_time_microseconds.replace(' ', 'T') + 'Z';
     const ts = Date.parse(isoForm);
@@ -237,7 +237,7 @@ async function instrumentRun(args: {
   const windows = extractToolCallWindows(record);
 
   // Match query_log on either the eval-specific tables OR system.tables
-  // calls (mcp-eval-store does list_tables internally).
+  // calls (mcp-rawsql does list_tables internally).
   const tables = scenarioTables(record.scenario);
   const tablePatterns = [tables.traces, tables.logs, 'system.tables'];
 

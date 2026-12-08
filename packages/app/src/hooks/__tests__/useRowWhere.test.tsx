@@ -4,7 +4,8 @@ import {
   leftUtf8Prefix,
 } from '@couchbase-traces/common-utils/dist/core/utils';
 import {
-  ColumnMetaType,
+  columnJsType,
+  ColumnMeta,
   JSDataType,
 } from '@couchbase-traces/common-utils/dist/query';
 import { renderHook } from '@testing-library/react';
@@ -14,9 +15,9 @@ import useRowWhere, { processRowToWhereClause } from '@/hooks/useRowWhere';
 type Sha256WhereKind = 'json' | 'leftUtf8';
 
 type Sha256TestCase = {
-  /** ClickHouse expression this hash was verified against. */
-  clickHouse: string;
-  columnMeta: ColumnMetaType[];
+  /** Reference expression this hash was verified against. */
+  reference: string;
+  columnMeta: ColumnMeta[];
   input: string;
   expected: string;
   whereKind: Sha256WhereKind;
@@ -24,16 +25,16 @@ type Sha256TestCase = {
 
 const SHA256_TEST_CASES: Record<string, Sha256TestCase> = {
   'simple JSON object': {
-    clickHouse: 'lower(hex(SHA256(toString(\'{"key": "value"}\'))))',
-    columnMeta: [{ name: 'data', type: 'JSON' }],
+    reference: 'lower(hex(SHA256(toString(\'{"key": "value"}\'))))',
+    columnMeta: [{ name: 'data', type: 'object' as const }],
     input: '{"key": "value"}',
     expected:
       '9724c1e20e6e3e4d7f57ed25f9d4efb006e508590d528c90da597f6a775c13e5',
     whereKind: 'json',
   },
   'actual log line': {
-    clickHouse: 'lower(hex(SHA256(<json log line>)))',
-    columnMeta: [{ name: 'Body', type: 'JSON' }],
+    reference: 'lower(hex(SHA256(<json log line>)))',
+    columnMeta: [{ name: 'Body', type: 'object' as const }],
     input:
       '{"caller":"github.com/cloudzero/cloudzero-agent/app/domain/shipper/shipper.go:289","level":"info","message":"Successfully ran the shipper cycle","time":"2026-10-18T00:00:03Z","version":"5d05872b1f292e4bf481c61b187494b9bafff6a8.1.2.10-2026-03-24_02:00:46PM"}',
     expected:
@@ -41,24 +42,24 @@ const SHA256_TEST_CASES: Record<string, Sha256TestCase> = {
     whereKind: 'json',
   },
   '600-char string': {
-    clickHouse: "lower(hex(SHA256(repeat('a', 600))))",
-    columnMeta: [{ name: 'description', type: 'String' }],
+    reference: "lower(hex(SHA256(repeat('a', 600))))",
+    columnMeta: [{ name: 'description', type: 'string' as const }],
     input: 'a'.repeat(600),
     expected:
       'ba35c170729417f1499e0886e7e12fcdb4ab00ad411110ae1e888c766d4ed70d',
     whereKind: 'leftUtf8',
   },
   '2000-char string truncated to 1000 code points': {
-    clickHouse: "lower(hex(SHA256(leftUTF8(repeat('a', 2000), 1000))))",
-    columnMeta: [{ name: 'description', type: 'String' }],
+    reference: "lower(hex(SHA256(leftUTF8(repeat('a', 2000), 1000))))",
+    columnMeta: [{ name: 'description', type: 'string' as const }],
     input: 'a'.repeat(2000),
     expected:
       '41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3',
     whereKind: 'leftUtf8',
   },
   '600 emoji code points': {
-    clickHouse: "lower(hex(SHA256(leftUTF8(repeat('😀', 600), 1000))))",
-    columnMeta: [{ name: 'description', type: 'String' }],
+    reference: "lower(hex(SHA256(leftUTF8(repeat('😀', 600), 1000))))",
+    columnMeta: [{ name: 'description', type: 'string' as const }],
     input: '😀'.repeat(600),
     expected:
       '7f22fd88b289648f5f2a8f290d1010a0cefcf260777d613f34f9fb7948db3e43',
@@ -77,49 +78,28 @@ function sha256RowWhere(
   return `lower(hex(SHA256(leftUTF8(${columnName}, 1000))))='${hash}'`;
 }
 
-function jsTypeForSha256Column(chType: string): JSDataType {
-  if (chType === 'JSON') {
-    return JSDataType.JSON;
-  }
-  return JSDataType.String;
+function jsTypeForSha256Column(column: ColumnMeta): JSDataType {
+  return columnJsType(column) ?? JSDataType.String;
 }
 
 function columnMapForSha256TestCase(testCase: Sha256TestCase) {
-  const { name, type } = testCase.columnMeta[0]!;
+  const column = testCase.columnMeta[0]!;
+  const { name } = column;
   return new Map([
     [
       name,
       {
-        name,
-        type,
+        ...column,
         valueExpr: name,
-        jsType: jsTypeForSha256Column(type),
+        jsType: jsTypeForSha256Column(column),
       },
     ],
   ]);
 }
 
-// Mock columnTypeToJSType
-jest.mock('@couchbase-traces/common-utils/dist/query', () => ({
-  ...jest.requireActual('@couchbase-traces/common-utils/dist/query'),
-  columnTypeToJSType: jest.fn((type: string) => {
-    const typeMap: Record<string, JSDataType> = {
-      String: JSDataType.String,
-      DateTime64: JSDataType.Date,
-      'Array(String)': JSDataType.Array,
-      'Map(String, String)': JSDataType.Map,
-      JSON: JSDataType.JSON,
-      Dynamic: JSDataType.Dynamic,
-      Int32: JSDataType.Number,
-      'Tuple(String, Int32)': JSDataType.Tuple,
-    };
-    return typeMap[type] || JSDataType.String;
-  }),
-}));
-
-describe('SHA256 matches ClickHouse lower(hex(SHA256(...)))', () => {
+describe('SHA256 matches the reference lower(hex(SHA256(...)))', () => {
   it.each(Object.entries(SHA256_TEST_CASES))(
-    'matches ClickHouse for %s',
+    'matches the reference for %s',
     (_label, testCase) => {
       const inputForHash =
         testCase.whereKind === 'leftUtf8'
@@ -137,7 +117,7 @@ describe('processRowToWhereClause', () => {
         'name',
         {
           name: 'name',
-          type: 'String',
+          type: 'string' as const,
           valueExpr: 'name',
           jsType: JSDataType.String,
         },
@@ -156,7 +136,8 @@ describe('processRowToWhereClause', () => {
         'created_at',
         {
           name: 'created_at',
-          type: 'DateTime64',
+          type: 'string' as const,
+          hint: 'datetime' as const,
           valueExpr: 'created_at',
           jsType: JSDataType.Date,
         },
@@ -177,7 +158,8 @@ describe('processRowToWhereClause', () => {
         'tags',
         {
           name: 'tags',
-          type: 'Array(String)',
+          type: 'array' as const,
+          items: { type: 'string' as const },
           valueExpr: 'tags',
           jsType: JSDataType.Array,
         },
@@ -187,7 +169,7 @@ describe('processRowToWhereClause', () => {
     const row = { tags: ['tag1', 'tag2'] };
     const result = processRowToWhereClause(row, columnMap);
 
-    expect(result).toBe("tags=JSONExtract('tag1', 'tag2', 'Array(String)')");
+    expect(result).toBe("tags=JSONExtract('tag1', 'tag2', 'array')");
   });
 
   it('should handle map columns', () => {
@@ -196,7 +178,8 @@ describe('processRowToWhereClause', () => {
         'attributes',
         {
           name: 'attributes',
-          type: 'Map(String, String)',
+          type: 'object' as const,
+          hint: 'map' as const,
           valueExpr: 'attributes',
           jsType: JSDataType.Map,
         },
@@ -206,13 +189,11 @@ describe('processRowToWhereClause', () => {
     const row = { attributes: { key: 'value' } };
     const result = processRowToWhereClause(row, columnMap);
 
-    expect(result).toBe(
-      "attributes=JSONExtract(`key` = 'value', 'Map(String, String)')",
-    );
+    expect(result).toBe("attributes=JSONExtract(`key` = 'value', 'object')");
   });
 
   it.each(Object.entries(SHA256_TEST_CASES))(
-    'SHA256 row WHERE matches ClickHouse for %s',
+    'SHA256 row WHERE matches the reference for %s',
     (_label, testCase) => {
       const columnName = testCase.columnMeta[0]!.name;
       const result = processRowToWhereClause(
@@ -232,7 +213,7 @@ describe('processRowToWhereClause', () => {
         'dynamic_field',
         {
           name: 'dynamic_field',
-          type: 'Dynamic',
+          type: 'object' as const,
           valueExpr: 'dynamic_field',
           jsType: JSDataType.Dynamic,
         },
@@ -251,7 +232,7 @@ describe('processRowToWhereClause', () => {
         'x-host-header',
         {
           name: 'x-host-header',
-          type: 'Dynamic',
+          type: 'object' as const,
           valueExpr: '`x-host-header`',
           jsType: JSDataType.Dynamic,
         },
@@ -260,7 +241,7 @@ describe('processRowToWhereClause', () => {
         'lowered',
         {
           name: 'lowered',
-          type: 'Dynamic',
+          type: 'object' as const,
           valueExpr: 'lower(Body)',
           jsType: JSDataType.Dynamic,
         },
@@ -279,7 +260,7 @@ describe('processRowToWhereClause', () => {
         'dynamic_field',
         {
           name: 'dynamic_field',
-          type: 'Dynamic',
+          type: 'object' as const,
           valueExpr: 'dynamic_field',
           jsType: JSDataType.Dynamic,
         },
@@ -300,7 +281,7 @@ describe('processRowToWhereClause', () => {
         'dynamic_field',
         {
           name: 'dynamic_field',
-          type: 'Dynamic',
+          type: 'object' as const,
           valueExpr: 'dynamic_field',
           jsType: JSDataType.Dynamic,
         },
@@ -320,7 +301,7 @@ describe('processRowToWhereClause', () => {
         'dynamic_field',
         {
           name: 'dynamic_field',
-          type: 'Dynamic',
+          type: 'object' as const,
           valueExpr: 'dynamic_field',
           jsType: JSDataType.Dynamic,
         },
@@ -340,7 +321,7 @@ describe('processRowToWhereClause', () => {
         'dynamic_field',
         {
           name: 'dynamic_field',
-          type: 'Dynamic',
+          type: 'object' as const,
           valueExpr: 'dynamic_field',
           jsType: JSDataType.Dynamic,
         },
@@ -360,7 +341,7 @@ describe('processRowToWhereClause', () => {
         'name',
         {
           name: 'name',
-          type: 'String',
+          type: 'string' as const,
           valueExpr: 'name',
           jsType: JSDataType.String,
         },
@@ -369,7 +350,8 @@ describe('processRowToWhereClause', () => {
         'age',
         {
           name: 'age',
-          type: 'Int32',
+          type: 'number' as const,
+          hint: 'integer' as const,
           valueExpr: 'age',
           jsType: JSDataType.Number,
         },
@@ -388,7 +370,7 @@ describe('processRowToWhereClause', () => {
         'alias_name',
         {
           name: 'alias_name',
-          type: 'String',
+          type: 'string' as const,
           valueExpr: 'original_column',
           jsType: JSDataType.String,
         },
@@ -407,7 +389,7 @@ describe('processRowToWhereClause', () => {
         'coordinates',
         {
           name: 'coordinates',
-          type: 'Tuple(String, Int32)',
+          type: 'array' as const,
           valueExpr: 'coordinates',
           jsType: JSDataType.Tuple,
         },
@@ -428,7 +410,8 @@ describe('processRowToWhereClause', () => {
         'event_created',
         {
           name: 'event_created',
-          type: "Nullable(DateTime64(3, 'UTC'))",
+          type: 'string' as const,
+          hint: 'datetime' as const,
           valueExpr: 'event_created',
           jsType: JSDataType.Date,
         },
@@ -447,7 +430,7 @@ describe('processRowToWhereClause', () => {
         'name',
         {
           name: 'name',
-          type: 'String',
+          type: 'string' as const,
           valueExpr: 'name',
           jsType: JSDataType.String,
         },
@@ -466,7 +449,7 @@ describe('processRowToWhereClause', () => {
         'description',
         {
           name: 'description',
-          type: 'String',
+          type: 'string' as const,
           valueExpr: 'description',
           jsType: JSDataType.String,
         },
@@ -491,7 +474,7 @@ describe('processRowToWhereClause', () => {
         'test',
         {
           name: 'test',
-          type: 'String',
+          type: 'string' as const,
           valueExpr: null as any,
           jsType: JSDataType.String,
         },
@@ -504,9 +487,9 @@ describe('processRowToWhereClause', () => {
 
 describe('useRowWhere', () => {
   it('should return a function that processes rows', () => {
-    const meta: ColumnMetaType[] = [
-      { name: 'id', type: 'String' },
-      { name: 'status', type: 'String' },
+    const meta: ColumnMeta[] = [
+      { name: 'id', type: 'string' as const },
+      { name: 'status', type: 'string' as const },
     ];
 
     const { result } = renderHook(() => useRowWhere({ meta }));
@@ -515,9 +498,9 @@ describe('useRowWhere', () => {
   });
 
   it('should handle rows with meta', () => {
-    const meta: ColumnMetaType[] = [
-      { name: 'id', type: 'String' },
-      { name: 'status', type: 'String' },
+    const meta: ColumnMeta[] = [
+      { name: 'id', type: 'string' as const },
+      { name: 'status', type: 'string' as const },
     ];
 
     const { result } = renderHook(() => useRowWhere({ meta }));
@@ -530,9 +513,9 @@ describe('useRowWhere', () => {
   });
 
   it('should handle aliasMap correctly', () => {
-    const meta: ColumnMetaType[] = [
-      { name: 'user_id', type: 'String' },
-      { name: 'user_status', type: 'String' },
+    const meta: ColumnMeta[] = [
+      { name: 'user_id', type: 'string' as const },
+      { name: 'user_status', type: 'string' as const },
     ];
 
     const aliasMap = {
@@ -563,9 +546,9 @@ describe('useRowWhere', () => {
   });
 
   it('should use column name when alias not found in aliasMap', () => {
-    const meta: ColumnMetaType[] = [
-      { name: 'id', type: 'String' },
-      { name: 'status', type: 'String' },
+    const meta: ColumnMeta[] = [
+      { name: 'id', type: 'string' as const },
+      { name: 'status', type: 'string' as const },
     ];
 
     const aliasMap = {
@@ -585,9 +568,9 @@ describe('useRowWhere', () => {
   });
 
   it('should quote column names that are not bare identifiers', () => {
-    const meta: ColumnMetaType[] = [
-      { name: 'x-host-header', type: 'String' },
-      { name: "ResourceAttributes['service.name']", type: 'String' },
+    const meta: ColumnMeta[] = [
+      { name: 'x-host-header', type: 'string' as const },
+      { name: "ResourceAttributes['service.name']", type: 'string' as const },
     ];
 
     const { result } = renderHook(() => useRowWhere({ meta, aliasMap: {} }));
@@ -604,7 +587,9 @@ describe('useRowWhere', () => {
   });
 
   it('should not quote a projected literal', () => {
-    const meta: ColumnMetaType[] = [{ name: '1', type: 'Int32' }];
+    const meta: ColumnMeta[] = [
+      { name: '1', type: 'number' as const, hint: 'integer' as const },
+    ];
 
     const { result } = renderHook(() => useRowWhere({ meta, aliasMap: {} }));
 
@@ -612,7 +597,9 @@ describe('useRowWhere', () => {
   });
 
   it('should prefer the alias expression over quoting the column name', () => {
-    const meta: ColumnMetaType[] = [{ name: 'x-host-header', type: 'String' }];
+    const meta: ColumnMeta[] = [
+      { name: 'x-host-header', type: 'string' as const },
+    ];
 
     const aliasMap = { 'x-host-header': 'client_ip' };
 
@@ -633,9 +620,9 @@ describe('useRowWhere', () => {
   });
 
   it('should handle undefined alias values in aliasMap', () => {
-    const meta: ColumnMetaType[] = [
-      { name: 'id', type: 'String' },
-      { name: 'status', type: 'String' },
+    const meta: ColumnMeta[] = [
+      { name: 'id', type: 'string' as const },
+      { name: 'status', type: 'string' as const },
     ];
 
     const aliasMap = {
@@ -655,7 +642,7 @@ describe('useRowWhere', () => {
   });
 
   it('should memoize the column map', () => {
-    const meta: ColumnMetaType[] = [{ name: 'id', type: 'String' }];
+    const meta: ColumnMeta[] = [{ name: 'id', type: 'string' as const }];
 
     const { result, rerender } = renderHook(props => useRowWhere(props), {
       initialProps: { meta },
@@ -673,11 +660,11 @@ describe('useRowWhere', () => {
   });
 
   it('should update callback when meta changes', () => {
-    const meta1: ColumnMetaType[] = [{ name: 'id', type: 'String' }];
+    const meta1: ColumnMeta[] = [{ name: 'id', type: 'string' as const }];
 
-    const meta2: ColumnMetaType[] = [
-      { name: 'id', type: 'String' },
-      { name: 'status', type: 'String' },
+    const meta2: ColumnMeta[] = [
+      { name: 'id', type: 'string' as const },
+      { name: 'status', type: 'string' as const },
     ];
 
     const { result, rerender } = renderHook(props => useRowWhere(props), {
@@ -712,11 +699,11 @@ describe('useRowWhere', () => {
   });
 
   it('should filter to only primaryKeyColumns when provided', () => {
-    const meta: ColumnMetaType[] = [
-      { name: 'Timestamp', type: 'DateTime64' },
-      { name: 'ServiceName', type: 'String' },
-      { name: 'Body', type: 'String' },
-      { name: '__cbt_pk_id', type: 'String' },
+    const meta: ColumnMeta[] = [
+      { name: 'Timestamp', type: 'string' as const, hint: 'datetime' as const },
+      { name: 'ServiceName', type: 'string' as const },
+      { name: 'Body', type: 'string' as const },
+      { name: '__cbt_pk_id', type: 'string' as const },
     ];
 
     const primaryKeyColumns = new Set([
@@ -745,9 +732,9 @@ describe('useRowWhere', () => {
   });
 
   it('should use all columns when primaryKeyColumns is not provided', () => {
-    const meta: ColumnMetaType[] = [
-      { name: 'id', type: 'String' },
-      { name: 'Body', type: 'String' },
+    const meta: ColumnMeta[] = [
+      { name: 'id', type: 'string' as const },
+      { name: 'Body', type: 'string' as const },
     ];
 
     const { result } = renderHook(() => useRowWhere({ meta }));
@@ -758,20 +745,28 @@ describe('useRowWhere', () => {
     expect(rowWhereResult.where).toBe("id='123' AND Body='hello'");
   });
 
-  // Tests matching actual ClickHouse schemas in docker/otel-collector/schema/seed/
+  // Tests matching the actual OTel table schemas
   // These simulate the full row data a user would see and verify that only
   // PK + partition + block columns end up in the WHERE clause.
 
   it('otel_logs schema: only PK/partition/block columns in WHERE, Body and SeverityText excluded', () => {
     // meta only contains actual columns — expression-based PK entries like
     // toStartOfFiveMinutes(Timestamp) don't appear as result columns.
-    const meta: ColumnMetaType[] = [
-      { name: 'Timestamp', type: "DateTime64(9, 'UTC')" },
-      { name: 'ServiceName', type: 'String' },
-      { name: 'SeverityText', type: 'String' },
-      { name: 'Body', type: 'String' },
-      { name: '_block_number', type: 'UInt64' },
-      { name: '_block_offset', type: 'UInt64' },
+    const meta: ColumnMeta[] = [
+      { name: 'Timestamp', type: 'string' as const, hint: 'datetime' as const },
+      { name: 'ServiceName', type: 'string' as const },
+      { name: 'SeverityText', type: 'string' as const },
+      { name: 'Body', type: 'string' as const },
+      {
+        name: '_block_number',
+        type: 'number' as const,
+        hint: 'unsigned' as const,
+      },
+      {
+        name: '_block_offset',
+        type: 'number' as const,
+        hint: 'unsigned' as const,
+      },
     ];
 
     // primaryKeyColumns includes expression names from the raw PK even though
@@ -812,14 +807,22 @@ describe('useRowWhere', () => {
   });
 
   it('otel_traces schema: only PK/partition/block columns in WHERE, Duration and StatusCode excluded', () => {
-    const meta: ColumnMetaType[] = [
-      { name: 'Timestamp', type: "DateTime64(9, 'UTC')" },
-      { name: 'ServiceName', type: 'String' },
-      { name: 'SpanName', type: 'String' },
-      { name: 'Duration', type: 'Int64' },
-      { name: 'StatusCode', type: 'String' },
-      { name: '_block_number', type: 'UInt64' },
-      { name: '_block_offset', type: 'UInt64' },
+    const meta: ColumnMeta[] = [
+      { name: 'Timestamp', type: 'string' as const, hint: 'datetime' as const },
+      { name: 'ServiceName', type: 'string' as const },
+      { name: 'SpanName', type: 'string' as const },
+      { name: 'Duration', type: 'number' as const, hint: 'integer' as const },
+      { name: 'StatusCode', type: 'string' as const },
+      {
+        name: '_block_number',
+        type: 'number' as const,
+        hint: 'unsigned' as const,
+      },
+      {
+        name: '_block_offset',
+        type: 'number' as const,
+        hint: 'unsigned' as const,
+      },
     ];
 
     const primaryKeyColumns = new Set([
@@ -858,14 +861,22 @@ describe('useRowWhere', () => {
   });
 
   it('otel_logs schema with __cbt_pk_id in PK: hash column included, Body excluded', () => {
-    const meta: ColumnMetaType[] = [
-      { name: 'Timestamp', type: "DateTime64(9, 'UTC')" },
-      { name: 'ServiceName', type: 'String' },
-      { name: 'SeverityText', type: 'String' },
-      { name: 'Body', type: 'String' },
-      { name: '__cbt_pk_id', type: 'String' },
-      { name: '_block_number', type: 'UInt64' },
-      { name: '_block_offset', type: 'UInt64' },
+    const meta: ColumnMeta[] = [
+      { name: 'Timestamp', type: 'string' as const, hint: 'datetime' as const },
+      { name: 'ServiceName', type: 'string' as const },
+      { name: 'SeverityText', type: 'string' as const },
+      { name: 'Body', type: 'string' as const },
+      { name: '__cbt_pk_id', type: 'string' as const },
+      {
+        name: '_block_number',
+        type: 'number' as const,
+        hint: 'unsigned' as const,
+      },
+      {
+        name: '_block_offset',
+        type: 'number' as const,
+        hint: 'unsigned' as const,
+      },
     ];
 
     const primaryKeyColumns = new Set([

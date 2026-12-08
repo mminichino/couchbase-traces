@@ -160,14 +160,14 @@ function setupDefaultMocks({ withMVs }: { withMVs: boolean }) {
 
   useColumns.mockReturnValue({
     data: [
-      { name: 'Timestamp', type: 'DateTime' },
-      { name: 'ServiceName', type: 'String' },
+      { name: 'Timestamp', type: 'string', hint: 'datetime' },
+      { name: 'ServiceName', type: 'string' },
     ],
     isLoading: false,
   } as any);
 
   useDateTimeColumns.mockReturnValue([
-    { name: 'Timestamp', type: 'DateTime' },
+    { name: 'Timestamp', type: 'string', hint: 'datetime' },
   ] as any);
   useJsonColumns.mockReturnValue({ data: [] } as any);
   useMapColumns.mockReturnValue({ data: [] } as any);
@@ -176,7 +176,8 @@ function setupDefaultMocks({ withMVs }: { withMVs: boolean }) {
     data: [
       {
         path: ['ServiceName'],
-        type: 'LowCardinality(String)',
+        type: 'string',
+        hint: 'category',
         jsType: 'string',
       },
     ],
@@ -352,7 +353,8 @@ describe('useFetchFacets', () => {
       expect(result.current.data.keys).toEqual([
         {
           path: ['ServiceName'],
-          type: 'LowCardinality(String)',
+          type: 'string',
+          hint: 'category',
           jsType: 'string',
         },
       ]);
@@ -491,12 +493,14 @@ describe('useFetchFacets', () => {
     const TWO_FIELDS = [
       {
         path: ['ServiceName'],
-        type: 'LowCardinality(String)',
+        type: 'string',
+        hint: 'category',
         jsType: 'string',
       },
       {
         path: ['SeverityText'],
-        type: 'LowCardinality(String)',
+        type: 'string',
+        hint: 'category',
         jsType: 'string',
       },
     ];

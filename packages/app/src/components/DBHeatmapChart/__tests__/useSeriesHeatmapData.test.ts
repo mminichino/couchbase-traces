@@ -32,9 +32,9 @@ const seriesConfig: BuilderChartConfigWithDateRange = {
 
 const seriesResponse = {
   meta: [
-    { name: '__cbt_time_bucket', type: 'DateTime' },
-    { name: 'count()', type: 'UInt64' },
-    { name: 'ServiceName', type: 'String' },
+    { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
+    { name: 'count()', type: 'number', hint: 'unsigned' },
+    { name: 'ServiceName', type: 'string' },
   ],
   data: [
     {

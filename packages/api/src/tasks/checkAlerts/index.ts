@@ -838,7 +838,7 @@ const buildAlertChartConfigFromSavedConfig = ({
       // Grouped ratios can divide per-group or share-of-total; without this
       // the alert would silently evaluate the default (per-group) mode.
       ratioMode: savedConfig.ratioMode,
-      // Metric formulas (HDX-5080): the alert must evaluate the derived
+      // Metric formulas: the alert must evaluate the derived
       // formula column, not a raw operand series. Operand columns are
       // always dropped from the alert query — regardless of the tile's
       // "Show input series" display toggle — so the formula is the value
@@ -952,7 +952,7 @@ export const getResponseMetadata = (
     chartConfig.displayType === DisplayType.Number;
 
   // SQL++ infers columns from returned rows, so a zero-row result has none,
-  // where ClickHouse still sends the column header. No row is read, so the
+  // where a column header is still sent. No row is read, so the
   // column names are irrelevant: evaluate it as an empty window, as upstream does.
   if ((data?.data?.length ?? 0) === 0 && (data?.meta?.length ?? 0) === 0) {
     return isRawSqlNumber
@@ -972,7 +972,7 @@ export const getResponseMetadata = (
   const meta =
     data.meta?.map(m => ({
       ...m,
-      jsType: evalstore.columnTypeToJSType(m.type),
+      jsType: evalstore.columnJsType(m),
     })) ?? [];
 
   const valueColumnNames = new Set(

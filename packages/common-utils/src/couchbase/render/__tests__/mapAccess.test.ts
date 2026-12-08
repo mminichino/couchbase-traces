@@ -4,7 +4,7 @@ import { DisplayType } from '@/types';
 
 import { dateRange, metadata } from './defectFixtures';
 
-// D9: the builder passed ClickHouse map subscripts (`SpanAttributes['k']`)
+// D9: the builder passed map subscripts (`SpanAttributes['k']`)
 // through unchanged. SQL++ reads `obj['k']` as an array index (NULL on an
 // object), so grouped tiles came back as one empty group and filters matched
 // nothing. Inputs are the forms upstream tests and the app generate.

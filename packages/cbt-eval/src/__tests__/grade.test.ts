@@ -281,7 +281,7 @@ describe('gradeBatch metric-adoption checks', () => {
             },
           },
           // Summary metrics are discoverable but not queryable by the
-          // builder tools — the intended path is discovery → clickstack_sql.
+          // builder tools — the intended path is discovery → cbt_sql.
           // One SQL call naming the summary metric satisfies BOTH summary
           // checks (discovered_summary_metric needs the name anywhere;
           // queried_summary_via_sql additionally needs SELECT /
@@ -316,18 +316,18 @@ describe('gradeBatch metric-adoption checks', () => {
     expect(grade.adoption!.hits.every(h => h.satisfied)).toBe(true);
   });
 
-  it('grants adoption to a clickhouse-arm run that queries the metrics via SQL', async () => {
+  it('grants adoption to a rawsql-arm run that queries the metrics via SQL', async () => {
     const batchDir = join(tmpRoot, 'sql-adopted');
     writeBatch(
       batchDir,
       'metric-saturation',
-      'clickhouse',
+      'rawsql',
       buildRun({
         scenario: 'metric-saturation',
-        mcp: 'clickhouse',
+        mcp: 'rawsql',
         toolCalls: [
           {
-            name: 'mcp__clickhouse__run_select_query',
+            name: 'mcp__rawsql__run_select_query',
             isError: false,
             input: {
               query:

@@ -7,6 +7,7 @@ import {
   rankProperties,
   semanticBoost,
 } from '@/core/eventDeltas';
+import type { ColumnMeta } from '@/couchbase/columnType';
 
 describe('eventDeltas', () => {
   describe('flattenData', () => {
@@ -87,10 +88,14 @@ describe('eventDeltas', () => {
   });
 
   describe('isDenylisted', () => {
-    const cols = [
-      { name: 'TraceId', type: 'String' },
-      { name: 'Body', type: 'String' },
-      { name: 'Events.Timestamp', type: 'Array(DateTime64(9))' },
+    const cols: ColumnMeta[] = [
+      { name: 'TraceId', type: 'string' },
+      { name: 'Body', type: 'string' },
+      {
+        name: 'Events.Timestamp',
+        type: 'array',
+        items: { type: 'string', hint: 'datetime' },
+      },
     ];
     it('flags top-level Id columns', () => {
       expect(isDenylisted('TraceId', cols)).toBe(true);
@@ -177,8 +182,8 @@ describe('eventDeltas', () => {
         targetRows,
         baselineRows,
         columnMeta: [
-          { name: 'Severity', type: 'String' },
-          { name: 'Region', type: 'String' },
+          { name: 'Severity', type: 'string' },
+          { name: 'Region', type: 'string' },
         ],
       });
       expect(result.ranked[0].key).toBe('Severity');
@@ -198,8 +203,8 @@ describe('eventDeltas', () => {
         targetRows,
         baselineRows,
         columnMeta: [
-          { name: 'TraceId', type: 'String' },
-          { name: 'Service', type: 'String' },
+          { name: 'TraceId', type: 'string' },
+          { name: 'Service', type: 'string' },
         ],
       });
       const traceIdEntry = result.ranked.find(p => p.key === 'TraceId');

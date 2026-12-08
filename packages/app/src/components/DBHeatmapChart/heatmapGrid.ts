@@ -1,4 +1,4 @@
-import { ColumnMetaType } from '@couchbase-traces/common-utils/dist/query';
+import { ColumnMeta } from '@couchbase-traces/common-utils/dist/query';
 
 export type HeatmapScaleType = 'log' | 'linear';
 
@@ -136,7 +136,7 @@ export function gridFromBucketRows({
   nBuckets,
 }: {
   data: Record<string, any>[];
-  timestampColumn: ColumnMetaType;
+  timestampColumn: ColumnMeta;
   generatedTsBuckets: Date[];
   scaleType: HeatmapScaleType;
   effectiveMin: number;

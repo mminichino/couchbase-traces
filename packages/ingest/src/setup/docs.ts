@@ -49,10 +49,7 @@ export function renderDataModelMd(): string {
   ];
   for (const spec of COLLECTIONS) {
     lines.push(`## \`${spec.name}\``, '');
-    lines.push(
-      '| Field | Upstream ClickHouse type | Document |',
-      '|---|---|---|',
-    );
+    lines.push('| Field | Upstream column type | Document |', '|---|---|---|');
     for (const field of spec.fields) lines.push(fieldRow(field));
     for (const field of spec.materialized) {
       const doc =

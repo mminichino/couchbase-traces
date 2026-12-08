@@ -1,11 +1,17 @@
-import { columnTypeToJSType, JSDataType } from '@/query';
+import {
+  type ColumnMeta,
+  isMapColumn,
+  OBJECT_TYPE,
+  type SqlppType,
+} from '@/couchbase/columnType';
+import { columnJsType, JSDataType } from '@/query';
 import { IMPLICIT_FIELD } from '@/queryParser';
 
 import type { CouchbaseSerializerOptions } from './serializer';
 import { quoteIdent } from './sqlpp';
 
 export type ResolvedField =
-  | { kind: 'column'; expr: string; type: string; jsType: JSDataType }
+  | { kind: 'column'; expr: string; type: SqlppType; jsType: JSDataType }
   | {
       kind: 'map_key';
       mapExpr: string;
@@ -13,7 +19,7 @@ export type ResolvedField =
       key: string;
       expr: string;
     }
-  | { kind: 'json_path'; expr: string; type: string; jsType: JSDataType }
+  | { kind: 'json_path'; expr: string; type: SqlppType; jsType: JSDataType }
   | {
       kind: 'array_element';
       arrayExpr: string;
@@ -26,7 +32,7 @@ export type ResolvedField =
   | { kind: 'implicit'; expr: string; searchable: boolean }
   | { kind: 'not_found' };
 
-type Column = { name: string; type: string };
+type Column = ColumnMeta;
 
 export type FieldContext = {
   implicitColumnExpression?: string;
@@ -58,13 +64,12 @@ function resolveAgainst(
   context?: FieldContext,
 ): ResolvedField {
   if (field === IMPLICIT_FIELD) return resolveImplicit(opts, columns, context);
-  // A query alias (LET variable) shadows a column of the same name, as a
-  // ClickHouse WITH alias does. Its type is unknown, so it compares as text.
+  // A query alias (LET variable) shadows a column of the same name. Its type is unknown, so it compares as text.
   if (opts.letAliases?.includes(field)) {
     return {
       kind: 'column',
       expr: quoteIdent(field),
-      type: 'String',
+      type: 'string',
       jsType: JSDataType.String,
     };
   }
@@ -103,7 +108,7 @@ function resolveImplicit(
 }
 
 function asColumn(col: Column, alias: string): ResolvedField {
-  const jsType = columnTypeToJSType(col.type) ?? JSDataType.String;
+  const jsType = columnJsType(col) ?? JSDataType.String;
   return {
     kind: 'column',
     expr: `${alias}.${quoteIdent(col.name)}`,
@@ -117,7 +122,7 @@ function withRemainder(
   rest: string[],
   alias: string,
 ): ResolvedField {
-  const jsType = columnTypeToJSType(col.type) ?? JSDataType.String;
+  const jsType = columnJsType(col) ?? JSDataType.String;
   let quoted: string;
   try {
     quoted = `${alias}.${quoteIdent(col.name)}`;
@@ -148,7 +153,7 @@ function withRemainder(
       return {
         kind: 'json_path',
         expr: `${quoted}.${path}`,
-        type: 'String',
+        type: 'string',
         jsType: JSDataType.String,
       };
     } catch (err) {
@@ -157,11 +162,11 @@ function withRemainder(
     }
   }
   if (jsType === JSDataType.Array) {
-    const inner = arrayInner(col.type);
+    const inner = col.items ?? OBJECT_TYPE;
     const elementField = rest[0];
     const mapKey = rest.length > 1 ? rest.slice(1).join('.') : undefined;
     const elementIsMap =
-      inner.startsWith('Map') || (inner === 'JSON' && mapKey != null);
+      isMapColumn(inner) || (inner.type === 'object' && mapKey != null);
     let elementExpr = `e.${quoteIdent(elementField)}`;
     if (mapKey) {
       try {
@@ -178,15 +183,10 @@ function withRemainder(
       elementExpr,
       elementIsMap,
       mapKey,
-      jsType: columnTypeToJSType(inner) ?? JSDataType.String,
+      jsType: columnJsType(inner) ?? JSDataType.String,
     };
   }
   return { kind: 'not_found' };
-}
-
-function arrayInner(type: string): string {
-  const match = /^Array\((.*)\)$/.exec(type.trim());
-  return match?.[1] ?? 'JSON';
 }
 
 function isFieldName(value: string): boolean {

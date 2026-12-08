@@ -22,16 +22,14 @@ enterprise access control and data workflows:
 - **Data & visual reporting** exporting CSV, NDJSON, multi-tile ZIP, and
   headless-Chromium dashboard PDF/PNG ([docs/reporting.md](docs/reporting.md))
 
-PromQL and the careers page are dropped, and the pages for other storage
-engines are replaced by Couchbase equivalents; each exception is signed off in
-[docs/parity.md](docs/parity.md). The latest acceptance run is in
-[docs/acceptance.md](docs/acceptance.md).
+PromQL and the careers page are not part of the product. The sign-offs are
+recorded in [docs/history/parity.md](docs/history/parity.md).
 
 ## Supported versions
 
 | Component             | Supported                                                                                                        |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Couchbase Server      | Enterprise Edition 8.0 or later (dev and CI use `enterprise-8.0.3`); Community Edition and 7.x are not supported |
+| Couchbase Server      | Enterprise Edition 8.0 or later (dev and CI use `enterprise-8.0.4`); Community Edition and 7.x are not supported |
 | Capella               | Clusters on Server 8.x                                                                                           |
 | Services              | Data, Query, Index, Search                                                                                       |
 | Bucket storage        | Magma                                                                                                            |
@@ -88,4 +86,4 @@ Releases: [docs/release.md](docs/release.md). Open and proposed work:
 
 ## License
 
-MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MIT. See [LICENSE](LICENSE).

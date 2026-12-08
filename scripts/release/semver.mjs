@@ -1,4 +1,4 @@
-// Semver parsing and the release image tag scheme (docs/v1-release-plan.md
+// Semver parsing and the release image tag scheme (docs/history/v1-release-plan.md
 // section 6.2, decision Q2). Plain ESM with JSDoc types so it runs with no
 // build step from Make, shell scripts, and `node --test`.
 

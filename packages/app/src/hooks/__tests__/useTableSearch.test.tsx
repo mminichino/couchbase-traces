@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { useTableSearch } from '@/hooks/useTableSearch';
 
 describe('useTableSearch', () => {
-  // Realistic test data based on HyperDX logs
+  // Realistic test data based on realistic logs
   const mockRows = [
     {
       timestamp: 'Jan 15 4:43:28.966 PM',

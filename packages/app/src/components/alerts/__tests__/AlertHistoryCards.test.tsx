@@ -39,7 +39,7 @@ const errorWindow: AlertHistory = {
     {
       timestamp: '2026-04-17T12:11:00.000Z',
       type: AlertErrorType.QUERY_ERROR,
-      message: 'clickhouse kaput',
+      message: 'query execution failed',
     },
   ],
 };
@@ -54,13 +54,17 @@ describe('AlertHistoryCardList', () => {
       name: 'View evaluation errors',
     });
     expect(errorSegment).toBeInTheDocument();
-    expect(screen.queryByText('clickhouse kaput')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('query execution failed'),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(errorSegment);
 
     // The modal content mounts asynchronously (Mantine portal + transition)
     expect(await screen.findByText(/Query Error/)).toBeInTheDocument();
-    expect(await screen.findByText('clickhouse kaput')).toBeInTheDocument();
+    expect(
+      await screen.findByText('query execution failed'),
+    ).toBeInTheDocument();
   });
 
   it('does not render error buttons for normal windows', () => {

@@ -1,5 +1,5 @@
 /**
- * Upstream specs assert ClickHouse's `INTERVAL <n> <unit>` in generated SQL.
+ * Upstream specs assert `INTERVAL <n> <unit>` in generated SQL.
  * SQL++ buckets by the interval's width in milliseconds
  * (`FLOOR(<millis> / <width>) * <width>`, `couchbase/time.ts`), so the same
  * assertion matches that width instead.

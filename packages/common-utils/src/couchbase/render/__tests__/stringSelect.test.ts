@@ -23,7 +23,7 @@ const sqlOf = async (select: string) =>
   ).sql;
 
 // The results table reads each cell by the select item's text, the column
-// name ClickHouse gives an unaliased expression. SQL++ would name it `$1`.
+// name an unaliased expression gets. SQL++ would name it `$1`.
 describe('string search select', () => {
   it('names an unaliased computed item by its text', async () => {
     const sql = await sqlOf('Timestamp, round(Duration / 1e6), SpanName');
@@ -41,7 +41,7 @@ describe('string search select', () => {
     );
   });
 
-  // "Add column" aliases a map key the ClickHouse way, `AS "key"`; SQL++
+  // "Add column" aliases a map key as `AS "key"`; SQL++
   // would project the string literal "key" and fail to parse.
   it('turns a double-quoted alias into a backtick identifier', async () => {
     const sql = await sqlOf(

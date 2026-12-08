@@ -15,12 +15,12 @@ export type PendingSelectItem =
   | { alias?: string; expr: SqlPP | undefined };
 
 /**
- * ClickHouse resolves a select alias anywhere in the same select list, before
+ * A select alias resolves anywhere in the same select list, before
  * or after the item that defines it (`error_count / greatest(total_count, 1)`
- * ahead of `count() AS error_count`), and reads `"Calls"` as an identifier.
+ * ahead of `count() AS error_count`), and `"Calls"` reads as an identifier.
  * SQL++ reads both as a document field or a string, which under GROUP BY is
  * error 4210. Each reference is replaced by the aliased expression; a cyclic
- * reference is left as written (ClickHouse rejects those too).
+ * reference is left as written.
  */
 export function resolveSelectAliases(
   items: readonly PendingSelectItem[],
@@ -75,8 +75,8 @@ export function resolveSelectAliases(
 
 /**
  * Plain-SQL select items' resolved text by alias, for a GROUP BY that names a
- * select alias (`groupBy: 'Model'`): ClickHouse groups by the aliased
- * expression, SQL++ cannot group by a projection alias. Aggregates and Lucene
+ * select alias (`groupBy: 'Model'`): the builder groups by the aliased
+ * expression, but SQL++ cannot group by a projection alias. Aggregates and Lucene
  * items are not groupable, nor is anything that references them.
  */
 export function groupableSelectAliases(

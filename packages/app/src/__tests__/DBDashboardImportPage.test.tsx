@@ -159,7 +159,7 @@ const unresolvedFilterSourceTemplate = DashboardTemplateSchema.parse({
 });
 
 // A PROMETHEUS_LABEL filter names its PromQL source the same way a queried
-// filter names a ClickHouse one, so the same name-matching auto-map applies.
+// filter names a SQL++ one, so the same name-matching auto-map applies.
 const promqlFilterTemplate = DashboardTemplateSchema.parse({
   version: '0.1.0',
   name: 'PromQL Label Filter',

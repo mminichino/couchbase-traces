@@ -12,7 +12,7 @@ import { cleanKeyExpression } from './utils';
 // End-to-end coverage for the "Add to Filters" -> WHERE-clause path, driven
 // through the real producer (buildJSONExtractQuery) and the real serialization
 // (escapeFilterStateKeys -> filtersToQuery). This is the regression net for
-// HDX-4427: a filter key that is a raw ClickHouse expression must serialize to
+// a filter key that is a raw SQL expression must serialize to
 // valid SQL and survive a parseQuery round-trip. Asserting validity (rather
 // than an exact string) catches this bug class for any JSON/Map key shape, not
 // just the one the user happened to hit.
@@ -59,7 +59,7 @@ const runAddToFilter = (
   return filtersToQuery(escapeFilterStateKeys(state, knownColumns));
 };
 
-describe('parsed-JSON "Add to Filters" -> valid SQL pipeline (HDX-4427)', () => {
+describe('parsed-JSON "Add to Filters" -> valid SQL pipeline', () => {
   const cases: {
     desc: string;
     key: string;
@@ -113,20 +113,17 @@ describe('parsed-JSON "Add to Filters" -> valid SQL pipeline (HDX-4427)', () => 
     },
   ];
 
-  it.each(cases)(
-    'emits only valid ClickHouse SQL for $desc',
-    ({ key, values }) => {
-      const query = runAddToFilter(key, values);
+  it.each(cases)('emits only valid SQL for $desc', ({ key, values }) => {
+    const query = runAddToFilter(key, values);
 
-      expect(query.length).toBeGreaterThan(0);
-      for (const filter of query) {
-        expect(filter.type).toBe('sql');
-        if (filter.type === 'sql') {
-          expect(isValidFilterCondition(filter.condition, 'sql')).toBe(true);
-        }
+    expect(query.length).toBeGreaterThan(0);
+    for (const filter of query) {
+      expect(filter.type).toBe('sql');
+      if (filter.type === 'sql') {
+        expect(isValidFilterCondition(filter.condition, 'sql')).toBe(true);
       }
-    },
-  );
+    }
+  });
 
   it('emits the corrected, valid condition for the reported case', () => {
     const key = jsonKey(['Body', 'app.user.currency'], ['Body']);

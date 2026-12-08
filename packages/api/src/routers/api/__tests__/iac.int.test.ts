@@ -177,7 +177,7 @@ describe('iac router', () => {
     const connection = await seedConnection({
       kind: 'couchbase',
       team: team._id,
-      name: 'Local ClickHouse',
+      name: 'Local Couchbase',
       host: 'http://localhost:8123',
       username: 'default',
     });
@@ -226,7 +226,7 @@ describe('iac router', () => {
     // `platformProvisioned` is absent, not false — the export needs "unknown" to stay
     // distinguishable from an explicit self-managed marker.
     expect(resp.body.connections).toEqual([
-      { id: expect.stringMatching(/^[a-f0-9]{24}$/), name: 'Local ClickHouse' },
+      { id: expect.stringMatching(/^[a-f0-9]{24}$/), name: 'Local Couchbase' },
     ]);
     expect(resp.body.connections[0]).not.toHaveProperty('platformProvisioned');
     expect(resp.body.webhooks).toEqual([
@@ -397,8 +397,8 @@ describe('iac router', () => {
     await seedConnection({
       kind: 'couchbase',
       team: team._id,
-      name: 'Cloud ClickHouse',
-      host: 'https://abc.clickhouse.cloud:8443',
+      name: 'Cloud Couchbase',
+      host: 'couchbases://cb.abc.cloud.couchbase.com',
       username: 'default',
       platformProvisioned: true,
     });
@@ -408,7 +408,7 @@ describe('iac router', () => {
     expect(resp.body.connections).toEqual([
       {
         id: expect.stringMatching(/^[a-f0-9]{24}$/),
-        name: 'Cloud ClickHouse',
+        name: 'Cloud Couchbase',
         platformProvisioned: true,
       },
     ]);
@@ -447,8 +447,8 @@ describe('iac router', () => {
     const connection = await seedConnection({
       kind: 'couchbase',
       team: team._id,
-      name: 'Cloud ClickHouse',
-      host: 'https://abc.clickhouse.cloud:8443',
+      name: 'Cloud Couchbase',
+      host: 'couchbases://cb.abc.cloud.couchbase.com',
       username: 'default',
       platformProvisioned: true,
     });
@@ -457,7 +457,7 @@ describe('iac router', () => {
       .put(`/connections/${connection._id.toString()}`)
       .send({
         id: connection._id.toString(),
-        name: 'Cloud ClickHouse',
+        name: 'Cloud Couchbase',
         kind: 'couchbase',
         host: 'couchbases://cb.abc.cloud.couchbase.com',
         username: 'default',

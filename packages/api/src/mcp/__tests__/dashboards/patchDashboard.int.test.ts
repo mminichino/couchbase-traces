@@ -901,7 +901,7 @@ describe('MCP Dashboard Tools - cbt_patch_dashboard', () => {
   describe('dashboard variable warnings', () => {
     // A patch cannot change the filters, so the patched tile's variable
     // references are checked against the dashboard's persisted set. This is
-    // the tool clickstack_save_dashboard points agents at for single-tile
+    // the tool cbt_save_dashboard points agents at for single-tile
     // edits, so it has to catch what a full save would.
     const variableFilter = (sourceId: string) => ({
       type: 'QUERY_EXPRESSION' as const,

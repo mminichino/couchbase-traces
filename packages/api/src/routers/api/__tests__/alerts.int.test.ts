@@ -1746,7 +1746,7 @@ describe('alerts router', () => {
           {
             timestamp: errorTimestamp,
             type: AlertErrorType.QUERY_ERROR,
-            message: 'ClickHouse returned 500',
+            message: 'Query service returned 500',
           },
         ],
       });
@@ -1757,7 +1757,7 @@ describe('alerts router', () => {
         AlertErrorType.QUERY_ERROR,
       );
       expect(res.body.data.executionErrors[0].message).toBe(
-        'ClickHouse returned 500',
+        'Query service returned 500',
       );
       expect(
         new Date(res.body.data.executionErrors[0].timestamp).toISOString(),

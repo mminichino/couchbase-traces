@@ -57,7 +57,7 @@ describe('useDashboardFilterValues', () => {
         kind: SourceKind.Log,
         name: 'Logs',
         timestampValueExpression: 'timestamp',
-        connection: 'clickhouse-conn',
+        connection: 'test-conn',
         from: {
           databaseName: 'telemetry',
           tableName: 'logs',

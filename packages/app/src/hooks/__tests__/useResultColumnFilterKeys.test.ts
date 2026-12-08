@@ -1,3 +1,7 @@
+import type {
+  ColumnMeta,
+  ColumnType,
+} from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import {
   BuilderChartConfig,
   MetricsDataType,
@@ -9,8 +13,14 @@ import {
   getRawSqlFilterKeys,
 } from '@/hooks/useResultColumnFilterKeys';
 
-const meta = (...columns: [string, string][]) =>
-  columns.map(([name, type]) => ({ name, type }));
+const meta = (...columns: [string, ColumnType][]): ColumnMeta[] =>
+  columns.map(([name, type]) => ({ name, ...type }));
+
+const STRING: ColumnType = { type: 'string' };
+const UNSIGNED: ColumnType = { type: 'number', hint: 'unsigned' };
+const FLOAT: ColumnType = { type: 'number', hint: 'float' };
+const DATETIME: ColumnType = { type: 'string', hint: 'datetime' };
+const STRING_ARRAY: ColumnType = { type: 'array', items: { type: 'string' } };
 
 describe('getBuilderFilterKeys', () => {
   const builder = (
@@ -28,10 +38,10 @@ describe('getBuilderFilterKeys', () => {
     const keys = getBuilderFilterKeys(
       builder({ groupBy: "ServiceName, LogAttributes['k'] AS k" }),
       meta(
-        ['count()', 'UInt64'],
-        ['ServiceName', 'String'],
-        ['k', 'String'],
-        ['__cbt_time_bucket', 'DateTime'],
+        ['count()', UNSIGNED],
+        ['ServiceName', STRING],
+        ['k', STRING],
+        ['__cbt_time_bucket', DATETIME],
       ),
     );
     expect(Object.fromEntries(keys)).toEqual({
@@ -45,7 +55,7 @@ describe('getBuilderFilterKeys', () => {
       builder({
         groupBy: [{ valueExpression: 'lower(ServiceName)', alias: 'svc' }],
       }),
-      meta(['count()', 'UInt64'], ['svc', 'String']),
+      meta(['count()', UNSIGNED], ['svc', STRING]),
     );
     expect(Object.fromEntries(keys)).toEqual({ svc: 'lower(ServiceName)' });
   });
@@ -53,10 +63,7 @@ describe('getBuilderFilterKeys', () => {
   it('keys a renamed column by its result name', () => {
     const keys = getBuilderFilterKeys(
       builder({ groupBy: "LogAttributes['k']" }),
-      meta(
-        ['count()', 'UInt64'],
-        ["arrayElement(LogAttributes, 'k')", 'String'],
-      ),
+      meta(['count()', UNSIGNED], ["arrayElement(LogAttributes, 'k')", STRING]),
     );
     expect(Object.fromEntries(keys)).toEqual({
       "arrayElement(LogAttributes, 'k')": "LogAttributes['k']",
@@ -73,9 +80,9 @@ describe('getBuilderFilterKeys', () => {
         groupBy: 'ServiceName',
       }),
       meta(
-        ['count()', 'UInt64'],
-        ['max(Duration)', 'Float64'],
-        ['ServiceName', 'String'],
+        ['count()', UNSIGNED],
+        ['max(Duration)', FLOAT],
+        ['ServiceName', STRING],
       ),
     );
     expect(Object.fromEntries(keys)).toEqual({ ServiceName: 'ServiceName' });
@@ -87,7 +94,7 @@ describe('getBuilderFilterKeys', () => {
         groupBy: 'LogAttributes[$attr]',
         variables: [{ name: 'attr', values: ['region'] }],
       }),
-      meta(['count()', 'UInt64'], ["LogAttributes['region']", 'String']),
+      meta(['count()', UNSIGNED], ["LogAttributes['region']", STRING]),
     );
     expect(Object.fromEntries(keys)).toEqual({
       "LogAttributes['region']": "LogAttributes['region']",
@@ -97,11 +104,7 @@ describe('getBuilderFilterKeys', () => {
   it('leaves out DateTime group-by columns', () => {
     const keys = getBuilderFilterKeys(
       builder({ groupBy: 'toStartOfHour(Timestamp) AS hour, ServiceName' }),
-      meta(
-        ['count()', 'UInt64'],
-        ['hour', 'DateTime'],
-        ['ServiceName', 'String'],
-      ),
+      meta(['count()', UNSIGNED], ['hour', DATETIME], ['ServiceName', STRING]),
     );
     expect(Object.fromEntries(keys)).toEqual({ ServiceName: 'ServiceName' });
   });
@@ -120,7 +123,7 @@ describe('getBuilderFilterKeys', () => {
         ],
         groupBy: 'ServiceName',
       }),
-      meta(['group', 'Array(String)'], ['quantile(latency)', 'Float64']),
+      meta(['group', STRING_ARRAY], ['quantile(latency)', FLOAT]),
     );
     expect(keys.size).toBe(0);
   });
@@ -146,9 +149,9 @@ describe('getBuilderFilterKeys', () => {
         groupBy: 'ServiceName',
       }),
       meta(
-        ['avg(cpu)', 'Float64'],
-        ['quantile(latency)', 'Float64'],
-        ['ServiceName', 'String'],
+        ['avg(cpu)', FLOAT],
+        ['quantile(latency)', FLOAT],
+        ['ServiceName', STRING],
       ),
     );
     expect(Object.fromEntries(keys)).toEqual({ ServiceName: 'ServiceName' });
@@ -156,7 +159,7 @@ describe('getBuilderFilterKeys', () => {
 
   it('has no keys without a group-by', () => {
     expect(
-      getBuilderFilterKeys(builder({}), meta(['count()', 'UInt64'])).size,
+      getBuilderFilterKeys(builder({}), meta(['count()', UNSIGNED])).size,
     ).toBe(0);
   });
 });
@@ -169,10 +172,10 @@ describe('getRawSqlFilterKeys', () => {
         params: {},
       },
       meta(
-        ['svc', 'String'],
-        ['StatusCode', 'UInt16'],
-        ['body', 'String'],
-        ['count()', 'UInt64'],
+        ['svc', STRING],
+        ['StatusCode', UNSIGNED],
+        ['body', STRING],
+        ['count()', UNSIGNED],
       ),
     );
     expect(Object.fromEntries(keys)).toEqual({
@@ -187,11 +190,7 @@ describe('getRawSqlFilterKeys', () => {
         sql: 'SELECT toStartOfHour(Timestamp) AS hour, ServiceName, count() FROM logs GROUP BY hour, ServiceName',
         params: {},
       },
-      meta(
-        ['hour', 'DateTime'],
-        ['ServiceName', 'String'],
-        ['count()', 'UInt64'],
-      ),
+      meta(['hour', DATETIME], ['ServiceName', STRING], ['count()', UNSIGNED]),
     );
     expect(Object.fromEntries(keys)).toEqual({ ServiceName: 'ServiceName' });
   });
@@ -202,11 +201,7 @@ describe('getRawSqlFilterKeys', () => {
         sql: 'SELECT ServiceName AS svc, Timestamp, Duration FROM logs',
         params: {},
       },
-      meta(
-        ['svc', 'String'],
-        ['Timestamp', 'DateTime64(9)'],
-        ['Duration', 'UInt64'],
-      ),
+      meta(['svc', STRING], ['Timestamp', DATETIME], ['Duration', UNSIGNED]),
     );
     expect(Object.fromEntries(keys)).toEqual({ svc: 'ServiceName' });
   });
@@ -217,7 +212,7 @@ describe('getRawSqlFilterKeys', () => {
         sql: 'SELECT ServiceName AS svc, count() FROM logs GROUP BY svc',
         params: {},
       },
-      meta(['svc', 'String'], ['extra', 'String'], ['count()', 'UInt64']),
+      meta(['svc', STRING], ['extra', STRING], ['count()', UNSIGNED]),
     );
     expect(Object.fromEntries(keys)).toEqual({
       svc: 'ServiceName',
@@ -228,7 +223,7 @@ describe('getRawSqlFilterKeys', () => {
   it('quotes fallback column names that need it', () => {
     const keys = getRawSqlFilterKeys(
       { sql: 'SELECT * FROM logs', params: {} },
-      meta(['x-host', 'String'], ['count', 'UInt64']),
+      meta(['x-host', STRING], ['count', UNSIGNED]),
     );
     expect(Object.fromEntries(keys)).toEqual({ 'x-host': '`x-host`' });
   });
@@ -237,9 +232,9 @@ describe('getRawSqlFilterKeys', () => {
     const keys = getRawSqlFilterKeys(
       { sql: 'SELECT * FROM logs', params: {} },
       meta(
-        ['ServiceName', 'String'],
-        ['times', 'Array(DateTime64(9))'],
-        ['firstSeen', 'Map(String, DateTime)'],
+        ['ServiceName', STRING],
+        ['times', { type: 'array', items: DATETIME }],
+        ['firstSeen', { type: 'object', hint: 'map', items: DATETIME }],
       ),
     );
     expect(Object.fromEntries(keys)).toEqual({ ServiceName: 'ServiceName' });
@@ -250,10 +245,10 @@ describe('getPromqlFilterKeys', () => {
   it('keys each label column by its label, leaving out the time column', () => {
     const keys = getPromqlFilterKeys(
       meta(
-        ['Timestamp', 'DateTime64(3)'],
-        ['job', 'String'],
-        ['instance', 'String'],
-        ['Value', 'Float64'],
+        ['Timestamp', DATETIME],
+        ['job', STRING],
+        ['instance', STRING],
+        ['Value', FLOAT],
       ),
     );
     expect(Object.fromEntries(keys)).toEqual({

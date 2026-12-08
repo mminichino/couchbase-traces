@@ -1,6 +1,6 @@
 /**
  * Reassembles rrweb events from the chunked log records emitted by the
- * HyperDX session recorder.
+ * session recorder.
  *
  * The recorder JSON-stringifies each rrweb event and splits anything larger
  * than ~950KB into multiple log records. Every record carries:
@@ -16,7 +16,7 @@
  * which previously scrambled the concatenation, made JSON.parse throw, and
  * silently dropped the event (https://github.com/mminichino/couchbase-traces/issues/2569).
  *
- * `@hyperdx/browser` and `@clickhouse/clickstack-browser` up to 1.2.0 restart
+ * older browser SDKs up to 1.2.0 restart
  * `rr-web.event` at 1 on every page load, so one session repeats event ids.
  * Events are keyed by id plus full-precision timestamp: keyed by id alone, a
  * page's orphaned chunk (the rest lost when the page closed) completes a later

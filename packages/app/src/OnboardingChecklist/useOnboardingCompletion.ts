@@ -33,7 +33,7 @@ interface OnboardingCompletion {
 export function useOnboardingCompletion(
   onAddDataClick?: () => void,
 ): OnboardingCompletion {
-  // A ClickStack deployment must never render "HyperDX".
+  // The product name comes from the brand hook, never a hard-coded string.
   const brandName = useBrandDisplayName();
   const { data: me, isLoading: isMeLoading } = api.useMe();
   const { data: team, isLoading: isTeamLoading } = api.useTeam();

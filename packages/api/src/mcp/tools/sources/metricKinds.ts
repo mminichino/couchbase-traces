@@ -15,9 +15,9 @@ import { MetricsDataType } from '@couchbase-traces/common-utils/dist/types';
  * stay in sync with the enum so adding a new queryable kind cannot be
  * done in only one place.
  *
- * Imported by every metric-aware MCP tool (clickstack_describe_source,
- * clickstack_list_metrics, clickstack_describe_metric) and by the
- * clickstack_timeseries / clickstack_table select-item schema.
+ * Imported by every metric-aware MCP tool (cbt_describe_source,
+ * cbt_list_metrics, cbt_describe_metric) and by the
+ * cbt_timeseries / cbt_table select-item schema.
  */
 export const QUERYABLE_METRIC_KINDS = [
   'gauge',
@@ -40,11 +40,11 @@ const _assertKindsMatchEnum: readonly QueryableMetricKind[] = [
 void _assertKindsMatchEnum;
 
 /**
- * Metric kinds exposed by the discovery tools (clickstack_list_metrics,
- * clickstack_describe_metric, and clickstack_describe_source's metric-name
+ * Metric kinds exposed by the discovery tools (cbt_list_metrics,
+ * cbt_describe_metric, and cbt_describe_source's metric-name
  * sampling). Superset of QUERYABLE_METRIC_KINDS: adds `summary`, whose
  * metrics are discoverable but cannot be charted — the query renderer has
- * no summary translation, so agents are directed to clickstack_sql for
+ * no summary translation, so agents are directed to cbt_sql for
  * those.
  */
 export const DISCOVERABLE_METRIC_KINDS = [
@@ -65,7 +65,7 @@ const ALLOWED_METRIC_TABLE_KINDS: readonly string[] =
 
 /**
  * Filter source.metricTables to the known kind keys before emitting it
- * in a clickstack_list_sources / clickstack_describe_source response.
+ * in a cbt_list_sources / cbt_describe_source response.
  *
  * Belt-and-braces defense: a stored document may carry a stray `_id` or other
  * implementation-detail key next to the legitimate kind keys. Filtering at

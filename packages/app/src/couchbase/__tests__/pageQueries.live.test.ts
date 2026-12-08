@@ -1,6 +1,6 @@
 /**
  * D10: the app-side SQL++ builders behind /llm, /sessions and /services, run
- * on the cluster started by port/couchbase-test/run.sh. Rows come from inline
+ * on the cluster started by test/harness/couchbase/run.sh. Rows come from inline
  * array literals, so the suite needs no collections. Talks to the query REST
  * endpoint over HTTP: the Couchbase SDK is a native addon and stays out of
  * packages/app (AGENTS.md rule 3). Skipped unless CBT_TEST_COUCHBASE_REQUIRED=1.

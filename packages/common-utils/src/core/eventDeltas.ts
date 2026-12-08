@@ -1,6 +1,6 @@
 /**
- * Event-deltas algorithm — pure functions used by both the HyperDX UI
- * (DBDeltaChart) and the MCP server (clickstack_event_deltas tool).
+ * Event-deltas algorithm — pure functions used by both the UI
+ * (DBDeltaChart) and the MCP server (cbt_event_deltas tool).
  *
  * Given two row sets — a target group and a baseline group — the algorithm
  * ranks each property by how differently its values are distributed between
@@ -10,6 +10,12 @@
  * No React or environment-specific dependencies — safe to import from a Node
  * server, a browser app, or a test runner.
  */
+
+import {
+  type ColumnMeta,
+  type ColumnType,
+  isDateColumn,
+} from '@/couchbase/columnType';
 
 // ---------------------------------------------------------------------------
 // Row flattening
@@ -112,23 +118,6 @@ export function getPropertyStatistics(
 // Field classification
 // ---------------------------------------------------------------------------
 
-/** Strips LowCardinality(...)/Nullable(...) wrappers from a legacy store type. */
-export function stripTypeWrappers(type: string): string {
-  let t = type.trim();
-  let changed = true;
-  while (changed) {
-    changed = false;
-    if (t.startsWith('LowCardinality(') && t.endsWith(')')) {
-      t = t.slice('LowCardinality('.length, -1).trim();
-      changed = true;
-    } else if (t.startsWith('Nullable(') && t.endsWith(')')) {
-      t = t.slice('Nullable('.length, -1).trim();
-      changed = true;
-    }
-  }
-  return t;
-}
-
 /**
  * Extracts the base column name from a flattened key (strips array indices).
  * "Events.Name[0]" → "Events.Name"; returns null for keys with sub-keys
@@ -139,45 +128,34 @@ export function getBaseColumnName(key: string): string | null {
   return arrMatch ? arrMatch[1] : key.includes('[') ? null : key;
 }
 
-/** Top-level String columns or Array(String) elements ending in Id/ID. */
-export function isIdField(
-  key: string,
-  columnMeta: { name: string; type: string }[],
-): boolean {
+const isPlainString = (c: ColumnType) =>
+  c.type === 'string' && c.hint !== 'datetime';
+
+/** Top-level string columns or arrays of strings ending in Id/ID. */
+export function isIdField(key: string, columnMeta: ColumnMeta[]): boolean {
   const colName = getBaseColumnName(key);
   if (!colName) return false;
   if (!/(Id|ID)$/.test(colName)) return false;
   const col = columnMeta.find(c => c.name === colName);
   if (!col) return false;
-  const baseType = stripTypeWrappers(col.type);
-  if (baseType === 'String') return true;
-  if (baseType.startsWith('Array(')) {
-    const innerType = stripTypeWrappers(baseType.slice('Array('.length, -1));
-    return innerType === 'String';
-  }
-  return false;
+  if (isPlainString(col)) return true;
+  return col.type === 'array' && col.items != null && isPlainString(col.items);
 }
 
-/** Per-index timestamp array elements (Events.Timestamp[N] of Array(DateTime64)). */
+/** Per-index timestamp array elements (Events.Timestamp[N] of timestamps). */
 export function isTimestampArrayField(
   key: string,
-  columnMeta: { name: string; type: string }[],
+  columnMeta: ColumnMeta[],
 ): boolean {
   const colName = getBaseColumnName(key);
   if (!colName) return false;
   const col = columnMeta.find(c => c.name === colName);
   if (!col) return false;
-  const baseType = stripTypeWrappers(col.type);
-  if (!baseType.startsWith('Array(')) return false;
-  const innerType = stripTypeWrappers(baseType.slice('Array('.length, -1));
-  return innerType.startsWith('DateTime64(');
+  return col.type === 'array' && col.items != null && isDateColumn(col.items);
 }
 
 /** Hide-by-default fields (IDs + per-index timestamps). */
-export function isDenylisted(
-  key: string,
-  columnMeta: { name: string; type: string }[],
-): boolean {
+export function isDenylisted(key: string, columnMeta: ColumnMeta[]): boolean {
   if (key === '__cbt_id') return true;
   return isIdField(key, columnMeta) || isTimestampArrayField(key, columnMeta);
 }
@@ -337,7 +315,7 @@ export interface RankPropertiesOptions {
   /** Rows in the baseline / inlier group. */
   baselineRows: Record<string, any>[];
   /** Column metadata (name + legacy store type) for denylist + cardinality checks. */
-  columnMeta: { name: string; type: string }[];
+  columnMeta: ColumnMeta[];
 }
 
 export interface RankPropertiesResult {

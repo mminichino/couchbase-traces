@@ -48,12 +48,7 @@ describe('useMetadata scopeName propagation', () => {
     getColumns = jest.spyOn(sharedMetadata, 'getColumns').mockResolvedValue([
       {
         name: 'Body',
-        type: 'String',
-        default_type: '',
-        default_expression: '',
-        comment: '',
-        codec_expression: '',
-        ttl_expression: '',
+        type: 'string',
       },
     ]);
     getTableMetadata = jest

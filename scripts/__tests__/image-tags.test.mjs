@@ -6,7 +6,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 // The product compose file pulls the images `make build-*` produces, so a local
-// build is what `docker compose up` runs (B7, docs/v1-release-plan.md R6).
+// build is what `docker compose up` runs (B7, docs/history/v1-release-plan.md R6).
 const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../..',
@@ -36,7 +36,7 @@ function expand(template, env) {
 }
 
 test('make build-* tags the images docker-compose.yml pulls', () => {
-  const env = readDotenv('.env');
+  const env = readDotenv('.env.example');
   const compose = fs.readFileSync(
     path.join(root, 'docker-compose.yml'),
     'utf8',

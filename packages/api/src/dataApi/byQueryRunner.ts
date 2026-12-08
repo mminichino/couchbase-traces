@@ -106,7 +106,6 @@ export async function runByQueryPages(opts: {
     ]);
     try {
       let afterId = '';
-      let isFirstPage = true;
       const rowPred = target.securityContext.rowPredicate;
       const tsClause = sourceTimestampNotMissingClause(target.source, 'd');
       const baseWhere = rowPred
@@ -136,12 +135,13 @@ export async function runByQueryPages(opts: {
             __after_id: afterId,
             __batch_limit: remaining,
           },
-          scanConsistency: isFirstPage
-            ? QueryScanConsistency.RequestPlus
-            : QueryScanConsistency.NotBounded,
+          // Every page waits for the index to catch up with this task's own
+          // writes. A NotBounded page could read a stale index, so a document
+          // this task just changed, or one written just before it started, could
+          // be missed or matched on its old value (H4).
+          scanConsistency: QueryScanConsistency.RequestPlus,
           timeout: cfg.queryTimeoutMs,
         });
-        isFirstPage = false;
 
         const ids = (qRes.rows as unknown[]).filter(
           (id): id is string => typeof id === 'string' && id.length > 0,

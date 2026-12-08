@@ -25,7 +25,7 @@ const logSource = {
   id: 'logs',
   name: 'Logs',
   kind: SourceKind.Log,
-  connection: 'clickhouse',
+  connection: 'test-conn',
   from: { databaseName: 'default', tableName: 'otel_logs' },
   timestampValueExpression: 'Timestamp',
   defaultTableSelectExpression: 'Timestamp, Body',
@@ -35,7 +35,7 @@ const sessionSource = {
   id: 'sessions',
   name: 'Sessions',
   kind: SourceKind.Session,
-  connection: 'clickhouse',
+  connection: 'test-conn',
   from: { databaseName: 'default', tableName: 'sessions' },
   timestampValueExpression: 'Timestamp',
   traceSourceId: 'traces',
@@ -43,7 +43,7 @@ const sessionSource = {
 
 const builderConfig = {
   displayType: DisplayType.Number,
-  connection: 'clickhouse',
+  connection: 'test-conn',
   from: { databaseName: 'default', tableName: 'otel_logs' },
   select: [
     {
@@ -177,7 +177,7 @@ describe('buildDashboardReplaySearchUrl', () => {
     const rawSqlConfig = {
       configType: 'sql',
       displayType: DisplayType.Number,
-      connection: 'clickhouse',
+      connection: 'test-conn',
       sqlTemplate: 'SELECT count() FROM default.otel_logs',
       dateRange,
     } satisfies ChartConfigWithDateRange;

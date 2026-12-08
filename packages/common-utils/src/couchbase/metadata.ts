@@ -11,8 +11,7 @@ import {
 import { parseServerVersion, type ServerVersion } from '@/core/serverVersion';
 import { unwrapRawRow } from '@/couchbase/rawRow';
 import { type FilterState, filterStateToPredicate } from '@/filters';
-import { columnTypeToJSType, JSDataType } from '@/query/columnTypes';
-import type { ColumnMeta } from '@/query/types';
+import { columnJsType, JSDataType } from '@/query/columnTypes';
 import {
   applyFieldPolicyToDocument,
   type FieldPolicy,
@@ -27,6 +26,14 @@ import {
 import { assertSqlExpressionFieldsAllowed } from '@/rbac/sqlClausePolicy';
 import type { Filter, UseTextIndex } from '@/types';
 
+import {
+  type ColumnMeta,
+  type ColumnType,
+  isCategoryColumn,
+  isDateColumn,
+  isMapColumn,
+  STRING_TYPE,
+} from './columnType';
 import {
   CouchbaseQueryError,
   isAccessDeniedError,
@@ -121,14 +128,6 @@ function toInferredFields(val: unknown): InferredField[] {
 /** How long an empty column list (empty or unreadable collection) is cached. */
 export const EMPTY_COLUMNS_CACHE_TTL_MS = 10_000;
 
-const EMPTY_COLUMN = {
-  codec_expression: '',
-  comment: '',
-  default_expression: '',
-  default_type: '',
-  ttl_expression: '',
-};
-
 type Tc = {
   connectionId: string;
   databaseName: string;
@@ -136,26 +135,22 @@ type Tc = {
   scopeName?: string;
 };
 
-function declaredColumnTypes(collection: string): Map<string, string> {
-  return new Map(
-    (declaredColumns(collection) ?? []).map(c => [c.name, c.type]),
-  );
+function declaredColumnTypes(collection: string): Map<string, ColumnType> {
+  return new Map((declaredColumns(collection) ?? []).map(c => [c.name, c]));
 }
 
 /**
  * INFER sees only "string". Upstream's OTel tables declare some string
- * columns LowCardinality, and the search sidebar lists those (SeverityText,
- * ServiceName, ...) without "More filters", so a declared LowCardinality type
- * replaces an inferred plain String. Other inferred types are kept.
+ * columns as categories, and the search sidebar lists those (SeverityText,
+ * ServiceName, ...) without "More filters", so a declared category replaces
+ * an inferred plain string. Other inferred types are kept.
  */
 function withDeclaredStringType(
-  inferred: string,
-  declared: string | undefined,
-): string {
-  if (declared !== 'LowCardinality(String)') return inferred;
-  if (inferred === 'String') return declared;
-  if (inferred === 'Nullable(String)')
-    return 'LowCardinality(Nullable(String))';
+  inferred: ColumnType,
+  declared: ColumnType | undefined,
+): ColumnType {
+  if (declared == null || !isCategoryColumn(declared)) return inferred;
+  if (inferred.type === 'string' && inferred.hint == null) return declared;
   return inferred;
 }
 
@@ -246,9 +241,8 @@ export class Metadata {
         return fields
           .filter(f => f.path.length === 1)
           .map(f => ({
-            ...EMPTY_COLUMN,
             name: f.path[0],
-            type: withDeclaredStringType(
+            ...withDeclaredStringType(
               inferredToColumnType(f, fields),
               declared.get(f.path[0]),
             ),
@@ -353,7 +347,7 @@ export class Metadata {
 
   async getJSONKeys(
     args: Tc & { column: string; maxKeys?: number },
-  ): Promise<{ key: string; chType: string }[]> {
+  ): Promise<{ key: string; columnType: ColumnType }[]> {
     const fields = await this.inferFields(args);
     return fields
       .filter(
@@ -365,7 +359,7 @@ export class Metadata {
       .slice(0, args.maxKeys ?? 1000)
       .map(f => ({
         key: f.path[1],
-        chType: inferredToColumnType(f, fields),
+        columnType: inferredToColumnType(f, fields),
       }));
   }
 
@@ -374,21 +368,23 @@ export class Metadata {
   ): Promise<Field[]> {
     const columns = await this.getColumns(args);
     const fields: Field[] = columns
-      .filter(c => c.type !== 'JSON')
+      .filter(c => c.type !== 'object' || isMapColumn(c))
       .map(c => ({
         path: [c.name],
         type: c.type,
-        jsType: columnTypeToJSType(c.type),
+        ...(c.hint ? { hint: c.hint } : {}),
+        ...(c.items ? { items: c.items } : {}),
+        jsType: columnJsType(c),
       }));
     for (const column of columns) {
-      const js = columnTypeToJSType(column.type);
+      const js = columnJsType(column);
       if (js === 'json') {
         const paths = await this.getJSONKeys({ ...args, column: column.name });
         for (const path of paths) {
           fields.push({
             path: [column.name, path.key],
-            type: path.chType,
-            jsType: columnTypeToJSType(path.chType),
+            ...path.columnType,
+            jsType: columnJsType(path.columnType),
           });
         }
       } else if (js === 'map') {
@@ -396,7 +392,7 @@ export class Metadata {
         for (const key of keys) {
           fields.push({
             path: [column.name, key],
-            type: 'String',
+            ...STRING_TYPE,
             jsType: JSDataType.String,
           });
         }
@@ -910,11 +906,11 @@ export class Metadata {
       args.timestampValueExpression ||
       columns.find(c => c.name === 'Timestamp')?.name ||
       columns.find(c => c.name === 'TimeUnix')?.name ||
-      columns.find(c => c.type.startsWith('DateTime64'))?.name ||
+      columns.find(isDateColumn)?.name ||
       'Timestamp';
     const column = columns.find(c => c.name === ts);
     const format: TimeFormat =
-      column && columnTypeToJSType(column.type) === 'number'
+      column && columnJsType(column) === JSDataType.Number
         ? 'epoch_millis'
         : 'iso8601';
     return { from, to, ts, format };

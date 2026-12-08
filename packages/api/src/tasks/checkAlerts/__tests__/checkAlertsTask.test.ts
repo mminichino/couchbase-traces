@@ -339,7 +339,7 @@ describe('CheckAlertTask', () => {
     describe('when a connection fails', () => {
       // The task queue runs batches fire-and-forget, and the worker's global
       // unhandledRejection handler exits the process, so a single failing
-      // ClickHouse connection must not escape as a rejected promise.
+      // Couchbase connection must not escape as a rejected promise.
       let unhandledRejections: unknown[];
       let onUnhandledRejection: (reason: unknown) => void;
 

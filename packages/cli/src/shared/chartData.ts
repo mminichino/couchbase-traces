@@ -17,7 +17,7 @@ import {
   filterColumnMetaByType,
   inferTimestampColumn,
   JSDataType,
-  type ColumnMetaType,
+  type ColumnMeta,
   type ResponseJSON,
 } from '@couchbase-traces/common-utils/dist/query';
 import { convertGranularityToSeconds } from '@couchbase-traces/common-utils/dist/core/utils';
@@ -36,7 +36,7 @@ import type {
 // ---- Column inference (mirror of app ChartUtils) --------------------
 
 function inferValueColumns(
-  meta: Array<{ name: string; type: string }>,
+  meta: ColumnMeta[],
   excluded: Set<string> = new Set(),
 ) {
   return filterColumnMetaByType(meta, [JSDataType.Number])?.filter(
@@ -44,7 +44,7 @@ function inferValueColumns(
   );
 }
 
-function inferGroupColumns(meta: Array<{ name: string; type: string }>) {
+function inferGroupColumns(meta: ColumnMeta[]) {
   return filterColumnMetaByType(meta, [
     JSDataType.String,
     JSDataType.Map,
@@ -224,7 +224,7 @@ interface ShapedTimeChartSeries extends TimeChartSeries {
 export interface TimeChartData {
   /** Sorted by timestamp ascending. Keys: timestamp column + series dataKeys */
   graphResults: Record<string, number | undefined>[];
-  timestampColumn: ColumnMetaType;
+  timestampColumn: ColumnMeta;
   series: ShapedTimeChartSeries[];
   groupColumns: string[];
   valueColumns: string[];
@@ -406,7 +406,7 @@ export function formatResponseForTimeChart({
  */
 function firstGroupColumnIsLogLevel(
   source: SourceResponse | undefined,
-  groupColumns: ColumnMetaType[],
+  groupColumns: ColumnMeta[],
 ): boolean {
   if (!source || groupColumns.length !== 1) return false;
   if (source.kind === 'log') {

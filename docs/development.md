@@ -68,7 +68,7 @@ rm -rf .volumes/couchbase_* .volumes/db_dev_*
 | `make ci-unit`               | Unit tests                                    |
 | `make ci-lint`               | Lint + TypeScript                             |
 | `make dev-int FILE=…`        | API integration (Couchbase CI compose)        |
-| `port/couchbase-test/run.sh` | Couchbase harness for SQL++ integration tests |
+| `test/harness/couchbase/run.sh` | Couchbase harness for SQL++ integration tests |
 | `make ci-e2e-couchbase`      | Playwright against Couchbase e2e compose      |
 | `make e2e`                   | Full-stack E2E (Couchbase + API)              |
 
@@ -86,7 +86,7 @@ Server Enterprise, so it is built locally and never published (v1 plan Q1):
 
 ```bash
 make build-all-in-one
-scripts/ci/smoke-all-in-one.sh ghcr.io/mminichino/couchbase-traces-all-in-one:1.2.2
+scripts/ci/smoke-all-in-one.sh ghcr.io/mminichino/couchbase-traces-all-in-one:1.3.0
 ```
 
 `make build-all-in-one` tags the image with the full version (`CODE_VERSION` in
@@ -98,4 +98,3 @@ memory; the smoke script runs it with 8 GB (set `SMOKE_MEMORY` to change that).
 
 - [Capella](capella.md)
 - [Self-managed Couchbase](self-managed.md)
-- [Parity tracker](parity.md)

@@ -120,7 +120,7 @@ export function getReverseSpanLinksConfig({
   traceId,
   spanId,
   anchorDate,
-  dialect = 'clickhouse',
+  dialect = 'couchbase',
 }: {
   source: TSource;
   traceId: string | undefined;
@@ -171,7 +171,7 @@ export function getLinkedSpansConfig({
   source,
   links,
   anchorDate,
-  dialect = 'clickhouse',
+  dialect = 'couchbase',
 }: {
   source: TSource;
   links: Pick<SpanLinkData, 'TraceId' | 'SpanId'>[];

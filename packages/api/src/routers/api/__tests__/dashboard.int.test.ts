@@ -1599,7 +1599,7 @@ describe('dashboard router', () => {
       expect(stored?.filters?.[0]).not.toHaveProperty('expression');
     });
 
-    // Prometheus 3 allows UTF-8 label names, and a ClickHouse-backed source's
+    // Prometheus 3 allows UTF-8 label names, and a Couchbase-backed source's
     // tags map holds whatever the collector ingested.
     it('persists a dotted OTel-shaped label', async () => {
       const filter = makePromqlFilter({ label: 'k8s.pod.name' });
@@ -2099,7 +2099,7 @@ describe('dashboard router', () => {
           })
           .expect(400);
 
-        // PromQL is dropped (docs/parity.md): a PromQL filter is rejected
+        // PromQL is dropped (docs/history/parity.md): a PromQL filter is rejected
         // before its sources are checked, so the message names PromQL.
         expect(response.body.message).toContain(
           sourceType === 'promql' ? 'PromQL' : source,

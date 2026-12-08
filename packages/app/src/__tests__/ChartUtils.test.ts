@@ -1,3 +1,5 @@
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
+import type { ResponseJSON } from '@couchbase-traces/common-utils/dist/query';
 import {
   BuilderChartConfigWithDateRange,
   SourceKind,
@@ -26,7 +28,7 @@ const SEMANTIC_ERROR_HEX = '#ff725c';
 describe('ChartUtils', () => {
   describe('formatResponseForTimeChart', () => {
     it('should throw an error if there is no timestamp column', () => {
-      const res = {
+      const res: ResponseJSON<Record<string, any>> = {
         data: [
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 167783540.53459233,
@@ -38,7 +40,8 @@ describe('ChartUtils', () => {
         meta: [
           {
             name: 'AVG(toFloat64OrDefault(toString(Duration)))',
-            type: 'Float64',
+            type: 'number',
+            hint: 'float',
           },
         ],
       };
@@ -51,21 +54,23 @@ describe('ChartUtils', () => {
           generateEmptyBuckets: false,
         }),
       ).toThrow(
-        'No timestamp column found in result column metadata. Make sure a Date/DateTime column exists in the result set.\n\nResult column metadata: [{"name":"AVG(toFloat64OrDefault(toString(Duration)))","type":"Float64"}]',
+        'No timestamp column found in result column metadata. Make sure a Date/DateTime column exists in the result set.\n\nResult column metadata: [{"name":"AVG(toFloat64OrDefault(toString(Duration)))","type":"number","hint":"float"}]',
       );
     });
 
     it('should return empty results for an empty response', () => {
-      const res = {
+      const res: ResponseJSON<Record<string, any>> = {
         data: [],
         meta: [
           {
             name: 'AVG(toFloat64OrDefault(toString(Duration)))',
-            type: 'Float64',
+            type: 'number',
+            hint: 'float',
           },
           {
             name: '__cbt_time_bucket',
-            type: 'DateTime',
+            type: 'string',
+            hint: 'datetime',
           },
         ],
       };
@@ -81,20 +86,21 @@ describe('ChartUtils', () => {
 
       expect(actual.timestampColumn).toEqual({
         name: '__cbt_time_bucket',
-        type: 'DateTime',
+        type: 'string',
+        hint: 'datetime',
       });
       expect(actual.lineData).toEqual([]);
     });
 
     it('returns empty results when an empty response cannot type its value columns', () => {
       // A Couchbase result with no rows has no values to infer a type from, so
-      // a plain-SQL value column reads as String; ClickHouse would report it
-      // from the schema. With no rows there are no series either way.
-      const res = {
+      // a plain-SQL value column reads as String, since there is
+      // no schema to report it from. With no rows there are no series either way.
+      const res: ResponseJSON<Record<string, any>> = {
         data: [],
         meta: [
-          { name: 'Calls', type: 'Nullable(String)' },
-          { name: '__cbt_time_bucket', type: "DateTime64(9, 'UTC')" },
+          { name: 'Calls', type: 'string' },
+          { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
         ],
       };
       const actual = formatResponseForTimeChart({
@@ -108,11 +114,11 @@ describe('ChartUtils', () => {
     });
 
     it('still rejects rows without a numeric value column', () => {
-      const res = {
+      const res: ResponseJSON<Record<string, any>> = {
         data: [{ Calls: 'x', __cbt_time_bucket: '2025-11-26T11:12:00Z' }],
         meta: [
-          { name: 'Calls', type: 'String' },
-          { name: '__cbt_time_bucket', type: 'DateTime' },
+          { name: 'Calls', type: 'string' },
+          { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
         ],
       };
       expect(() =>
@@ -126,7 +132,7 @@ describe('ChartUtils', () => {
     });
 
     it('should format a response with a single value column and no group by', () => {
-      const res = {
+      const res: ResponseJSON<Record<string, any>> = {
         data: [
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 167783540.53459233,
@@ -140,11 +146,13 @@ describe('ChartUtils', () => {
         meta: [
           {
             name: 'AVG(toFloat64OrDefault(toString(Duration)))',
-            type: 'Float64',
+            type: 'number',
+            hint: 'float',
           },
           {
             name: '__cbt_time_bucket',
-            type: 'DateTime',
+            type: 'string',
+            hint: 'datetime',
           },
         ],
       };
@@ -169,7 +177,8 @@ describe('ChartUtils', () => {
 
       expect(actual.timestampColumn).toEqual({
         name: '__cbt_time_bucket',
-        type: 'DateTime',
+        type: 'string',
+        hint: 'datetime',
       });
       expect(actual.lineData).toEqual([
         {
@@ -187,7 +196,7 @@ describe('ChartUtils', () => {
     });
 
     it('should format a response with multiple value columns and a group by', () => {
-      const res = {
+      const res: ResponseJSON<Record<string, any>> = {
         data: [
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 43828228.21181263,
@@ -217,19 +226,23 @@ describe('ChartUtils', () => {
         meta: [
           {
             name: 'AVG(toFloat64OrDefault(toString(Duration)))',
-            type: 'Float64',
+            type: 'number',
+            hint: 'float',
           },
           {
             name: 'max',
-            type: 'Float64',
+            type: 'number',
+            hint: 'float',
           },
           {
             name: 'ServiceName',
-            type: 'LowCardinality(String)',
+            type: 'string',
+            hint: 'category',
           },
           {
             name: '__cbt_time_bucket',
-            type: 'DateTime',
+            type: 'string',
+            hint: 'datetime',
           },
         ],
       };
@@ -260,7 +273,8 @@ describe('ChartUtils', () => {
 
       expect(actual.timestampColumn).toEqual({
         name: '__cbt_time_bucket',
-        type: 'DateTime',
+        type: 'string',
+        hint: 'datetime',
       });
       expect(actual.lineData).toEqual([
         {
@@ -311,7 +325,7 @@ describe('ChartUtils', () => {
     });
 
     it('should assign colors to log levels', () => {
-      const res = {
+      const res: ResponseJSON<Record<string, any>> = {
         data: [
           {
             'count()': '1',
@@ -332,15 +346,18 @@ describe('ChartUtils', () => {
         meta: [
           {
             name: 'count()',
-            type: 'UInt64',
+            type: 'number',
+            hint: 'unsigned',
           },
           {
             name: 'SeverityText',
-            type: 'LowCardinality(String)',
+            type: 'string',
+            hint: 'category',
           },
           {
             name: '__cbt_time_bucket',
-            type: 'DateTime',
+            type: 'string',
+            hint: 'datetime',
           },
         ],
       };
@@ -393,7 +410,7 @@ describe('ChartUtils', () => {
     });
 
     it('should zero-fill missing time buckets when generateEmptyBuckets is undefined', () => {
-      const res = {
+      const res: ResponseJSON<Record<string, any>> = {
         data: [
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 43828228.21181263,
@@ -417,19 +434,23 @@ describe('ChartUtils', () => {
         meta: [
           {
             name: 'AVG(toFloat64OrDefault(toString(Duration)))',
-            type: 'Float64',
+            type: 'number',
+            hint: 'float',
           },
           {
             name: 'max',
-            type: 'Float64',
+            type: 'number',
+            hint: 'float',
           },
           {
             name: 'ServiceName',
-            type: 'LowCardinality(String)',
+            type: 'string',
+            hint: 'category',
           },
           {
             name: '__cbt_time_bucket',
-            type: 'DateTime',
+            type: 'string',
+            hint: 'datetime',
           },
         ],
       };
@@ -465,7 +486,8 @@ describe('ChartUtils', () => {
 
       expect(actual.timestampColumn).toEqual({
         name: '__cbt_time_bucket',
-        type: 'DateTime',
+        type: 'string',
+        hint: 'datetime',
       });
       expect(actual.lineData).toEqual([
         {
@@ -516,7 +538,7 @@ describe('ChartUtils', () => {
     });
 
     it('should fill missing time buckets with zero when generateEmptyBuckets is true', () => {
-      const res = {
+      const res: ResponseJSON<Record<string, any>> = {
         data: [
           {
             'count()': 10,
@@ -530,11 +552,13 @@ describe('ChartUtils', () => {
         meta: [
           {
             name: 'count()',
-            type: 'UInt64',
+            type: 'number',
+            hint: 'unsigned',
           },
           {
             name: '__cbt_time_bucket',
-            type: 'DateTime',
+            type: 'string',
+            hint: 'datetime',
           },
         ],
       };
@@ -563,7 +587,7 @@ describe('ChartUtils', () => {
     });
 
     it('should not fill missing time buckets when generateEmptyBuckets is false', () => {
-      const res = {
+      const res: ResponseJSON<Record<string, any>> = {
         data: [
           {
             'count()': 10,
@@ -577,11 +601,13 @@ describe('ChartUtils', () => {
         meta: [
           {
             name: 'count()',
-            type: 'UInt64',
+            type: 'number',
+            hint: 'unsigned',
           },
           {
             name: '__cbt_time_bucket',
-            type: 'DateTime',
+            type: 'string',
+            hint: 'datetime',
           },
         ],
       };
@@ -607,7 +633,7 @@ describe('ChartUtils', () => {
     });
 
     it('should use only the first timestamp column when multiple are present', () => {
-      const res = {
+      const res: ResponseJSON<Record<string, any>> = {
         data: [
           {
             'count()': 10,
@@ -618,15 +644,18 @@ describe('ChartUtils', () => {
         meta: [
           {
             name: 'count()',
-            type: 'UInt64',
+            type: 'number',
+            hint: 'unsigned',
           },
           {
             name: 'first_timestamp',
-            type: 'DateTime',
+            type: 'string',
+            hint: 'datetime',
           },
           {
             name: 'other_timestamp',
-            type: 'DateTime',
+            type: 'string',
+            hint: 'datetime',
           },
         ],
       };
@@ -640,7 +669,8 @@ describe('ChartUtils', () => {
 
       expect(actual.timestampColumn).toEqual({
         name: 'first_timestamp',
-        type: 'DateTime',
+        type: 'string',
+        hint: 'datetime',
       });
       expect(actual.graphResults).toEqual([
         {
@@ -651,7 +681,7 @@ describe('ChartUtils', () => {
     });
 
     it('should treat Map, String, and Array type columns as group columns', () => {
-      const res = {
+      const res: ResponseJSON<Record<string, any>> = {
         data: [
           {
             'count()': 5,
@@ -664,23 +694,27 @@ describe('ChartUtils', () => {
         meta: [
           {
             name: 'count()',
-            type: 'UInt64',
+            type: 'number',
+            hint: 'unsigned',
           },
           {
             name: 'string_col',
-            type: 'String',
+            type: 'string',
           },
           {
             name: 'map_col',
-            type: 'Map(String, String)',
+            type: 'object',
+            hint: 'map',
           },
           {
             name: 'array_col',
-            type: 'Array(UInt64)',
+            type: 'array',
+            items: { type: 'number', hint: 'unsigned' },
           },
           {
             name: '__cbt_time_bucket',
-            type: 'DateTime',
+            type: 'string',
+            hint: 'datetime',
           },
         ],
       };
@@ -728,10 +762,10 @@ describe('ChartUtils', () => {
             },
           ],
           meta: [
-            { name: 'count()', type: 'UInt64' },
-            { name: 'severity', type: 'Nullable(String)' },
-            { name: 'span_name', type: 'String' },
-            { name: '__cbt_time_bucket', type: 'DateTime' },
+            { name: 'count()', type: 'number', hint: 'unsigned' },
+            { name: 'severity', type: 'string' },
+            { name: 'span_name', type: 'string' },
+            { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
           ],
         },
         dateRange: [new Date(), new Date()],
@@ -745,7 +779,7 @@ describe('ChartUtils', () => {
     });
 
     it('should plot previous period data when provided, shifted to align with current period', () => {
-      const currentPeriodResponse = {
+      const currentPeriodResponse: ResponseJSON<Record<string, any>> = {
         data: [
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 167783540.53459233,
@@ -759,16 +793,18 @@ describe('ChartUtils', () => {
         meta: [
           {
             name: 'AVG(toFloat64OrDefault(toString(Duration)))',
-            type: 'Float64',
+            type: 'number',
+            hint: 'float',
           },
           {
             name: '__cbt_time_bucket',
-            type: 'DateTime',
+            type: 'string',
+            hint: 'datetime',
           },
         ],
       };
 
-      const previousPeriodResponse = {
+      const previousPeriodResponse: ResponseJSON<Record<string, any>> = {
         data: [
           {
             'AVG(toFloat64OrDefault(toString(Duration)))': 123.45,
@@ -782,11 +818,13 @@ describe('ChartUtils', () => {
         meta: [
           {
             name: 'AVG(toFloat64OrDefault(toString(Duration)))',
-            type: 'Float64',
+            type: 'number',
+            hint: 'float',
           },
           {
             name: '__cbt_time_bucket',
-            type: 'DateTime',
+            type: 'string',
+            hint: 'datetime',
           },
         ],
       };
@@ -818,7 +856,8 @@ describe('ChartUtils', () => {
 
       expect(actual.timestampColumn).toEqual({
         name: '__cbt_time_bucket',
-        type: 'DateTime',
+        type: 'string',
+        hint: 'datetime',
       });
       expect(actual.lineData).toEqual([
         {
@@ -853,10 +892,10 @@ describe('ChartUtils', () => {
         group: `g${i}`,
         __cbt_time_bucket: '2025-11-26T11:12:00Z',
       }));
-      const meta = [
-        { name: 'value', type: 'Float64' },
-        { name: 'group', type: 'String' },
-        { name: '__cbt_time_bucket', type: 'DateTime' },
+      const meta: ColumnMeta[] = [
+        { name: 'value', type: 'number', hint: 'float' },
+        { name: 'group', type: 'string' },
+        { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
       ];
 
       const actual = formatResponseForTimeChart({
@@ -883,10 +922,10 @@ describe('ChartUtils', () => {
         group: `g${i}`,
         __cbt_time_bucket: '2025-11-26T11:12:00Z',
       }));
-      const meta = [
-        { name: 'value', type: 'Float64' },
-        { name: 'group', type: 'String' },
-        { name: '__cbt_time_bucket', type: 'DateTime' },
+      const meta: ColumnMeta[] = [
+        { name: 'value', type: 'number', hint: 'float' },
+        { name: 'group', type: 'string' },
+        { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
       ];
 
       const actual = formatResponseForTimeChart({
@@ -920,10 +959,10 @@ describe('ChartUtils', () => {
         group: `g${i}`,
         __cbt_time_bucket: '2025-11-26T11:12:00Z',
       }));
-      const meta = [
-        { name: 'value', type: 'Float64' },
-        { name: 'group', type: 'String' },
-        { name: '__cbt_time_bucket', type: 'DateTime' },
+      const meta: ColumnMeta[] = [
+        { name: 'value', type: 'number', hint: 'float' },
+        { name: 'group', type: 'string' },
+        { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
       ];
 
       const actual = formatResponseForTimeChart({
@@ -944,10 +983,10 @@ describe('ChartUtils', () => {
     it('ranks by peak magnitude across all buckets (not just the last)', () => {
       // g0 peaks high in bucket 1 then drops to 0; a naive "last value" ranking
       // would drop it, but peak-across-buckets must keep it over a flat-low g1.
-      const meta = [
-        { name: 'value', type: 'Float64' },
-        { name: 'group', type: 'String' },
-        { name: '__cbt_time_bucket', type: 'DateTime' },
+      const meta: ColumnMeta[] = [
+        { name: 'value', type: 'number', hint: 'float' },
+        { name: 'group', type: 'string' },
+        { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
       ];
       // Cap to 1 so exactly the single highest-peak series survives.
       const data = [
@@ -976,10 +1015,10 @@ describe('ChartUtils', () => {
     it('breaks peak ties deterministically by first-seen (insertion) order', () => {
       // Three series with identical peaks; capping to 2 must keep the first two
       // encountered (g0, g1) and drop g2 — stable, order-independent of hashing.
-      const meta = [
-        { name: 'value', type: 'Float64' },
-        { name: 'group', type: 'String' },
-        { name: '__cbt_time_bucket', type: 'DateTime' },
+      const meta: ColumnMeta[] = [
+        { name: 'value', type: 'number', hint: 'float' },
+        { name: 'group', type: 'string' },
+        { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
       ];
       const data = [
         { value: 7, group: 'g0', __cbt_time_bucket: '2025-11-26T11:12:00Z' },
@@ -1010,10 +1049,10 @@ describe('ChartUtils', () => {
       // series (4 entries: 2 current + 2 previous), not slice the flat 6-entry
       // list down to 2 and orphan a current line from its dashed partner.
       const PREVIOUS_SUFFIX = ' (previous)';
-      const meta = [
-        { name: 'value', type: 'Float64' },
-        { name: 'group', type: 'String' },
-        { name: '__cbt_time_bucket', type: 'DateTime' },
+      const meta: ColumnMeta[] = [
+        { name: 'value', type: 'number', hint: 'float' },
+        { name: 'group', type: 'string' },
+        { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
       ];
       const bucket = '2025-11-26T11:12:00Z';
       // g2 has the lowest peak, so it is the logical series that gets dropped.
@@ -1065,10 +1104,10 @@ describe('ChartUtils', () => {
       // previous adds g3 (peak 999). Cap 2 -> current priority keeps g0,g1;
       // g2 and g3 both drop; hidden = 4 total groups - 2 = 2.
       const PREVIOUS_SUFFIX = ' (previous)';
-      const meta = [
-        { name: 'value', type: 'Float64' },
-        { name: 'group', type: 'String' },
-        { name: '__cbt_time_bucket', type: 'DateTime' },
+      const meta: ColumnMeta[] = [
+        { name: 'value', type: 'number', hint: 'float' },
+        { name: 'group', type: 'string' },
+        { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
       ];
       const bucket = '2025-11-26T11:12:00Z';
       const currentData = [
@@ -1110,10 +1149,10 @@ describe('ChartUtils', () => {
       // Current: g0,g1. Previous adds g3. 3 logical groups, cap 3 -> nothing
       // hidden, and the previous-only g3 survives rather than being dropped.
       const PREVIOUS_SUFFIX = ' (previous)';
-      const meta = [
-        { name: 'value', type: 'Float64' },
-        { name: 'group', type: 'String' },
-        { name: '__cbt_time_bucket', type: 'DateTime' },
+      const meta: ColumnMeta[] = [
+        { name: 'value', type: 'number', hint: 'float' },
+        { name: 'group', type: 'string' },
+        { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
       ];
       const bucket = '2025-11-26T11:12:00Z';
       const currentData = [
@@ -1150,11 +1189,11 @@ describe('ChartUtils', () => {
       // magnitude, so ranking each key independently by peak would keep the two
       // max series and evict BOTH avg series. Capping by GROUP must instead keep
       // both value columns of the surviving groups together.
-      const meta = [
-        { name: 'avg', type: 'Float64' },
-        { name: 'max', type: 'Float64' },
-        { name: 'group', type: 'String' },
-        { name: '__cbt_time_bucket', type: 'DateTime' },
+      const meta: ColumnMeta[] = [
+        { name: 'avg', type: 'number', hint: 'float' },
+        { name: 'max', type: 'number', hint: 'float' },
+        { name: 'group', type: 'string' },
+        { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
       ];
       const bucket = '2025-11-26T11:12:00Z';
       // 3 groups, cap to 2 logical groups -> g2 (lowest) hidden.
@@ -1196,10 +1235,10 @@ describe('ChartUtils', () => {
       // Single-value charts add NO value-column prefix to the key, so a group
       // literally named `value · x` must stay distinct from a group `x`. A
       // naive prefix-strip would merge them and miscount series.
-      const meta = [
-        { name: 'value', type: 'Float64' },
-        { name: 'group', type: 'String' },
-        { name: '__cbt_time_bucket', type: 'DateTime' },
+      const meta: ColumnMeta[] = [
+        { name: 'value', type: 'number', hint: 'float' },
+        { name: 'group', type: 'string' },
+        { name: '__cbt_time_bucket', type: 'string', hint: 'datetime' },
       ];
       const bucket = '2025-11-26T11:12:00Z';
       // Two distinct groups; one collides with the strip pattern `value · `.

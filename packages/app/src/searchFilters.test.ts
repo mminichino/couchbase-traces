@@ -81,7 +81,7 @@ describe('useSearchPageFilterState replaceFilterValue', () => {
 describe('canonical key escaping at the persistence boundary', () => {
   // In-memory FilterState keys stay clean (what the sidebar/comparisons use);
   // the persisted Filter[] handed to onFilterChange (URL + saved search) carries
-  // the canonical backtick-quoted/bracket ClickHouse key.
+  // the canonical backtick-quoted/bracket key.
 
   describe('parseQuery stays verbatim (no key transformation)', () => {
     it('keeps an already-quoted leading key as-is', () => {

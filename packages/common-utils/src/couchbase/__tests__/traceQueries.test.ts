@@ -1,4 +1,4 @@
-import { findClickhouseOnlyConstructs } from '@/couchbase/clickhouseOnly';
+import { findNonSqlppConstructs } from '@/couchbase/nonSqlppSyntax';
 import {
   correlatedLogsQuery,
   spanTreeQuery,
@@ -41,7 +41,7 @@ function expectBound(q: { statement: string; parameters: object }) {
 }
 
 function expectSqlpp(q: { statement: string; parameters: object }) {
-  expect(findClickhouseOnlyConstructs(q.statement)).toEqual([]);
+  expect(findNonSqlppConstructs(q.statement)).toEqual([]);
   expect(q.statement).not.toMatch(/\{\w+:\w+\}/);
   expectBound(q);
 }

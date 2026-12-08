@@ -1,6 +1,7 @@
 import * as SQLParser from 'node-sql-parser';
 
 import { escapeSqlString, replaceJsonExpressions } from '@/core/utils';
+import type { ColumnType } from '@/couchbase/columnType';
 import { parse } from '@/queryParser';
 import {
   AdhocDashboardFilter,
@@ -936,13 +937,15 @@ export function isAdhocFilterValue(
 }
 
 /**
- * Whether a SQL ad hoc condition on a value of this legacy store type can match.
- * Conditions compare `toString(key)` with the value as queries return it, and
- * queries return DateTimes as ISO UTC, unlike toString's space-separated form
- * in the column's timezone.
+ * Whether a SQL ad hoc condition on a value of this column type can match.
+ * Datetime columns are rendered as ISO UTC strings, which the stored text form
+ * of the value may not equal, so they are left out.
  */
-export const isAdhocComparableDataType = (type: string): boolean =>
-  !/\bDateTime/.test(type);
+export const isAdhocComparableDataType = (
+  column: Partial<ColumnType>,
+): boolean =>
+  column.hint !== 'datetime' &&
+  (column.items == null || isAdhocComparableDataType(column.items));
 
 const renderAdhocConditionSql = ({
   key,

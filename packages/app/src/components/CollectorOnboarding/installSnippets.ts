@@ -15,7 +15,7 @@
  * value works because the access key carries the team context to
  * the MCP server: every install snippet reaches the same
  * `/api/mcp` endpoint and the server resolves the active team
- * from the bearer token. A user with multiple ClickStack tenants
+ * from the bearer token. A user with multiple tenants
  * authenticates as a different identity per host config and the
  * server routes accordingly, so we don't need to disambiguate by
  * name on the client.
@@ -148,7 +148,7 @@ function buildVSCodeDeeplink(deployment: DeploymentShape): string {
  * OpenCode JSON config block. OpenCode's MCP config lives under an
  * `mcp` key (not `mcpServers`) and uses `type: "remote"` for HTTP
  * transport (documented at https://opencode.ai/docs/mcp-servers/).
- * Verified empirically against a running ClickStack instance on
+ * Verified empirically against a running instance on
  * 2026-06-04: OpenCode's `type: "remote"` connects successfully to
  * our Streamable HTTP server.
  *

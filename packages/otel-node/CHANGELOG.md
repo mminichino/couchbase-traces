@@ -1,5 +1,12 @@
 # @couchbase-traces/otel-node
 
+## 1.3.0
+
+### Minor Changes
+
+- First-party OpenTelemetry self-telemetry written from `docs/telemetry.md`;
+  `NOTICE` and the Apache license file are removed.
+
 ## 1.2.2
 
 ### Patch Changes
@@ -42,5 +49,4 @@
 ### Patch Changes
 
 - First release: OpenTelemetry setup for the API's and Next.js server's own
-  telemetry (`init`, `flush`, `shutdown`), ported from
-  `@clickhouse/clickstack-node` 1.0.2. Reads `CBT_CAPTURE_HTTP_BODY`.
+  telemetry (`init`, `flush`, `shutdown`). Reads `CBT_CAPTURE_HTTP_BODY`.

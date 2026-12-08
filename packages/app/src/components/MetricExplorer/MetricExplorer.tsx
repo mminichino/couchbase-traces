@@ -14,7 +14,7 @@ import { MetricDetailPanel } from './MetricDetailPanel';
  * Width of the catalog pane, as a share of the modal rather than a fixed size.
  *
  * The upper bound is what a long name needs: deep collector names run to ~50
- * characters (`ClickHouseAsyncMetrics_BlockDiscardMerges_nbd0`) and the type and
+ * characters (`ServerAsyncMetrics_BlockDiscardMerges_nbd0`) and the type and
  * unit columns take a fixed ~170px out of it. But a fixed width is wrong on a
  * narrow viewport — the modal is itself `min(1500px, 94vw)`, so 580px could end
  * up being three-quarters of it and squeeze the detail pane to nothing. The

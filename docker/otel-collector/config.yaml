@@ -21,7 +21,7 @@ processors:
           # Don't overwrite producer-set severity.
           - severity_number == 0 and severity_text == ""
         statements:
-          # HDX-4383: Promote a JSON-derived level/severity field from the parsed
+          # Promote a JSON-derived level/severity field from the parsed
           # body (now in log.attributes) into log.severity_text so the string-
           # inference block below is short-circuited. Case-insensitive matching
           # is done by enumerating the common casings of common field names used
@@ -137,7 +137,7 @@ processors:
         statements:
           # Normalize the severity_text case
           - set(log.severity_text, ConvertCase(log.severity_text, "lower"))
-  # Older @hyperdx/browser SDKs put the session id only in the
+  # Older browser SDKs put the session id only in the
   # `rum.sessionId` resource attribute. Copy it to the OTel `session.id`
   # attribute so newer and older SDK data can be queried by one key. An
   # existing `session.id` (e.g. from a JSON body merged by `transform`) is

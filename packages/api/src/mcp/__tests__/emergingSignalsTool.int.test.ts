@@ -125,7 +125,7 @@ describe('MCP Emerging Signals Tool', () => {
     });
   });
 
-  describe('algorithm against ClickHouse', () => {
+  describe('algorithm against Couchbase', () => {
     // Capture once so insert timestamps and query windows stay consistent.
     let now: number;
 

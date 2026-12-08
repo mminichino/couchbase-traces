@@ -103,7 +103,7 @@ export function DBSearchHeatmapChart({
   // rectangle stays in sync after any uPlot recreation. Memoize on the
   // primitive coords so the prop's identity is stable when the URL hasn't
   // changed; otherwise the downstream useEffect would re-fire on every
-  // render. (HDX-4147)
+  // render.
   const selectionBounds: SelectionBounds | null = useMemo(() => {
     if (
       fields.xMin == null ||

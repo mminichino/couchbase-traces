@@ -2,7 +2,7 @@
 
 This runbook covers a product release: version bump, changelog, Git tag, images,
 and GitHub release. Decisions behind it are Q1–Q10 in
-[v1-release-plan.md](v1-release-plan.md).
+[v1-release-plan.md](history/v1-release-plan.md).
 
 Tags, image pushes, and GitHub releases are made only on the maintainer's
 explicit instruction. No workflow publishes anything: `docker-build.yml` builds

@@ -746,7 +746,7 @@ describe('TableSearchInput', () => {
 });
 
 describe('TableSearchMatchIndicator', () => {
-  // Realistic test data based on HyperDX logs
+  // Realistic test data based on realistic logs
   const mockDedupedRows = [
     {
       id: '1',

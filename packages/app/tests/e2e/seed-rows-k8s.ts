@@ -1,6 +1,6 @@
 /**
  * Kubernetes rows for the Couchbase E2E seed (D15): the logs, event logs, and
- * gauge/sum metrics upstream's `seed-clickhouse.ts` writes for
+ * gauge/sum metrics the seed helpers write for
  * `kubernetes.spec.ts` and the infrastructure tab. Same generators and values;
  * rows are documents instead of VALUES tuples. Metric rows are in
  * `seed-rows-k8s-metrics.ts`.

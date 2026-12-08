@@ -1,3 +1,4 @@
+import { MetadataError } from '@/metadata/errors';
 import type { MemoryKv } from '@/metadata/testing/memoryKv';
 import {
   FIND_LIMIT_MAX,
@@ -38,7 +39,7 @@ export function field(value: unknown, name: string): unknown {
   return new Map(Object.entries(value)).get(name);
 }
 
-type Filter = Omit<FindSpec, 'orderBy' | 'offset' | 'limit'>;
+type Filter = Omit<FindSpec, 'orderBy' | 'offset' | 'limit' | 'keyset'>;
 
 function matches(value: unknown, spec: Filter): boolean {
   const { contains, hasAll } = spec;
@@ -54,7 +55,18 @@ function matches(value: unknown, spec: Filter): boolean {
       hasAll.values.every(v => {
         const arr = field(value, hasAll.field);
         return Array.isArray(arr) && arr.includes(v);
-      }))
+      })) &&
+    (spec.range ?? []).every(r => {
+      const v = field(value, r.field);
+      // A comparison with a missing or differently typed field is not TRUE.
+      if (v === undefined || v === null) return false;
+      return (
+        (r.gte === undefined ||
+          (typeof v === typeof r.gte && compare(v, r.gte) >= 0)) &&
+        (r.lte === undefined ||
+          (typeof v === typeof r.lte && compare(v, r.lte) <= 0))
+      );
+    })
   );
 }
 
@@ -63,19 +75,40 @@ export class MemoryFind implements MetaFind {
   constructor(private readonly kv: MemoryKv) {}
 
   async find<T>(c: MetaCollection, spec: FindSpec): Promise<Found<T>[]> {
+    const keyset = spec.keyset;
+    if (keyset && (spec.orderBy ?? []).length !== 1) {
+      throw new MetadataError('keyset paging needs exactly one orderBy field');
+    }
+    const order = spec.orderBy ?? [];
+    const cmpRows = (a: Found<T>, b: Found<T>): number => {
+      for (const o of order) {
+        const d =
+          o.field === KEY_FIELD
+            ? compare(a.key, b.key)
+            : compare(field(a.value, o.field), field(b.value, o.field));
+        if (d !== 0) return o.dir === 'asc' ? d : -d;
+      }
+      // The key breaks ties (ascending) so keyset pages never overlap.
+      return keyset ? compare(a.key, b.key) : 0;
+    };
+    const first = order[0];
+    const after = keyset?.after;
     const rows = this.kv
       .entries<T>(c)
       .filter(r => matches(r.value, spec))
-      .sort((a, b) => {
-        for (const o of spec.orderBy ?? []) {
-          const d =
-            o.field === KEY_FIELD
-              ? compare(a.key, b.key)
-              : compare(field(a.value, o.field), field(b.value, o.field));
-          if (d !== 0) return o.dir === 'asc' ? d : -d;
+      .filter(r => {
+        if (!after || !first) return true;
+        if (first.field === KEY_FIELD) {
+          const d = compare(r.key, after.key);
+          return first.dir === 'asc' ? d > 0 : d < 0;
         }
-        return 0;
-      });
+        const v = field(r.value, first.field);
+        if (typeof v !== typeof after.value) return false;
+        const d = compare(v, after.value);
+        if (d === 0) return compare(r.key, after.key) > 0;
+        return first.dir === 'asc' ? d > 0 : d < 0;
+      })
+      .sort(cmpRows);
     const start = spec.offset ?? 0;
     return rows.slice(
       start,

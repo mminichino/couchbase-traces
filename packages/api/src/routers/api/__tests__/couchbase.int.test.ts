@@ -1,7 +1,6 @@
-// Runs against the containers started by port/couchbase-test/run.sh: Couchbase
+// Runs against the containers started by test/harness/couchbase/run.sh: Couchbase
 // for queries and the metadata store (users, teams, sessions, connections).
-// It does not need ClickHouse, so it builds its own server
-// instead of using MockServer.
+// It builds its own server instead of using MockServer.
 import { CouchbaseClient } from '@couchbase-traces/common-utils/dist/couchbase/browser';
 import {
   clusterCache,
@@ -59,7 +58,7 @@ describe('Couchbase API integration', () => {
   beforeAll(async () => {
     if (OFF) {
       console.log(
-        'Couchbase API integration: skipped on purpose (CBT_TEST_COUCHBASE_REQUIRED=0); it runs in port/couchbase-test/run.sh.',
+        'Couchbase API integration: skipped on purpose (CBT_TEST_COUCHBASE_REQUIRED=0); it runs in test/harness/couchbase/run.sh.',
       );
       return;
     }
@@ -72,7 +71,7 @@ describe('Couchbase API integration', () => {
       const reason = probe.success
         ? ''
         : `${probe.error.code}: ${probe.error.message}`;
-      const msg = `Couchbase API integration test skipped: ${CONNSTR} is unreachable (${reason}). Start it with port/couchbase-test/run.sh.`;
+      const msg = `Couchbase API integration test skipped: ${CONNSTR} is unreachable (${reason}). Start it with test/harness/couchbase/run.sh.`;
       if (REQUIRED) throw new Error(msg);
       console.warn(msg);
       return;
@@ -189,12 +188,12 @@ describe('Couchbase API integration', () => {
     expect(result.data).toHaveLength(25);
     expect(result.rows).toBe(25);
     const types = Object.fromEntries(
-      (result.meta ?? []).map(m => [m.name, m.type]),
+      (result.meta ?? []).map(m => [m.name, [m.type, m.hint]]),
     );
     expect(types).toEqual({
-      ts: "DateTime64(9, 'UTC')",
-      level: 'String',
-      service: 'String',
+      ts: ['string', 'datetime'],
+      level: ['string', undefined],
+      service: ['string', undefined],
     });
     const timestamps = result.data.map(r => r.ts);
     expect([...timestamps].sort().reverse()).toEqual(timestamps);

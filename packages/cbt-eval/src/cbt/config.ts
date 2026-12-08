@@ -15,7 +15,7 @@ type ScenarioSourceIds = {
 };
 
 /**
- * Configuration for the HyperDX API — only needed by the `setup-cbt`
+ * Configuration for the Couchbase Traces API — only needed by the `setup-cbt`
  * command to create Connections and Sources. Not required for running evals.
  */
 type CbtApiConfig = {
@@ -29,10 +29,10 @@ export type EvalConfig = {
   mcps: Record<McpKind, McpDefinition>;
   /** Registry of Claude Code plugin definitions keyed by a free-form name. */
   plugins?: Record<string, PluginDefinition>;
-  /** Per-scenario HyperDX Source IDs (only needed when an MCP points at
-   *  HyperDX and the Sources must exist). */
+  /** Per-scenario Couchbase Traces Source IDs (only needed when an MCP points at
+   *  Couchbase Traces and the Sources must exist). */
   scenarios?: Record<string, ScenarioSourceIds>;
-  /** HyperDX API config — only needed for `setup-cbt`. */
+  /** Couchbase Traces API config — only needed for `setup-cbt`. */
   cbtApi?: CbtApiConfig;
   /** legacy connection details — used by seed/drop/instrument commands
    *  and as the default for stdio MCP env vars. */

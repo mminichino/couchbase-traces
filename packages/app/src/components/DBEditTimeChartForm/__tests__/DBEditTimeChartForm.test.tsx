@@ -1398,7 +1398,7 @@ describe('DBEditTimeChartForm - dashboard filters', () => {
   });
 });
 
-// Inline alerts (HDX-5192): the chart explorer has no dashboard behind it, so
+// Inline alerts: the chart explorer has no dashboard behind it, so
 // the alert affordances are gated on `enableAlerts` rather than a dashboardId,
 // and the alert is saved on its own rather than as part of a tile.
 describe('DBEditTimeChartForm - Inline alerts', () => {

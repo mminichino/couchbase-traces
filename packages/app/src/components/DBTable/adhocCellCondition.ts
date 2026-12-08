@@ -1,24 +1,14 @@
 import { quoteResultColumnNameIfNeeded } from '@couchbase-traces/common-utils/dist/core/metadata';
+import type { ColumnType as CbColumnType } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import { isAdhocComparableDataType } from '@couchbase-traces/common-utils/dist/filters';
 import {
   isJSDataTypeScalar,
-  JSDataType,
+  type JSDataType,
 } from '@couchbase-traces/common-utils/dist/query';
 
-type ColumnType = { _type: JSDataType | null; type?: string };
-
-// The table renders Dynamic values as JSON text, e.g. `"api"` for api.
-function parseDynamicScalar(cellValue: unknown): string | undefined {
-  if (typeof cellValue !== 'string') return undefined;
-  try {
-    const parsed: unknown = JSON.parse(cellValue);
-    return parsed != null && typeof parsed !== 'object'
-      ? String(parsed)
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
+type ColumnType = Partial<Pick<CbColumnType, 'type' | 'hint'>> & {
+  _type: JSDataType | null;
+};
 
 /**
  * The `key = value` that clicking a search tile cell adds to an ad hoc filter,
@@ -36,15 +26,11 @@ export function getAdhocCellCondition(
   if (
     cellValue == null ||
     !isJSDataTypeScalar(jsType) ||
-    !isAdhocComparableDataType(columnType?.type ?? '')
+    !isAdhocComparableDataType(columnType ?? {})
   ) {
     return undefined;
   }
-  const value =
-    jsType === JSDataType.Dynamic
-      ? parseDynamicScalar(cellValue)
-      : String(cellValue);
-  if (value == null) return undefined;
+  const value = String(cellValue);
   return {
     key: aliasMap?.[column] ?? quoteResultColumnNameIfNeeded(column),
     value,

@@ -108,7 +108,7 @@ export async function ensureScenarioTables(
     query: `CREATE TABLE IF NOT EXISTS ${EVAL_DATABASE}.${tables.logs} AS ${EVAL_DATABASE}.${SOURCE_LOGS_TABLE}`,
   });
 
-  // The source tables inherit a 1-day TTL from HyperDX migrations. Eval data
+  // The source tables inherit a 1-day TTL from Couchbase Traces migrations. Eval data
   // is anchored to a chosen `now` (often historical) and we control its
   // lifecycle via the seed/drop CLI, so strip TTL on the eval copies. Without
   // this, seeding with `--now` >1 day in the past silently drops the part.
@@ -124,7 +124,7 @@ export async function ensureScenarioTables(
     await removeTtlIfPresent(client, metricTable);
   }
 
-  // Create KV/Key rollup tables and materialized views so the HyperDX MCP
+  // Create KV/Key rollup tables and materialized views so the Couchbase Traces MCP
   // can use fast metadata discovery instead of scanning the full raw tables.
   // MVs are created *before* seeding so they capture inserts as they happen.
   await ensureRollupTables(client, tables);

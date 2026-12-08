@@ -32,7 +32,7 @@ window.HTMLElement.prototype.scrollIntoView = jest.fn();
 // read a couple of fields, so cast to a loose mock for these minimal fixtures.
 const asMock = (fn: unknown) => fn as jest.Mock;
 
-// Use a large list so the dropdown overflows like the bug report (HDX-4445).
+// Use a large list so the dropdown overflows like the bug report.
 const OPTION_COUNT = 20;
 const databaseNames = Array.from(
   { length: OPTION_COUNT },
@@ -88,7 +88,7 @@ function ConnectionHarness() {
 }
 
 /**
- * HDX-4445: these pickers live inside the source-setup modal. With many entries
+ * these pickers live inside the source-setup modal. With many entries
  * the dropdown must (a) render every option and (b) render them in a portal, so
  * the modal's overflow can't clip the list.
  *

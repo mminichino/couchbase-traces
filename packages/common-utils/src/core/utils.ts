@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 export { default as objectHash } from 'object-hash';
 
+import type { ColumnType } from '@/couchbase/columnType';
 import {
   isAdhocFilter,
   isQueryExpressionFilter,
@@ -243,33 +244,23 @@ export function getFirstTimestampValueExpression(valueExpression: string) {
 export type TimestampTypeKind = 'date' | 'datetime' | 'datetime64';
 
 /**
- * Classify a legacy store timestamp type into its kind and sub-second precision.
+ * Classify a column as a timestamp and give its sub-second precision.
  *
- * `kind: 'date'` means day precision — a value read from such a column lands at
- * midnight and can't locate an event within its day. Callers that need an
- * instant use this to skip those columns rather than silently anchor to midnight.
+ * Couchbase stores timestamps as ISO-8601 strings, so the only signal is the
+ * `datetime` hint on inferred or declared metadata. A hinted column keeps
+ * nanosecond precision; an unhinted column is not a timestamp.
  *
- * Returns null for anything that isn't a Date/DateTime/DateTime64.
+ * `kind: 'date'` is part of the shared shape for callers that skip day-precision
+ * columns, but no Couchbase column is classified that way today.
  */
-export function classifyTimestampType(type: string | undefined): {
+export function classifyTimestampType(
+  column: Partial<Pick<ColumnType, 'type' | 'hint'>> | undefined,
+): {
   kind: TimestampTypeKind;
   precision: number;
 } | null {
-  if (!type) return null;
-  // Strip a single Nullable() wrapper if present.
-  const inner = type.replace(/^Nullable\((.*)\)$/i, '$1').trim();
-
-  if (/^Date(?:32)?$/i.test(inner)) {
-    return { kind: 'date', precision: -1 };
-  }
-  // DateTime[('<timezone>')]
-  if (/^DateTime$/i.test(inner) || /^DateTime\('[^']*'\)$/i.test(inner)) {
-    return { kind: 'datetime', precision: 0 };
-  }
-  // DateTime64(<precision>[, '<timezone>'])
-  const dt64 = inner.match(/^DateTime64\(\s*(\d+)\s*(?:,[^)]*)?\)$/i);
-  if (dt64) {
-    return { kind: 'datetime64', precision: parseInt(dt64[1], 10) };
+  if (column?.type === 'string' && column.hint === 'datetime') {
+    return { kind: 'datetime64', precision: 9 };
   }
   return null;
 }
@@ -304,7 +295,7 @@ export async function pickBucketTimestampColumn({
       tableName: string;
       column: string;
       connectionId: string;
-    }) => Promise<{ type?: string } | undefined>;
+    }) => Promise<Partial<Pick<ColumnType, 'type' | 'hint'>> | undefined>;
   };
   databaseName: string;
   tableName: string;
@@ -327,7 +318,7 @@ export async function pickBucketTimestampColumn({
   const candidates: Candidate[] = [];
 
   for (const token of tokens) {
-    let column: { type?: string } | undefined;
+    let column: Partial<Pick<ColumnType, 'type' | 'hint'>> | undefined;
     try {
       column = await metadata.getColumn({
         databaseName,
@@ -340,7 +331,7 @@ export async function pickBucketTimestampColumn({
       // as unresolvable and keep going.
       continue;
     }
-    const classified = classifyTimestampType(column?.type);
+    const classified = classifyTimestampType(column);
     if (classified && classified.kind !== 'date') {
       candidates.push({ token, ...classified });
     }
@@ -1130,7 +1121,7 @@ export function convertToCategoricalChartConfig(
  * Number charts collapse to a single aggregate value, so drop the time bucket
  * (granularity) and any group-by.
  *
- * Metric formula configs (HDX-5080) additionally always hide their operand
+ * Metric formula configs additionally always hide their operand
  * series: the number chart displays the first value column of the result, so
  * the formula column must be the only one projected — never a raw operand.
  * Enforced here (the choke point every number render passes through) so it

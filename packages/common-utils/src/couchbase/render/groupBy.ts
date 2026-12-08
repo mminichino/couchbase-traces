@@ -88,7 +88,7 @@ export function groupByItemName(item: GroupByItem): string {
 /**
  * Map-key or nested-path group values are often missing; SQL++ would group
  * MISSING and NULL apart from "" and drop the column from the row, so those
- * groups read as "" like a ClickHouse map's default. `IFNULL` would not do:
+ * groups read as "". `IFNULL` would not do:
  * it passes MISSING through, so a span without the key grouped as `null`.
  */
 function isNullableGroupExpression(expr: string): boolean {

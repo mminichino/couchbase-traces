@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// Fails when any disallowed reference product name (case-insensitive, word-
-// bounded) appears in tracked files outside vendored/upstream paths. Patterns
-// are stored base64-encoded so this script names nothing directly (plan D8).
-// Deliberate exceptions go in reference-product-allowlist.json with a reason.
+// Fails when any disallowed product name (case-insensitive, letter-bounded)
+// appears in a tracked file's contents or path, or names a package in
+// yarn.lock, outside vendored and history paths. Patterns are stored
+// base64-encoded so this script names nothing directly. Deliberate exceptions
+// go in reference-product-allowlist.json with a reason; an entry that no
+// longer matches fails the check so the list cannot grow silently.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,6 +16,11 @@ export const ENCODED_TERMS = Object.freeze([
   'b3BlbnNlYXJjaA==',
   'eC1wYWNr',
   'eHBhY2s=',
+  'aHlwZXJkeA==',
+  'Y2xpY2tob3VzZQ==',
+  'Y2xpY2tzdGFjaw==',
+  'aGR4',
+  'Y2hkYg==',
 ]);
 
 function decodeTerm(b64) {
@@ -24,8 +31,15 @@ function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// Long names match anywhere, so `<name>Proxy` and `<name>io` are caught. Short
+// names need letter-only boundaries to stay out of unrelated words.
+const bounded = term =>
+  term.length < 7
+    ? `(?<![a-z])${escapeRegex(term)}(?![a-z])`
+    : escapeRegex(term);
+
 export const PATTERN = new RegExp(
-  `\\b(?:${ENCODED_TERMS.map(decodeTerm).map(escapeRegex).join('|')})\\b`,
+  ENCODED_TERMS.map(decodeTerm).map(bounded).join('|'),
   'i',
 );
 
@@ -37,12 +51,11 @@ const ROOT = path.resolve(
 
 const SKIP_PREFIXES = [
   'node_modules/',
-  'licenses/',
-  'docs/upstream/',
+  'docs/history/',
   '.yarn/',
 ];
 
-const SKIP_EXACT = new Set(['yarn.lock']);
+const SKIP_EXACT = new Set();
 
 const BINARY_EXT = new Set([
   '.png',
@@ -130,13 +143,34 @@ export function scanFile(file, text) {
   });
 }
 
-/** Allowlist entries: `{ file, match, reason }`; `match` is a case-insensitive substring of the hit's line. */
+/** A file whose own path carries a disallowed name. Reported as line 0. */
+export function scanPath(file) {
+  const m = PATTERN.exec(file);
+  return m ? [{ file, line: 0, term: m[0], text: file }] : [];
+}
+
+/** Package descriptor lines in yarn.lock (unindented, e.g. `"@scope/name@npm:^1":`). */
+export function scanLockfile(file, text) {
+  return text.split('\n').flatMap((line, idx) => {
+    if (!line || line.startsWith(' ') || line.startsWith('#')) return [];
+    const m = PATTERN.exec(line);
+    return m
+      ? [{ file, line: idx + 1, term: m[0], text: line.trim().slice(0, 160) }]
+      : [];
+  });
+}
+
+/**
+ * Allowlist entries: `{ file, match?, reason }`. `match` is a case-insensitive
+ * substring of the hit's line (or of the path for a file-name hit); without it
+ * the entry covers every hit in that file.
+ */
 export function loadAllowlist(file) {
   const entries = JSON.parse(fs.readFileSync(file, 'utf8'));
   for (const e of entries) {
-    if (!e.file || !e.match || !e.reason?.trim()) {
+    if (!e.file || !e.reason?.trim()) {
       throw new Error(
-        `allowlist entry needs file, match, and reason: ${JSON.stringify(e)}`,
+        `allowlist entry needs file and reason: ${JSON.stringify(e)}`,
       );
     }
   }
@@ -150,7 +184,16 @@ export function check({
 } = {}) {
   const hits = [];
   for (const rel of files) {
+    // yarn.lock is third-party data: only package descriptor lines count, never
+    // the resolved URLs and checksums.
+    if (rel === 'yarn.lock') {
+      hits.push(
+        ...scanLockfile(rel, fs.readFileSync(path.join(root, rel), 'utf8')),
+      );
+      continue;
+    }
     if (isExcludedPath(rel)) continue;
+    hits.push(...scanPath(rel));
     const buf = fs.readFileSync(path.join(root, rel));
     if (buf.includes(0)) continue;
     const text = buf.toString('utf8');
@@ -161,7 +204,9 @@ export function check({
   const failures = hits.filter(h => {
     const lower = h.text.toLowerCase();
     const idx = allowlist.findIndex(
-      a => a.file === h.file && lower.includes(a.match.toLowerCase()),
+      a =>
+        a.file === h.file &&
+        (a.match === undefined || lower.includes(a.match.toLowerCase())),
     );
     if (idx === -1) return true;
     used.add(idx);
@@ -188,12 +233,12 @@ function main() {
   }
   for (const s of stale) {
     console.error(
-      `::error::stale reference-product allowlist entry (no longer matches): ${s.file} "${s.match}"`,
+      `::error::stale reference-product allowlist entry (no longer matches): ${s.file} "${s.match ?? '*'}"`,
     );
   }
   if (failures.length || stale.length) {
     console.error(
-      'Do not name reference products in code, docs, or fixtures (docs/plans/access-and-data/README.md, D8).',
+      'Do not name legacy or reference products in code, docs, file names, or fixtures. See AGENTS.md (naming guard).',
     );
     process.exit(1);
   }

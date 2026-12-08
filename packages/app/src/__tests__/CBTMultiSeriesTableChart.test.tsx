@@ -465,8 +465,8 @@ describe('CBTMultiSeriesTableChart <Table>', () => {
       expect((screen.getByText('10') as HTMLElement).style.color).toBe('');
     });
 
-    it('matches numeric rules against string-serialized values (ClickHouse counts)', () => {
-      // ClickHouse serializes count() (UInt64) and other numeric aggregates as
+    it('matches numeric rules against string-serialized values (64-bit counts)', () => {
+      // 64-bit integer results such as count() and other numeric aggregates as
       // strings, so the cell value arrives as "600" / "10", not 600 / 10. The
       // numeric `gt` rule must still match after coercion.
       renderWithMantine(

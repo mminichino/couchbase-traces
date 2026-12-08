@@ -242,6 +242,7 @@ jobs:
             .yarnrc.yml
             tsconfig.base.json
             scripts/ci/check-image-labels.sh
+            scripts/ci/check-reporter-sandbox.sh
       - name: Setup Docker Buildx
         if:
           github.event_name != 'pull_request' ||
@@ -301,6 +302,14 @@ jobs:
             exit 1
           fi
           docker rm -f cbt-reporter-smoke >/dev/null 2>&1 || true
+      - name:
+          Run the reporter under the restricted seccomp and AppArmor profiles
+        if:
+          github.event_name != 'pull_request' ||
+          steps.changed-files.outputs.any_changed == 'true'
+        run:
+          CBT_REPORTER_SANDBOX_APPARMOR=1 scripts/ci/check-reporter-sandbox.sh
+          couchbase-traces-reporter-check:pr
 
   # All-in-one image (Couchbase Server + ingest + OTel Collector).
   all-in-one-image:

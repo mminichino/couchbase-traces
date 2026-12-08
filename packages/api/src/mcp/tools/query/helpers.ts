@@ -129,7 +129,7 @@ const JSON_EXTRACT_STRING_CALL = /^JSONExtractString\((.*)\)$/s;
  * JSONExtractString(<column or map reference>, '<key>', ...), the form agents
  * and saved app configs use for JSON fields. That form is rebuilt from its
  * validated arguments as `TOSTRING(DECODE_JSON(col).`key`...)`, so nothing
- * else reaches the SQL and SQL++ never sees the ClickHouse function.
+ * else reaches the SQL and SQL++ never sees the JSONExtract function.
  */
 export function normalizeBodyExpression(expression: string): string | null {
   const trimmed = expression.trim();
@@ -177,7 +177,7 @@ export function whereWithBodyExpression(
 
 /**
  * SQL++ reads `m['k']` as an array subscript, which is NULL on an object, so
- * a ClickHouse map reference becomes field access `m.`k``. Other accepted
+ * a bracketed map reference becomes field access `m.`k``. Other accepted
  * forms (a bare or dotted column) are already SQL++.
  */
 function mapRefToSqlpp(ref: string): string | null {
@@ -519,7 +519,7 @@ type SelectItemForKindCheck = { metricType?: unknown };
  *     reach the renderer in a broken state.
  *
  * Catching both up-front gives the agent a clear next action that mirrors
- * the wording on `clickstack_list_metrics` / `clickstack_describe_metric`.
+ * the wording on `cbt_list_metrics` / `cbt_describe_metric`.
  *
  * Returns an error envelope on mismatch, or `null` when the select shape
  * is consistent with the source kind (or the select is a raw string that
@@ -660,7 +660,7 @@ export async function runConfigTile(
 
     // Event-patterns tiles need the Drain pattern-mining pipeline, not the
     // generic chart-config SQL renderer. Delegate to the same function the
-    // standalone clickstack_event_patterns tool uses.
+    // standalone cbt_event_patterns tool uses.
     if (builderConfig.displayType === DisplayType.EventPatterns) {
       const selectStr =
         typeof builderConfig.select === 'string' ? builderConfig.select : '';

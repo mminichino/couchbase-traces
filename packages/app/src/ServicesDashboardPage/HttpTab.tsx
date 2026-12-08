@@ -348,13 +348,10 @@ function HttpTab({
           },
           // CTE that explodes series arrays into rows again for compatibility with DBTimeChart
           buildZippedSeriesCte({
-            dialect,
-            connection: source.connection,
             cteName: 'zipped_error_series',
             fromTable: 'selected_error_series',
             groupColumn: 'endpoint',
             valuesAlias: 'error_rate',
-            timestampValueExpression: '__cbt_time_bucket',
           }),
         ],
         select: [

@@ -95,7 +95,7 @@ test.describe('Search histogram group by', { tag: '@search' }, () => {
       const conditions = JSON.parse(decodeURIComponent(raw)).map(
         (f: { condition: string }) => f.condition,
       );
-      // SQL++ array literal (`IN [...]`), not a ClickHouse tuple.
+      // SQL++ array literal (`IN [...]`), not a tuple.
       expect(conditions).toEqual([
         expect.stringMatching(/^ServiceName IN \['.+'\]$/),
         expect.stringMatching(/^lower\(SeverityText\) IN \['.+'\]$/),

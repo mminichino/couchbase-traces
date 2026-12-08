@@ -25,6 +25,7 @@ type FakeOptions = {
   /** CREATE INDEX attempts that fail with a transient "keyspace not found". */
   createIndexTransientFailures?: number;
   createIndexError?: Error;
+  dropPrimaryError?: Error;
   createCollectionError?: Error;
   /** Polls of system:indexes before the index reports online. */
   indexBuildingFor?: number;
@@ -74,6 +75,7 @@ function createFake(opts: FakeOptions = {}) {
       }
       if (sql.startsWith('DROP PRIMARY INDEX')) {
         log.push('drop-primary');
+        if (opts.dropPrimaryError) throw opts.dropPrimaryError;
         return { rows: [] };
       }
       throw new Error(`unexpected statement: ${sql}`);
@@ -239,6 +241,14 @@ describe('provisionUploadCollection', () => {
     expect(err.code).toBe('PROVISION_FAILED');
     expect(err.message).toContain('no permission');
     expect(fake.queries).toHaveLength(0);
+  });
+
+  it('treats "index not found" on the primary drop as nothing to drop', async () => {
+    const fake = createFake({
+      dropPrimaryError: new Error('index not found index_not_found (17)'),
+    });
+    await expect(run(fake).promise).resolves.toBeUndefined();
+    expect(fake.log).toContain('indexes');
   });
 
   it('fails fast on a non-transient DDL error without retrying', async () => {

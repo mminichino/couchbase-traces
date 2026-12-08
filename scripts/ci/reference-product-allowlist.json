@@ -1,1 +1,6 @@
-[]
+[
+  {
+    "file": "CHANGELOG.md",
+    "reason": "Release history records the removal of the legacy store and the upstream names; it describes what was removed and is not rewritten."
+  }
+]

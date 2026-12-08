@@ -54,7 +54,6 @@ describe('TeamQueryConfigSection', () => {
         "Upper bound on parallel execution per query. The server's own limit still applies.",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/clickhouse/i)).not.toBeInTheDocument();
   });
 
   it('saves scan consistency and max parallelism', async () => {

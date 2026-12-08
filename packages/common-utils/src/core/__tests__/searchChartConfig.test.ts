@@ -148,7 +148,6 @@ describe('buildSearchChartConfig', () => {
     // bodyExpression is the search-side fallback for log sources where
     // implicitColumnExpression is not configured. Symmetric to the
     // display-side fallback in `getEventBody` (packages/app/src/source.ts).
-    // HDX-4376.
     it('sets bodyExpression on Log sources when configured', () => {
       const source = makeLogSource({
         implicitColumnExpression: undefined,

@@ -56,7 +56,7 @@ const MANIFEST = {
   ],
   savedSearches: [{ id: '4'.repeat(24), name: 'S1' }],
   sources: [],
-  connections: [{ id: '6'.repeat(24), name: 'Local ClickHouse' }],
+  connections: [{ id: '6'.repeat(24), name: 'Local Couchbase' }],
   webhooks: [],
   truncatedTypes: [],
 };
@@ -207,7 +207,7 @@ describe('IacMigrationSection', () => {
     await waitFor(() => expect(downloadTextFile).toHaveBeenCalled());
     const [content] = downloadTextFile.mock.calls.at(-1)!;
     expect(content).toContain('locals {');
-    expect(content).toContain('# Local ClickHouse');
+    expect(content).toContain('# Local Couchbase');
     expect(content).toContain(
       `connection_${'6'.repeat(24)}_id = "${'6'.repeat(24)}"`,
     );

@@ -170,7 +170,6 @@ describe('Phase A5 Data API: auth schemes, concurrency races, auto-create & audi
     const audits = await memStore.auditLogs.query({
       teamId,
       limit: 20,
-      offset: 0,
     });
     const actions = audits.data.map(a => a.action);
     expect(actions).toContain('data_api.source.auto_create');

@@ -1,4 +1,4 @@
-import { findClickhouseOnlyConstructs } from '@couchbase-traces/common-utils/dist/couchbase/clickhouseOnly';
+import { findNonSqlppConstructs } from '@couchbase-traces/common-utils/dist/couchbase/nonSqlppSyntax';
 
 import {
   buildDashboardExamplesPrompt,
@@ -18,7 +18,7 @@ describe('dashboard prompt SQL examples', () => {
     const templates = [...sqlTemplates(examples), ...sqlTemplates(guide)];
     expect(templates.length).toBeGreaterThanOrEqual(4);
     for (const sql of templates) {
-      expect(findClickhouseOnlyConstructs(sql)).toEqual([]);
+      expect(findNonSqlppConstructs(sql)).toEqual([]);
       expect(sql).toContain('$__sourceTable');
     }
   });
@@ -26,7 +26,7 @@ describe('dashboard prompt SQL examples', () => {
   it.each([
     ['examples', examples],
     ['query guide', guide],
-  ])('teaches no ClickHouse syntax in the %s', (_name, text) => {
+  ])('teaches no non-SQL++ syntax in the %s', (_name, text) => {
     expect(text).not.toMatch(
       /countIf|fromUnixTimestamp|toStartOfInterval|DateTime64|\{\w+:Int64\}|\bmatch\(|TimestampTime/,
     );

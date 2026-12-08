@@ -1,7 +1,6 @@
 /**
  * SQL++ for the MCP trace tools (cbt_trace_waterfall and
- * cbt_trace_top_time_consuming_operations). Upstream built these with
- * ClickHouse `{name:Type}` parameters and functions; here every value is a
+ * cbt_trace_top_time_consuming_operations). Every value is a
  * named parameter (`$tid`, `$limit`, ... plus `$pN` time bounds), every
  * keyspace part goes through `keyspace()`, and source expressions get the D9
  * map-access rewrite. Source expressions are trusted (set by a team admin),

@@ -387,8 +387,7 @@ const mcpSaveSourceSchema = z.object({
     .optional()
     .describe(
       'Trace sources. Expression for span events, e.g. Events. Expected type: ' +
-        'Nested(Timestamp DateTime64(9), Name LowCardinality(String), ' +
-        'Attributes Map(LowCardinality(String), String)).',
+        'an array of objects with Timestamp, Name and Attributes fields.',
     ),
 
   // ── Highlighted attribute expressions (advanced) ──
@@ -501,7 +500,7 @@ export function buildSourceInput(
 }
 
 /**
- * Inverse of buildSourceInput: produce the flat clickstack_save_source shape
+ * Inverse of buildSourceInput: produce the flat cbt_save_source shape
  * from a stored source so describe_source can emit a round-trippable `config`
  * (clone / read-modify-write). Keys come from mcpSaveSourceSchema, so there is
  * no hand-maintained list to keep in sync.

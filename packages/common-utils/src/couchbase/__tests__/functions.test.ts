@@ -8,11 +8,7 @@ import {
   sortedArrayQuantile,
 } from '@/couchbase/fn/quantile';
 import * as scalar from '@/couchbase/fn/scalar';
-import {
-  MAPPINGS,
-  renderMappingsMarkdown,
-  unsupportedReason,
-} from '@/couchbase/functions';
+import { MAPPINGS, renderMappingsMarkdown } from '@/couchbase/functions';
 import { sqlpp } from '@/couchbase/sqlpp';
 
 function text(value: string | { statement: string }): string {
@@ -124,36 +120,8 @@ describe('function builders', () => {
     );
   });
 
-  it('documents every catalog construct that appears outside tests', () => {
-    const catalog = JSON.parse(
-      readFileSync(
-        join(__dirname, '../../../../../port/state/inventory/sql-catalog.json'),
-        'utf8',
-      ),
-    ) as {
-      constructs: {
-        name: string;
-        category: string;
-        files?: { path: string }[];
-      }[];
-    };
-    const extra: { clickhouse: string; reason: string }[] = [];
-    const seen = new Set(MAPPINGS.map(row => row.clickhouse));
-    for (const construct of catalog.constructs) {
-      if (seen.has(construct.name)) continue;
-      const live = (construct.files ?? []).some(
-        file =>
-          !file.path.includes('__tests__') && !file.path.includes('.test.'),
-      );
-      if (!live) continue;
-      seen.add(construct.name);
-      extra.push({
-        clickhouse: construct.name,
-        reason: unsupportedReason(construct.name, construct.category),
-      });
-    }
-    extra.sort((a, b) => a.clickhouse.localeCompare(b.clickhouse));
-    const markdown = renderMappingsMarkdown(extra);
+  it('keeps docs/sqlpp-mapping.md in sync with MAPPINGS', () => {
+    const markdown = renderMappingsMarkdown();
     const docPath = join(__dirname, '../../../../../docs/sqlpp-mapping.md');
     if (process.env.WRITE_SQLPP_DOC === '1') writeFileSync(docPath, markdown);
     const committed = readFileSync(

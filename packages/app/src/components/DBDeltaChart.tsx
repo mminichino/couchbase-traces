@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { tcFromChartConfig } from '@couchbase-traces/common-utils/dist/core/metadata';
+import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import { getStableSampleExpressionCouchbase } from '@couchbase-traces/common-utils/dist/couchbase/render/eventDeltas';
 import {
   BuilderChartConfigWithDateRange,
@@ -17,10 +17,8 @@ import {
 import { useElementSize } from '@mantine/hooks';
 
 import { isAggregateFunction } from '@/ChartUtils';
-import { useConnectionKind } from '@/couchbase/connection';
 import { isQueryErrorWithSql } from '@/couchbase/queryErrors';
 import { useQueriedChartConfig } from '@/hooks/useChartConfig';
-import { useTableMetadata } from '@/hooks/useMetadata';
 import { getFirstTimestampValueExpression } from '@/source';
 import { getChartColorError, getChartColorSuccess } from '@/utils';
 
@@ -31,7 +29,6 @@ import {
   computeComparisonScore,
   flattenedKeyToFilterKey,
   getPropertyStatistics,
-  getStableSampleExpression,
   isDenylisted,
   isHighCardinality,
   partitionPriorityProperties,
@@ -98,40 +95,16 @@ export default function DBDeltaChart({
   // Determine if the value expression uses aggregate functions
   const isAggregate = isAggregateFunction(valueExpr);
 
-  const connectionKind = useConnectionKind(config.connection);
-  const isCouchbase = connectionKind === 'couchbase';
-
-  const stableSampleExpr = isCouchbase
-    ? getStableSampleExpressionCouchbase(spanIdExpression)
-    : getStableSampleExpression(spanIdExpression);
+  const stableSampleExpr = getStableSampleExpressionCouchbase(spanIdExpression);
 
   // Get the timestamp expression from config
   const timestampExpr = getFirstTimestampValueExpression(
     config.timestampValueExpression,
   );
 
-  /** Distributed (and Merge) tables need different subquery handling:
-   * - An `IN <subquery>` over a Distributed table is rejected under the
-   *   default `distributed_product_mode = 'deny'`, so subqueries whose values
-   *   are global (AggregatedTimestamps) must use GLOBAL IN.
-   * - The PartIds prefetch hint is skipped entirely: `_part`/`_part_offset`
-   *   only identify rows within one shard, so the hint is meaningless there.
-   *
-   *  Only a table confirmed local gets plain IN and the hint. If the lookup
-   *  fails, assume Distributed: GLOBAL IN also works on local tables, and
-   *  dropping the hint doesn't change results.
-   */
-  const { data: tableMetadata, isLoading: isTableMetadataLoading } =
-    useTableMetadata(tcFromChartConfig(config), { retry: false });
-  const isLocalTable = tableMetadata != null && !tableMetadata.isPointerTable;
-  const canUsePartIdsHint = !isCouchbase && isLocalTable;
-  const inOperator = isCouchbase || isLocalTable ? 'IN' : 'GLOBAL IN';
-  const notInOperator =
-    isCouchbase || isLocalTable ? 'NOT IN' : 'GLOBAL NOT IN';
-  const isSelectionQueryEnabled = hasSelection && !isTableMetadataLoading;
+  const isSelectionQueryEnabled = hasSelection;
 
   const tsCompare = (op: string, ms: number) =>
-    isCouchbase &&
     (config as { timestampFormat?: string }).timestampFormat !== 'epoch_millis'
       ? `MILLIS(${timestampExpr}) ${op} ${ms}`
       : `${timestampExpr} ${op} ${ms}`;
@@ -171,61 +144,16 @@ export default function DBDeltaChart({
       : null;
 
   const buildAggregateTimestampCondition = (isOutlier: boolean) => {
-    const sub = isCouchbase
-      ? `(SELECT RAW ${timestampExpr} FROM AggregatedTimestamps)`
-      : `(SELECT ${timestampExpr} FROM AggregatedTimestamps)`;
-    return `${timestampExpr} ${isOutlier ? inOperator : notInOperator} ${sub}`;
+    const sub = `(SELECT RAW ${timestampExpr} FROM AggregatedTimestamps)`;
+    return `${timestampExpr} ${isOutlier ? 'IN' : 'NOT IN'} ${sub}`;
   };
 
   // Helper to build WITH clauses for a query (outlier or inlier)
-  const buildWithClauses = (
-    isOutlier: boolean,
-  ): BuilderChartConfigWithDateRange['with'] => {
+  const buildWithClauses = (): BuilderChartConfigWithDateRange['with'] => {
     const aggregatedTimestampsCTE = buildAggregatedTimestampsCTE();
-
-    // Build the SQL condition for filtering
-    const buildSqlCondition = () => {
-      const timestampExpression = `${tsCompare('>=', xMin)} AND ${tsCompare('<=', xMax)}`;
-      let query = timestampExpression;
-      if (!isAggregate) {
-        // For non-aggregates, we filter directly on both timestamp and value
-        query += ` AND (${valueExpr}) >= ${yMin} AND (${valueExpr}) <= ${yMax}`;
-      }
-      return isOutlier ? query : `NOT (${query})`;
-    };
-
-    const partIdsCTE = canUsePartIdsHint
-      ? {
-          name: 'PartIds',
-          chartConfig: {
-            ...config,
-            select: 'tuple(_part, _part_offset)',
-            filters: [
-              ...(config.filters ?? []),
-              {
-                type: 'sql',
-                condition: buildSqlCondition(),
-              } satisfies Filter,
-              ...(isAggregate
-                ? [
-                    {
-                      type: 'sql',
-                      condition: buildAggregateTimestampCondition(isOutlier),
-                    } satisfies Filter,
-                  ]
-                : []),
-            ],
-            orderBy: [
-              { ordering: 'DESC' as const, valueExpression: stableSampleExpr },
-            ],
-            limit: { limit: SAMPLE_SIZE },
-          },
-        }
-      : undefined;
 
     const withClauses = [
       ...(aggregatedTimestampsCTE ? [aggregatedTimestampsCTE] : []),
-      ...(partIdsCTE ? [partIdsCTE] : []),
     ];
     return withClauses.length > 0 ? withClauses : undefined;
   };
@@ -261,14 +189,6 @@ export default function DBDeltaChart({
             } as { type: 'sql'; condition: string },
           ]
         : []),
-      ...(canUsePartIdsHint
-        ? [
-            {
-              type: 'sql',
-              condition: `indexHint((_part, _part_offset) IN PartIds)`,
-            } as { type: 'sql'; condition: string },
-          ]
-        : []),
     ];
   };
 
@@ -279,7 +199,7 @@ export default function DBDeltaChart({
   } = useQueriedChartConfig(
     {
       ...config,
-      with: buildWithClauses(true),
+      with: buildWithClauses(),
       select: selectExpression,
       filters: buildFilters(true),
       orderBy: [{ ordering: 'DESC', valueExpression: stableSampleExpr }],
@@ -292,7 +212,7 @@ export default function DBDeltaChart({
     useQueriedChartConfig(
       {
         ...config,
-        with: buildWithClauses(false),
+        with: buildWithClauses(),
         select: selectExpression,
         filters: buildFilters(false),
         orderBy: [{ ordering: 'DESC', valueExpression: stableSampleExpr }],
@@ -317,13 +237,13 @@ export default function DBDeltaChart({
   );
 
   const isLoading = hasSelection
-    ? isTableMetadataLoading || isOutlierLoading || isInlierLoading
+    ? isOutlierLoading || isInlierLoading
     : isAllSpansLoading;
 
   const error = outlierError ?? allSpansError;
 
-  // Column metadata for field classification (from legacy store response)
-  const columnMeta = useMemo<{ name: string; type: string }[]>(
+  // Column metadata for field classification (from the query response)
+  const columnMeta = useMemo<ColumnMeta[]>(
     () => outlierData?.meta ?? inlierData?.meta ?? allSpansData?.meta ?? [],
     [outlierData?.meta, inlierData?.meta, allSpansData?.meta],
   );

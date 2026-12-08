@@ -43,7 +43,7 @@ function mapSortItem(item: string, groups: GroupKeys): string {
  * `"name"` in SQL++ is a string literal, so `ORDER BY "Line Count" DESC`
  * sorts by a constant and leaves rows in arbitrary order. Upstream callers
  * (convertToCategoricalChartConfig, chart editor input, MCP) write aliases
- * that way for ClickHouse, so a sort item that is only a double-quoted name
+ * that way, so a sort item that is only a double-quoted name
  * is read as the identifier. A name the identifier helper rejects (it
  * contains a backtick) is left alone.
  */

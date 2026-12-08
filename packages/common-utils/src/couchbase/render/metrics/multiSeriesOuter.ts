@@ -45,7 +45,7 @@ export type MultiSeriesOuterInput = {
  * HAVING over the joined result's columns. SQL++ HAVING cannot see select
  * aliases or hold a window function (share_of_total), and is a syntax error
  * without GROUP BY (the number shape), so it is a WHERE on a wrapper. A
- * `"name"` naming an output column is that column, as in ClickHouse.
+ * `"name"` naming an output column is that column.
  */
 async function renderOuterHaving(
   input: MultiSeriesOuterInput,
@@ -96,7 +96,7 @@ const normalized = (text: string) => unquoted(text).replace(/\s+/g, ' ');
 
 /**
  * The joined-result column for a sort item naming a group-by expression or
- * alias (upstream HDX-5202: a table's default orderBy is the groupBy text).
+ * alias (a table's default orderBy is the groupBy text).
  * The source columns are gone after the join; each branch names the group
  * column after its source or alias, or packs it into `group` (0-based).
  */
@@ -128,8 +128,8 @@ function renderOuterOrderBy(input: MultiSeriesOuterInput): string | undefined {
       const group = groupColumnFor(body, input);
       const column = group ?? mapOrderExpr(body);
       const sorted = dir ? `${column} ${dir[1].toUpperCase()}` : column;
-      // Upstream sorts histogram rows' NULL pads last (ClickHouse's default);
-      // SQL++ puts NULL first in ascending order.
+      // Histogram rows' NULL pads sort last; SQL++ puts NULL first in
+      // ascending order.
       parts.push(
         group != null && input.paddedGroups ? `${sorted} NULLS LAST` : sorted,
       );

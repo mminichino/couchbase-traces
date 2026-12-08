@@ -2,7 +2,7 @@
  * D5: onboarding "has data" probe on a live 8.0 cluster. COUNT(*) with no
  * predicate must answer without a primary index (collection statistics), and
  * a source pointing at a missing collection is "no data", not an error.
- * Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * Requires test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import { hasDocuments } from '@/couchbase/documentPresence';
 import { clusterCache, CouchbaseNodeClient } from '@/couchbase/node';

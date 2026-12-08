@@ -40,9 +40,9 @@ const exceptionShown = () => exceptionValuesShown()[0];
 
 const CHROME_STACK = [
   'Error: Checkout failed',
-  '    at checkout (https://example.clickhouse.com/assets/app.js:120:11)',
+  '    at checkout (https://example.com/assets/app.js:120:11)',
   'Caused by: TypeError: Failed to fetch',
-  '    at fetchCart (https://example.clickhouse.com/assets/app.js:42:9)',
+  '    at fetchCart (https://example.com/assets/app.js:42:9)',
 ].join('\n');
 
 const JAVA_STACK = [
@@ -118,7 +118,7 @@ describe('RowOverviewPanel exception section', () => {
         stacktrace: {
           frames: [
             {
-              filename: 'https://example.clickhouse.com/assets/app.js',
+              filename: 'https://example.com/assets/app.js',
               function: 'checkout',
               lineno: 120,
               colno: 11,
@@ -133,7 +133,7 @@ describe('RowOverviewPanel exception section', () => {
         stacktrace: {
           frames: [
             {
-              filename: 'https://example.clickhouse.com/assets/app.js',
+              filename: 'https://example.com/assets/app.js',
               function: 'fetchCart',
               lineno: 42,
               colno: 9,
@@ -177,7 +177,7 @@ describe('RowOverviewPanel exception section', () => {
     const parsedStacktrace = {
       frames: [
         {
-          filename: 'https://example.clickhouse.com/assets/app.js',
+          filename: 'https://example.com/assets/app.js',
           function: 'checkout',
           lineno: 120,
           colno: 11,

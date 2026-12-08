@@ -1,9 +1,8 @@
-// Guard for scope item 19 (v1.2.1): the shipped surface carries no ClickHouse,
-// ClickStack or HyperDX identity. It covers what a user can see or configure:
-// generated Terraform, UI and API strings, MCP tool text, the README and the
-// renamed storage/env keys. Code comments, dead dialect code, `@hyperdx/lucene`
-// and the NOTICE / licenses/ attribution (decision V3) are out of scope
-// (v1.3 backlog) and are never read here.
+// Guard for scope item 19 (v1.2.1): the shipped surface carries no former
+// product identity. It covers what a user can see or configure: generated
+// Terraform, UI and API strings, MCP tool text, the README and the renamed
+// storage/env keys. Code comments, the Lucene parser dependency name and the
+// NOTICE / licenses/ attribution (decision V3) are never read here.
 import path from 'node:path';
 
 import ts from 'typescript';
@@ -15,17 +14,17 @@ const SELF = path.join(__dirname, 'shippedIdentity.test.ts');
 
 // Built from fragments so this file never matches its own patterns.
 const NAMES = ['click' + 'house', 'click' + 'stack', 'hyper' + 'dx'];
-const HDX_TOKEN = /(?:^|[^a-z])hdx(?:[^a-z]|$)/i;
+const SHORT_TOKEN = new RegExp('(?:^|[^a-z])h' + 'dx(?:[^a-z]|$)', 'i');
 const hasForbiddenName = (text: string) => {
   const lower = text.toLowerCase();
-  return NAMES.some(name => lower.includes(name)) || HDX_TOKEN.test(text);
+  return NAMES.some(name => lower.includes(name)) || SHORT_TOKEN.test(text);
 };
 
 // `ts.sys` reads files without taking caller-controlled fs paths.
 const sys = ts.sys;
 const LEGACY_KEYS = [
   'click' + 'stack-banner-state',
-  '__hdx' + '_id',
+  '__h' + 'dx_id',
   'NEXT_PUBLIC_' + 'CLICK' + 'HOUSE_BUILD',
   'CLICK' + 'STACK_API_KEY',
 ];
@@ -34,14 +33,10 @@ const LEGACY_KEYS = [
 // legacy dialect discriminator, still passed around by dead dialect code.
 const ALLOWED_LITERALS = new Set(['click' + 'house']);
 
-// Developer-only mapping catalog (feeds docs/sqlpp-mapping.md, never served to
-// users). Dead dialect code; tracked in the v1.3 internal identity cleanup.
-const EXEMPT_FILES = new Set([
-  'packages/common-utils/src/couchbase/functions.ts',
-]);
-
 // Attribution headers and dependency names are exempt (decision V3).
-const ALLOWED_LINE = /Apache-2\.0|see NOTICE|@hyperdx\/lucene/;
+const ALLOWED_LINE = new RegExp(
+  'Apache-2\\.0|see NOTICE|@hyper' + 'dx\\/lucene',
+);
 
 const isTestPath = (p: string) =>
   /(__tests__|\/tests\/|\.test\.|\.stories\.|\.spec\.|\/dist\/|\/\.next\/|node_modules)/.test(
@@ -100,7 +95,6 @@ function userText(file: string): string[] {
 function offenders(dirs: string[]): string[] {
   return dirs
     .flatMap(sourceFiles)
-    .filter(file => !EXEMPT_FILES.has(path.relative(ROOT, file)))
     .flatMap(file =>
       userText(file).map(
         t => `${path.relative(ROOT, file)}: ${t.slice(0, 80)}`,
@@ -169,7 +163,7 @@ describe('shipped identity', () => {
       ),
       path.join(ROOT, 'packages/app/next.config.mjs'),
       path.join(ROOT, 'docker-compose.yml'),
-      path.join(ROOT, '.env'),
+      path.join(ROOT, '.env.example'),
     ].filter(f => sys.fileExists(f));
     const hits = files.flatMap(f => {
       const text = sys.readFile(f) ?? '';

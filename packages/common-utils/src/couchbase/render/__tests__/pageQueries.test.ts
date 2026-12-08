@@ -202,7 +202,7 @@ describe('D10 /llm select aliases', () => {
     );
   });
 
-  it('reads a double-quoted select alias as the alias, as ClickHouse does', async () => {
+  it('reads a double-quoted select alias as the alias', async () => {
     const sql = await render(
       logTableConfig({
         select: [

@@ -102,59 +102,67 @@ test.describe('Team Settings Page', { tag: ['@team', '@full-stack'] }, () => {
     });
   });
 
-  test('should change team name', async () => {
-    test.setTimeout(90000);
-    let originalName: string;
+  // Both tests rename the one shared team. In parallel, one's rename shows up
+  // in the other's reads, so they run in order on one worker.
+  test.describe('team name', () => {
+    test.describe.configure({ mode: 'serial' });
 
-    await test.step('Read current team name', async () => {
-      const text = await teamPage.getTeamNameText();
-      originalName = (text ?? '').trim();
+    test('should change team name', async () => {
+      test.setTimeout(90000);
+      let originalName: string;
+
+      await test.step('Read current team name', async () => {
+        const text = await teamPage.getTeamNameText();
+        originalName = (text ?? '').trim();
+      });
+
+      await test.step('Start editing and verify edit controls', async () => {
+        await teamPage.startEditingTeamName();
+        await expect(teamPage.teamNameSave).toBeVisible();
+        await expect(teamPage.teamNameCancel).toBeVisible();
+      });
+
+      const newName = `E2E Team ${Date.now()}`;
+
+      await test.step('Fill and save new team name', async () => {
+        await teamPage.fillTeamName(newName);
+        await teamPage.saveTeamName();
+      });
+
+      await test.step('Verify success notification and new name', async () => {
+        await expect(
+          teamPage.page.getByText('Updated team name'),
+        ).toBeVisible();
+        await expect(teamPage.teamNameValue).toHaveText(newName);
+      });
+
+      await test.step('Restore original team name', async () => {
+        await teamPage.changeTeamName(originalName!);
+        await expect(teamPage.teamNameValue).toHaveText(originalName!);
+      });
     });
 
-    await test.step('Start editing and verify edit controls', async () => {
-      await teamPage.startEditingTeamName();
-      await expect(teamPage.teamNameSave).toBeVisible();
-      await expect(teamPage.teamNameCancel).toBeVisible();
-    });
+    test('should cancel team name editing', async () => {
+      let originalName: string;
 
-    const newName = `E2E Team ${Date.now()}`;
+      await test.step('Read current team name', async () => {
+        const text = await teamPage.getTeamNameText();
+        originalName = (text ?? '').trim();
+      });
 
-    await test.step('Fill and save new team name', async () => {
-      await teamPage.fillTeamName(newName);
-      await teamPage.saveTeamName();
-    });
+      await test.step('Start editing and fill new name', async () => {
+        await teamPage.startEditingTeamName();
+        await teamPage.fillTeamName(`E2E Temp ${Date.now()}`);
+      });
 
-    await test.step('Verify success notification and new name', async () => {
-      await expect(teamPage.page.getByText('Updated team name')).toBeVisible();
-      await expect(teamPage.teamNameValue).toHaveText(newName);
-    });
+      await test.step('Cancel editing', async () => {
+        await teamPage.cancelEditingTeamName();
+      });
 
-    await test.step('Restore original team name', async () => {
-      await teamPage.changeTeamName(originalName!);
-      await expect(teamPage.teamNameValue).toHaveText(originalName!);
-    });
-  });
-
-  test('should cancel team name editing', async () => {
-    let originalName: string;
-
-    await test.step('Read current team name', async () => {
-      const text = await teamPage.getTeamNameText();
-      originalName = (text ?? '').trim();
-    });
-
-    await test.step('Start editing and fill new name', async () => {
-      await teamPage.startEditingTeamName();
-      await teamPage.fillTeamName(`E2E Temp ${Date.now()}`);
-    });
-
-    await test.step('Cancel editing', async () => {
-      await teamPage.cancelEditingTeamName();
-    });
-
-    await test.step('Verify original name is still displayed', async () => {
-      await expect(teamPage.teamNameValue).toHaveText(originalName!);
-      await expect(teamPage.teamNameSave).toBeHidden();
+      await test.step('Verify original name is still displayed', async () => {
+        await expect(teamPage.teamNameValue).toHaveText(originalName!);
+        await expect(teamPage.teamNameSave).toBeHidden();
+      });
     });
   });
 

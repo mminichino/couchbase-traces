@@ -193,7 +193,7 @@ describe('MCP Dashboard Tools - cbt_query_tile', () => {
     } = JSON.parse(getFirstText(result));
     const rows = parsed.result.data;
     expect(rows.length).toBeGreaterThan(0);
-    // The formula column is computed in ClickHouse (10 / 200 * 100 = 5) and,
+    // The formula column is computed in Couchbase (10 / 200 * 100 = 5) and,
     // with showOperandSeries: false, the raw operand columns are hidden.
     expect(Number(rows[0]['Error rate %'])).toBe(5);
     expect(rows[0]).not.toHaveProperty('Errors');
@@ -656,7 +656,7 @@ describe('MCP Dashboard Tools - cbt_query_tile', () => {
               configType: 'sql',
               displayType: 'table',
               connectionId,
-              // Runs fine against ClickHouse but uses no time-range /
+              // Runs fine against Couchbase but uses no time-range /
               // filter / source macros.
               sqlTemplate: 'SELECT 1 AS `value` LIMIT 1',
             },
@@ -850,7 +850,7 @@ describe('MCP Dashboard Tools - cbt_query_tile', () => {
       };
     };
 
-    // clickstack_search has no variable context, so each snippet must carry
+    // cbt_search has no variable context, so each snippet must carry
     // the expanded selection and return only the selected service's rows.
     const expectDrilldownServices = async (text: string, service: string) => {
       const { patterns } = JSON.parse(text);
@@ -952,7 +952,7 @@ describe('MCP Dashboard Tools - cbt_query_tile', () => {
         endTime,
       });
 
-      // Expansion throws before ClickHouse sees anything, and the mining path
+      // Expansion throws before Couchbase sees anything, and the mining path
       // surfaces the same named error and hint as every other tile type.
       expect(result.isError).toBe(true);
       const text = getFirstText(result);
@@ -962,7 +962,7 @@ describe('MCP Dashboard Tools - cbt_query_tile', () => {
 
     it('expands $__filter to a no-op on a raw SQL tile with nothing selected', async () => {
       // Before variables were threaded through, the macro text reached
-      // ClickHouse verbatim and the tile died with a syntax error.
+      // the query service verbatim and the tile died with a syntax error.
       const dashboard = await saveDashboard([sqlTile()]);
 
       const result = await callTool(ctx.client!, 'cbt_query_tile', {
@@ -1050,7 +1050,7 @@ describe('MCP Dashboard Tools - cbt_query_tile', () => {
         endTime,
       });
 
-      // Expansion throws before ClickHouse sees anything, and the message
+      // Expansion throws before Couchbase sees anything, and the message
       // names the variable rather than surfacing as a SQL syntax error.
       expect(result.isError).toBe(true);
       const text = getFirstText(result);

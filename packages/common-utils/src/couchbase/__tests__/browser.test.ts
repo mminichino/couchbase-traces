@@ -27,7 +27,7 @@ function ndjsonResponse(frames: Frame[], chunkSize = 7): Response {
 }
 
 const FRAMES: Frame[] = [
-  { type: 'meta', meta: [{ name: 'n', type: 'Int64' }] },
+  { type: 'meta', meta: [{ name: 'n', type: 'number', hint: 'integer' }] },
   { type: 'rows', rows: [{ n: 1 }, { n: 2 }] },
   {
     type: 'end',

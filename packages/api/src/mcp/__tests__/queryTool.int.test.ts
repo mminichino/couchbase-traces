@@ -198,7 +198,7 @@ describe('MCP Query Tools', () => {
     });
   });
 
-  // ─── clickstack_timeseries ─────────────────────────────────────────────────────
+  // ─── cbt_timeseries ─────────────────────────────────────────────────────
 
   describe('cbt_timeseries', () => {
     it('should execute a line chart query', async () => {
@@ -263,7 +263,7 @@ describe('MCP Query Tools', () => {
     });
   });
 
-  // ─── clickstack_table ──────────────────────────────────────────────────────────
+  // ─── cbt_table ──────────────────────────────────────────────────────────
 
   describe('cbt_table', () => {
     it('should execute a table query', async () => {
@@ -510,7 +510,7 @@ describe('MCP Query Tools', () => {
     });
   });
 
-  // ─── clickstack_search ─────────────────────────────────────────────────────────
+  // ─── cbt_search ─────────────────────────────────────────────────────────
 
   describe('cbt_search', () => {
     it('should execute a search query', async () => {
@@ -722,7 +722,7 @@ describe('MCP Query Tools', () => {
     });
   });
 
-  // ─── clickstack_event_patterns ─────────────────────────────────────────────────
+  // ─── cbt_event_patterns ─────────────────────────────────────────────────
 
   describe('cbt_event_patterns', () => {
     describe('when the response is over the size limit', () => {
@@ -1210,7 +1210,7 @@ describe('MCP Query Tools', () => {
         );
         // Non-JSON bodies and missing / null / empty values extract to '' and
         // are filtered out. How numbers and objects extract varies by
-        // ClickHouse version, so only the payment strings are asserted.
+        // server version, so only the payment strings are asserted.
         expect(output.summary.totalCount).toBeGreaterThanOrEqual(3);
         const allSamples = output.patterns.flatMap(x => x.samples);
         expect(allSamples).not.toContain('');
@@ -1348,7 +1348,7 @@ describe('MCP Query Tools', () => {
     });
   });
 
-  // ─── clickstack_sql ────────────────────────────────────────────────────────────
+  // ─── cbt_sql ────────────────────────────────────────────────────────────
 
   describe('cbt_sql', () => {
     it('should execute a raw SQL query', async () => {
@@ -1403,7 +1403,7 @@ describe('MCP Query Tools', () => {
       'rejects %s, which needs a dashboard to resolve against',
       async macro => {
         // Rejected up front rather than sent on: an unrecognized macro passes
-        // through as literal text, so ClickHouse would answer with an opaque
+        // through as literal text, so the query service would answer with an opaque
         // syntax error pointing at a '$'.
         const result = await callTool(client, 'cbt_sql', {
           connectionId: connection._id.toString(),
@@ -1771,9 +1771,9 @@ describe('MCP Query Tools', () => {
     });
   });
 
-  // ─── ClickHouse query errors ──────────────────────────────────────────────────
+  // ─── query errors ──────────────────────────────────────────────────
 
-  describe('ClickHouse query error handling', () => {
+  describe('query error handling', () => {
     describe('cbt_sql errors', () => {
       it('should return isError for a syntax error', async () => {
         const result = await callTool(client, 'cbt_sql', {
@@ -1981,7 +1981,7 @@ describe('MCP Query Tools', () => {
 
   // ─── Safety settings (readonly + max_execution_time) ─────────────────────────
 
-  describe('ClickHouse safety settings', () => {
+  describe('query safety settings', () => {
     describe('readonly enforcement via cbt_sql', () => {
       it('should reject CREATE TABLE (DDL)', async () => {
         const result = await callTool(client, 'cbt_sql', {

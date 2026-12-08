@@ -1,4 +1,4 @@
-import { findClickhouseOnlyConstructs } from '@couchbase-traces/common-utils/dist/couchbase/clickhouseOnly';
+import { findNonSqlppConstructs } from '@couchbase-traces/common-utils/dist/couchbase/nonSqlppSyntax';
 
 import { defaultOrderBy, resolveOrderBy } from '@/mcp/tools/query/orderBy';
 import {
@@ -6,7 +6,7 @@ import {
   RAW_SQL_TOOL_DESCRIPTION,
 } from '@/mcp/tools/query/sqlDescriptions';
 
-// D2: cbt_table emitted ClickHouse ORDER BY forms. SQL++ cannot call
+// D2: cbt_table emitted ORDER BY forms SQL++ rejects. SQL++ cannot call
 // count() or quantile(l)(x), and both `ORDER BY 1` and `ORDER BY "alias"`
 // sort by a constant, so grouped tables came back unsorted.
 describe('cbt_table ORDER BY is SQL++', () => {
@@ -29,7 +29,7 @@ describe('cbt_table ORDER BY is SQL++', () => {
 
   it.each(orderBys)('resolves %s to an output column', orderBy => {
     const out = resolveOrderBy(orderBy, items) ?? '';
-    expect(findClickhouseOnlyConstructs(out)).toEqual([]);
+    expect(findNonSqlppConstructs(out)).toEqual([]);
     expect(out).not.toMatch(/"/);
     expect(out).toMatch(/^(`[^`]+`|[A-Za-z_]\w*)( (ASC|DESC))?$/);
   });
@@ -39,7 +39,7 @@ describe('cbt_table ORDER BY is SQL++', () => {
       const out = defaultOrderBy(select, 'ServiceName', 'table') ?? '';
       expect(out).not.toMatch(/^\d/);
       expect(out).not.toMatch(/"/);
-      expect(findClickhouseOnlyConstructs(out)).toEqual([]);
+      expect(findNonSqlppConstructs(out)).toEqual([]);
     }
   });
 
@@ -53,21 +53,21 @@ describe('cbt_table ORDER BY is SQL++', () => {
   });
 });
 
-// D2: agents copy the cbt_sql examples literally; ClickHouse ones turned
+// D2: agents copy the cbt_sql examples literally; non-SQL++ ones turned
 // into "Number of arguments to function count must be 1".
 describe('cbt_sql descriptions teach SQL++', () => {
   const examples = [
     ...RAW_SQL_PARAM_DESCRIPTION.matchAll(/^Example \(.+\):\n {2}(.+)$/gm),
   ].map(m => m[1]);
 
-  it('has two examples with no ClickHouse-only constructs', () => {
+  it('has two examples with no non-SQL++ constructs', () => {
     expect(examples).toHaveLength(2);
     for (const sql of examples) {
-      expect(findClickhouseOnlyConstructs(sql)).toEqual([]);
+      expect(findNonSqlppConstructs(sql)).toEqual([]);
     }
   });
 
-  it('names no ClickHouse function or {name:Type} parameter anywhere', () => {
+  it('names no non-SQL++ function or {name:Type} parameter anywhere', () => {
     for (const text of [RAW_SQL_PARAM_DESCRIPTION, RAW_SQL_TOOL_DESCRIPTION]) {
       expect(text).not.toMatch(
         /count\(\)|toDateTime|fromUnixTimestamp|parseDateTime|\{\w+:[A-Z]\w*\}|DateTime64|evalstore/,

@@ -18,7 +18,7 @@ type ExpressionInputs = { jsonColumns: string[]; dialect: SqlDialect };
 /**
  * What both hooks need before deriving expressions: the source's JSON-typed
  * columns and its connection dialect. `undefined` until both resolve, so a
- * Couchbase source never renders a ClickHouse expression set.
+ * Couchbase source always renders the SQL++ expression set.
  */
 function useExpressionInputs(source: TSource | undefined) {
   const tableConnection = useMemo(() => tcFromSource(source), [source]);

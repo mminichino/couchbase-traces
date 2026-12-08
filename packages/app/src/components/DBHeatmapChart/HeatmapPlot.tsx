@@ -258,7 +258,7 @@ export function HeatmapPlot({
             // Fires once after uPlot finishes initial layout/draw. At
             // onCreate time scales aren't reliably populated for mode-2
             // facet data, so reapplying the URL-backed selection from
-            // here ensures valToPos has the bounds it needs. (HDX-4147)
+            // here ensures valToPos has the bounds it needs.
             ready: u => {
               applySelectionToChart(
                 u,

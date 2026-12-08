@@ -17,7 +17,7 @@ const data = (meta: Data['meta'], rows: Data['data'] = []) =>
   ({ meta, data: rows }) as Data;
 
 describe('getResponseMetadata', () => {
-  // SQL++ has no column header for zero rows; ClickHouse does (R2b).
+  // SQL++ has no column header for zero rows; the zero-row case is handled explicitly (R2b).
   it('treats a zero-row, zero-column time-series result as an empty window', () => {
     expect(getResponseMetadata(rawSql(DisplayType.Line), data([]))).toEqual({
       type: 'time_series',
@@ -37,7 +37,10 @@ describe('getResponseMetadata', () => {
     expect(
       getResponseMetadata(
         rawSql(DisplayType.Line),
-        data([{ name: 'ts', type: 'DateTime64(3)' }], [{ ts: '2023-01-01' }]),
+        data(
+          [{ name: 'ts', type: 'string', hint: 'datetime' }],
+          [{ ts: '2023-01-01' }],
+        ),
       ),
     ).toBeUndefined();
   });
@@ -48,8 +51,8 @@ describe('getResponseMetadata', () => {
         rawSql(DisplayType.Line),
         data(
           [
-            { name: 'ts', type: 'DateTime64(3)' },
-            { name: 'cnt', type: 'UInt64' },
+            { name: 'ts', type: 'string', hint: 'datetime' },
+            { name: 'cnt', type: 'number', hint: 'unsigned' },
           ],
           [{ ts: '2023-01-01T00:00:00Z', cnt: '3' }],
         ),

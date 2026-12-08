@@ -80,7 +80,7 @@ export function getHttpStatusCode(attributes: Attributes): number | undefined {
 }
 
 /**
- * `http.status_text` from older OTel JS instrumentations (the legacy HyperDX
+ * `http.status_text` from older OTel JS instrumentations (the legacy browser
  * SDKs), else a common reason phrase.
  */
 export function getHttpStatusText(
@@ -203,7 +203,7 @@ export function getHttpBody(
 
 /**
  * E.g. "8.0 KB of 23.3 KB" for a body shorter than its reported size. The
- * ClickStack Node and Python SDKs cut captured bodies at 8192 bytes
+ * Node and Python SDKs cut captured bodies at 8192 bytes
  * (configurable in Python) without flagging it, but report the full size in
  * `http.*.body.size`. A redacted body can also come out shorter than that
  * size.

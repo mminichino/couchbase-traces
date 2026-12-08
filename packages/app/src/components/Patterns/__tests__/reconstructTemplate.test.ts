@@ -14,7 +14,7 @@ describe('reconstructTemplate', () => {
     ).toBe(`{"hostname":"foo","pid":<*>,"time":<*>}`);
   });
 
-  it('restores ClickHouse Map (single-quoted) separators', () => {
+  it('restores Map (single-quoted) separators', () => {
     expect(
       reconstructTemplate(
         `{'hostname':'Aarons-MacBook-Pro.local','pid':12345,'time':1700000000}`,

@@ -1,3 +1,5 @@
+import type { ColumnMeta } from '@/couchbase/columnType';
+
 import type { QueryAttribution } from './attribution';
 
 /** JSON query result envelope (legacy store `JSON` format compatibility). */
@@ -6,10 +8,7 @@ export type ResponseJSON<T = unknown> = {
   query_id?: string;
   totals?: T;
   extremes?: Record<string, unknown>;
-  meta?: Array<{
-    name: string;
-    type: string;
-  }>;
+  meta?: Array<ColumnMeta>;
   statistics?: {
     elapsed: number;
     rows_read: number;
@@ -19,15 +18,7 @@ export type ResponseJSON<T = unknown> = {
   rows_before_limit_at_least?: number;
 };
 
-export type ColumnMeta = {
-  codec_expression: string;
-  comment: string;
-  default_expression: string;
-  default_type: string;
-  name: string;
-  ttl_expression: string;
-  type: string;
-};
+export type { ColumnMeta } from '@/couchbase/columnType';
 
 export type ScanConsistency = 'not_bounded' | 'request_plus';
 

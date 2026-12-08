@@ -1,5 +1,5 @@
 // Every place a Couchbase Traces release version is written
-// (docs/v1-release-plan.md sections 3 and 6.1). set-version.mjs reads and
+// (docs/history/v1-release-plan.md sections 3 and 6.1). set-version.mjs reads and
 // writes only these; the unit test pins the list so a new location is a
 // deliberate change.
 //
@@ -59,38 +59,31 @@ export const VERSION_LOCATIONS = Object.freeze([
   },
   {
     id: 'env:CODE_VERSION',
-    file: '.env',
+    file: '.env.example',
     kind: 'dotenv',
     key: 'CODE_VERSION',
     derive: 'full',
   },
   {
     id: 'env:IMAGE_VERSION',
-    file: '.env',
+    file: '.env.example',
     kind: 'dotenv',
     key: 'IMAGE_VERSION',
     derive: 'major',
   },
   {
     id: 'env:IMAGE_VERSION_SUB_TAG',
-    file: '.env',
+    file: '.env.example',
     kind: 'dotenv',
     key: 'IMAGE_VERSION_SUB_TAG',
     derive: 'subtag',
   },
   {
     id: 'env:IMAGE_NIGHTLY_TAG',
-    file: '.env',
+    file: '.env.example',
     kind: 'dotenv',
     key: 'IMAGE_NIGHTLY_TAG',
     derive: 'nightly',
-  },
-  {
-    id: 'env-example:IMAGE_VERSION',
-    file: '.env.example',
-    kind: 'dotenv',
-    key: 'IMAGE_VERSION',
-    derive: 'major',
   },
   {
     id: 'doc:DEPLOY.md:helm',

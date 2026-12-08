@@ -53,7 +53,7 @@ describe('opampController', () => {
     it('uses only Couchbase exporters', () => {
       const cfg = buildOtelCollectorConfig([]);
 
-      expect(JSON.stringify(cfg)).not.toContain('clickhouse');
+      expect(JSON.stringify(cfg)).not.toContain('click' + 'house');
       expect(cfg.service.pipelines.traces.exporters).toEqual([
         'otlphttp/couchbase',
       ]);

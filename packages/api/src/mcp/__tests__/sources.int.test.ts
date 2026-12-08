@@ -113,7 +113,7 @@ describe('MCP Source Tools', () => {
     await server.stop();
   });
 
-  // ── clickstack_list_sources ──────────────────────────────────────────────────
+  // ── cbt_list_sources ──────────────────────────────────────────────────
 
   describe('cbt_list_sources', () => {
     it('should list sources and connections as a lightweight catalog', async () => {
@@ -149,7 +149,7 @@ describe('MCP Source Tools', () => {
       expect(output.nextStep).toContain('cbt_describe_source');
     });
 
-    // clickstack_sql callers need this for FROM. Without it they guess
+    // cbt_sql callers need this for FROM. Without it they guess
     // otel_logs, which only resolves when the tables sit in the
     // connection's default database.
     it('includes the database-qualified table each log and trace source reads', async () => {
@@ -183,7 +183,7 @@ describe('MCP Source Tools', () => {
       expect(log.table).toBe('`observability-prod`.`otel.logs`');
     });
 
-    it('should include keyColumns from source config without ClickHouse queries', async () => {
+    it('should include keyColumns from source config without Couchbase queries', async () => {
       const result = await callTool(client, 'cbt_list_sources');
       const output = JSON.parse(getFirstText(result));
 
@@ -429,7 +429,7 @@ describe('MCP Source Tools', () => {
     });
   });
 
-  // ── clickstack_describe_source ───────────────────────────────────────────────
+  // ── cbt_describe_source ───────────────────────────────────────────────
 
   describe('cbt_describe_source', () => {
     it('should return full column schema for a trace source', async () => {
@@ -447,7 +447,7 @@ describe('MCP Source Tools', () => {
         kind: SourceKind.Trace,
       });
 
-      // Column schema from ClickHouse DESCRIBE TABLE
+      // Column schema from the metadata describe query
       expect(output.source.columns).toBeDefined();
       expect(Array.isArray(output.source.columns)).toBe(true);
       expect(output.source.columns.length).toBeGreaterThan(0);
@@ -668,7 +668,7 @@ describe('MCP Source Tools', () => {
     it('discovers summary metrics and directs querying to cbt_sql', async () => {
       // Summary metrics are discoverable (list/describe) but not queryable:
       // the query renderer has no summary translation, so every discovery
-      // surface must redirect the agent to clickstack_sql.
+      // surface must redirect the agent to cbt_sql.
       const metricSource = await seedSource({
         kind: SourceKind.Metric,
         team: team._id,
@@ -750,7 +750,7 @@ describe('MCP Source Tools', () => {
       );
       expect(describedMetric.kinds[0].usage).toContain('cbt_sql');
       expect(describedMetric.nextSteps.query).toContain('cbt_sql');
-      // The redirect must name the database-qualified table — clickstack_sql
+      // The redirect must name the database-qualified table — cbt_sql
       // has no source context to resolve a bare table name against.
       expect(describedMetric.nextSteps.query).toContain(
         `${DEFAULT_DATABASE}.${DEFAULT_METRICS_TABLE.SUMMARY}`,
@@ -809,7 +809,7 @@ describe('MCP Source Tools', () => {
     });
   });
 
-  // ── clickstack_list_metrics ──────────────────────────────────────────────
+  // ── cbt_list_metrics ──────────────────────────────────────────────
 
   describe('cbt_list_metrics', () => {
     const createMetricSource = () =>
@@ -1084,7 +1084,7 @@ describe('MCP Source Tools', () => {
     });
   });
 
-  // ── clickstack_describe_metric ───────────────────────────────────────────
+  // ── cbt_describe_metric ───────────────────────────────────────────
 
   describe('cbt_describe_metric', () => {
     const createMetricSource = () =>
@@ -1114,7 +1114,7 @@ describe('MCP Source Tools', () => {
 
     it('rejects calls that omit kind', async () => {
       // `kind` is required. Calling without it returns an MCP error
-      // surfaced from the schema parser rather than reaching ClickHouse.
+      // surfaced from the schema parser rather than reaching Couchbase.
       const metricSource = await createMetricSource();
       const result = await callTool(client, 'cbt_describe_metric', {
         sourceId: metricSource._id.toString(),
@@ -1376,7 +1376,7 @@ describe('MCP Source Tools', () => {
     });
   });
 
-  // ── clickstack_save_source ─────────────────────────────────────────────────
+  // ── cbt_save_source ─────────────────────────────────────────────────
 
   describe('cbt_save_source (create)', () => {
     it('creates a log source scoped to the team', async () => {

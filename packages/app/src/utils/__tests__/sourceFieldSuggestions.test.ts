@@ -1,4 +1,4 @@
-import { ColumnMetaType } from '@couchbase-traces/common-utils/dist/query';
+import { ColumnMeta } from '@couchbase-traces/common-utils/dist/query';
 import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
 
 import {
@@ -6,14 +6,18 @@ import {
   inferSourceFieldCandidates,
 } from '@/utils/sourceFieldSuggestions';
 
-const col = (name: string, type: string): ColumnMetaType => ({ name, type });
+const col = (
+  name: string,
+  type: ColumnMeta['type'],
+  hint?: ColumnMeta['hint'],
+): ColumnMeta => ({ name, type, ...(hint ? { hint } : {}) });
 
 describe('inferSourceFieldCandidates', () => {
   it('recommends an exact canonical name match', () => {
     const columns = [
-      col('Timestamp', 'DateTime64(9)'),
-      col('Body', 'String'),
-      col('ServiceName', 'LowCardinality(String)'),
+      col('Timestamp', 'string', 'datetime'),
+      col('Body', 'string'),
+      col('ServiceName', 'string', 'category'),
     ];
     expect(
       inferSourceFieldCandidates(columns, 'bodyExpression', SourceKind.Log),
@@ -21,21 +25,21 @@ describe('inferSourceFieldCandidates', () => {
   });
 
   it('matches canonical names case-insensitively', () => {
-    const columns = [col('traceid', 'String')];
+    const columns = [col('traceid', 'string')];
     expect(
       inferSourceFieldCandidates(columns, 'traceIdExpression', SourceKind.Log),
     ).toEqual({ canonical: 'traceid', alternates: [] });
   });
 
   it('keeps columns that differ only by case rather than dropping one', () => {
-    const columns = [col('Body', 'String'), col('BODY', 'String')];
+    const columns = [col('Body', 'string'), col('BODY', 'string')];
     expect(
       inferSourceFieldCandidates(columns, 'bodyExpression', SourceKind.Log),
     ).toEqual({ canonical: 'Body', alternates: ['BODY'] });
   });
 
   it('picks the first column in table order as canonical on a case collision', () => {
-    const columns = [col('BODY', 'String'), col('Body', 'String')];
+    const columns = [col('BODY', 'string'), col('Body', 'string')];
     expect(
       inferSourceFieldCandidates(columns, 'bodyExpression', SourceKind.Log),
     ).toEqual({ canonical: 'BODY', alternates: ['Body'] });
@@ -43,8 +47,8 @@ describe('inferSourceFieldCandidates', () => {
 
   it('surfaces every case-colliding Map column as an alternate', () => {
     const columns = [
-      col('Attributes', 'Map(String, String)'),
-      col('ATTRIBUTES', 'Map(String, String)'),
+      col('Attributes', 'object', 'map'),
+      col('ATTRIBUTES', 'object', 'map'),
     ];
     expect(
       inferSourceFieldCandidates(
@@ -57,10 +61,10 @@ describe('inferSourceFieldCandidates', () => {
 
   it('lists other name-matched columns as alternates (not every string column)', () => {
     const columns = [
-      col('Body', 'String'),
-      col('message', 'String'),
-      col('msg', 'String'),
-      col('some_unrelated_string', 'String'),
+      col('Body', 'string'),
+      col('message', 'string'),
+      col('msg', 'string'),
+      col('some_unrelated_string', 'string'),
     ];
     expect(
       inferSourceFieldCandidates(columns, 'bodyExpression', SourceKind.Log),
@@ -69,8 +73,8 @@ describe('inferSourceFieldCandidates', () => {
 
   it('resolves eventAttributesExpression per source kind', () => {
     const columns = [
-      col('LogAttributes', 'Map(String, String)'),
-      col('SpanAttributes', 'Map(LowCardinality(String), String)'),
+      col('LogAttributes', 'object', 'map'),
+      col('SpanAttributes', 'object', 'map'),
     ];
     expect(
       inferSourceFieldCandidates(
@@ -90,8 +94,8 @@ describe('inferSourceFieldCandidates', () => {
 
   it('recommends none but lists all when multiple unnamed Map columns exist', () => {
     const columns = [
-      col('vendor_a', 'Map(String, String)'),
-      col('vendor_b', 'Map(String, String)'),
+      col('vendor_a', 'object', 'map'),
+      col('vendor_b', 'object', 'map'),
     ];
     expect(
       inferSourceFieldCandidates(
@@ -103,7 +107,7 @@ describe('inferSourceFieldCandidates', () => {
   });
 
   it('recommends a lone Map column for an attributes field', () => {
-    const columns = [col('attrs', 'Map(String, String)')];
+    const columns = [col('attrs', 'object', 'map')];
     expect(
       inferSourceFieldCandidates(
         columns,
@@ -113,51 +117,44 @@ describe('inferSourceFieldCandidates', () => {
     ).toEqual({ canonical: 'attrs', alternates: [] });
   });
 
-  it('matches TraceId on UUID / FixedString(16) but not FixedString(8)', () => {
+  it('matches TraceId on a string column', () => {
     expect(
       inferSourceFieldCandidates(
-        [col('TraceId', 'UUID')],
+        [col('TraceId', 'string')],
         'traceIdExpression',
         SourceKind.Log,
       ).canonical,
     ).toBe('TraceId');
     expect(
       inferSourceFieldCandidates(
-        [col('TraceId', 'FixedString(16)')],
+        [col('TraceId', 'string')],
         'traceIdExpression',
         SourceKind.Log,
       ).canonical,
     ).toBe('TraceId');
-    expect(
-      inferSourceFieldCandidates(
-        [col('TraceId', 'FixedString(8)')],
-        'traceIdExpression',
-        SourceKind.Log,
-      ),
-    ).toEqual({ canonical: undefined, alternates: [] });
   });
 
-  it('matches SpanId on FixedString(8)', () => {
+  it('matches SpanId on a string column', () => {
     expect(
       inferSourceFieldCandidates(
-        [col('SpanId', 'FixedString(8)')],
+        [col('SpanId', 'string')],
         'spanIdExpression',
         SourceKind.Log,
       ).canonical,
     ).toBe('SpanId');
   });
 
-  it('treats LowCardinality(String) and Nullable(String) as stringy', () => {
+  it('treats category strings as stringy', () => {
     expect(
       inferSourceFieldCandidates(
-        [col('Body', 'LowCardinality(String)')],
+        [col('Body', 'string', 'category')],
         'bodyExpression',
         SourceKind.Log,
       ).canonical,
     ).toBe('Body');
     expect(
       inferSourceFieldCandidates(
-        [col('Body', 'Nullable(String)')],
+        [col('Body', 'string')],
         'bodyExpression',
         SourceKind.Log,
       ).canonical,
@@ -167,7 +164,7 @@ describe('inferSourceFieldCandidates', () => {
   it('excludes type-incompatible columns', () => {
     expect(
       inferSourceFieldCandidates(
-        [col('Body', 'Int64')],
+        [col('Body', 'number', 'integer')],
         'bodyExpression',
         SourceKind.Log,
       ),

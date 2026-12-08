@@ -3,7 +3,7 @@
  * mode and display type can query. Switching display type swaps a selection
  * that stops being valid for the first source the picker still offers.
  *
- * PromQL mode was dropped in Phase 10 (see docs/parity.md).
+ * PromQL mode was dropped in Phase 10 (see docs/history/parity.md).
  */
 import { DisplayType } from '@couchbase-traces/common-utils/dist/types';
 

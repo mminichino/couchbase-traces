@@ -20,9 +20,13 @@ import {
   YAxis,
 } from 'recharts';
 import { splitAndTrimWithBracket } from '@couchbase-traces/common-utils/dist/core/utils';
+import type {
+  SqlppType,
+  SqlppTypeHint,
+} from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import {
-  ColumnMetaType,
-  columnTypeToJSType,
+  columnJsType,
+  ColumnMeta,
   extractColumnReferencesFromKey,
   isJSDataTypeJSONStringifiable,
   JSDataType,
@@ -412,7 +416,10 @@ export const RawLogTable = memo(
     tableId?: string;
     columnNameMap?: Record<string, string>;
     dedupRows?: boolean;
-    columnTypeMap: Map<string, { _type: JSDataType | null; type?: string }>;
+    columnTypeMap: Map<
+      string,
+      { _type: JSDataType | null; type?: SqlppType; hint?: SqlppTypeHint }
+    >;
 
     isError?: boolean;
     error?: QueryError | Error;
@@ -1685,13 +1692,14 @@ export function useConfigWithAdditionalSelect(
 }
 
 function selectColumnMapWithoutAdditionalKeys(
-  selectMeta: ColumnMetaType[] | undefined,
+  selectMeta: ColumnMeta[] | undefined,
   additionalKeysLength: number | undefined,
 ): Map<
   string,
   {
     _type: JSDataType | null;
-    type: string;
+    type: SqlppType;
+    hint?: SqlppTypeHint;
   }
 > {
   if (selectMeta == null || additionalKeysLength == null) {
@@ -1704,7 +1712,7 @@ function selectColumnMapWithoutAdditionalKeys(
       c.name,
       {
         ...c,
-        _type: columnTypeToJSType(c.type),
+        _type: columnJsType(c),
       },
     ]),
   );
@@ -1770,7 +1778,7 @@ function DBSqlRowTableComponent({
   enableSmallFirstWindow?: boolean;
   tableId?: string;
   errorVariant?: ChartErrorStateVariant;
-  onResolvedColumnsChange?: (meta: ColumnMetaType[]) => void;
+  onResolvedColumnsChange?: (meta: ColumnMeta[]) => void;
 }) {
   const { data: me } = api.useMe();
   const { toggleColumn, displayedColumns: contextDisplayedColumns } =

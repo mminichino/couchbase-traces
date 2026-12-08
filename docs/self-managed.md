@@ -2,7 +2,7 @@
 
 Couchbase Traces runs on **Couchbase Server Enterprise Edition 8.0 or later**,
 self-managed. Community Edition and 7.x are not supported. Dev and CI pin
-`couchbase/server:enterprise-8.0.3`.
+`couchbase/server:enterprise-8.0.4`.
 
 ## Requirements
 

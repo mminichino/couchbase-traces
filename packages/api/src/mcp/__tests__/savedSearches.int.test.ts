@@ -92,7 +92,7 @@ describe('MCP Saved Search Tools', () => {
     });
   }
 
-  // ─── clickstack_get_saved_search ─────────────────────────────────────────────
+  // ─── cbt_get_saved_search ─────────────────────────────────────────────
 
   describe('cbt_get_saved_search', () => {
     describe('list (no id)', () => {
@@ -191,7 +191,7 @@ describe('MCP Saved Search Tools', () => {
     });
   });
 
-  // ─── clickstack_save_saved_search ────────────────────────────────────────────
+  // ─── cbt_save_saved_search ────────────────────────────────────────────
 
   describe('cbt_save_saved_search', () => {
     describe('create', () => {

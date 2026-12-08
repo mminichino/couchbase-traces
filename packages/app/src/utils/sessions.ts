@@ -17,7 +17,7 @@ export const sessionRowSchema = z.object({
   body: z.string().nullish(),
   component: z.string().nullish(),
   // Couchbase types a whole-number result Int64 and sends it quoted, as
-  // ClickHouse does for 64-bit integers; ClickHouse's Float64 is a number.
+  // strings can for 64-bit integers; Float64 is a number.
   durationInMs: z.coerce.number(),
   'error.message': z.string().nullish(),
   'http.method': z.string().nullish(),

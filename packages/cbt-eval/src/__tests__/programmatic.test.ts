@@ -240,7 +240,7 @@ describe('runAdoptionChecks', () => {
   it('counts raw SQL naming the metric — detection is tool-name-agnostic', () => {
     const result = runAdoptionChecks(
       [
-        toolCall('mcp__clickhouse__run_query', {
+        toolCall('mcp__rawsql__run_query', {
           query:
             "SELECT * FROM otel_metrics_exponential_histogram WHERE MetricName = 'jvm.gc.pause'",
         }),
@@ -441,7 +441,7 @@ describe('runAdoptionChecks', () => {
     // Both in the same call (SQL, no dedicated tool) → satisfied.
     const together = runAdoptionChecks(
       [
-        toolCall('mcp__clickhouse__run_query', {
+        toolCall('mcp__rawsql__run_query', {
           query:
             "SELECT avg(Value) FROM otel_metrics_gauge WHERE MetricName = 'process.runtime.jvm.memory.used' GROUP BY Attributes['k8s.pod.name']",
         }),
@@ -498,11 +498,11 @@ describe('metric-saturation adoption checks (args-based, arm-agnostic)', () => {
       .map(h => h.id)
       .sort();
 
-  it('raw SQL naming the target metrics gets adoption credit (clickhouse arm)', () => {
-    // The whole point of args-based detection: a clickhouse-arm run that
+  it('raw SQL naming the target metrics gets adoption credit (rawsql arm)', () => {
+    // The whole point of args-based detection: a rawsql-arm run that
     // investigates the metrics via SQL counts the same as metric-tool usage.
     const ids = satisfiedIds([
-      toolCall('mcp__clickhouse__run_query', {
+      toolCall('mcp__rawsql__run_query', {
         query:
           "SELECT MetricName, Value FROM otel_metrics_gauge WHERE MetricName IN ('process.runtime.jvm.memory.used', 'jvm.gc.pause')",
       }),

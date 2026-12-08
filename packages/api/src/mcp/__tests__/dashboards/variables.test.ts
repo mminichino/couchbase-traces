@@ -49,7 +49,7 @@ describe('resolveDashboardVariables', () => {
     // Empty, not undefined: an empty array still registers $__filter and
     // $__conditionalAll as macros, so a tile using one against a dashboard
     // that declares nothing fails with a message about the variable rather
-    // than leaking macro text into ClickHouse.
+    // than leaking macro text into Couchbase.
     expect(resolveDashboardVariables(undefined, undefined)).toEqual({
       variables: [],
     });

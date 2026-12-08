@@ -303,7 +303,7 @@ export const buildOtelCollectorConfig = (
   }
 
   // Opt-in Datadog receiver: lets a Datadog Agent ship traces, metrics, and
-  // logs to HyperDX. The contrib `datadogreceiver` runs a single HTTP server
+  // logs to Couchbase Traces. The contrib `datadogreceiver` runs a single HTTP server
   // (the DD intake API on :8126) that serves all three signals and translates
   // them into OTLP, which then flow through the existing traces/metrics/logs
   // pipelines to Couchbase ingest. It is gated behind ENABLE_DATADOG_RECEIVER

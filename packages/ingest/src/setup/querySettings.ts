@@ -9,7 +9,7 @@ import { managementBaseUrl } from '@couchbase-traces/common-utils/dist/couchbase
 import { SetupError } from '@/setup/errors';
 
 /**
- * Cluster-wide completed-requests settings (P13, docs/v1-release-plan.md 2.3).
+ * Cluster-wide completed-requests settings (P13, docs/history/v1-release-plan.md 2.3).
  * `system:completed_requests` keeps only requests slower than the threshold,
  * so fast attributed queries are invisible unless an operator lowers it.
  */

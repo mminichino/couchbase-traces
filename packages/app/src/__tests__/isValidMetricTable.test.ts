@@ -7,12 +7,7 @@ import { isValidMetricTable } from '@/source';
 function metadataWith(names: string[]): Pick<Metadata, 'getColumns'> {
   const columns: ColumnMeta[] = names.map(name => ({
     name,
-    type: 'String',
-    codec_expression: '',
-    comment: '',
-    default_expression: '',
-    default_type: '',
-    ttl_expression: '',
+    type: 'string',
   }));
   return { getColumns: jest.fn(() => Promise.resolve(columns)) };
 }

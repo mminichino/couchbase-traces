@@ -3,14 +3,15 @@ import {
   Field,
   tcFromSource,
 } from '@couchbase-traces/common-utils/dist/core/metadata';
+import type { ColumnType } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
 import {
   getAdhocFilterSourceKinds,
   isAdhocComparableDataType,
   ResolvedFilterValuesQuery,
 } from '@couchbase-traces/common-utils/dist/filters';
 import {
+  columnJsType,
   ColumnMeta,
-  columnTypeToJSType,
   filterColumnMetaByType,
   isJSDataTypeScalar,
   JSDataType,
@@ -66,7 +67,7 @@ const toQuotedKeys = (keys: string[], columns: ColumnMeta[]) => {
 export function getSqlSourceKeys(
   fields: Field[],
   columns: ColumnMeta[],
-  keepType: (type: string) => boolean = isAdhocComparableDataType,
+  keepType: (column: ColumnType) => boolean = isAdhocComparableDataType,
 ) {
   const columnNames = (types: JSDataType[]) =>
     filterColumnMetaByType(columns, types)?.map(column => column.name) ?? [];
@@ -76,7 +77,7 @@ export function getSqlSourceKeys(
     .filter(
       field =>
         (field.path.length > 1 || isJSDataTypeScalar(field.jsType)) &&
-        keepType(field.type),
+        keepType(field),
     )
     .map(field => mergePath(field.path, jsonColumns, mapColumns));
   return toQuotedKeys(keys, columns);
@@ -85,13 +86,11 @@ export function getSqlSourceKeys(
 /** A SQL source's scalar columns, the only keys known without field metadata. */
 export function getSqlSourceColumnKeys(
   columns: ColumnMeta[],
-  keepType: (type: string) => boolean = isAdhocComparableDataType,
+  keepType: (column: ColumnType) => boolean = isAdhocComparableDataType,
 ) {
   const keys = columns
     .filter(
-      column =>
-        isJSDataTypeScalar(columnTypeToJSType(column.type)) &&
-        keepType(column.type),
+      column => isJSDataTypeScalar(columnJsType(column)) && keepType(column),
     )
     .map(column => column.name);
   return toQuotedKeys(keys, columns);

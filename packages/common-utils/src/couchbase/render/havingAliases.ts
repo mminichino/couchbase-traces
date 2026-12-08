@@ -41,7 +41,7 @@ function nextNonSpace(text: string, i: number): string {
  * An alias reference is a bare or backtick-quoted identifier equal to an
  * alias, not part of a path (`d.n`), not a function call (`n(1)`), and not
  * inside a string literal or a `$param`. With `doubleQuoted`, a `"name"`
- * equal to an alias is a reference too: ClickHouse expressions quote
+ * equal to an alias is a reference too: builder expressions quote
  * identifiers that way, and only an exact alias match is taken.
  */
 export function splitOnAliasRefs(

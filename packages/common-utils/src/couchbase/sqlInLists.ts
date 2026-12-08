@@ -42,7 +42,7 @@ const NOT_PLAIN_COLUMN = /[,()*]|\bAS\b/i;
 /**
  * Rewrite `IN (SELECT x FROM …)` → `IN (SELECT RAW x FROM …)`. SQL++ `SELECT x`
  * yields objects (`{"x": …}`), which IN never equals a scalar to, so the
- * ClickHouse form silently matches nothing. Quoted text is skipped.
+ * plain `SELECT x` form silently matches nothing. Quoted text is skipped.
  */
 export function rewriteInSubqueriesToRaw(sql: string): string {
   let out = '';

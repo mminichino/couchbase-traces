@@ -67,7 +67,7 @@ describe('RowOverviewPanel request section', () => {
   });
 
   it('hides the panel for a span that is neither HTTP nor RPC', () => {
-    renderSpan({ 'db.system': 'clickhouse' });
+    renderSpan({ 'db.system': 'couchbase' });
     expect(mockNetworkPropertySubpanel).not.toHaveBeenCalled();
   });
 });

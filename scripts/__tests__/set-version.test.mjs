@@ -115,7 +115,6 @@ describe('version locations', () => {
         'env:IMAGE_VERSION',
         'env:IMAGE_VERSION_SUB_TAG',
         'env:IMAGE_NIGHTLY_TAG',
-        'env-example:IMAGE_VERSION',
         'doc:DEPLOY.md:helm',
         'doc:DEPLOY.md:app',
         'doc:DEPLOY.md:all-in-one',
@@ -136,7 +135,7 @@ describe('set-version', () => {
     applyEdits(planVersionEdits(root, '1.0.0'), root);
     assert.deepEqual(verifyVersions(root, '1.0.0'), []);
     assert.deepEqual(planVersionEdits(root, '1.0.0'), []);
-    const env = read('.env');
+    const env = read('.env.example');
     assert.match(env, /^CODE_VERSION=1\.0\.0$/m);
     assert.match(env, /^IMAGE_VERSION=1$/m);
     assert.match(env, /^IMAGE_VERSION_SUB_TAG=\.0\.0$/m);
@@ -177,15 +176,15 @@ describe('set-version', () => {
   it('derives prerelease values', () => {
     applyEdits(planVersionEdits(root, '1.1.0-rc.2'), root);
     assert.deepEqual(verifyVersions(root, '1.1.0-rc.2'), []);
-    assert.match(read('.env'), /^IMAGE_VERSION_SUB_TAG=\.1\.0-rc\.2$/m);
+    assert.match(read('.env.example'), /^IMAGE_VERSION_SUB_TAG=\.1\.0-rc\.2$/m);
   });
 
   it('reports a location that no longer matches once, and writes nothing', () => {
-    fs.appendFileSync(path.join(root, '.env'), '\nIMAGE_VERSION=7\n');
+    fs.appendFileSync(path.join(root, '.env.example'), '\nIMAGE_VERSION=7\n');
     const before = read('package.json');
     assert.throws(
       () => planVersionEdits(root, '1.0.0'),
-      /env:IMAGE_VERSION: expected exactly 1 match in \.env, found 2/,
+      /env:IMAGE_VERSION: expected exactly 1 match in \.env\.example, found 2/,
     );
     assert.equal(read('package.json'), before);
     const m = verifyVersions(root, '1.0.0').find(
@@ -212,12 +211,12 @@ describe('CLI', () => {
   });
 
   it('--dry-run lists every location and writes nothing', () => {
-    const before = read('.env');
+    const before = read('.env.example');
     const out = run('9.9.9', '--dry-run');
     assert.equal(out.status, 0, out.stderr);
     for (const loc of VERSION_LOCATIONS)
       assert.match(out.stdout, new RegExp(`^${loc.id} `, 'm'));
-    assert.equal(read('.env'), before);
+    assert.equal(read('.env.example'), before);
   });
 
   it('--check exits 1 on a mismatch and 0 once consistent', () => {
