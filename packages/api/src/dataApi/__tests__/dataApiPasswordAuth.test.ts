@@ -19,13 +19,17 @@ import { resetPasswordAuthLimiter } from '@/dataApi/passwordAuthGuard';
 const basic = (user: string, pass: string) =>
   `Basic ${Buffer.from(`${user}:${pass}`).toString('base64')}`;
 
+// Each password check is a slow hash (about 0.5 s on a CI runner), so the budget
+// is small: the behavior under test does not depend on its size (D34).
+const LIMIT = 6;
+
 describe('Data API Basic password auth: rate limit, lockout and switch', () => {
   let teamId: string;
   let adminKey: string;
   const PASSWORD = 'StrongPass!123';
 
   beforeEach(async () => {
-    process.env.CBT_AUTH_RATE_LIMIT_MAX = '30';
+    process.env.CBT_AUTH_RATE_LIMIT_MAX = String(LIMIT);
     delete process.env.CBT_DATA_API_PASSWORD_AUTH;
     resetPasswordAuthLimiter();
     memStore = createMemoryStore();
@@ -58,20 +62,20 @@ describe('Data API Basic password auth: rate limit, lockout and switch', () => {
     delete process.env.CBT_DATA_API_PASSWORD_AUTH;
   });
 
-  it('answers 429 once 40 bad passwords exceed the login budget', async () => {
+  it('answers 429 once bad passwords exceed the login budget', async () => {
     const statuses: number[] = [];
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < LIMIT + 10; i++) {
       const res = await request(dataApiApp)
         .get('/')
         .set('Authorization', basic('ops@example.com', `wrong-pass-${i}`));
       statuses.push(res.status);
     }
-    expect(statuses.slice(0, 30).every(s => s === 401)).toBe(true);
-    expect(statuses.slice(30).every(s => s === 429)).toBe(true);
+    expect(statuses.slice(0, LIMIT).every(s => s === 401)).toBe(true);
+    expect(statuses.slice(LIMIT).every(s => s === 429)).toBe(true);
   });
 
   it('locks the account for the correct password too, and sends Retry-After', async () => {
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < LIMIT; i++) {
       await request(dataApiApp)
         .get('/')
         .set('Authorization', basic('ops@example.com', `wrong-pass-${i}`))
@@ -86,7 +90,7 @@ describe('Data API Basic password auth: rate limit, lockout and switch', () => {
   });
 
   it('limits by client address across different usernames', async () => {
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < LIMIT; i++) {
       await request(dataApiApp)
         .get('/')
         .set('Authorization', basic(`ghost-${i}@example.com`, 'whatever-pw'))
@@ -99,7 +103,7 @@ describe('Data API Basic password auth: rate limit, lockout and switch', () => {
   });
 
   it('keeps API keys working while password attempts are limited', async () => {
-    for (let i = 0; i < 31; i++) {
+    for (let i = 0; i < LIMIT + 1; i++) {
       await request(dataApiApp)
         .get('/')
         .set('Authorization', basic('ops@example.com', `wrong-pass-${i}`));
@@ -115,13 +119,13 @@ describe('Data API Basic password auth: rate limit, lockout and switch', () => {
   });
 
   it('does not count successful logins, and a success clears the account', async () => {
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < LIMIT * 2; i++) {
       await request(dataApiApp)
         .get('/')
         .set('Authorization', basic('ops@example.com', PASSWORD))
         .expect(200);
     }
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < LIMIT - 1; i++) {
       await request(dataApiApp)
         .get('/')
         .set('Authorization', basic('ops@example.com', 'bad-pass'))

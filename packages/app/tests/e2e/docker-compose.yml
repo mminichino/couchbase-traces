@@ -4,7 +4,7 @@ name: cbt-e2e
 
 services:
   couchbase:
-    image: couchbase/server:enterprise-8.0.3
+    image: couchbase/server:enterprise-8.0.4
     mem_limit: 4g
     ports:
       - '127.0.0.1:${CBT_E2E_CB_MGMT_PORT:-28091}:8091'

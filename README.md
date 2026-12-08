@@ -31,7 +31,7 @@ engines are replaced by Couchbase equivalents; each exception is signed off in
 
 | Component             | Supported                                                                                                        |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Couchbase Server      | Enterprise Edition 8.0 or later (dev and CI use `enterprise-8.0.3`); Community Edition and 7.x are not supported |
+| Couchbase Server      | Enterprise Edition 8.0 or later (dev and CI use `enterprise-8.0.4`); Community Edition and 7.x are not supported |
 | Capella               | Clusters on Server 8.x                                                                                           |
 | Services              | Data, Query, Index, Search                                                                                       |
 | Bucket storage        | Magma                                                                                                            |

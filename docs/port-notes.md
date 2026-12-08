@@ -4723,8 +4723,8 @@ metadata cache keys so collections sharing a name across scopes do not collide.
   backfill (`createdBy` becomes `runAs` so upgraded alerts evaluate under row
   and field security), M10 team-id rewrite of name-based row filters, and C3
   secret re-encryption (connections, webhooks, SSO providers). Each step is
-  idempotent; rerunning is a no-op. The secret sweep also runs on every
-  startup so values written while no key was set are sealed once a key exists.
+  idempotent; rerunning is a no-op. The secret sweep also runs on every startup
+  so values written while no key was set are sealed once a key exists.
 - v2 to v4 migrations now read through `migrations/paging.ts` (ordered pages of
   1,000), so collections larger than the 1,000-row `find` cap migrate fully.
 - **v5 (reporting) and v6 (SSO) need no data steps.** Both only introduce new
@@ -4749,3 +4749,39 @@ metadata cache keys so collections sharing a name across scopes do not collide.
 - Not encrypted: webhook `headers` and `queryParams` (they can carry bearer
   tokens), team ingestion `apiKey` and invite tokens. They are outside the C3
   field list and need their own write-only handling.
+
+## v1.3.0
+
+Plan: [`docs/plans/v1.3.0-release-plan.md`](plans/v1.3.0-release-plan.md).
+
+### T0: baselines (2026-12-08)
+
+- **Couchbase image.** Docker Hub lists `enterprise-8.0.0` to
+  `enterprise-8.0.4`; `enterprise-8.0.4` is the newest 8.0.x maintenance release
+  (B16 was last checked on 2026-11-19, when 8.0.3 was newest). Dev, CI, the
+  golden stack, the e2e stack, the all-in-one Dockerfile default and the docs
+  moved from `enterprise-8.0.3` to `enterprise-8.0.4`. Historical notes above
+  keep the version they were measured on.
+- **Shard timings (W3)**, last five `main` runs (minutes, 47622979371 to
+  47940618893): Integration shard 1: 23, 21, 16, 16, 16; shard 2: 18, 24, 22,
+  24, 16; shard 3: 12, 10, 8, 11, 9; shard 4: 11, 11, 10, 10, 14; shard 5: 18,
+  13, 12, 16, 12. E2E shards 12 to 19. Unit 4 to 8 (the failures below). The
+  longest shard is 24 of 55 minutes, so the "no change unless a shard times out"
+  policy stands (Q6). The T9 report compares against these numbers.
+- **W2 recurrence: D34.** `dataApiPasswordAuth.test.ts` "does not count
+  successful logins, and a success clears the account" failed the `unit` job on
+  `main` for v1.2.1 and v1.2.2 (30 s test timeout, 143 to 146 s suite): the test
+  made 61 password checks at about 0.5 s each on a CI runner (the password hash
+  is deliberately slow). Fix: the rate-limit budget in that file is a constant
+  of 6 (`LIMIT`) and every loop is derived from it, so the same behavior is
+  covered with 17 checks. No timeout change (Q61). Three clean `main` runs are
+  needed to close it (W2).
+- **Lucene spike (Q3 decided).** `@hyperdx/lucene` 3.1.1 is `lucene` 2.1.1 (MIT,
+  bripkens) plus two grammar changes: `/` is allowed inside terms (upstream
+  excludes it from term characters) and regex terms are commented out. Because
+  the upstream package parses `service/name` and `/regex/` differently, it is
+  not a drop-in, and vendoring the fork would bring back a third-party
+  attribution file (AGENTS.md rule 8). Decision: a first-party hand-written
+  parser in `packages/common-utils/src/lucene/` that returns the same AST shape,
+  checked against goldens generated from the fork before the dependency is
+  removed (T7a).

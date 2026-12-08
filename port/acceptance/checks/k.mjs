@@ -194,7 +194,7 @@ async function k1(ctx) {
       '--build-arg',
       'CODE_VERSION=acceptance-local',
       '--build-arg',
-      'COUCHBASE_IMAGE=couchbase/server:enterprise-8.0.3',
+      'COUCHBASE_IMAGE=couchbase/server:enterprise-8.0.4',
       '-t',
       smokeTag,
       '--target',

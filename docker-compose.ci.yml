@@ -23,7 +23,7 @@ x-cbt-couchbase-env: &cbt-couchbase-env
 
 services:
   couchbase:
-    image: couchbase/server:enterprise-8.0.3
+    image: couchbase/server:enterprise-8.0.4
     mem_limit: 4g
     # Host ports so API/common-utils Jest on the runner can reach the cluster
     # (fixtures + couchbase.*.int.test.ts). Defaults match scripts/slots.sh CI.
@@ -34,8 +34,7 @@ services:
       - '${CBT_CI_CB_FTS_PORT:-8094}:8094'
       - '${CBT_CI_CB_KV_PORT:-11210}:11210'
     healthcheck:
-      test:
-        ['CMD', 'curl', '-fs', 'http://localhost:8091/ui/index.html']
+      test: ['CMD', 'curl', '-fs', 'http://localhost:8091/ui/index.html']
       interval: 5s
       timeout: 5s
       retries: 60
@@ -78,7 +77,8 @@ services:
           'CMD',
           'node',
           '-e',
-          "fetch('http://127.0.0.1:4320/health',{headers:{Authorization:'Bearer '+process.env.CBT_INGEST_TOKEN}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+          "fetch('http://127.0.0.1:4320/health',{headers:{Authorization:'Bearer
+          '+process.env.CBT_INGEST_TOKEN}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
         ]
       interval: 5s
       timeout: 5s

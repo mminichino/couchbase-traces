@@ -2,7 +2,7 @@ name: cbt-golden-replay
 
 services:
   couchbase:
-    image: couchbase/server:enterprise-8.0.3
+    image: couchbase/server:enterprise-8.0.4
     container_name: ${CBT_GOLDEN_COUCHBASE_CONTAINER:-cbt-golden-couchbase}
     hostname: couchbase
     mem_limit: 6g
