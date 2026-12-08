@@ -1,0 +1,78 @@
+# AppArmor profile for the Couchbase Traces reporter container (Node 22 plus
+# Playwright's headless Chromium). Load it on the Docker host with
+#
+#   sudo apparmor_parser -r -W packages/reporter/security/apparmor-cbt-reporter
+#
+# and run the container with `--security-opt apparmor=cbt-reporter`. Anything
+# not listed here is denied. scripts/ci/check-reporter-sandbox.sh loads it and
+# renders a PDF under it.
+#include <tunables/global>
+
+profile cbt-reporter flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+  #include <abstractions/nameservice>
+
+  # The reporter talks to the API and the app over TCP. Chromium also needs
+  # Unix sockets between its processes and netlink to watch interface changes.
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+  unix,
+
+  # Chromium's sandbox runs in fresh user, PID and network namespaces it creates
+  # itself. AppArmor 4 (Ubuntu 24.04) blocks that unless the profile says so.
+  userns,
+
+  # These apply inside Chromium's own user namespace, to set it up and then to
+  # chroot into an empty directory. The container itself runs with
+  # `--cap-drop ALL`, so none of them reach the host.
+  capability sys_admin,
+  capability sys_chroot,
+  capability setuid,
+  capability setgid,
+  capability setpcap,
+
+  # Application code and dependencies: read only.
+  /app/** r,
+  /usr/local/bin/node rix,
+  /usr/local/lib/** mr,
+  /usr/local/include/** r,
+
+  # Chromium headless shell and its bundled helpers.
+  /ms-playwright/** mrix,
+
+  # System libraries, fonts and configuration.
+  /usr/** mr,
+  /usr/share/fonts/** r,
+  /etc/** r,
+  /var/cache/fontconfig/** r,
+  /bin/** rix,
+  /usr/bin/** rix,
+
+  # Scratch space. The root filesystem is read only, so this is a tmpfs.
+  /tmp/ r,
+  /tmp/** rwkm,
+  /dev/shm/** rwkm,
+
+  # Process introspection Chromium needs for its own processes.
+  /proc/ r,
+  /proc/** r,
+  owner /proc/*/oom_score_adj rw,
+  owner /proc/*/{uid_map,gid_map,setgroups} rw,
+  /sys/devices/system/cpu/** r,
+  /sys/fs/cgroup/** r,
+
+  signal (send, receive) peer=cbt-reporter,
+  ptrace (read) peer=cbt-reporter,
+
+  # Explicit denials for the paths a compromised renderer would go after.
+  deny /proc/sys/** w,
+  deny /proc/sysrq-trigger rwklx,
+  deny /proc/kcore rwklx,
+  deny /sys/[^f]*/** wklx,
+  deny /sys/firmware/** rwklx,
+  deny mount,
+  deny umount,
+}

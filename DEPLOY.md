@@ -540,6 +540,39 @@ The Chromium reporting worker (`couchbase-traces-reporter` image).
 | `CBT_REPORTER_SHUTDOWN_GRACE_MS`     | `25000` (max `120000`)             | Time a stopping worker waits for running renders, in ms                |
 | `CBT_CHROMIUM_EXECUTABLE_PATH`       | unset (the bundled Chromium)       | Path of a Chromium binary to use instead                               |
 
+#### Sandbox profiles
+
+The worker starts Chromium with its own sandbox on, and it never passes
+`--no-sandbox`. That sandbox builds user, PID and network namespaces and chroots
+into an empty directory, which Docker's default seccomp profile only allows with
+`CAP_SYS_ADMIN`. The reporter drops every capability, so use the profile in
+`packages/reporter/security/` instead of adding capabilities:
+
+```bash
+docker run --security-opt seccomp=packages/reporter/security/seccomp.json \
+  --security-opt no-new-privileges --cap-drop ALL \
+  --read-only --tmpfs /tmp --shm-size 256m -e HOME=/tmp \
+  ghcr.io/mminichino/couchbase-traces-reporter:X.Y.Z
+```
+
+`seccomp.json` is Docker's default profile with the capability-gated and
+`ptrace` entries removed, and `clone`, `chroot`, `unshare` and `setns` allowed
+without a capability. Each added entry carries a `comment` saying why.
+
+On a host with AppArmor, load `apparmor-cbt-reporter` and add
+`--security-opt apparmor=cbt-reporter`:
+
+```bash
+sudo apparmor_parser -r -W packages/reporter/security/apparmor-cbt-reporter
+```
+
+On Kubernetes the chart sets `seccompProfile.type: RuntimeDefault`. If your
+runtime's default blocks Chromium's sandbox, put `seccomp.json` under the
+kubelet's seccomp directory on each node and set
+`reporter.securityContext.seccompProfile` to `type: Localhost` with the
+profile's path. CI runs `scripts/ci/check-reporter-sandbox.sh`, which starts the
+image under these options, waits for `/ready` and renders a PDF.
+
 ### Single sign-on
 
 See [docs/sso-oidc.md](docs/sso-oidc.md).

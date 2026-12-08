@@ -18,7 +18,6 @@ without bumping the project version.
 
 | ID  | Title                                                    | Proposed target    | Size | Blocked on        |
 | --- | -------------------------------------------------------- | ------------------ | ---- | ----------------- |
-| H5  | Reporter sandbox test                                    | 1.3                | S    | —                 |
 | H8  | Internal identity cleanup                                | 1.3                | L    | —                 |
 | H9  | Extend the naming guard                                  | 1.3                | S    | H8                |
 | H10 | Rewrite telemetry on the OpenTelemetry JS SDK (optional) | 1.3                | M    | —                 |
@@ -30,16 +29,6 @@ without bumping the project version.
 | W3  | Integration shard 2 balance                              | watch              | —    | a shard timeout   |
 
 ## Items
-
-### H5: Reporter sandbox test
-
-- **Description:** Test the reporter against `/ready` under restricted seccomp
-  and AppArmor profiles.
-- **Rationale:** The reporter should run in hardened container runtimes.
-- **Target:** 1.3.
-- **Dependencies:** none.
-- **Acceptance:** A CI or documented manual test starts the reporter with
-  restricted profiles and `/ready` returns 200.
 
 ### H8: Internal identity cleanup
 

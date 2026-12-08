@@ -4862,34 +4862,56 @@ Plan: [`docs/plans/v1.3.0-release-plan.md`](plans/v1.3.0-release-plan.md).
 
 - **H6.** `.env` is untracked and ignored; `scripts/dev-env-init.sh` generates
   it from `.env.example` (each `change-me` becomes `openssl rand -hex 24`) and
-  never overwrites an existing file. `scripts/ci/check-no-tracked-env.sh`
-  guards against a tracked `.env`. `DEPLOY.md` tells operators to generate
-  secrets.
+  never overwrites an existing file. `scripts/ci/check-no-tracked-env.sh` guards
+  against a tracked `.env`. `DEPLOY.md` tells operators to generate secrets.
 - **H7.** One wire vocabulary, `ColumnType` / `ColumnMeta` in
   `packages/common-utils/src/couchbase/columnType.ts`: `type` is a SQL++
   `TYPE()` value (`number`, `string`, `object`, `array`, ...), `hint` is one of
   `integer`, `unsigned`, `float`, `datetime`, `map`, `category`, and `items`
-  describes array and map elements. Query responses, external API v2, MCP
-  tools, the CLI and the app all carry it; there is no ClickHouse type string
-  left on the wire, and **API v2 and MCP clients that parsed the old `type`
-  strings must switch** (plan decision Q1, replace in place).
+  describes array and map elements. Query responses, external API v2, MCP tools,
+  the CLI and the app all carry it; there is no ClickHouse type string left on
+  the wire, and **API v2 and MCP clients that parsed the old `type` strings must
+  switch** (plan decision Q1, replace in place).
   - `columnJsType(column)` replaces `columnTypeToJSType`. `isNumericColumn`,
     `isDateColumn`, `isMapColumn` and `isAdhocComparableDataType` replace string
-    matching on `DateTime`, `Map(...)`, `Nullable(...)` and `LowCardinality(...)`.
+    matching on `DateTime`, `Map(...)`, `Nullable(...)` and
+    `LowCardinality(...)`.
   - `hint: 'category'` is the low-cardinality signal that the filter sidebar,
     group-by ordering, AI field ranking and MCP `describe_source` now read.
   - `classifyTimestampType` takes a column; every datetime is ISO text with
     nanosecond precision, so "whole second" and "day precision" columns no
     longer exist. Tests for those cases now cover a column with no `datetime`
     hint (the anchor is skipped).
-  - `DBRowDataPanel` lost its `ALIAS` / `MATERIALIZED` column handling:
-    SQL++ `SELECT *` projects stored properties only.
+  - `DBRowDataPanel` lost its `ALIAS` / `MATERIALIZED` column handling: SQL++
+    `SELECT *` projects stored properties only.
   - Saved dashboards and saved searches store no type names, so there is no v9
     migration (checked in T4).
   - Left for T7 (H8): `otelSchema.ts` still spells its internal column specs
-    with ClickHouse type text, `useRowWhere.tsx` still builds ClickHouse-flavoured
-    row filters for rows without a Couchbase row id, and comments and docs that
-    mention the old types.
+    with ClickHouse type text, `useRowWhere.tsx` still builds
+    ClickHouse-flavoured row filters for rows without a Couchbase row id, and
+    comments and docs that mention the old types.
 - **Ratchet.** `api` `eslint-disable` count went 30 → 25 (seven per-line
   disables in `config.test.ts` became one block, and the two T3 test casts use
   `@ts-expect-error`); baseline refreshed. Lint caps: common-utils 77, app 490.
+
+### T5: H5, reporter sandbox test (2026-12-08)
+
+- `packages/reporter/security/seccomp.json` is Docker's default profile (from
+  `moby/profiles`) with every capability-gated entry and `ptrace` removed, and
+  `clone`, `unshare`, `setns` and `chroot` allowed without a capability. The
+  first draft allowed the first three only; Chromium's launch then died on
+  `sys_chroot("/proc/self/fdinfo/")`, so `chroot` was added. Each added entry
+  carries a `comment`.
+- `packages/reporter/security/apparmor-cbt-reporter` allows the app, Node,
+  Playwright's browser and system libraries, the `/tmp` tmpfs and the namespace
+  set-up Chromium does. It could not be loaded on the macOS Docker host used
+  here (no AppArmor), so it is **verified by CI only** (Ubuntu runner,
+  `CBT_REPORTER_SANDBOX_APPARMOR=1`). If that step fails, loosen the profile
+  with a comment per rule; do not drop it.
+- `scripts/ci/check-reporter-sandbox.sh` runs the image with seccomp,
+  `no-new-privileges`, `--cap-drop ALL`, a read-only root and a tmpfs `/tmp`,
+  next to a stub API, polls `/ready` for 60 s (needs `browser: true`) and then
+  renders a PDF. Passing locally under seccomp only. `docker-build.yml`'s
+  `reporter-image` job runs it, path-filtered like the rest of the job.
+- Helm: `reporter.securityContext.seccompProfile` defaults to `RuntimeDefault`;
+  `DEPLOY.md` documents the `Localhost` option.
