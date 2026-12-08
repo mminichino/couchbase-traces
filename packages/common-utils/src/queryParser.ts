@@ -1,6 +1,5 @@
-import lucene from '@hyperdx/lucene';
-
 import { Metadata, TableConnection } from '@/core/metadata';
+import * as lucene from '@/lucene';
 import { columnJsType, JSDataType } from '@/query/columnTypes';
 import type { ColumnMeta } from '@/query/types';
 
@@ -262,12 +261,10 @@ class EnglishSerializer implements Serializer {
         return 'AND NOT';
       case 'OR NOT':
         return 'OR NOT';
-      // @ts-expect-error TODO: Types need to be fixed upstream
       case '&&':
       case '<implicit>':
       case 'AND':
         return 'AND';
-      // @ts-expect-error TODO: Types need to be fixed upstream
       case '||':
       case 'OR':
         return 'OR';

@@ -1,6 +1,5 @@
-import lucene from '@hyperdx/lucene';
-
 import { quoteIdent } from '@/couchbase/sqlpp';
+import * as lucene from '@/lucene';
 import { encodeSpecialTokens, IMPLICIT_FIELD } from '@/queryParser';
 
 import { DataApiError } from './errors';

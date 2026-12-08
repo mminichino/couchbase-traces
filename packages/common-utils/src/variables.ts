@@ -1,6 +1,5 @@
-import lucene from '@hyperdx/lucene';
-
 import { rewriteSqlInValueLists } from '@/couchbase/sqlInLists';
+import * as lucene from '@/lucene';
 
 import {
   escapeSqlString,

@@ -1,8 +1,7 @@
-import lucene from '@hyperdx/lucene';
-
 import type { ColumnMeta } from '@/couchbase/columnType';
 import { CouchbaseQueryError } from '@/couchbase/errors';
 import { concatSqlPP, quoteIdent, type SqlPP } from '@/couchbase/sqlpp';
+import * as lucene from '@/lucene';
 import { columnJsType, JSDataType } from '@/query';
 import { genWhereSQL, IMPLICIT_FIELD, parse } from '@/queryParser';
 import { type FieldPolicy, isFieldQueryAllowed } from '@/rbac/fieldPolicy';
@@ -68,7 +67,7 @@ export class CouchbaseSerializer {
   }
 
   operator(op: lucene.Operator, _ctx?: FieldContext): string {
-    switch (op as string) {
+    switch (op) {
       case 'NOT':
       case 'AND NOT':
         return 'AND NOT';

@@ -2789,11 +2789,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@couchbase-traces/common-utils@workspace:packages/common-utils"
   dependencies:
-    "@hyperdx/lucene": "npm:^3.1.1"
     "@stryker-mutator/core": "npm:^9.6.1"
     "@stryker-mutator/jest-runner": "npm:^9.6.1"
     "@stryker-mutator/typescript-checker": "npm:^9.6.1"
-    "@types/hyperdx__lucene": "npm:@types/lucene@*"
     "@types/jest": "npm:^29.5.14"
     "@types/lodash": "npm:^4.14.198"
     "@types/object-hash": "npm:^2.2.1"
@@ -4169,13 +4167,6 @@ __metadata:
   version: 0.4.3
   resolution: "@humanwhocodes/retry@npm:0.4.3"
   checksum: 10c0/3775bb30087d4440b3f7406d5a057777d90e4b9f435af488a4923ef249e93615fb78565a85f173a186a076c7706a81d0d57d563a2624e4de2c5c9c66c486ce42
-  languageName: node
-  linkType: hard
-
-"@hyperdx/lucene@npm:^3.1.1":
-  version: 3.1.1
-  resolution: "@hyperdx/lucene@npm:3.1.1"
-  checksum: 10c0/29fc43f5496aac67eb614aa0fb9ed98eb1ccead76051ddb11615408151edf668d1c655a767f3e7c2d33c2ccf06a48049f2f4daa0ee44671e95928d61641b3437
   languageName: node
   linkType: hard
 
@@ -9556,13 +9547,6 @@ __metadata:
   version: 6.1.0
   resolution: "@types/html-minifier-terser@npm:6.1.0"
   checksum: 10c0/a62fb8588e2f3818d82a2d7b953ad60a4a52fd767ae04671de1c16f5788bd72f1ed3a6109ed63fd190c06a37d919e3c39d8adbc1793a005def76c15a3f5f5dab
-  languageName: node
-  linkType: hard
-
-"@types/hyperdx__lucene@npm:@types/lucene@*":
-  version: 2.1.7
-  resolution: "@types/lucene@npm:2.1.7"
-  checksum: 10c0/5f99af64dc12de2d50bf3b05c9e809652d4f8be76775b29bac52f503f446a53b561aee62b803f9b26a28865bd2460622f12420b729037208259919c853cbe6fa
   languageName: node
   linkType: hard
 
