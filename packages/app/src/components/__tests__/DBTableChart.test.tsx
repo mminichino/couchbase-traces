@@ -211,7 +211,7 @@ describe('DBTableChart', () => {
   });
 
   describe('groupByColumnsOnLeft', () => {
-    // Emulates how the ClickHouse query returns rows for a builder table chart:
+    // Emulates how the query returns rows for a builder table chart:
     // series columns are produced before groupBy columns.
     beforeEach(() => {
       jest.mocked(useOffsetPaginatedQuery).mockReturnValue({
@@ -284,7 +284,7 @@ describe('DBTableChart', () => {
     });
 
     it('treats ratio configs as a single series column when moving groupBy columns left', () => {
-      // With seriesReturnType === 'ratio' and two selects, ClickHouse returns a
+      // With seriesReturnType === 'ratio' and two selects, the server returns a
       // single computed column for the ratio — not one column per select. The
       // row shape reflects this: 1 series column followed by the groupBy
       // columns.

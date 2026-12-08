@@ -1121,7 +1121,7 @@ export function convertToCategoricalChartConfig(
  * Number charts collapse to a single aggregate value, so drop the time bucket
  * (granularity) and any group-by.
  *
- * Metric formula configs (HDX-5080) additionally always hide their operand
+ * Metric formula configs additionally always hide their operand
  * series: the number chart displays the first value column of the result, so
  * the formula column must be the only one projected — never a raw operand.
  * Enforced here (the choke point every number render passes through) so it

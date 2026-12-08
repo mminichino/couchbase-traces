@@ -1879,8 +1879,8 @@ describe('MCP Dashboard Tools - cbt_save_dashboard', () => {
     });
 
     it('should accept a create payload with stray filter ids (copy-paste round-trip)', async () => {
-      // An LLM that copies a filter out of clickstack_get_dashboard and
-      // back into clickstack_save_dashboard for a NEW dashboard ships an
+      // An LLM that copies a filter out of cbt_get_dashboard and
+      // back into cbt_save_dashboard for a NEW dashboard ships an
       // `id` on the filter. The body schema for create is
       // `.strict()` and rejects `id`, so saveDashboard normalizes by
       // stripping ids before validation. Without that normalization

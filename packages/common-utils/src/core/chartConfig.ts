@@ -178,7 +178,7 @@ type InternalChartFields = {
    * `pickBucketTimestampColumn` so the bucket isn't pinned to a Date-typed
    * partition column when a higher-precision DateTime column is also listed.
    *
-   * Closes HDX-4371. The WHERE clause keeps using the multi-column form so
+   * The WHERE clause keeps using the multi-column form so
    * partition pruning via the Date column continues to work.
    */
   bucketTimestampValueExpression?: string;

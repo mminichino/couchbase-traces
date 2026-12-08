@@ -216,19 +216,18 @@ describe('generateCostSqlExpression', () => {
     outputTokensExpr: 'out_tok',
   };
 
-  it('multiplies each token term once by a rate-only multiIf', () => {
+  it('multiplies each token term once by a rate-only CASE', () => {
     const sql = generateCostSqlExpression({ ...exprs, maxModels: 2 });
-    expect(sql).toContain("match(model, '(?i)");
-    expect(sql).toContain('(uncached_tok) * multiIf(');
-    expect(sql).toContain('(cached_tok) * multiIf(');
-    expect(sql).toContain('(cache_write_tok) * multiIf(');
-    expect(sql).toContain('(out_tok) * multiIf(');
+    expect(sql).toContain("REGEXP_CONTAINS(model, '(?i)");
+    expect(sql).toContain('(uncached_tok) * CASE WHEN ');
+    expect(sql).toContain('(cached_tok) * CASE WHEN ');
+    expect(sql).toContain('(cache_write_tok) * CASE WHEN ');
+    expect(sql).toContain('(out_tok) * CASE WHEN ');
     // Token expressions appear exactly once each — embedding them inside
-    // every model branch multiplies their size by the catalog and can blow
-    // past ClickHouse's max_query_size (regression).
+    // every model branch multiplies their size by the catalog (regression).
     expect(sql.match(/uncached_tok/g)).toHaveLength(1);
     // Bounded: exactly 2 branches per rate lookup.
-    expect(sql.match(/match\(/g)).toHaveLength(2 * 4);
+    expect(sql.match(/REGEXP_CONTAINS\(/g)).toHaveLength(2 * 4);
   });
 
   it('prices cache reads and writes at their catalog rates', () => {
@@ -240,7 +239,7 @@ describe('generateCostSqlExpression', () => {
     });
     const rates = [
       ...sql.matchAll(
-        /match\(model, '\(\?i\)[^']*claude-fable-5[^']*'\), ([\d.e-]+)/g,
+        /REGEXP_CONTAINS\(model, '\(\?i\)[^']*claude-fable-5[^']*'\) THEN ([\d.e-]+)/g,
       ),
     ].map(m => Number(m[1]));
     expect(rates).toEqual([10e-6, 1e-6, 12.5e-6, 50e-6]);
@@ -252,7 +251,9 @@ describe('generateCostSqlExpression', () => {
       providedCostExpr: 'provided_cost',
       maxModels: 1,
     });
-    expect(sql.startsWith('if((provided_cost) > 0, provided_cost,')).toBe(true);
+    expect(
+      sql.startsWith('CASE WHEN (provided_cost) > 0 THEN provided_cost ELSE '),
+    ).toBe(true);
   });
 
   it('contains no unescaped single quotes inside patterns', () => {
@@ -261,12 +262,12 @@ describe('generateCostSqlExpression', () => {
     expect((sql.match(/'/g) ?? []).length % 2).toBe(0);
   });
 
-  it('regex patterns survive ClickHouse string-literal decoding', () => {
-    // Simulate ClickHouse's literal unescaping: recognized escapes decode
-    // to control chars, \\ -> \, and unrecognized \c keeps its backslash
-    // (see ReadHelpers parseComplexEscapeSequence). String assertions alone
-    // can't catch escaping bugs, so round-trip every embedded pattern and
-    // re-match the catalog's own test cases with a JS RegExp.
+  it('regex patterns survive string-literal decoding', () => {
+    // Simulate SQL++ literal unescaping: recognized escapes decode to control
+    // chars, \\ -> \, and unrecognized \c keeps its backslash. String
+    // assertions alone can't catch escaping bugs, so round-trip every
+    // embedded pattern and re-match the catalog's own test cases with a JS
+    // RegExp.
     const RECOGNIZED: Record<string, string> = {
       b: '\b',
       f: '\f',
@@ -279,18 +280,18 @@ describe('generateCostSqlExpression', () => {
       '\\': '\\',
       "'": "'",
     };
-    const clickhouseUnescape = (literal: string) =>
+    const unescapeLiteral = (literal: string) =>
       literal.replace(/\\(.)/g, (_, c: string) =>
         c in RECOGNIZED ? RECOGNIZED[c] : `\\${c}`,
       );
 
     const sql = generateCostSqlExpression(exprs);
-    const literals = [...sql.matchAll(/match\(model, '((?:[^'\\]|\\.)*)'\)/g)];
+    const literals = [
+      ...sql.matchAll(/REGEXP_CONTAINS\(model, '((?:[^'\\]|\\.)*)'\)/g),
+    ];
     expect(literals.length).toBe(MODEL_PRICES.length * 4);
 
-    const decodedPatterns = new Set(
-      literals.map(m => clickhouseUnescape(m[1])),
-    );
+    const decodedPatterns = new Set(literals.map(m => unescapeLiteral(m[1])));
     // Every decoded pattern must equal a catalog pattern (with the (?i)
     // prefix) — i.e. the SQL round-trip is lossless.
     for (const price of MODEL_PRICES.slice(0, 25)) {

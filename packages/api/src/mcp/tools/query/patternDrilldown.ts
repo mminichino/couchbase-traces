@@ -41,7 +41,7 @@ export function templateToRegex(template: string): string {
 
 /**
  * SQL++ condition matching the template. REGEXP_CONTAINS takes Go RE2 syntax,
- * so the `\x{FEFF}` and `\pZ` classes carry over from the ClickHouse match().
+ * so the `\x{FEFF}` and `\pZ` classes carry over unchanged.
  */
 export function buildPatternPredicate(
   valueExpression: string,

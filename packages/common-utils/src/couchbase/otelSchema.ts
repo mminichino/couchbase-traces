@@ -1,6 +1,6 @@
 /**
- * The OTel collection fields as ingest writes them, with the column types the
- * upstream ClickHouse DDL declares. Ingest builds documents and setup docs
+ * The OTel collection fields as ingest writes them, with their declared column
+ * types. Ingest builds documents and setup docs
  * from these; the describe tools fall back to them for an empty collection,
  * as upstream DESCRIBE TABLE reports DDL columns with zero rows.
  *

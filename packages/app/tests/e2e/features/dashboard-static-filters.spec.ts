@@ -1,6 +1,6 @@
 /**
  * A `STATIC_LIST` dashboard filter offers a hand-authored list of values rather
- * than one queried from ClickHouse. With no expression there is nothing to
+ * than one queried from the data store. With no expression there is nothing to
  * broadcast into a tile's `WHERE` clause, so the filter is a dashboard variable
  * and nothing else — and it is offered only where variables are.
  */

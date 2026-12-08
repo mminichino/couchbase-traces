@@ -6,7 +6,7 @@ import { quoteIdent } from './sqlpp';
  * filters):
  *
  * - a column: `ServiceName`, `` `service-name` ``
- * - a map key, ClickHouse form: `ResourceAttributes['k8s.pod.name']`,
+ * - a map key, subscript form: `ResourceAttributes['k8s.pod.name']`,
  *   `` `Map-Attributes`['pod-name'] ``
  * - a JSON path: `` ResourceAttributesJSON.`key`.`subKey` ``
  * - a top-level name with dots, quoted: `` `__cbt_materialized_k8s.cluster.name` ``
@@ -22,9 +22,9 @@ export function facetKeyValuePath(key: string): string | undefined {
   try {
     const nested = ['d', ...segments.map(s => quoteIdent(s.name))].join('.');
     if (segments.length < 2 || !segments.every(s => s.bare)) return nested;
-    // Bare `a.b.c`: a map key with dots (`ResourceAttributes.service.name`, a
-    // ClickHouse Map) or a nested path (`ResourceAttributesJSON.key.sub`, a
-    // ClickHouse JSON column). Couchbase stores both as objects; read either.
+    // Bare `a.b.c`: a map key with dots (`ResourceAttributes.service.name`) or a
+    // nested path (`ResourceAttributesJSON.key.sub`). Couchbase stores both as
+    // objects; read either.
     const [head, ...rest] = segments.map(s => s.name);
     const flat = `d.${quoteIdent(head)}.${quoteIdent(rest.join('.'))}`;
     return segments.length === 2 ? flat : `IFMISSING(${flat}, ${nested})`;

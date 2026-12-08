@@ -77,9 +77,9 @@ describe('ExceptionSubpanel breadcrumbs', () => {
   });
 });
 
-const APP = 'https://example.clickhouse.com/assets/app.js';
+const APP = 'https://example.com/assets/app.js';
 const FRAMEWORK =
-  'https://example.clickhouse.com/_next/static/chunks/framework-2c79e2a64abdb08b.js';
+  'https://example.com/_next/static/chunks/framework-2c79e2a64abdb08b.js';
 const RAW_STACK = [
   'Error: Checkout failed',
   `    at checkout (${APP}:120:11)`,

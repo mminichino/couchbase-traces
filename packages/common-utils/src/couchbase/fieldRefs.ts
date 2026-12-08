@@ -2,8 +2,7 @@
  * Field references in SQL++ text, for the MCP unknown-column check (Q53).
  *
  * SQL++ reads a field no document has as MISSING, so a misspelled column
- * returns empty values where upstream's ClickHouse failed with
- * UNKNOWN_IDENTIFIER. The MCP tools reject such a query before sending it,
+ * returns empty values rather than failing. The MCP tools reject such a query before sending it,
  * against the declared OTel schema. This module only finds the names: the
  * root of every field path the text reads. It fails open (returns null) on
  * any construct it cannot scope with certainty, so a valid query is never

@@ -44,7 +44,7 @@ describe('groupFacetsByBaseName — dot/bracket de-duplication', () => {
     expect(result.grouped[0].children).toHaveLength(1);
     const [child] = result.grouped[0].children;
     expect(child.propertyPath).toBe('time');
-    // Bracket form wins so child.key stays valid as a ClickHouse expression
+    // Bracket form wins so child.key stays valid as an SQL expression
     expect(child.key).toBe("LogAttributes['time']");
     expect(child.value).toEqual(['1779461580003', '1779461580004']);
   });
@@ -274,10 +274,10 @@ describe('toKeyExpression', () => {
     expect(toKeyExpression('Timestamp')).toBe('Timestamp');
   });
 
-  // HDX-4369: parseMapFieldName proves the base is a Map, so a numeric-
+  // parseMapFieldName proves the base is a Map, so a numeric-
   // looking sub-key must NOT collapse into array-index syntax. Without
   // mergePath's third argument the result was `LogAttributes[2]`, which
-  // ClickHouse rejects with "Illegal types of arguments: Map(String,
+  // the server rejects with "Illegal types of arguments: Map(String,
   // String), UInt8 for function arrayElement" on the "Load more" path.
   it('rewrites a numeric-looking map sub-key to bracket form', () => {
     expect(toKeyExpression('LogAttributes.1')).toBe("LogAttributes['1']");
@@ -289,9 +289,9 @@ describe('toKeyExpression', () => {
     );
   });
 
-  // HDX-4427: "Add to Filters" on a value inside parsed JSON from a String
+  // "Add to Filters" on a value inside parsed JSON from a String
   // column builds a JSONExtract* function call as the filter key. These are
-  // already valid ClickHouse expressions and must pass through untouched.
+  // already valid SQL expressions and must pass through untouched.
   // Previously the dot inside the quoted JSON path argument made
   // parseMapFieldName treat the whole expression as a dot-form Map sub-key, and
   // mergePath mangled it into invalid SQL like
@@ -389,7 +389,7 @@ describe('toQuotedKeyExpression', () => {
     ).toBe('`service-name`');
   });
 
-  // HDX-4427: the JSONExtract* key from a parsed-JSON "Add to Filters" reaches
+  // the JSONExtract* key from a parsed-JSON "Add to Filters" reaches
   // toQuotedKeyExpression via escapeFilterStateKeys. It is not a known
   // column and is already valid SQL, so it must pass through unquoted/unmangled.
   it('leaves a JSON-extract function-call key unchanged', () => {

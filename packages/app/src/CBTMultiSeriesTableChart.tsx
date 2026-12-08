@@ -567,7 +567,7 @@ export const Table = ({
                           The arrow-up-right shape signals "navigate
                           elsewhere" without colliding with the
                           chevron-right used by sidebar group collapse
-                          / expand affordances. See HDX-4405. */}
+                          / expand affordances. */}
                       {isLastCell && actionUrl !== null && rowAction && (
                         <Tooltip
                           label={rowAction.description}

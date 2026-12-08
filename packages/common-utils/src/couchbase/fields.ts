@@ -64,8 +64,7 @@ function resolveAgainst(
   context?: FieldContext,
 ): ResolvedField {
   if (field === IMPLICIT_FIELD) return resolveImplicit(opts, columns, context);
-  // A query alias (LET variable) shadows a column of the same name, as a
-  // ClickHouse WITH alias does. Its type is unknown, so it compares as text.
+  // A query alias (LET variable) shadows a column of the same name. Its type is unknown, so it compares as text.
   if (opts.letAliases?.includes(field)) {
     return {
       kind: 'column',

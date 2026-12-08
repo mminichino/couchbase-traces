@@ -146,7 +146,7 @@ export function buildSpanEventRowWhere(
 // ---- Browser URL builder -------------------------------------------
 
 /**
- * Build a URL that opens the current view in the HyperDX web app.
+ * Build a URL that opens the current view in the Couchbase Traces web app.
  *
  * Generates a `/search` URL with parameters that:
  *  - Filter to the trace (if available)

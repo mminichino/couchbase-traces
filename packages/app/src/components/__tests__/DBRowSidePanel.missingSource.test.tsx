@@ -181,7 +181,7 @@ function renderInner(rowId: string) {
   );
 }
 
-describe('DBRowSidePanelInner — unresolvable stack source (HDX-3942 permanent-loading P0)', () => {
+describe('DBRowSidePanelInner — unresolvable stack source', () => {
   beforeEach(() => {
     resetQueryState();
     Object.keys(mockSourceStore).forEach(k => delete mockSourceStore[k]);

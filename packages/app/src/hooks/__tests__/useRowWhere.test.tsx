@@ -15,8 +15,8 @@ import useRowWhere, { processRowToWhereClause } from '@/hooks/useRowWhere';
 type Sha256WhereKind = 'json' | 'leftUtf8';
 
 type Sha256TestCase = {
-  /** ClickHouse expression this hash was verified against. */
-  clickHouse: string;
+  /** Reference expression this hash was verified against. */
+  reference: string;
   columnMeta: ColumnMeta[];
   input: string;
   expected: string;
@@ -25,7 +25,7 @@ type Sha256TestCase = {
 
 const SHA256_TEST_CASES: Record<string, Sha256TestCase> = {
   'simple JSON object': {
-    clickHouse: 'lower(hex(SHA256(toString(\'{"key": "value"}\'))))',
+    reference: 'lower(hex(SHA256(toString(\'{"key": "value"}\'))))',
     columnMeta: [{ name: 'data', type: 'object' as const }],
     input: '{"key": "value"}',
     expected:
@@ -33,7 +33,7 @@ const SHA256_TEST_CASES: Record<string, Sha256TestCase> = {
     whereKind: 'json',
   },
   'actual log line': {
-    clickHouse: 'lower(hex(SHA256(<json log line>)))',
+    reference: 'lower(hex(SHA256(<json log line>)))',
     columnMeta: [{ name: 'Body', type: 'object' as const }],
     input:
       '{"caller":"github.com/cloudzero/cloudzero-agent/app/domain/shipper/shipper.go:289","level":"info","message":"Successfully ran the shipper cycle","time":"2026-10-18T00:00:03Z","version":"5d05872b1f292e4bf481c61b187494b9bafff6a8.1.2.10-2026-03-24_02:00:46PM"}',
@@ -42,7 +42,7 @@ const SHA256_TEST_CASES: Record<string, Sha256TestCase> = {
     whereKind: 'json',
   },
   '600-char string': {
-    clickHouse: "lower(hex(SHA256(repeat('a', 600))))",
+    reference: "lower(hex(SHA256(repeat('a', 600))))",
     columnMeta: [{ name: 'description', type: 'string' as const }],
     input: 'a'.repeat(600),
     expected:
@@ -50,7 +50,7 @@ const SHA256_TEST_CASES: Record<string, Sha256TestCase> = {
     whereKind: 'leftUtf8',
   },
   '2000-char string truncated to 1000 code points': {
-    clickHouse: "lower(hex(SHA256(leftUTF8(repeat('a', 2000), 1000))))",
+    reference: "lower(hex(SHA256(leftUTF8(repeat('a', 2000), 1000))))",
     columnMeta: [{ name: 'description', type: 'string' as const }],
     input: 'a'.repeat(2000),
     expected:
@@ -58,7 +58,7 @@ const SHA256_TEST_CASES: Record<string, Sha256TestCase> = {
     whereKind: 'leftUtf8',
   },
   '600 emoji code points': {
-    clickHouse: "lower(hex(SHA256(leftUTF8(repeat('😀', 600), 1000))))",
+    reference: "lower(hex(SHA256(leftUTF8(repeat('😀', 600), 1000))))",
     columnMeta: [{ name: 'description', type: 'string' as const }],
     input: '😀'.repeat(600),
     expected:
@@ -97,9 +97,9 @@ function columnMapForSha256TestCase(testCase: Sha256TestCase) {
   ]);
 }
 
-describe('SHA256 matches ClickHouse lower(hex(SHA256(...)))', () => {
+describe('SHA256 matches the reference lower(hex(SHA256(...)))', () => {
   it.each(Object.entries(SHA256_TEST_CASES))(
-    'matches ClickHouse for %s',
+    'matches the reference for %s',
     (_label, testCase) => {
       const inputForHash =
         testCase.whereKind === 'leftUtf8'
@@ -193,7 +193,7 @@ describe('processRowToWhereClause', () => {
   });
 
   it.each(Object.entries(SHA256_TEST_CASES))(
-    'SHA256 row WHERE matches ClickHouse for %s',
+    'SHA256 row WHERE matches the reference for %s',
     (_label, testCase) => {
       const columnName = testCase.columnMeta[0]!.name;
       const result = processRowToWhereClause(
@@ -745,7 +745,7 @@ describe('useRowWhere', () => {
     expect(rowWhereResult.where).toBe("id='123' AND Body='hello'");
   });
 
-  // Tests matching actual ClickHouse schemas in docker/otel-collector/schema/seed/
+  // Tests matching the actual OTel table schemas
   // These simulate the full row data a user would see and verify that only
   // PK + partition + block columns end up in the WHERE clause.
 

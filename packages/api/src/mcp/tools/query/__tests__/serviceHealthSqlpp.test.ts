@@ -1,4 +1,4 @@
-import { findClickhouseOnlyConstructs } from '@couchbase-traces/common-utils/dist/couchbase/clickhouseOnly';
+import { findNonSqlppConstructs } from '@couchbase-traces/common-utils/dist/couchbase/nonSqlppSyntax';
 import { renderChartConfigCouchbase } from '@couchbase-traces/common-utils/dist/couchbase/render';
 import type { ChartConfigWithDateRange } from '@couchbase-traces/common-utils/dist/types';
 
@@ -86,13 +86,13 @@ async function capture(
   );
 }
 
-// D2: cbt_service_health sent ClickHouse functions (cityHash64, any,
-// toUnixTimestamp64Milli(toDateTime64(...)), toString) and the suite's
-// startsWith filter; SQL++ failed with "Invalid function ..." (12 calls in R0).
+// D2: cbt_service_health sent functions SQL++ does not define (cityHash64, any,
+// toUnixTimestamp64Milli(toDateTime64(...)), toString) and a startsWith
+// filter; SQL++ failed with "Invalid function ...".
 describe('D2 service health queries are SQL++', () => {
   const where = "ServiceName LIKE 'run-1%'";
 
-  it('renders service stats, operations and error groups without ClickHouse-only functions', async () => {
+  it('renders service stats, operations and error groups without non-SQL++ functions', async () => {
     const sqls = [
       ...(await capture(where, ctx => fetchServiceStats(ctx, window))),
       ...(await capture(where, ctx =>
@@ -115,7 +115,7 @@ describe('D2 service health queries are SQL++', () => {
     ];
     expect(sqls).toHaveLength(5);
     for (const sql of sqls) {
-      expect(findClickhouseOnlyConstructs(sql)).toEqual([]);
+      expect(findNonSqlppConstructs(sql)).toEqual([]);
       expect(sql).toContain("ServiceName LIKE 'run-1%'");
     }
     const [, , , byService, byHash] = sqls;
@@ -145,6 +145,6 @@ describe('D2 service health queries are SQL++', () => {
     const [sql] = await capture("startsWith(ServiceName, 'run-1')", ctx =>
       fetchServiceStats(ctx, window),
     );
-    expect(findClickhouseOnlyConstructs(sql)).toEqual(['startsWith']);
+    expect(findNonSqlppConstructs(sql)).toEqual(['startsWith']);
   });
 });

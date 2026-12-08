@@ -309,7 +309,7 @@ describe('SearchWhereInput', () => {
 
     it('offers nothing to a field the variables do not apply to', async () => {
       // A field the renderer never substitutes must not advertise a reference
-      // form that would reach ClickHouse verbatim.
+      // form that would reach the server verbatim.
       const user = userEvent.setup();
       renderWithMantine(
         <SqlVariablesProvider variables={variables}>

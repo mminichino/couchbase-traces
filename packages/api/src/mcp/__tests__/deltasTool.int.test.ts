@@ -106,7 +106,7 @@ describe('MCP Event Deltas Tool', () => {
     });
   });
 
-  describe('algorithm against ClickHouse', () => {
+  describe('algorithm against Couchbase', () => {
     // Capture once so insert timestamps and query windows are consistent.
     let now: number;
 

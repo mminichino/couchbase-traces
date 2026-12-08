@@ -75,8 +75,8 @@ export function errorGroupsConfig(
   const { source } = ctx;
   const keyExprs = [source.serviceNameExpression, ...groupExprs];
   // Match groups across windows by a fixed-size hash: the raw key text
-  // (status messages can be stack traces) would bloat the statement. Upstream
-  // used ClickHouse cityHash64; HASHBYTES over the JSON array of the keys is
+  // (status messages can be stack traces) would bloat the statement.
+  // HASHBYTES over the JSON array of the keys is
   // the SQL++ form (Couchbase 8.0 metadata functions).
   const hashExpr = `HASHBYTES([${keyExprs.map(toString).join(', ')}], {"algorithm":"md5"})`;
   const epochMs = tsMillisExpr(

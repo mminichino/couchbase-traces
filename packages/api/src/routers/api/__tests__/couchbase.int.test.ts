@@ -1,7 +1,6 @@
 // Runs against the containers started by port/couchbase-test/run.sh: Couchbase
 // for queries and the metadata store (users, teams, sessions, connections).
-// It does not need ClickHouse, so it builds its own server
-// instead of using MockServer.
+// It builds its own server instead of using MockServer.
 import { CouchbaseClient } from '@couchbase-traces/common-utils/dist/couchbase/browser';
 import {
   clusterCache,

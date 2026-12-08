@@ -1,7 +1,6 @@
 /**
  * D5: the onboarding checklist's "Add data" step asks whether any enabled
- * source collection has documents. Upstream summed ClickHouse
- * `system.tables.total_rows`; Couchbase has no such table, so each existing
+ * source collection has documents. Each existing
  * collection gets one unfiltered COUNT(*).
  */
 import {

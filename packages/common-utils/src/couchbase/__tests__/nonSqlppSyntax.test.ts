@@ -1,11 +1,11 @@
 import {
-  CLICKHOUSE_ONLY_FUNCTIONS,
-  findClickhouseOnlyConstructs,
-} from '@/couchbase/clickhouseOnly';
+  findNonSqlppConstructs,
+  NON_SQLPP_FUNCTIONS,
+} from '@/couchbase/nonSqlppSyntax';
 
-describe('findClickhouseOnlyConstructs', () => {
-  it('lists ClickHouse-only names derived from MAPPINGS plus unlisted ones', () => {
-    expect(CLICKHOUSE_ONLY_FUNCTIONS).toEqual(
+describe('findNonSqlppConstructs', () => {
+  it('lists non-SQL++ names derived from MAPPINGS plus unlisted ones', () => {
+    expect(NON_SQLPP_FUNCTIONS).toEqual(
       expect.arrayContaining([
         'countIf',
         'toUnixTimestamp64Milli',
@@ -19,7 +19,7 @@ describe('findClickhouseOnlyConstructs', () => {
     );
     // Same function name in SQL++ (names are case-insensitive).
     for (const ok of ['lower', 'toString', 'round', 'length', 'concat']) {
-      expect(CLICKHOUSE_ONLY_FUNCTIONS).not.toContain(ok);
+      expect(NON_SQLPP_FUNCTIONS).not.toContain(ok);
     }
   });
 
@@ -38,7 +38,7 @@ describe('findClickhouseOnlyConstructs', () => {
     ],
     ['any(cityHash64(toString(a)))', ['any', 'cityHash64']],
   ])('flags %s', (sql, expected) => {
-    expect(findClickhouseOnlyConstructs(sql)).toEqual(expected);
+    expect(findNonSqlppConstructs(sql)).toEqual(expected);
   });
 
   it.each([
@@ -49,6 +49,6 @@ describe('findClickhouseOnlyConstructs', () => {
     "REGEXP_CONTAINS(Body, '^a$') AND d.`match`(1)",
     'WHERE ts >= $startDateMilliseconds AND o = {"algorithm":"md5"}',
   ])('accepts SQL++ %s', sql => {
-    expect(findClickhouseOnlyConstructs(sql)).toEqual([]);
+    expect(findNonSqlppConstructs(sql)).toEqual([]);
   });
 });

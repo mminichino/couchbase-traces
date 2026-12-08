@@ -108,7 +108,7 @@ describe('D20 mixed gauge and histogram group columns', () => {
   });
 
   // Upstream sorts on a companion the histogram branch pads with NULL, and
-  // ClickHouse puts NULL last; SQL++ puts NULL first in ascending order.
+  // SQL++ puts NULL first in ascending order.
   it('sorts on the scalar group column with histogram pads last', async () => {
     const sql = await sqlOf({
       select: mixed,

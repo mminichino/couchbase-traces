@@ -212,7 +212,7 @@ export class ApiClient {
   /**
    * Returns all teams the authenticated user belongs to.
    *
-   * On multi-team deployments (HyperDX Cloud / EE) `/api/me` returns a
+   * On multi-team deployments `/api/me` returns a
    * `teams` array; we normalize it here. On single-team OSS deployments
    * `teams` is absent, so we fall back to a single-element array
    * containing the user's only team.
@@ -361,8 +361,8 @@ interface MeResponse {
   name: string;
   team: MeTeam & { apiKey: string };
   /**
-   * All teams the user belongs to. Present on multi-team deployments
-   * (HyperDX Cloud / EE). Absent on OSS, where the user always belongs
+   * All teams the user belongs to. Present on multi-team deployments.
+   * Absent on OSS, where the user always belongs
    * to a single team — callers should fall back to `[team]`.
    */
   teams?: MeTeam[];

@@ -17,7 +17,7 @@ const logSource = {
   id: 'logs',
   name: 'Logs',
   kind: SourceKind.Log,
-  connection: 'clickhouse',
+  connection: 'test-conn',
   from: { databaseName: 'default', tableName: 'otel_logs' },
   timestampValueExpression: 'Timestamp',
   defaultTableSelectExpression: 'Timestamp, Body',
@@ -29,7 +29,7 @@ const svc = (values: string[]): ChartVariable[] => [
 
 const builderConfig = {
   displayType: DisplayType.Line,
-  connection: 'clickhouse',
+  connection: 'test-conn',
   from: { databaseName: 'default', tableName: 'otel_logs' },
   select: [
     {

@@ -26,7 +26,7 @@ test.describe(
     // applicable (Q55, `app-search` in docs/parity.md).
     test.skip(
       true,
-      'ClickHouse Distributed-table failure mode; not reachable on Couchbase',
+      'Distributed-table failure mode; not reachable on Couchbase',
     );
 
     let searchPage: SearchPage;

@@ -87,7 +87,7 @@ export function asTaskArgs(argv: any): TaskArgs {
 }
 
 /**
- * Interface for HyperDX task implementations.
+ * Interface for task implementations.
  * All tasks must implement execute and asyncDispose methods.
  */
 export interface CbtTask {

@@ -262,8 +262,7 @@ describe('D10 /llm and /sessions select aliases on a live cluster', () => {
       ],
       groupBy: 'Service',
     });
-    // count() is UInt64 upstream, which ClickHouse JSON quotes; the ratio is
-    // a Float64 and stays a number.
+    // Counts come back as quoted strings; the ratio stays a number.
     expect(rows).toEqual([
       expect.objectContaining({
         Service: 'api',

@@ -1,4 +1,4 @@
-import { findClickhouseOnlyConstructs } from '@couchbase-traces/common-utils/dist/couchbase/clickhouseOnly';
+import { findNonSqlppConstructs } from '@couchbase-traces/common-utils/dist/couchbase/nonSqlppSyntax';
 import { renderChartConfigCouchbase } from '@couchbase-traces/common-utils/dist/couchbase/render';
 import type { ChartConfigWithDateRange } from '@couchbase-traces/common-utils/dist/types';
 
@@ -52,19 +52,19 @@ describe('D2 pattern sample and count queries', () => {
     const sql = await render(countConfig);
     expect(sql).toMatch(/COUNT\(\*\) AS `total`/);
     expect(PATTERN_TOTAL_ALIAS).toBe('total');
-    expect(findClickhouseOnlyConstructs(sql)).toEqual([]);
+    expect(findNonSqlppConstructs(sql)).toEqual([]);
   });
 
-  it('samples with RANDOM() and no ClickHouse-only function', async () => {
+  it('samples with RANDOM() and no non-SQL++ function', async () => {
     const sql = await render(sampleConfig);
     expect(sql).toContain('RANDOM()');
     expect(sql).toContain('__cbt_pattern_body');
-    expect(findClickhouseOnlyConstructs(sql)).toEqual([]);
+    expect(findNonSqlppConstructs(sql)).toEqual([]);
   });
 
   it('flags the pre-D2 raw count() select', async () => {
     const sql = await render({ ...countConfig, select: 'count() as total' });
-    expect(findClickhouseOnlyConstructs(sql)).toEqual(['count()']);
+    expect(findNonSqlppConstructs(sql)).toEqual(['count()']);
   });
 
   it('applies the caller where and the source filters to both queries', async () => {

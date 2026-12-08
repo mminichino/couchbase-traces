@@ -714,7 +714,7 @@ describe('filters', () => {
       ).toEqual([]);
     });
 
-    it('skips a promql-label filter, which has no ClickHouse values query', () => {
+    it('skips a promql-label filter, which has no values query', () => {
       expect(
         validateDashboardFilterQueries([
           {

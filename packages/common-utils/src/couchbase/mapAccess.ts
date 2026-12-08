@@ -7,7 +7,7 @@ import {
 import { quoteIdent } from '@/couchbase/sqlpp';
 
 /**
- * ClickHouse reads a map value with a string subscript, `SpanAttributes['k']`.
+ * Builder expressions read a map value with a string subscript, `SpanAttributes['k']`.
  * SQL++ reads `obj['k']` as an array index, which is NULL on an object, so a
  * builder tile grouped or filtered that way returns empty groups or no rows.
  * Field access is `` obj.`k` ``; the backticks keep dotted OTel keys
@@ -122,7 +122,7 @@ function readStringSubscript(
 }
 
 /**
- * Rewrite every ClickHouse map subscript in `sql` to SQL++ field access:
+ * Rewrite every map subscript in `sql` to SQL++ field access:
  * `SpanAttributes['http.route']` → `` SpanAttributes.`http.route` ``.
  * Throws when a key cannot be an identifier (empty, or containing a backtick,
  * NUL or newline), the same rule `quoteIdent` applies everywhere else.
@@ -170,8 +170,8 @@ export function rewriteMapSubscripts(sql: string): string {
 }
 
 /**
- * Backtick a reserved word used as a path segment: ClickHouse JSON paths such
- * as `ResourceAttributesJSON.key.subKey` read fine there, but SQL++ rejects
+ * Backtick a reserved word used as a path segment: JSON paths such
+ * as `ResourceAttributesJSON.key.subKey` read fine as written, but SQL++ rejects
  * `key`, `value`, `user`… after a dot unless quoted. A word straight after
  * `ident.`, `` `x`. ``, `).` or `].` is always a field, so quoting it is safe.
  */

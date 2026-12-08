@@ -296,7 +296,7 @@ describe('parseMapFieldName', () => {
     });
   });
 
-  it('should handle ClickHouse expressions with toString wrapper', () => {
+  it('should handle SQL expressions with toString wrapper', () => {
     expect(parseMapFieldName('toString(`host`.`arch`)')).toEqual({
       baseName: 'host',
       propertyPath: 'arch',
@@ -309,7 +309,7 @@ describe('parseMapFieldName', () => {
     });
   });
 
-  it('should handle ClickHouse backtick dot notation', () => {
+  it('should handle backtick dot notation', () => {
     expect(parseMapFieldName('`host`.`arch`')).toEqual({
       baseName: 'host',
       propertyPath: 'arch',

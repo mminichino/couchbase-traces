@@ -22,8 +22,8 @@ import {
 } from '@/components/DBHeatmapChart/heatmapGrid';
 
 /**
- * Simulate what ClickHouse `quantile(level)(values)` returns.
- * Nearest-rank method (same as ClickHouse default).
+ * Simulate what `quantile(level)(values)` returns.
+ * Nearest-rank method (the default method).
  */
 function quantile(values: number[], level: number): number {
   const sorted = [...values].sort((a, b) => a - b);
@@ -33,7 +33,7 @@ function quantile(values: number[], level: number): number {
 }
 
 /**
- * Simulate ClickHouse widthBucket(value, lo, hi, nBuckets).
+ * Simulate widthBucket(value, lo, hi, nBuckets).
  * Returns 0 for values < lo, nBuckets+1 for values >= hi,
  * and 1..nBuckets for values in [lo, hi).
  */

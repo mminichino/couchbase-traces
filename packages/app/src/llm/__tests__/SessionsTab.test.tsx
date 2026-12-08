@@ -53,8 +53,7 @@ describe('SessionsTab', () => {
     const toolCallsSelect = config.select.find(
       (s: any) => s.alias === 'Tool Calls',
     );
-    expect(toolCallsSelect.aggCondition).toBe(expressions.isToolSpanUnhinted);
-    expect(toolCallsSelect.aggCondition).not.toContain('indexHint');
+    expect(toolCallsSelect.aggCondition).toBe(expressions.isToolSpan);
 
     // Token/cost sums use the per-service provided-cost election so apps
     // emitting several instrumentation dialects in parallel don't double
@@ -65,13 +64,11 @@ describe('SessionsTab', () => {
     expect(tokensSelect.valueExpression).toBe(
       llmGatedSumExpr(expressions, expressions.totalTokens),
     );
-    expect(tokensSelect.valueExpression).toContain(
-      `toUInt64(${expressions.hasProvidedCost})`,
-    );
+    expect(tokensSelect.valueExpression).toContain(expressions.hasProvidedCost);
 
     // start/end must be raw min()/max() expressions, not aggFn entries: the
-    // chart builder coerces aggFn inputs via toFloat64OrDefault(toString(..)),
-    // which breaks toString/dateDiff on DateTime aliases (regression).
+    // chart builder coerces aggFn inputs to numbers, which breaks date
+    // arithmetic on timestamp aliases (regression).
     const startSelect = config.select.find((s: any) => s.alias === 'start_ts');
     const endSelect = config.select.find((s: any) => s.alias === 'end_ts');
     expect(startSelect).toEqual({

@@ -624,7 +624,7 @@ describe('utils', () => {
       );
     });
 
-    it('always hides operand series for formula configs (HDX-5080)', () => {
+    it('always hides operand series for formula configs', () => {
       // A number chart displays the first value column of the result, so the
       // formula column must be the only projection — even when the stored
       // config shows operand series on other display types.

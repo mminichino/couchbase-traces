@@ -5,7 +5,7 @@ import { fetchSampleLines } from '@/tasks/checkAlerts/template';
 
 // D6: a Lucene filter makes the SQL++ renderer read the source's columns, and
 // every Couchbase read needs the source's connection id. The alert task used
-// to render these configs with `connection: ''` (a ClickHouse-era shortcut:
+// to render these configs with `connection: ''` (a shortcut that assumed
 // that client was bound to one server), so the column lookup threw "A
 // connection id is required for Couchbase queries".
 

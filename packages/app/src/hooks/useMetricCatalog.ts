@@ -26,7 +26,7 @@ const MAX_METRICS_PER_KIND = 3000;
 
 /**
  * Server-side execution cap per kind, matching the bounds the MCP
- * `clickstack_list_metrics` tool uses for this same query shape. With
+ * list-metrics tool uses for this same query shape. With
  * `break`, a slow table yields whatever it collected instead of erroring.
  */
 const MAX_EXEC_SECONDS = 8;
@@ -110,7 +110,7 @@ export function useMetricCatalog({
 
       // Settled, not all: a source can legitimately have one misconfigured or
       // ungranted kind table, and failing the whole catalog would hide every
-      // kind that loaded fine. Mirrors the MCP clickstack_list_metrics tool,
+      // kind that loaded fine. Mirrors the MCP list-metrics tool,
       // which reports per-kind `partialFailure` for this same query shape.
       const settled = await Promise.allSettled(
         tables.map(async ({ kind, tableName }) => {

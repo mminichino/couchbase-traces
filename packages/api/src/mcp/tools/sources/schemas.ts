@@ -500,7 +500,7 @@ export function buildSourceInput(
 }
 
 /**
- * Inverse of buildSourceInput: produce the flat clickstack_save_source shape
+ * Inverse of buildSourceInput: produce the flat cbt_save_source shape
  * from a stored source so describe_source can emit a round-trippable `config`
  * (clone / read-modify-write). Keys come from mcpSaveSourceSchema, so there is
  * no hand-maintained list to keep in sync.

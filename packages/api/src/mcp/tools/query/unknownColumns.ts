@@ -7,8 +7,8 @@ import { keyspace } from '@couchbase-traces/common-utils/dist/couchbase/sqlpp';
 /**
  * Unknown-column check for MCP queries (Q53). SQL++ reads a field no document
  * has as MISSING, so `SELECT nonexistent_column_xyz` succeeds with empty
- * values where upstream's ClickHouse failed with UNKNOWN_IDENTIFIER. The MCP
- * tools reject such a query before it is sent, with upstream's error.
+ * values where a relational engine would fail with UNKNOWN_IDENTIFIER. The MCP
+ * tools reject such a query before it is sent, with that error.
  *
  * Scope, chosen so a valid query is never rejected:
  * - Only OTel collections are checked (`otel_logs`, `otel_traces`, …: a

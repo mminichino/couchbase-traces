@@ -9,7 +9,7 @@ import type {
 export interface EventViewerProps {
   dataClient: CliDataClient;
   metadata: Metadata;
-  /** HyperDX app URL (e.g. http://localhost:8080) for opening in browser */
+  /** Couchbase Traces app URL (e.g. http://localhost:8080) for opening in browser */
   appUrl: string;
   source: SourceResponse;
   sources: SourceResponse[];

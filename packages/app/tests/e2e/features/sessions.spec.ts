@@ -143,7 +143,7 @@ test.describe('Client Sessions Functionality', { tag: ['@sessions'] }, () => {
 
     await test.step('A session keyed on rum.sessionId shows no log events', async () => {
       const logQueries: string[] = [];
-      // query_id marks ClickHouse queries; the app's own telemetry exports
+      // query_id marks data-store queries; the app's own telemetry exports
       // can carry the event name in captured URLs.
       page.on('request', request => {
         const body = request.postData() ?? '';

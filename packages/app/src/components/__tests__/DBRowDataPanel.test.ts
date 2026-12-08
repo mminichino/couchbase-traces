@@ -18,7 +18,7 @@ jest.mock('@/hooks/useChartConfig', () => ({
 }));
 
 jest.mock('@/couchbase/connection', () => ({
-  useConnectionKind: jest.fn().mockReturnValue('clickhouse'),
+  useConnectionKind: jest.fn().mockReturnValue('couchbase'),
 }));
 
 const mockUseQueriedChartConfig = useQueriedChartConfig as jest.Mock;

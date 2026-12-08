@@ -120,7 +120,7 @@ export function ChartEditorControls({
   heatmapMode,
   onHeatmapModeChange,
 }: ChartEditorControlsProps) {
-  // Formulas (HDX-5080): derived series computed from the chart's series via
+  // Formulas: derived series computed from the chart's series via
   // letter-ref arithmetic expressions. Metric and event (log/trace) sources,
   // and only on display types the formula query paths render (time series /
   // table / number).

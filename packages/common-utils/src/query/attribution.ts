@@ -5,8 +5,8 @@
  * Records what was asked for, never who asked. No team, user or session id
  * goes in here.
  *
- * Two places carry the tag (upstream used ClickHouse `log_comment` and
- * `query_id`). The `buildLogComment` JSON goes in a trailing block comment on
+ * Two places carry the tag (the statement's trailing comment and the
+ * client context id). The `buildLogComment` JSON goes in a trailing block comment on
  * the statement, which `completed_requests.statement` keeps. The
  * `clientContextId` gets an `cbt-<surface>-<uuid>` id, readable in
  * `system:active_requests` while the query is still running.

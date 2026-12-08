@@ -110,7 +110,7 @@ test.describe('Search Filters', { tag: ['@search'] }, () => {
   // });
 });
 
-// HDX-4254: Preserve compatible filters when switching sources
+// Preserve compatible filters when switching sources
 test.describe(
   'Source switching — filter preservation',
   { tag: ['@search'] },
@@ -149,7 +149,7 @@ test.describe(
       // Re-open ServiceName group (it may collapse during source switch)
       await searchPage.filters.openFilterGroup('ServiceName');
 
-      // The filter must still be in the URL — implementation contract for HDX-4254.
+      // The filter must still be in the URL — implementation contract for.
       // We assert the URL rather than the sidebar checkbox because the trace source
       // may render a different set of facet values (e.g. different service names),
       // making a checkbox-checked assertion fragile even when the filter is correctly
@@ -214,7 +214,7 @@ test.describe(
   },
 );
 
-// HDX-3901: Filter parsing with special characters (=, >, <, OR) in quoted
+// Filter parsing with special characters (=, >, <, OR) in quoted
 // values is tested via unit tests in searchFilters.test.ts (6 dedicated test
 // cases). The parseQuery / extractInClauses / containsOperatorOutsideQuotes
 // functions are pure client-side logic that doesn't require E2E coverage.

@@ -181,7 +181,7 @@ export function registerSaveWebhook({
 }
 
 // Never echo url/headers/queryParams — they may embed secrets (matches
-// clickstack_get_webhook).
+// cbt_get_webhook).
 function webhookResult(webhook: {
   _id: { toString(): string };
   name: string;

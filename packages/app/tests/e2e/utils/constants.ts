@@ -48,7 +48,7 @@ export const DEFAULT_TRACES_MV_AUTOPOPULATE_SOURCE_NAME =
 // the `otel` bucket (`default` scope).
 export const E2E_SOURCE_DATABASE = 'default';
 /** @deprecated Use {@link E2E_SOURCE_DATABASE}. */
-export const E2E_CLICKHOUSE_DATABASE = E2E_SOURCE_DATABASE;
+export const E2E_SECONDARY_DATABASE = E2E_SOURCE_DATABASE;
 export const E2E_LOGS_TABLE = 'e2e_otel_logs';
 export const E2E_TRACES_TABLE = 'e2e_otel_traces';
 // AggregatingMergeTree rollup of e2e_otel_traces populated by the
@@ -70,7 +70,7 @@ export const E2E_PROMQL_TABLE = 'e2e_promql';
 export const E2E_PROMQL_METRIC_NAME = 'e2e_service_up';
 /** A classic histogram seeded into the PromQL table as `<name>_bucket` series. */
 export const E2E_PROMQL_HISTOGRAM_METRIC_NAME = 'e2e_request_duration_seconds';
-// Legacy second-database names (ClickHouse-only autofill tests; skipped on Couchbase).
+// Legacy second-database names (autofill tests; skipped on Couchbase).
 export const E2E_ALT_METRICS_DATABASE = 'e2e_metrics_alt';
 export const E2E_ALT_METRICS_GAUGE_TABLE = 'alt_otel_metrics_gauge';
 export const E2E_ALT_METRICS_SUM_TABLE = 'alt_otel_metrics_sum';

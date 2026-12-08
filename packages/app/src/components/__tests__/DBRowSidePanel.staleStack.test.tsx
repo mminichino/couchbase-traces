@@ -173,7 +173,7 @@ function lastResolvedRowId() {
   return mockUseRowData.mock.calls.at(-1)?.[0]?.rowId;
 }
 
-describe('DBRowSidePanelInner — stale stack handling (HDX-3942 "Stale Stack Remains")', () => {
+describe('DBRowSidePanelInner — stale stack handling', () => {
   beforeEach(() => {
     resetQueryState();
     mockUseRowData.mockReset();

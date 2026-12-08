@@ -22,9 +22,9 @@
 
 ### Patch Changes
 
-- Rename `x-hdx-team` header to `x-cbt-team`, `~/.config/hyperdx` config paths
-  to `~/.config/couchbase-traces`, and ClickHouse-named expression helpers; fold
-  duplicate-code clones across CLI commands and TUI views.
+- Rename the team header to `x-cbt-team`, move config paths to
+  `~/.config/couchbase-traces`, and rename former-product expression helpers;
+  fold duplicate-code clones across CLI commands and TUI views.
 
 ## 1.1.3
 

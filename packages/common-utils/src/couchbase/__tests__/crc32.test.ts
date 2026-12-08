@@ -1,5 +1,5 @@
-import { findClickhouseOnlyConstructs } from '@/couchbase/clickhouseOnly';
 import { crc32 } from '@/couchbase/fn/scalar';
+import { findNonSqlppConstructs } from '@/couchbase/nonSqlppSyntax';
 
 describe('crc32', () => {
   it('decodes the HASHBYTES crc32 hex digest into an unsigned integer', () => {
@@ -8,8 +8,8 @@ describe('crc32', () => {
     );
   });
 
-  it('uses no ClickHouse-only function', () => {
-    expect(findClickhouseOnlyConstructs(crc32('TraceId'))).toEqual([]);
+  it('uses no non-SQL++ function', () => {
+    expect(findNonSqlppConstructs(crc32('TraceId'))).toEqual([]);
     expect(crc32('TraceId')).not.toMatch(/\bCRC32\(/);
   });
 });

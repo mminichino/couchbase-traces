@@ -410,7 +410,7 @@ Mantine theme overrides in `packages/app/src/theme/**` may map Mantine’s scale
 
 `Badge` (`@/components/Badge/Badge`) and `Separator`
 (`@/components/Separator/Separator`) are local components that replaced the
-`@clickhouse/click-ui` ones in P3; the props and look are unchanged. Their
+third-party UI package's components in P3; the props and look are unchanged. Their
 colors live in `packages/app/src/theme/_component-tokens.scss`, one mixin per
 color scheme. Use Mantine for every other primitive (`Anchor` for links,
 `Text`, `Title`, `Group`, `Stack`). Unit tests can read a badge's `data-state`,

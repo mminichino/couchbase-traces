@@ -6,17 +6,17 @@ import { expect, test } from '../../utils/base-test';
 // Playwright's 5s assertion default on slow CI runners.
 const QUERY_TIMEOUT = 20_000;
 
-// HDX-4427: "Add to Filters" on a value inside parsed JSON from a String column
+// "Add to Filters" on a value inside parsed JSON from a String column
 // (Body) builds a JSONExtractString(...) expression as the filter key. Before
-// the fix this serialized to invalid SQL and ClickHouse rejected the query, so
+// the fix this serialized to invalid SQL and the server rejected the query, so
 // the whole search errored. This drives the real UI path end to end against
-// ClickHouse: add the filter from the row side panel, then confirm the query
+// the server: add the filter from the row side panel, then confirm the query
 // runs without error and still returns the matching row.
 test.describe(
   'Search: parsed-JSON "Add to Filters"',
   { tag: ['@search', '@full-stack'] },
   () => {
-    test('filtering on a nested JSON Body value runs without a ClickHouse error', async ({
+    test('filtering on a nested JSON Body value runs without a query error', async ({
       page,
     }) => {
       const searchPage = new SearchPage(page);
@@ -49,7 +49,7 @@ test.describe(
       await expect(page).toHaveURL(/JSONExtractString/);
       // The generated SQL must be valid: no table error and the matching row
       // still comes back. Before the fix the mangled key produced invalid SQL
-      // that ClickHouse rejected, so the query errored and returned no rows.
+      // that the server rejected, so the query errored and returned no rows.
       await expect(searchPage.getTableError()).toHaveCount(0, {
         timeout: QUERY_TIMEOUT,
       });

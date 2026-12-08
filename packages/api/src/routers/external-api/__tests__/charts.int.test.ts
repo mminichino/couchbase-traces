@@ -19,7 +19,7 @@ import { TEST_COUCHBASE_CONNECTION } from '@/testCouchbaseConnection';
 
 // Default time range for tests (1 hour)
 // Floor to minute so all derived timestamps (including test data inserted at
-// `now` and `now + 1000`) always fall within the same 1-minute ClickHouse time
+// `now` and `now + 1000`) always fall within the same 1-minute time
 // bucket, preventing flaky results when timestamps straddle a minute boundary.
 const DEFAULT_END_TIME = Math.floor(Date.now() / 60000) * 60000;
 const DEFAULT_START_TIME = DEFAULT_END_TIME - 3600 * 1000;

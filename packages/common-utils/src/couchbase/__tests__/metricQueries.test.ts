@@ -1,4 +1,3 @@
-import { findClickhouseOnlyConstructs } from '@/couchbase/clickhouseOnly';
 import {
   metricAttributeKeysQuery,
   metricAttributeValuesQuery,
@@ -6,6 +5,7 @@ import {
   metricNamesPageQuery,
   metricUnitsQuery,
 } from '@/couchbase/metricQueries';
+import { findNonSqlppConstructs } from '@/couchbase/nonSqlppSyntax';
 
 const gauge: MetricKindTable = {
   databaseName: 'otel',
@@ -17,7 +17,7 @@ const end = new Date('2026-01-01T01:00:00.000Z');
 
 /** Every `$name` in the statement has a value, and every value is used. */
 function expectSqlpp(q: { statement: string; parameters: object }) {
-  expect(findClickhouseOnlyConstructs(q.statement)).toEqual([]);
+  expect(findNonSqlppConstructs(q.statement)).toEqual([]);
   expect(q.statement).not.toMatch(/\{\w+:\w+\}/);
   const used = new Set(
     [...q.statement.matchAll(/\$([A-Za-z_]\w*)/g)].map(m => m[1]),

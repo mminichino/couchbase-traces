@@ -1,4 +1,4 @@
-import { findClickhouseOnlyConstructs } from '@couchbase-traces/common-utils/dist/couchbase/clickhouseOnly';
+import { findNonSqlppConstructs } from '@couchbase-traces/common-utils/dist/couchbase/nonSqlppSyntax';
 
 import { getServiceMapQueryCouchbase } from '@/couchbase/serviceMap';
 import { makeTraceSource } from '@/llm/__fixtures__/sources';
@@ -31,7 +31,7 @@ describe('getServiceMapQueryCouchbase sampling', () => {
       'HASHBYTES(TOSTRING(TraceId), {"algorithm":"crc32"})',
     );
     expect(sql).not.toMatch(/\bCRC32\(/);
-    expect(findClickhouseOnlyConstructs(sql)).toEqual([]);
+    expect(findNonSqlppConstructs(sql)).toEqual([]);
   });
 
   it('does not sample when the factor is 1', async () => {
@@ -92,7 +92,7 @@ describe('getServiceMapQueryCouchbase latency (R3)', () => {
     // Every named parameter in the statement is bound.
     const refs = new Set([...sql.matchAll(/\$(\w+)/g)].map(m => m[1]));
     expect([...refs].filter(r => !(r in params))).toEqual([]);
-    expect(findClickhouseOnlyConstructs(sql)).toEqual([]);
+    expect(findNonSqlppConstructs(sql)).toEqual([]);
   });
 
   it('drops non-numeric durations before sorting', async () => {

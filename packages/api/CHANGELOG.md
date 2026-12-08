@@ -38,8 +38,8 @@
 - Add HMAC-SHA256 webhook request signing (`X-CBT-Signature`) with optional
   `previousSecret` key rotation across `/webhooks`, `/api/v2/webhooks`, MCP
   `cbt_save_webhook`, and alert webhook delivery.
-- Rename `x-hdx-team` to `x-cbt-team` and internal `HDX_*` / ClickHouse
-  identifiers to `CBT_*` / neutral names; fold duplicate-code clones and lower
+- Rename the team header to `x-cbt-team` and internal identifiers from the
+  former product to `CBT_*` / neutral names; fold duplicate-code clones and lower
   ESLint `--max-warnings` cap to `307`.
 
 ## 1.1.3
@@ -62,9 +62,8 @@
 
 ### Patch Changes
 
-- Self-telemetry uses `@couchbase-traces/otel-node` instead of
-  `@clickhouse/clickstack-node`. `CLICKSTACK_CAPTURE_HTTP_BODY` is renamed
-  `CBT_CAPTURE_HTTP_BODY` (the old name is not read).
+- Self-telemetry uses `@couchbase-traces/otel-node`. The HTTP body capture
+  variable is `CBT_CAPTURE_HTTP_BODY` (the previous name is not read).
 
 ## 1.1.0
 

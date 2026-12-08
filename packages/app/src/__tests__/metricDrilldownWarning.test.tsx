@@ -22,7 +22,7 @@ const metricSource = {
   id: 'metrics',
   name: 'Metrics',
   kind: SourceKind.Metric,
-  connection: 'clickhouse',
+  connection: 'test-conn',
   from: { databaseName: 'default', tableName: '' },
   timestampValueExpression: 'TimeUnix',
   metricTables: {
@@ -37,7 +37,7 @@ const metricSource = {
 
 const config = {
   displayType: DisplayType.Line,
-  connection: 'clickhouse',
+  connection: 'test-conn',
   from: { databaseName: 'default', tableName: '' },
   select: [
     {

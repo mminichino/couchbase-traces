@@ -16,11 +16,11 @@ export enum MetricsDataType {
 export const MetricsDataTypeSchema = z.nativeEnum(MetricsDataType);
 
 /**
- * Controls whether lucene rendering uses ClickHouse text/skip indices
- * (e.g. hasAllTokens()) when matching the implicit column.
+ * Controls whether lucene rendering uses a text index when matching the
+ * implicit column.
  *
- * - `auto` (default): detect a covering text/bloom_filter index at query time
- * - `enabled`: always emit hasAllTokens(), even when no index is detected
+ * - `auto` (default): detect a covering text index at query time
+ * - `enabled`: always use the text index, even when none is detected
  * - `disabled`: never use a text index; fall back to LIKE/hasToken
  */
 export enum UseTextIndex {
@@ -372,7 +372,7 @@ const betweenColorCondition = z.object({
     .literal('between')
     .describe('Matches when the raw value falls within the `value` range.'),
   // A fixed-length array rather than `z.tuple([...])`: the MCP dashboard tools
-  // (clickstack_save_dashboard / clickstack_patch_dashboard) expose this schema
+  // (cbt_save_dashboard / cbt_patch_dashboard) expose this schema
   // as a tool `input_schema`, and `zod-to-json-schema` renders a tuple in the
   // draft-07 form (`items: [ ... ]`). In JSON Schema draft 2020-12 `items` must
   // be a schema, not an array, so a tuple here makes the whole tool schema
@@ -764,8 +764,8 @@ export enum AlertState {
  * here rather than beside the other webhook constants because it interpolates
  * AlertState, which is declared above.
  *
- * incident.io accepts only `firing` or `resolved` in `status`, so HyperDX's
- * own status rides in `metadata` instead, and everything there is quoted: a
+ * incident.io accepts only `firing` or `resolved` in `status`, so this
+ * product's own status rides in `metadata` instead, and everything there is quoted: a
  * variable the alert doesn't carry renders empty, which is not valid JSON in
  * an unquoted numeric slot. Only an OK maps to `resolved`: a state that is
  * neither should leave the incident open rather than close one that was never
@@ -901,7 +901,7 @@ export type AlertChannelSelectionResult =
 
 /**
  * Cross-field rule shared by every alert input in this repo (internal API,
- * external v2 API, MCP `clickstack_save_alert`): at least one of the legacy
+ * external v2 API, MCP `cbt_save_alert`): at least one of the legacy
  * singular `channel` or the plural `channels` must be provided, and
  * `channels` must not contain duplicates.
  *
@@ -1223,7 +1223,7 @@ export type AlertNotificationTargetTiming = z.infer<
 // Diagnostics for the evaluation that wrote a history record. Evaluation-
 // level: identical on every row one evaluation writes (incl. per-group rows).
 export const AlertHistoryAnalyticsSchema = z.object({
-  /** ClickHouse query duration for the evaluation (ms). On query-failure ERROR records, the time until the query failed. */
+  /** Query duration for the evaluation (ms). On query-failure ERROR records, the time until the query failed. */
   queryDurationMs: z.number().optional(),
   /** Wall time delivering the evaluation's notifications (ms) — dispatch only, including retries. Absent when nothing was dispatched. */
   webhookDurationMs: z.number().optional(),
@@ -1539,15 +1539,8 @@ type LegacyChartPaletteTokenKey =
  * tokens here to make stored configs and the external API schema
  * self-documenting; mapped at parse time so saved tiles keep working.
  *
- * Mapping preserves the HyperDX slot ordering from #2265 (slot 1 was
- * brand green, slot 2 was blue, and so on through the Observable 10
- * palette).
- *
- * ⚠️ ClickStack caveat: pre-rename ClickStack resolved `--color-chart-1`
- * to brand blue, not brand green, so a ClickStack tile saved with the
- * old "Color 1" will visually shift after migration. The trade-off
- * (and why we don't theme-branch this map) is documented in
- * `agent_docs/data_viz_colors.md` and the changeset for #2362.
+ * Mapping preserves the slot ordering from #2265 (slot 1 was brand green,
+ * slot 2 was blue, and so on through the Observable 10 palette).
  *
  * Keyed by the narrow `LegacyChartPaletteTokenKey` union (rather than
  * `string`) so a typo in a legacy slot at edit time becomes a compile
@@ -2235,7 +2228,7 @@ const dashboardFilterBaseSchema = z.object({
 });
 
 /**
- * A filter whose dropdown values are queried from ClickHouse: `expression`
+ * A filter whose dropdown values are queried from the data store: `expression`
  * names the column, `source` the table, and the selection can be broadcast
  * into matching tiles' `WHERE` clauses.
  */
@@ -2692,9 +2685,8 @@ export const LogSourceSchema = BaseSourceSchema.extend({
   knownColumnsListExpression: z.string().optional(),
   /**
    * @deprecated Application-side SQL predicate AND'd into every query against
-   * the source. Not a security boundary; bypassable by direct table SELECT.
-   * For hard tenant isolation, use a ClickHouse ROW POLICY at the DB level:
-   * https://clickhouse.com/docs/sql-reference/statements/create/row-policy
+   * the source. Not a security boundary; bypassable by direct collection
+   * SELECT. For hard tenant isolation, use Couchbase RBAC scopes.
    *
    * Existing values are still honored at query time; new sources should not
    * set it. The Sources settings UI form input is disabled.
@@ -3495,7 +3487,7 @@ export const IacImportManifestSchema = z.object({
   savedSearches: z.array(IacManifestEntrySchema),
   sources: z.array(
     IacManifestEntrySchema.extend({
-      // The provider models only the ClickHouse-backed kinds, so the client
+      // The provider models only the SQL-backed kinds, so the client
       // needs `kind` to filter PromQL sources out. See isImportableSource.
       kind: z.string().optional(),
     }),

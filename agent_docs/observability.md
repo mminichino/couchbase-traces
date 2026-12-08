@@ -253,7 +253,7 @@ Two channels carry it, set by `resolveQueryOptions` in
 | Trailing block comment on the statement (`withAttributionComment`) | JSON payload, e.g. `/* {"v":1,"surface":"dashboard","dashboard":"…","tile":"…"} */` | After the fact: `completed_requests.statement` keeps the text |
 | `clientContextId` (`buildClientContextId`) | `cbt-<surface>-<uuid>` | Right now: reading `system:active_requests` while a query is still running |
 
-Upstream used ClickHouse `log_comment` and `query_id` for the same two jobs.
+Together they let an operator tie a slow request back to the dashboard tile or surface that issued it.
 `system:completed_requests` only logs requests over the cluster's threshold
 (1 s by default); Couchbase Traces does not change that setting (Q52).
 

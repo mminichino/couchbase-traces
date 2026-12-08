@@ -1,22 +1,22 @@
 /**
- * Couchbase seeding uses the same row objects as the upstream ClickHouse VALUES generators.
+ * Couchbase seeding uses the same row objects as the VALUES-tuple generators.
  * Callers should use the exported builders rather than parsing tuple strings.
  */
-import type { E2eClickHouseRow } from './seed-data';
+import type { E2eSeedRow } from './seed-data';
 import {
   buildE2eCustomServiceLogRows,
   buildE2eMainLogRows,
   buildE2eTraceRows,
 } from './seed-data';
 
-export type { E2eClickHouseRow };
+export type { E2eSeedRow };
 
 export function parseValuesTuples(
   table: 'e2e_otel_logs' | 'e2e_otel_traces' | 'e2e_custom_service_name',
   count: number,
   startMs: number,
   endMs: number,
-): E2eClickHouseRow[] {
+): E2eSeedRow[] {
   switch (table) {
     case 'e2e_otel_logs':
       return buildE2eMainLogRows(count, startMs, endMs);

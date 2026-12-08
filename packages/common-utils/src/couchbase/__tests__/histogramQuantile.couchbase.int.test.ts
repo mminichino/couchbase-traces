@@ -1,6 +1,6 @@
 /**
  * D21: explicit-bounds histogram quantile on a live cluster. Ports upstream
- * api/src/clickhouse/__tests__/renderChartConfig.int.test.ts "Query Metrics
+ * the upstream renderChartConfig integration test "Query Metrics
  * - Histogram" cases (same inputs, same values, same rows): a cumulative
  * series' first point is the zero-delta baseline, and a bucket with no
  * observations has no row. Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).

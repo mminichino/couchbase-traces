@@ -104,7 +104,7 @@ describe('fieldReferences: statements', () => {
     ['a LET', `SELECT x FROM ${KS} LET x = Body`],
     ['a subquery', `SELECT Body FROM ${KS} WHERE Body IN (SELECT RAW 1)`],
     ['a comma join', `SELECT Body FROM ${KS} a, ${KS} b`],
-    ['a ClickHouse-style param', `SELECT Body FROM ${KS} WHERE x = {v:Int64}`],
+    ['a typed brace param', `SELECT Body FROM ${KS} WHERE x = {v:Int64}`],
     ['a UNION', `SELECT Body FROM ${KS} UNION SELECT Body FROM ${KS}`],
   ])('fails open on %s', (_label, sql) => {
     expect(stmt(sql)).toBeNull();

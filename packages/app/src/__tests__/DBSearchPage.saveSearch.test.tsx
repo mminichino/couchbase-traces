@@ -276,7 +276,7 @@ describe('DBSearchPage save search flow', () => {
 
   // The route is pushed through the router rather than assigned to
   // window.location: a document navigation reloads the whole app, and 404s on
-  // the static ClickStack export, where /search/<id> has no exported document.
+  // the static export, where /search/<id> has no exported document.
   // basePath is left off because the router prepends it.
   it('navigates to the new saved search client-side', async () => {
     await saveSearchAs('Errors');

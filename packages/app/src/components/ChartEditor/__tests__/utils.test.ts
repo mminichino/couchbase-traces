@@ -1740,7 +1740,7 @@ describe('builder heatmap settings', () => {
   });
 });
 
-describe('metric formulas (HDX-5080)', () => {
+describe('metric formulas', () => {
   const metricSeriesItem = {
     aggFn: 'avg' as const,
     valueExpression: 'Value',

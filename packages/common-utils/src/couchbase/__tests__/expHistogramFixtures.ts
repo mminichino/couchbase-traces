@@ -1,6 +1,6 @@
 /**
  * Exponential-histogram fixtures shared by the live-cluster suites. Ports
- * upstream api/src/clickhouse/__tests__/fixtures.ts
+ * the upstream fixtures
  * bucketExponentialHistogramObservations and seedExponentialHistogramMetric.
  */
 import { toIso30 } from '@/couchbase/time';

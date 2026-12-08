@@ -12,6 +12,7 @@ import {
 } from '@couchbase-traces/common-utils/dist/types';
 
 import { connectionKindFromList } from './couchbase/connection';
+import type { SqlDialect } from './couchbase/dialectExpr';
 import { useColumns, useJsonColumns } from './hooks/useMetadata';
 import { useConnections } from './connection';
 
@@ -189,7 +190,7 @@ export function getExpressions(
   source: TTraceSource,
   columns: ColumnMeta[],
   jsonColumns: string[],
-  dialect: 'clickhouse' | 'couchbase' = 'clickhouse',
+  _dialect: SqlDialect = 'couchbase',
 ) {
   const spanAttributeField =
     source?.eventAttributesExpression || 'SpanAttributes';
@@ -234,12 +235,8 @@ export function getExpressions(
   };
 
   const filterExpressions = {
-    // SQL++ has no empty(); a missing or null endpoint counts as empty, as a
-    // ClickHouse String column's default '' does.
-    isEndpointNonEmpty:
-      dialect === 'couchbase'
-        ? `IFMISSINGORNULL(${auxExpressions.endpoint}, '') != ''`
-        : `NOT empty(${auxExpressions.endpoint})`,
+    // SQL++ has no empty(); a missing or null endpoint counts as empty.
+    isEndpointNonEmpty: `IFMISSINGORNULL(${auxExpressions.endpoint}, '') != ''`,
     isError: errorStatusPredicateSql(fieldExpressions.severityText),
     isSpanKindServer: serverSpanKindPredicateSql(fieldExpressions.spanKind),
     isDbSpan: `${fieldExpressions.dbStatement} <> ''`,
@@ -263,8 +260,7 @@ export function useServiceDashboardExpressions({
     useJsonColumns(tableConnection);
   const { data: columns = [], isLoading: isColumnsLoading } =
     useColumns(tableConnection);
-  // Wait for the connection list so a Couchbase source never gets the
-  // ClickHouse expression set while it loads.
+  // Wait for the connection list before building expressions.
   const { data: connections, isLoading: isConnectionsLoading } =
     useConnections();
 

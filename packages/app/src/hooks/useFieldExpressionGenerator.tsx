@@ -1,9 +1,6 @@
-import SqlString from 'sqlstring';
 import { tcFromSource } from '@couchbase-traces/common-utils/dist/core/metadata';
 import { quoteIdent } from '@couchbase-traces/common-utils/dist/couchbase/sqlpp';
 import { TSource } from '@couchbase-traces/common-utils/dist/types';
-
-import { useConnectionKind } from '@/couchbase/connection';
 
 import { useJsonColumns } from './useMetadata';
 
@@ -47,10 +44,9 @@ export default function useFieldExpressionGenerator(
   isLoading: boolean;
   getFieldExpression: FieldExpressionGenerator | undefined;
 } {
-  const { data: jsonColumns, isLoading: isLoadingJsonColumns } = useJsonColumns(
+  const { isLoading: isLoadingJsonColumns } = useJsonColumns(
     tcFromSource(source),
   );
-  const connectionKind = useConnectionKind(source?.connection);
 
   if (source && !isLoadingJsonColumns) {
     return {
@@ -60,13 +56,7 @@ export default function useFieldExpressionGenerator(
         key: string,
         convertFn: string = 'toString',
       ) => {
-        if (connectionKind === 'couchbase') {
-          return couchbaseFieldAccess(column, key, convertFn);
-        }
-        const isJson = jsonColumns?.includes(column);
-        return isJson
-          ? SqlString.format(`${convertFn}(??.??)`, [column, key])
-          : SqlString.format('??[?]', [column, key]);
+        return couchbaseFieldAccess(column, key, convertFn);
       },
     };
   } else {

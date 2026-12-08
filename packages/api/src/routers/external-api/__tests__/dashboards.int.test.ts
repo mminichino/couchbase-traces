@@ -49,8 +49,8 @@ const TEST_TAGS = ['external-api', 'test'];
 /**
  * Note: These tests cover the deprecated "old" format of the dashboard endpoints,
  * which accept and return "tile.series" properties instead of "tile.config".
- * This old format is still supported by HyperDX, and is intended to closely
- * resemble the HyperDX v1 format.
+ * This old format is still supported, and is intended to closely
+ * resemble the v1 format.
  */
 describe('External API v2 Dashboards - old format', () => {
   const createMockDashboard = (sourceId: string, overrides = {}) => ({
@@ -585,7 +585,7 @@ describe('External API v2 Dashboards - old format', () => {
             aggFn: 'quantile',
             level: 0.95,
             field: '',
-            metricName: 'ClickHouseAsyncMetrics_BlockWriteBytes_ram1',
+            metricName: 'AsyncMetrics_BlockWriteBytes_ram1',
             metricDataType: MetricsDataType.Gauge,
             alias: '95th Percentile Duration',
             where: "env = 'production'",
@@ -759,7 +759,7 @@ describe('External API v2 Dashboards - old format', () => {
               aggFn: 'quantile',
               level: 0.95,
               valueExpression: '',
-              metricName: 'ClickHouseAsyncMetrics_BlockWriteBytes_ram1',
+              metricName: 'AsyncMetrics_BlockWriteBytes_ram1',
               metricType: MetricsDataType.Gauge,
               alias: '95th Percentile Duration',
               where: "env = 'production'",
@@ -1468,7 +1468,7 @@ describe('External API v2 Dashboards - old format', () => {
             aggFn: 'quantile',
             level: 0.95,
             field: '',
-            metricName: 'ClickHouseAsyncMetrics_BlockWriteBytes_ram1',
+            metricName: 'AsyncMetrics_BlockWriteBytes_ram1',
             metricDataType: MetricsDataType.Gauge,
             alias: '95th Percentile Duration',
             where: "env = 'production'",
@@ -1651,7 +1651,7 @@ describe('External API v2 Dashboards - old format', () => {
               aggFn: 'quantile',
               level: 0.95,
               valueExpression: '',
-              metricName: 'ClickHouseAsyncMetrics_BlockWriteBytes_ram1',
+              metricName: 'AsyncMetrics_BlockWriteBytes_ram1',
               metricType: MetricsDataType.Gauge,
               alias: '95th Percentile Duration',
               where: "env = 'production'",
@@ -2362,7 +2362,7 @@ describe('External API v2 Dashboards - new format', () => {
               aggFn: 'quantile',
               level: 0.95,
               valueExpression: 'Duration',
-              metricName: 'ClickHouseAsyncMetrics_BlockWriteBytes_ram1',
+              metricName: 'AsyncMetrics_BlockWriteBytes_ram1',
               metricType: MetricsDataType.Gauge,
               alias: '95th Percentile Duration',
               where: "env = 'production'",
@@ -2653,7 +2653,7 @@ describe('External API v2 Dashboards - new format', () => {
     });
 
     it('persists seriesLimit on line and stacked_bar tiles through create and get', async () => {
-      // Regression test for HDX-4988: seriesLimit was silently dropped on
+      // Regression test: seriesLimit was silently dropped on
       // line/stacked_bar tiles. Exercises both the input-schema acceptance
       // and the internal<->external conversion round-trip.
       const lineChart: ExternalDashboardTile = {
@@ -4345,7 +4345,7 @@ describe('External API v2 Dashboards - new format', () => {
     });
 
     it('persists seriesLimit on line and stacked_bar tiles through update and get', async () => {
-      // Regression test for HDX-4988: the save path must not drop
+      // Regression test: the save path must not drop
       // seriesLimit on line/stacked_bar tiles.
       const dashboard = await createTestDashboard();
       const lineChart: ExternalDashboardTileWithId = {
@@ -4970,7 +4970,7 @@ describe('External API v2 Dashboards - new format', () => {
               aggFn: 'quantile',
               level: 0.95,
               valueExpression: 'Duration',
-              metricName: 'ClickHouseAsyncMetrics_BlockWriteBytes_ram1',
+              metricName: 'AsyncMetrics_BlockWriteBytes_ram1',
               metricType: MetricsDataType.Gauge,
               alias: '95th Percentile Duration',
               where: "env = 'production'",
@@ -6420,7 +6420,7 @@ describe('External API v2 Dashboards - new format', () => {
         );
       });
 
-      // Prometheus 3 allows UTF-8 label names, and a ClickHouse-backed source's
+      // Prometheus 3 allows UTF-8 label names, and a Couchbase-backed source's
       // tags hold whatever the collector ingested.
       it('accepts a dotted OTel-shaped label', async () => {
         const response = await sendFilters([
@@ -6530,7 +6530,7 @@ describe('External API v2 Dashboards - new format', () => {
     });
   });
 
-  describe('Number tile color (HDX-1360)', () => {
+  describe('Number tile color', () => {
     // Minimal builder number tile; callers supply color / colorRules. The
     // payload is sent through `.send()` (untyped) so negative tests can post
     // intentionally invalid values without tripping the compile-time schema.
@@ -6933,7 +6933,7 @@ describe('External API v2 Dashboards - new format', () => {
     });
   });
 
-  describe('Number tile background chart (HDX-1360)', () => {
+  describe('Number tile background chart', () => {
     // Minimal builder number tile; callers supply backgroundChart. The payload
     // is sent through `.send()` (untyped) so negative tests can post
     // intentionally invalid values without tripping the compile-time schema.

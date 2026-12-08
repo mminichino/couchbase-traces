@@ -1,6 +1,4 @@
-// Ported from upstream clickhouse/__tests__/nodeAttribution.test.ts. The
-// ClickHouse client stamped `log_comment` and `query_id`; here the same
-// attribution becomes the SQL++ `clientContextId` and a trailing comment on
+// The attribution becomes the SQL++ `clientContextId` and a trailing comment on
 // the statement, which `system:completed_requests` records.
 import { EventEmitter } from 'node:events';
 

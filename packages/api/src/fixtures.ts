@@ -494,7 +494,7 @@ export const bulkInsertLogs = async (
 // field drops the key from the JSONEachRow payload, and legacy store falls back
 // to the column default — an empty Map(LowCardinality(String), String) — so
 // the on-disk row is byte-identical to today's behaviour. New tests that need
-// to exercise the cross-scope attribute hashing (see HDX-4466) can opt in by
+// to exercise the cross-scope attribute hashing can opt in by
 // passing one or both maps explicitly.
 type NumberMetricPoint = {
   MetricName: string;

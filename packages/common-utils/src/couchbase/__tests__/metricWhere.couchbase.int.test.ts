@@ -3,7 +3,7 @@
  * (SQL by default, or Lucene), `filters`, and aggConditions in the source
  * CTE, as upstream renderMetricWhere does, and an unaliased Sum select
  * returns a `Value` column. Ports upstream
- * api/src/clickhouse/__tests__/renderChartConfig.int.test.ts "ignores other
+ * the upstream renderChartConfig integration test "ignores other
  * metrics, filtered attribute series, and points outside the requested
  * range", "excludes lower-scale filtered series and unrelated metrics
  * before choosing the normalized scale", and "sum values as without rate

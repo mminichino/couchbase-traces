@@ -314,13 +314,13 @@ describe('redactSecrets', () => {
       expect(out).not.toContain('hunter2');
     });
 
-    it('redacts user:pass in mysql, redis, amqp, kafka, clickhouse', () => {
+    it('redacts user:pass in mysql, redis, amqp, kafka, couchbase', () => {
       const cases = [
         ['mysql://app:hunter2@db.local/orders', 'mysql'],
         ['rediss://default:hunter2@cache.local:6379/0', 'rediss'],
         ['amqps://app:hunter2@rabbit.local:5671/vh', 'amqps'],
         ['kafka://app:hunter2@broker.local:9092/topic', 'kafka'],
-        ['clickhouse://default:hunter2@ch.local:9000/default', 'clickhouse'],
+        ['couchbase://default:hunter2@cb.local:11210/default', 'couchbase'],
       ];
       for (const [input, scheme] of cases) {
         const out = redactSecrets(input);

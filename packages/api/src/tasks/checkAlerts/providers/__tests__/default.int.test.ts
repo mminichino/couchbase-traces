@@ -210,7 +210,7 @@ describe('DefaultAlertProvider', () => {
         expect(alertSource!.name).toBe('Test Source');
         expect(alertSource!.kind).toBe('log');
         expect(alertSource!.team).toBeDefined();
-        // The fixture's bucket (upstream: the ClickHouse database it seeded).
+        // The fixture's bucket.
         expect(alertSource!.from?.databaseName).toBe('otel');
         expect(alertSource!.from?.tableName).toBe('logs');
         expect(alertSource!.timestampValueExpression).toBe('timestamp');

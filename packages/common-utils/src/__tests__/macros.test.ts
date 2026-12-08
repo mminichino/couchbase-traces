@@ -464,7 +464,7 @@ describe('replaceMacros with variables', () => {
 
     it('escapes a regex reference for the SQL literal it sits in', () => {
       // Raw SQL and the chart builder share one substitution path, so both get
-      // a pattern ClickHouse's literal parser hands to the regex engine intact.
+      // a pattern the literal parser hands to the regex engine intact.
       expect(
         replaceMacros({
           sqlTemplate: "WHERE match(msg, '${service:regex}')",

@@ -4,7 +4,7 @@
 // rendering recharts in jsdom (which struggles with sized SVG
 // containers). Covers the regression flagged in the deep review on
 // #2362 where a semantic-hex `lineData[].color` (e.g. the output of
-// `getChartColorInfo()` on HyperDX) would not have a matching gradient
+// `getChartColorInfo()`) would not have a matching gradient
 // def after the `COLORS` palette was unified to Observable 10.
 import {
   DisplayType,
@@ -804,7 +804,7 @@ describe('collectMemoChartGradientHexes', () => {
   });
 
   it('unions in semantic hexes that lineData[].color introduces', () => {
-    // `#00c28a` is HyperDX brand green — historically returned by
+    // `#00c28a` is the former brand green — historically returned by
     // `getChartColorInfo()` for info-level series. After unifying
     // `COLORS` to Observable 10 it is no longer in the categorical
     // palette, so the gradient def must come from the lineData union.

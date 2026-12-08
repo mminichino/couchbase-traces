@@ -25,7 +25,7 @@
  *      - LogAttributes['requestId']   — Map key (ColumnIdentifier=LogAttributes)
  *
  * JSON columns are tested on the dashboard only: JSON nested-path facets are
- * disabled on the search page (HDX-2480), so they don't surface in the sidebar.
+ * disabled on the search page, so they don't surface in the sidebar.
  *
  * Search tests verify the sidebar facets resolve and include/exclude correctly.
  * Dashboard tests verify a Number tile (count) filters to 1 / back to 3, both
@@ -49,7 +49,7 @@ import { expectFiltersParam, rawFiltersParam } from '../utils/filters-param';
 const [ROW1, ROW2, ROW3] = INTERESTING_FILTER_KEYS_ROWS;
 const [MV_ROW1, MV_ROW2, MV_ROW3] = METADATA_MV_ROWS;
 
-// Re-running a ClickHouse query after a filter change (and the table/tile
+// Re-running a query after a filter change (and the table/tile
 // re-render) can take noticeably longer than Playwright's 5s assertion default
 // on slow CI runners. Give count/value assertions extra headroom.
 const QUERY_TIMEOUT = 20_000;
@@ -136,8 +136,8 @@ const SCENARIOS: readonly Scenario[] = [
         values: [ROW1.mapHyphenValue, ROW2.mapHyphenValue, ROW3.mapHyphenValue],
       },
       // NOTE: A JSON column (e.g. `JSON-Attributes`) is intentionally NOT covered
-      // here — JSON nested-path facets are disabled on the search page (HDX-2480:
-      // getAllFields skips JSON columns), so they never surface in the sidebar. The
+      // here — JSON nested-path facets are disabled on the search page (getAllFields skips JSON
+      // columns), so they never surface in the sidebar. The
       // JSON hyphen-name + hyphen-key case is exercised on the dashboard instead
       // (see JsonHyphenFilter below).
     ],
@@ -162,7 +162,7 @@ const SCENARIOS: readonly Scenario[] = [
       },
       {
         name: 'ClusterFilter',
-        // A flat column whose name contains dots is ambiguous verbatim (ClickHouse
+        // A flat column whose name contains dots is ambiguous verbatim (the server
         // parses `a.b.c` as nested access), so the raw form is expected to fail —
         // dashboard expressions are never auto-quoted. Only the explicitly-quoted
         // form works. (Search differs: the facet UI owns the key, so it is quoted

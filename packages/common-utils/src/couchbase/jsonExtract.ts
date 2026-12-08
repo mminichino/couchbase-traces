@@ -1,7 +1,7 @@
 import { quoteIdent } from '@/couchbase/sqlpp';
 
 /**
- * ClickHouse `JSONExtract{String,Float,Int,Bool}(json, 'k1', 'k2', …)` reads a
+ * `JSONExtract{String,Float,Int,Bool}(json, 'k1', 'k2', …)` reads a
  * path of keys (each argument is one level, dots included) from a JSON string
  * and yields the type's default on a miss. "Add to Filters" on parsed JSON
  * builds these keys (`JSONExtractString(Body, 'app.user.currency')`).
@@ -73,7 +73,7 @@ function splitArgs(
   return undefined;
 }
 
-/** A single-quoted ClickHouse string literal's value, else undefined. */
+/** A single-quoted string literal's value, else undefined. */
 function stringLiteral(arg: string): string | undefined {
   if (!/^'.*'$/s.test(arg)) return undefined;
   return arg.slice(1, -1).replace(/\\'/g, "'").replace(/''/g, "'");

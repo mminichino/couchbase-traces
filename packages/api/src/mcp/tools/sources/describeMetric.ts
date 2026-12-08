@@ -59,7 +59,7 @@ const MAX_ATTR_VALUES = 10;
 const MAX_ATTR_KEYS_TO_SAMPLE = 12;
 
 // Per-kind aggregation guidance baked into the response so the agent can
-// build a valid clickstack_timeseries / clickstack_table call without
+// build a valid cbt_timeseries / cbt_table call without
 // re-reading the schemas.
 const KIND_USAGE: Record<DiscoverableMetricKind, string> = {
   gauge:
@@ -563,7 +563,7 @@ async function describeMetricImpl(
   // Heuristic "no data in this kind" hint: when neither attribute keys,
   // unit, nor description came back, the (metric, kind) pair likely has
   // no data in the requested window. The agent's recourse is to widen
-  // startTime/endTime or double-check the kind via clickstack_list_metrics.
+  // startTime/endTime or double-check the kind via cbt_list_metrics.
   // Suppressed when any discovery stage failed — an empty attributeKeys
   // can't be trusted as "no data" then.
   const noSignal =
@@ -575,8 +575,8 @@ async function describeMetricImpl(
   const makeNextStepsQuery = () => {
     if (kind === 'summary') {
       // Summary metrics have no renderer support, so the next step is
-      // clickstack_sql rather than a builder-tool example.
-      // clickstack_sql runs with no source context, so qualify the table
+      // cbt_sql rather than a builder-tool example.
+      // cbt_sql runs with no source context, so qualify the table
       // with the source's database — a bare table name would resolve
       // against the connection user's default database.
       const qualifiedTable = databaseName

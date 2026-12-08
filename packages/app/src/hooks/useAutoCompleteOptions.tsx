@@ -46,7 +46,7 @@ function chartConfigFromTableConnection(
 //
 // Exported separately so a regression in `useAutoCompleteOptions`'s Map
 // derivation trips a unit test: dropping or breaking this filter would
-// silently re-introduce the array-index emission HDX-4369 fixed.
+// silently re-introduce the array-index emission fixed.
 export function deriveMapColumnsFromFields(
   fields: readonly Field[] | undefined,
 ): string[] {
@@ -280,7 +280,7 @@ export function useAutoCompleteOptions(
 
   // Map columns from the field list, so a path like `['LogAttributes', '1']`
   // on a Map(String, ...) renders as `LogAttributes['1']` instead of the
-  // illegal array `LogAttributes[2]`. HDX-4369.
+  // illegal array `LogAttributes[2]`.
   const mapColumns = useMemo(
     () => deriveMapColumnsFromFields(fields),
     [fields],

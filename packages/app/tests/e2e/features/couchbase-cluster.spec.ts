@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// Runs from Phase 7's Couchbase e2e mode. ClickHouse modes exclude @couchbase.
+// Runs from Phase 7's Couchbase e2e mode.
 test.describe('Couchbase cluster', { tag: '@couchbase' }, () => {
   test('shows queries, infrastructure, and status', async ({ page }) => {
     await page.goto('/cluster');

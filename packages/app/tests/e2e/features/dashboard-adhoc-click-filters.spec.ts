@@ -486,7 +486,7 @@ test.describe(
           chartName: 'Logs',
           sourceName: INTERESTING_FILTER_KEYS_SOURCE_NAME,
           // SQL++ reserves `key`; quote that path segment. Alias keeps the
-          // ad hoc filter expression matching the ClickHouse-era column name.
+          // ad hoc filter expression matching the original column name.
           select:
             'Timestamp, ResourceAttributes, ResourceAttributesJSON.`key`.subKey.subSubKey AS `ResourceAttributesJSON.key.subKey.subSubKey`, `service-name`',
         });

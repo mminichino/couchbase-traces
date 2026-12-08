@@ -48,7 +48,7 @@ export function buildInterestingFilterKeyDocs(seedRef: number): Doc[] {
 }
 
 /**
- * Upstream places these rows (seedRef - (i + 1)s) in a ClickHouse table whose
+ * These rows (seedRef - (i + 1)s) go in a table whose
  * facets come from 15-minute rollup MVs. Couchbase has no rollups (facets read
  * the base collection), so only the base rows are seeded; SeverityText is
  * empty, as upstream's insert leaves it at the column default.

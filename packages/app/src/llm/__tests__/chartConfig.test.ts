@@ -4,8 +4,6 @@ import {
   baseLLMChartConfig,
   buildDeltaFilterClause,
   buildScopeCondition,
-  buildTrimmedDeltaSelect,
-  DELTA_ATTRIBUTE_VALUE_MAX_LENGTH,
 } from '@/llm/dashboard/chartConfig';
 import { getLLMExpressions, LLM_COST_SQL_ALIAS } from '@/llm/lib/expressions';
 
@@ -98,31 +96,6 @@ describe('appendWhereClause', () => {
   });
 });
 
-describe('buildTrimmedDeltaSelect', () => {
-  it('trims oversized attribute values on plain Map columns', () => {
-    expect(buildTrimmedDeltaSelect(TRACE_SOURCE, [])).toBe(
-      '* EXCEPT (SpanAttributes), ' +
-        `mapFilter((k, v) -> length(v) <= ${DELTA_ATTRIBUTE_VALUE_MAX_LENGTH}, SpanAttributes) AS SpanAttributes`,
-    );
-  });
-
-  it('falls back to * for JSON-typed attribute columns', () => {
-    expect(buildTrimmedDeltaSelect(TRACE_SOURCE, ['SpanAttributes'])).toBe('*');
-  });
-
-  it('falls back to * when the attribute field is a derived expression', () => {
-    const source = {
-      ...TRACE_SOURCE,
-      eventAttributesExpression: "mapConcat(SpanAttributes, map('a', 'b'))",
-    };
-    expect(buildTrimmedDeltaSelect(source, [])).toBe('*');
-  });
-
-  it('falls back to * on Couchbase (no * EXCEPT or mapFilter in SQL++)', () => {
-    expect(buildTrimmedDeltaSelect(TRACE_SOURCE, [], 'couchbase')).toBe('*');
-  });
-});
-
 describe('baseLLMChartConfig session scoping', () => {
   it('adds no session filter by default', () => {
     const config = baseLLMChartConfig(baseProps);
@@ -194,7 +167,7 @@ describe('baseLLMChartConfig user scoping', () => {
   it('binds the cost expression once as a WITH expression alias when opted in', () => {
     // The cost expression embeds the model price catalog (~70 KiB of SQL);
     // charts referencing it more than once must go through the alias or the
-    // rendered query exceeds ClickHouse's 256 KiB max_query_size.
+    // rendered query exceeds the 256 KiB query size limit.
     const config = baseLLMChartConfig({ ...baseProps, withCostAlias: true });
     expect(config.with).toEqual([
       {

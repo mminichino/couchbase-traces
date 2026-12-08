@@ -919,10 +919,10 @@ test.describe(
       });
     });
 
-    test('Trailing arrow hint appears on row hover and navigates to the action URL (HDX-4405)', async ({
+    test('Trailing arrow hint appears on row hover and navigates to the action URL', async ({
       page,
     }) => {
-      // Pivot of the original HDX-4405 regression test: the row-click hint
+      // Pivot of the original regression test: the row-click hint
       // is now an anchored Mantine Tooltip wrapping a trailing arrow-up-right
       // icon in the last cell, rather than a Tooltip.Floating that tracks the
       // cursor. The arrow is hidden until the row is hovered and the

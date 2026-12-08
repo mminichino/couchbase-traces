@@ -11,7 +11,7 @@ import logger from '@/utils/logger';
 import { metricKindColumns, metricRows } from './metricTable';
 
 // Max MetricName values returned per metric kind by the starter sample.
-// clickstack_list_metrics provides paginated discovery beyond this cap.
+// cbt_list_metrics provides paginated discovery beyond this cap.
 const MAX_METRIC_NAMES_PER_KIND = 20;
 
 /**

@@ -19,7 +19,7 @@ import { TEST_COUCHBASE_CONNECTION } from '@/testCouchbaseConnection';
 // AsyncLocalStorage scope, and a query issued deep inside the route handler
 // still reads it. If that scope is lost, queries fall back to cbt-unknown-*.
 //
-// Ported from upstream's ClickHouse `system.query_log` suite (D29). The tag
+// Covers the query-attribution tag (D29). The tag
 // travels as the SQL++ client_context_id (upstream `query_id`) and a trailing
 // block comment on the statement (upstream `log_comment`), both kept by
 // `system:completed_requests`. Upstream's three cases ran over PromQL routes,

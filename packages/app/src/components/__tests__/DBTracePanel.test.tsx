@@ -58,7 +58,7 @@ jest.mock('../DBRowDataPanel', () => ({
 
 // Stands in for the real overview panel but still consumes the (real)
 // RowSidePanelContext, so the tests below can observe the source-aware
-// context SpanDetailPanel derives for the selected event (HDX-5040).
+// context SpanDetailPanel derives for the selected event.
 jest.mock('../DBRowOverviewPanel', () => ({
   RowOverviewPanel: () => {
     const ReactActual = jest.requireActual('react');

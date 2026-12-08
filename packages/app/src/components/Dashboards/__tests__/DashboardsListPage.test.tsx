@@ -85,8 +85,8 @@ jest.mock('@/connection', () => ({
     data: [
       {
         id: '65f0c0c0c0c0c0c0c0c0c0c0',
-        name: 'Local ClickHouse',
-        kind: 'clickhouse',
+        name: 'Local Couchbase',
+        kind: 'couchbase',
         host: 'http://localhost:8123',
         username: 'default',
       },

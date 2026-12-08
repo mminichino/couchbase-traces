@@ -11,7 +11,7 @@ import {
 } from '../utils/constants';
 import { setTeamFlag } from '../utils/db-helpers';
 
-// Couchbase connections replace ClickHouse's Database / Table pickers with
+// Couchbase connections replace Database / Table pickers with
 // Bucket / Scope / Collection inputs and a timestamp format
 // (CouchbaseSourceFields).
 const COMMON_FIELDS = [

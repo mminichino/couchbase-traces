@@ -3,7 +3,7 @@
  * The rest of the session seed uses the legacy SDK's `rum.sessionId`.
  *
  * Couchbase port: the same rows as upstream's generators, built as documents
- * (D15) instead of ClickHouse VALUES tuples.
+ * (D15) instead of VALUES tuples.
  */
 
 export type SeedRow = Record<string, unknown>;

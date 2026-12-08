@@ -3,8 +3,8 @@
  * runner (bin/cbt, the dev scripts, the e2e web server).
  *
  * It calls @couchbase-traces/otel-node's init() with the key from CBT_API_KEY.
- * decideSelfTelemetry keeps the old HyperDX SDK's key handling and start
- * condition, shared with the Next.js server.
+ * decideSelfTelemetry holds the key handling and start condition shared with
+ * the Next.js server.
  *
  * It imports nothing from the app, and from common-utils only a module without
  * dependencies: modules loaded before init() are not instrumented.

@@ -65,7 +65,7 @@ describe('flattenedKeyToSqlExpression', () => {
     ).toBe("Events.Attributes[1]['message.type']");
   });
 
-  it('increments the array index from 0-based JS to 1-based ClickHouse', () => {
+  it('increments the array index from 0-based JS to 1-based', () => {
     expect(
       flattenedKeyToSqlExpression('Events.Attributes[4].key', traceColumnMeta),
     ).toBe("Events.Attributes[5]['key']");

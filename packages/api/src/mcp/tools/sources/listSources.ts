@@ -37,7 +37,7 @@ import { sampleMetricNamesWithLookback } from './metricNames';
 const METRIC_PREVIEW_TIMEOUT_MS = 3_000;
 
 // Max metric names shown per kind in the lightweight catalog preview.
-// clickstack_describe_source / clickstack_list_metrics list more.
+// cbt_describe_source / cbt_list_metrics list more.
 const MAX_PREVIEW_NAMES_PER_KIND = 10;
 
 // Max concurrent legacy store sampling queries during preview collection.
@@ -118,7 +118,7 @@ async function attachMetricNamePreviews({
 
   // Only sample kinds the query renderer supports: metricsUsage tells
   // the agent everything in the preview is queryable via
-  // clickstack_timeseries / clickstack_table, and summary metrics are not.
+  // cbt_timeseries / cbt_table, and summary metrics are not.
   const queryableKinds = new Set<string>(QUERYABLE_METRIC_KINDS);
 
   const tasks: Array<(signal: AbortSignal) => Promise<void>> = [];
@@ -251,7 +251,7 @@ export function registerListSources({
           timestampColumn: s.timestampValueExpression,
         };
 
-        // For clickstack_sql's FROM, so each part is quoted when it needs to
+        // For cbt_sql's FROM, so each part is quoted when it needs to
         // be. An unqualified name only resolves in the connection's default
         // database. Metric sources query the tables in metricTables, even
         // when from.tableName is set, so they get the database instead.

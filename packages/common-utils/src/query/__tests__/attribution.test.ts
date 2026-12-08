@@ -1,4 +1,3 @@
-// Ported from upstream clickhouse/__tests__/attribution.test.ts.
 import {
   buildLogComment,
   buildQueryId,

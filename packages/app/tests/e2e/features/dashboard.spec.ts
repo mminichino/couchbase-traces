@@ -2294,7 +2294,7 @@ test.describe('Dashboard', { tag: ['@dashboard'] }, () => {
 
         await test.step('Sample Matched Events lists the rows the macro matches', async () => {
           // The agg condition moves out of `select` into this preview's
-          // `filters`, so an unexpanded macro would reach ClickHouse verbatim
+          // `filters`, so an unexpanded macro would reach the server verbatim
           // and error instead of listing rows.
           await dashboardPage.chartEditor.openSampleMatchedEvents();
           const sampleEvents = dashboardPage.page.getByTestId(
@@ -2396,7 +2396,7 @@ test.describe('Dashboard', { tag: ['@dashboard'] }, () => {
         await test.step('Following the link searches on the expanded predicate', async () => {
           // The href assertion above only proves what was written. Following it
           // is what proves the expansion is SQL the search page can actually
-          // run — an unexpanded `$__filter(...)` reaches ClickHouse verbatim
+          // run — an unexpanded `$__filter(...)` reaches the server verbatim
           // and errors, because the destination has no variable machinery.
           const popupPromise = dashboardPage.page.waitForEvent('popup');
           await link.click();
@@ -2503,7 +2503,7 @@ test.describe('Dashboard', { tag: ['@dashboard'] }, () => {
             ]),
           );
           // A builder input only expands the variable macros; the raw SQL ones
-          // would reach ClickHouse verbatim.
+          // would reach the server verbatim.
           expect(labels).not.toContain('$__timeFilter');
           expect(labels).not.toContain('$__sourceTable');
         });
@@ -3180,7 +3180,7 @@ test.describe('Dashboard', { tag: ['@dashboard'] }, () => {
   );
 
   test.describe(
-    'Metric formulas (HDX-5080)',
+    'Metric formulas',
     { tag: ['@full-stack', '@dashboard'] },
     () => {
       test.beforeEach(async () => {

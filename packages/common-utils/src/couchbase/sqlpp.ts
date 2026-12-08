@@ -162,8 +162,7 @@ export function concatSqlPP(sep: string, ...parts: (SqlPP | SqlPP[])[]): SqlPP {
  * Rename the parameters of separately rendered SQL++ fragments so no two
  * share a name. Every render numbers from `$p0`; a caller that splices
  * several renders into one statement and merges their params objects would
- * otherwise bind one fragment's values into another (the ClickHouse
- * counterpart names params by value hash, so it never collides).
+ * otherwise bind one fragment's values into another.
  */
 type SqlFragLike = { sql: string; params: Record<string, unknown> };
 

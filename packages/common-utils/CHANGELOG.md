@@ -29,10 +29,10 @@
 
 ### Patch Changes
 
-- Rename ClickHouse-prefixed key expression helpers (`toQuotedKeyExpression`,
-  `toKeyExpression`, `cleanKeyExpression`) and internal `__hdx_*` prefixes to
-  `__cbt_*`, drop legacy ClickHouse connection schema fields, fold
-  duplicate-code clones, and lower ESLint `--max-warnings` cap to `79`.
+- Rename key expression helpers (`toQuotedKeyExpression`, `toKeyExpression`,
+  `cleanKeyExpression`) and internal key prefixes to `__cbt_*`, drop legacy
+  connection schema fields, fold duplicate-code clones, and lower ESLint
+  `--max-warnings` cap to `79`.
 
 ## 1.1.3
 

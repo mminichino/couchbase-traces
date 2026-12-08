@@ -1,5 +1,5 @@
 /**
- * Serverless-friendly entrypoint for the HyperDX API.
+ * Serverless-friendly entrypoint for the Couchbase Traces API.
  *
  * This module exposes the existing Express application from `./api-app` as a
  * stateless `(req, res) => Promise<void>` handler suitable for Vercel

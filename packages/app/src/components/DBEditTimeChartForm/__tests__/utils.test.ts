@@ -45,7 +45,7 @@ const builderConfig: ChartConfigWithDateRange = {
   where: '',
   whereLanguage: 'sql',
   timestampValueExpression: 'Timestamp',
-  connection: 'clickhouse',
+  connection: 'test-conn',
   dateRange,
   granularity: 'auto',
 } as ChartConfigWithDateRange;
@@ -53,7 +53,7 @@ const builderConfig: ChartConfigWithDateRange = {
 const rawSqlConfig = {
   configType: 'sql' as const,
   sqlTemplate: 'SELECT count() FROM logs',
-  connection: 'clickhouse',
+  connection: 'test-conn',
   dateRange,
 } as ChartConfigWithDateRange;
 
@@ -62,7 +62,7 @@ const logSource = {
   id: 'log-source',
   name: 'Logs',
   from: { databaseName: 'default', tableName: 'logs' },
-  connection: 'clickhouse',
+  connection: 'test-conn',
   timestampValueExpression: 'Timestamp',
   defaultTableSelectExpression: '*',
 } as TSource;
@@ -73,7 +73,7 @@ const metricSource = {
   id: 'metric-source',
   name: 'Metrics',
   from: { databaseName: 'default', tableName: '' },
-  connection: 'clickhouse',
+  connection: 'test-conn',
   timestampValueExpression: 'Timestamp',
   metricTables: {
     gauge: 'metrics.gauge',
@@ -102,7 +102,7 @@ const rawSqlSavedChartConfig: SavedChartConfig = {
   configType: 'sql' as const,
   name: 'SQL Chart',
   sqlTemplate: 'SELECT count() FROM logs',
-  connection: 'clickhouse',
+  connection: 'test-conn',
 } as SavedChartConfig;
 
 // ---------------------------------------------------------------------------
@@ -315,7 +315,7 @@ describe('resolveTilePreviewFilters', () => {
   const rawSqlWithFiltersMacro: ChartConfigWithDateRange = {
     configType: 'sql',
     sqlTemplate: 'SELECT count() FROM logs WHERE $__filters',
-    connection: 'clickhouse',
+    connection: 'test-conn',
     dateRange,
   };
 
@@ -713,7 +713,7 @@ describe('buildChartConfigForExplanations', () => {
         id: 'metric-source',
         name: 'Metrics',
         from: { databaseName: 'default', tableName: '' },
-        connection: 'clickhouse',
+        connection: 'test-conn',
         timestampValueExpression: 'Timestamp',
         resourceAttributesExpression: 'ResourceAttributes',
         metricTables: {
@@ -783,7 +783,7 @@ describe('buildGroupByConnectionProps', () => {
   const tableConnection = {
     databaseName: 'default',
     tableName: 'logs',
-    connectionId: 'clickhouse',
+    connectionId: 'test-conn',
   };
 
   it('falls back to the source tableConnection for non-metric sources', () => {
@@ -816,13 +816,13 @@ describe('buildGroupByConnectionProps', () => {
       {
         databaseName: 'default',
         tableName: 'metrics.gauge',
-        connectionId: 'clickhouse',
+        connectionId: 'test-conn',
         metricName: 'cpu',
       },
       {
         databaseName: 'default',
         tableName: 'metrics.sum',
-        connectionId: 'clickhouse',
+        connectionId: 'test-conn',
         metricName: 'requests',
       },
     ]);

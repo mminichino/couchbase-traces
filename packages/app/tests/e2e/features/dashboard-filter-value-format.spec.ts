@@ -6,7 +6,7 @@
  *   variable-keyed:                  { type: 'variable', name: 'svc', values: ['a'] }
  *
  * A variable-enabled filter reads both and writes the variable-keyed form. These
- * tests pin the round trip through the real URL and the real ClickHouse query:
+ * tests pin the round trip through the real URL and the real query:
  * back-compat on read, migration on write, independence of two filters that
  * share an expression, and verbatim escaping.
  *

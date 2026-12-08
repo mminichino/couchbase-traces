@@ -8,9 +8,6 @@ import { useJsonColumns } from '@/hooks/useMetadata';
 jest.mock('../useMetadata', () => ({
   useJsonColumns: jest.fn(),
 }));
-jest.mock('@/couchbase/connection', () => ({
-  useConnectionKind: jest.fn().mockReturnValue('clickhouse'),
-}));
 
 describe('useFieldExpressionGenerator', () => {
   const mockSource = {
@@ -68,7 +65,7 @@ describe('useFieldExpressionGenerator', () => {
       'Body',
       'error.message',
     );
-    expect(expression).toBe('toString(`Body`.`error`.`message`)');
+    expect(expression).toBe('TOSTRING(`Body`.`error.message`)');
   });
 
   it('should generate JSON column expression with custom convertFn', () => {
@@ -88,10 +85,10 @@ describe('useFieldExpressionGenerator', () => {
       'count',
       'toInt64',
     );
-    expect(expression).toBe('toInt64(`Body`.`count`)');
+    expect(expression).toBe('TRUNC(TONUMBER(`Body`.`count`))');
   });
 
-  it('should generate Map column expression with bracket notation', () => {
+  it('should generate the same field access for Map-like columns', () => {
     jest.mocked(useJsonColumns).mockReturnValue({
       data: ['Body', 'Metadata'],
       isLoading: false,
@@ -107,7 +104,7 @@ describe('useFieldExpressionGenerator', () => {
       'ResourceAttributes',
       'service.name',
     );
-    expect(expression).toBe("`ResourceAttributes`['service.name']");
+    expect(expression).toBe('TOSTRING(`ResourceAttributes`.`service.name`)');
   });
 
   it('should handle mixed JSON and Map columns correctly', () => {
@@ -120,16 +117,16 @@ describe('useFieldExpressionGenerator', () => {
       useFieldExpressionGenerator(mockSource),
     );
 
-    // JSON column should use SqlString.format
+    // JSON column
     const jsonExpression = result.current.getFieldExpression!('Body', 'key1');
-    expect(jsonExpression).toBe('toString(`Body`.`key1`)');
+    expect(jsonExpression).toBe('TOSTRING(`Body`.`key1`)');
 
-    // Map column should use bracket notation
+    // Non-JSON columns use the same quoted access
     const mapExpression = result.current.getFieldExpression!(
       'ResourceAttributes',
       'key2',
     );
-    expect(mapExpression).toBe("`ResourceAttributes`['key2']");
+    expect(mapExpression).toBe('TOSTRING(`ResourceAttributes`.`key2`)');
   });
 
   it('should handle empty jsonColumns array', () => {
@@ -144,12 +141,12 @@ describe('useFieldExpressionGenerator', () => {
 
     expect(result.current.getFieldExpression).toBeDefined();
 
-    // All columns should be treated as Map columns
+    // All columns use the same quoted access
     const expression = result.current.getFieldExpression!(
       'ResourceAttributes',
       'service.name',
     );
-    expect(expression).toBe("`ResourceAttributes`['service.name']");
+    expect(expression).toBe('TOSTRING(`ResourceAttributes`.`service.name`)');
   });
 
   it('should pass correct tableConnection to useJsonColumns', () => {
@@ -182,13 +179,13 @@ describe('useFieldExpressionGenerator', () => {
       'Body',
       "user's key",
     );
-    expect(jsonExpression).toBe("toString(`Body`.`user's key`)");
+    expect(jsonExpression).toBe("TOSTRING(`Body`.`user's key`)");
 
-    // Map column with special characters - bracket notation handles it
+    // Non-JSON column with special characters
     const mapExpression = result.current.getFieldExpression!(
       'ResourceAttributes',
       "user's key",
     );
-    expect(mapExpression).toBe("`ResourceAttributes`['user\\'s key']");
+    expect(mapExpression).toBe("TOSTRING(`ResourceAttributes`.`user's key`)");
   });
 });

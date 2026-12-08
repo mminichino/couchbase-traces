@@ -199,13 +199,13 @@ const BARE_ALIAS = /^(.*\S)\s+AS\s+([A-Za-z_][A-Za-z0-9_]*)$/is;
 function stringSelectList(list: string): string {
   return splitAndTrimWithBracket(list)
     .map(item => {
-      // ClickHouse quotes identifiers with `"`; SQL++ reads `"x"` as a string.
+      // Builder input quotes identifiers with `"`; SQL++ reads `"x"` as a string.
       const dq = DOUBLE_QUOTED_ALIAS.exec(item);
       if (dq) {
         return `${rewriteMapSubscripts(dq[1])} AS ${quoteIdent(dq[2])}`;
       }
       // A bare alias may be a SQL++ reserved word (`SeverityText as level`)
-      // that ClickHouse accepts unquoted.
+      // that builder input leaves unquoted.
       const bare = BARE_ALIAS.exec(item);
       if (bare && SQLPP_RESERVED_WORDS.has(bare[2].toUpperCase())) {
         return `${rewriteMapSubscripts(bare[1])} AS ${quoteIdent(bare[2])}`;
@@ -214,8 +214,8 @@ function stringSelectList(list: string): string {
       if (item.includes('`') || /\s+as\s+\S+$/i.test(item)) {
         return expr;
       }
-      // SQL++ names an unaliased computed item `$1`, `$2`, …; ClickHouse
-      // names it by its text, which the results table looks cells up by.
+      // SQL++ names an unaliased computed item `$1`, `$2`, …; the results table
+      // looks cells up by the item's text.
       if (expr === item && /^(\*|[A-Za-z_][\w.]*(\.\*)?)$/.test(item)) {
         return expr;
       }

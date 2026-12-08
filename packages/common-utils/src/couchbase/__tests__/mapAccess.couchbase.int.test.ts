@@ -1,5 +1,5 @@
 /**
- * D9: builder charts that read ClickHouse-style map keys
+ * D9: builder charts that read subscript-style map keys
  * (`SpanAttributes['http.route']`) against a live cluster. SQL++ reads
  * `obj['k']` as an array index, so before the fix these tiles came back as one
  * empty group and filters matched nothing.

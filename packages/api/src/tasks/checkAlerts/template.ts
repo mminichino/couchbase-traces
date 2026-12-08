@@ -192,7 +192,7 @@ const describeSourceQuery = (
 
 // Mappings for the enriched webhook template variables. These turn internal
 // enums into stable, consumer-friendly strings a receiver can branch on
-// without knowing HyperDX's internals. Exported so the "Send test" sample
+// without knowing the product's internals. Exported so the "Send test" sample
 // payload indexes them rather than restating the strings.
 export const ALERT_STATUS_BY_STATE: Record<AlertState, string> = {
   [AlertState.ALERT]: 'firing',

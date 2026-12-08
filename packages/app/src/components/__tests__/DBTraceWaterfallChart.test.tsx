@@ -765,7 +765,7 @@ describe('DBTraceWaterfallChartContainer', () => {
           CBTEventType: 'span' as const,
           type: 'trace',
           SpanAttributes: {
-            'http.url': 'https://example-api.clickhouse.com/users',
+            'http.url': 'https://example-api.example.com/users',
             'http.method': 'GET',
             'http.status_code': 200,
           },
@@ -783,11 +783,11 @@ describe('DBTraceWaterfallChartContainer', () => {
 
     expect(MockTimelineChart.latestProps.rows[0]).toBeTruthy();
     expect(
-      screen.getByText('http span https://example-api.clickhouse.com/users'),
+      screen.getByText('http span https://example-api.example.com/users'),
     ).toBeInTheDocument();
   });
 
-  const apiUrl = 'https://example-api.clickhouse.com/users?id=1';
+  const apiUrl = 'https://example-api.example.com/users?id=1';
   it.each([
     [{ 'url.full': apiUrl }, `test span ${apiUrl}`],
     // An RPC span is named after its method, which the URL repeats.

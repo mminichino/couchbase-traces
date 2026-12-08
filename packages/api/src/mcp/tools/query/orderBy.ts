@@ -7,7 +7,7 @@ import { MCP_AGG_FN_OPTIONS } from './schemas';
  *
  * SQL++ has no positional ORDER BY (`ORDER BY 1` sorts by the constant 1) and
  * reads `"x"` as a string literal, so both silently leave rows unsorted. It
- * also cannot sort by ClickHouse calls such as `count()` or
+ * also cannot sort by calls such as `count()` or
  * `quantile(0.99)(x)`. Every select item has an output name in SQL++ (its
  * alias, or the upstream-shaped name the renderer gives an unaliased
  * aggregate, e.g. `count()`), and ORDER BY can reference that name in

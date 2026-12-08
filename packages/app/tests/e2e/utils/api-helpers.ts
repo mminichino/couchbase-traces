@@ -1,7 +1,7 @@
 /**
  * API Helper utilities for E2E tests
  *
- * Provides common functions for interacting with the HyperDX API
+ * Provides common functions for interacting with the app API
  * in end-to-end tests, including authentication and resource access.
  */
 import { Page } from '@playwright/test';

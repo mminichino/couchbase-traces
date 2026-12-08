@@ -29,7 +29,7 @@ const baseArgs = {
   nBuckets: N_BUCKETS,
 };
 
-// UInt64 counts are returned as strings by ClickHouse
+// UInt64 counts are returned as strings by the server
 const row = (ts: string, xBucket: number, count: string) => ({
   __cbt_time_bucket: ts,
   x_bucket: xBucket,

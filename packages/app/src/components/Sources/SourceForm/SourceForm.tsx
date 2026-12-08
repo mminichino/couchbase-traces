@@ -388,7 +388,6 @@ export function TableSourceForm({
 
       // eslint-disable-next-line no-console
       console.debug(
-        // HDX-3148
         `[${eventName}] SourceForm validation error`,
         JSON.stringify(errors),
       );
@@ -399,7 +398,6 @@ export function TableSourceForm({
         setError(errorPath as any, { ...err });
 
         const message =
-          // HDX-3148
           err.message === 'Required'
             ? `${errorPath}: ${err.message}`
             : err.message;

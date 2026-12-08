@@ -14,10 +14,10 @@ import { TEST_COUCHBASE_CONNECTION } from '@/testCouchbaseConnection';
 
 import { callTool, createTestClient, getFirstText } from './mcpTestUtils';
 
-// Upstream creates a ClickHouse database; a Couchbase bucket needs RAM quota
-// the CI cluster does not have, so the fixture is a scope of the telemetry
-// bucket (database = bucket, table = scope.collection). Upstream's
-// events_view is a second collection: SQL++ has no views.
+// A Couchbase bucket needs RAM quota the CI cluster does not have, so the
+// fixture is a scope of the telemetry bucket (database = bucket,
+// table = scope.collection). events_view is a second collection: SQL++ has no
+// views.
 const DATABASE = DEFAULT_DATABASE;
 const SCOPE = 'mcp_describe_table_test';
 const EVENTS = `${SCOPE}.events`;
@@ -153,7 +153,7 @@ describe('cbt_describe_table', () => {
 
   // Q54: upstream reads a Distributed table's keys and indices from its local
   // table. A collection is already cluster-wide, so its own indexes are the
-  // answer and no ClickHouse-only key or engine field is reported.
+  // answer and no non-SQL++ key or engine field is reported.
   it('reads indexes from the collection itself, with no Distributed or local table', async () => {
     const result = await call({ database: DATABASE, table: EVENTS });
     expect(result.isError).toBeFalsy();

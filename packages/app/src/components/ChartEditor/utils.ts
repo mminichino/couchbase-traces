@@ -91,7 +91,7 @@ function normalizeChartConfig<
   >,
 >(config: C, source: TSource): C {
   const isMetricSource = source.kind === SourceKind.Metric;
-  // Formulas (HDX-5080) render on metric and event (log/trace) sources, and
+  // Formulas render on metric and event (log/trace) sources, and
   // only on the display types the formula query paths support (time series /
   // table / number). Strip them elsewhere so a source or display-type switch
   // can't persist a config the renderer would reject. The form state keeps
@@ -527,7 +527,7 @@ export const validateChartForm = (
     });
   }
 
-  // Validate formulas (HDX-5080) with the structured validator the query
+  // Validate formulas with the structured validator the query
   // renderer uses, so a bad expression is caught here rather than at render
   // time. Only applies where formulas survive normalization (formula-capable
   // source kind + display type).

@@ -7,6 +7,7 @@ import {
   TTraceSource,
 } from '@couchbase-traces/common-utils/dist/types';
 
+import type { SqlDialect } from './couchbase/dialectExpr';
 import type { FieldExpressionGenerator } from './hooks/useFieldExpressionGenerator';
 import {
   anySessionIdPresence,
@@ -41,12 +42,12 @@ export function buildRecordingsChartConfig({
   sessionSource,
   dateRange,
   getSessionSourceFieldExpression,
-  dialect = 'clickhouse',
+  dialect = 'couchbase',
 }: {
   sessionSource: TSessionSource;
   dateRange: [Date, Date];
   getSessionSourceFieldExpression: FieldExpressionGenerator;
-  dialect?: 'clickhouse' | 'couchbase';
+  dialect?: SqlDialect;
 }): BuilderChartConfigWithDateRange {
   const timestamp = getFirstTimestampValueExpression(
     sessionSource.timestampValueExpression,

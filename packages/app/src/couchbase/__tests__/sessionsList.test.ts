@@ -7,7 +7,7 @@ import {
 } from '@/couchbase/sessionsList';
 
 describe('couchbase sessionsList', () => {
-  it('emits SQL++ CTE merge without ClickHouse if/maxIf', () => {
+  it('emits SQL++ CTE merge without if/maxIf', () => {
     const spans = { sql: 'SELECT 1 AS sessionId', params: {} };
     const recordings = { sql: 'SELECT 2 AS sessionId', params: {} };
     const cte = buildSessionsCtesCouchbase({

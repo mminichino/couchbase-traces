@@ -49,7 +49,7 @@ describe('parseFormula', () => {
     expect(referencedIndices).toEqual([0]);
   });
 
-  it('parses the motivating HDX-4938 example: A / (A + B + C) * 100', () => {
+  it('parses the motivating example: A / (A + B + C) * 100', () => {
     const { ast, referencedIndices } = expectOk(
       parseFormula('A / (A + B + C) * 100'),
     );

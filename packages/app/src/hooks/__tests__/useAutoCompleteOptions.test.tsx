@@ -360,9 +360,9 @@ describe('tokenizeAtCursor', () => {
     },
     {
       name: 'splits two paired-quote fields on the space between them',
-      input: 'ServiceName:"clickhouse" SeverityText:"debug"',
+      input: 'ServiceName:"checkout" SeverityText:"debug"',
       expectedToken: 'SeverityText:"debug"',
-      expectedTokens: ['ServiceName:"clickhouse"', 'SeverityText:"debug"'],
+      expectedTokens: ['ServiceName:"checkout"', 'SeverityText:"debug"'],
     },
     {
       name: 'preserves escaped quotes inside a quoted region',
@@ -472,7 +472,7 @@ describe('tokenizeAtCursor', () => {
   });
 });
 
-// HDX-4369: pins the threading from "field list" -> "mapColumns" inside
+// pins the threading from "field list" -> "mapColumns" inside
 // useAutoCompleteOptions. The hook uses the derived array as the third
 // argument to mergePath when computing `searchKeys`, so a regression here
 // silently re-introduces the illegal `Map[N+1]` SQL.

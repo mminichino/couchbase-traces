@@ -22,7 +22,7 @@
 
 ### Patch Changes
 
-- Rename internal HyperDX branding comments/references to Couchbase Traces;
+- Rename internal branding comments/references to Couchbase Traces;
   lock-stepped with the product at 1.1.4.
 
 ## 1.1.3

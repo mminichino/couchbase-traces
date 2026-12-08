@@ -1599,7 +1599,7 @@ describe('dashboard router', () => {
       expect(stored?.filters?.[0]).not.toHaveProperty('expression');
     });
 
-    // Prometheus 3 allows UTF-8 label names, and a ClickHouse-backed source's
+    // Prometheus 3 allows UTF-8 label names, and a Couchbase-backed source's
     // tags map holds whatever the collector ingested.
     it('persists a dotted OTel-shaped label', async () => {
       const filter = makePromqlFilter({ label: 'k8s.pod.name' });

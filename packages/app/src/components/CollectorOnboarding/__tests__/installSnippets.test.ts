@@ -86,7 +86,7 @@ describe('buildAllSnippets > OpenCode', () => {
     // OpenCode reads MCP servers from the `mcp` key (not
     // `mcpServers` like the canonical block) and uses
     // `type: "remote"` for HTTP transport. Verified empirically
-    // against a running ClickStack instance 2026-06-04.
+    // against a running instance 2026-06-04.
     expect(parsed).toMatchObject({
       mcp: {
         [SERVER_NAME]: {

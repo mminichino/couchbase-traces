@@ -872,7 +872,7 @@ export async function isValidMetricTable({
 
   // An empty Couchbase collection has no inferable schema (INFER 7014, D4),
   // e.g. a provisioned `otel_metrics_*` collection before the collector
-  // writes. Upstream's empty ClickHouse table still carried its DDL, so treat
+  // writes. A table with no rows still carried its DDL elsewhere, so treat
   // "no schema yet" as valid rather than as a mismatch. The series table stays
   // strict: its presence gates a feature.
   if (columns.length === 0 && metricType !== 'series') {

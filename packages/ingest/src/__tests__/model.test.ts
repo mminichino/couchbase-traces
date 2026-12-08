@@ -43,16 +43,16 @@ function schemaColumns(): Map<string, Column[]> {
   };
   const out = new Map<string, Column[]>();
   for (const table of data.tables) {
-    // Inventory schema seed still uses hyperdx_sessions and __hdx_materialized_*;
-    // product collection is otel_sessions with __cbt_materialized_* fields.
-    const name =
-      table.name === 'hyperdx_sessions' ? 'otel_sessions' : table.name;
+    // The inventory seed names the sessions table and its materialized columns
+    // differently; the product collection is otel_sessions with
+    // __cbt_materialized_* fields.
+    const name = /_sessions$/.test(table.name) ? 'otel_sessions' : table.name;
     if (TABLES.has(name)) {
       out.set(
         name,
         table.columns.map(col => ({
           ...col,
-          name: col.name.replace(/^__hdx_materialized_/, '__cbt_materialized_'),
+          name: col.name.replace(/^__\w+_materialized_/, '__cbt_materialized_'),
         })),
       );
     }

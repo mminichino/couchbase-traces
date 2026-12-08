@@ -124,7 +124,7 @@ describe('D26 range end on a live cluster', () => {
       },
       metadata,
     );
-    // Counts come back as strings, the ClickHouse JSON shape.
+    // Counts come back as strings.
     expect(rows).toEqual([{ n: '3' }]);
   });
 

@@ -1,5 +1,5 @@
-import { findClickhouseOnlyConstructs } from '@couchbase-traces/common-utils/dist/couchbase/clickhouseOnly';
 import type { ColumnMeta } from '@couchbase-traces/common-utils/dist/couchbase/columnType';
+import { findNonSqlppConstructs } from '@couchbase-traces/common-utils/dist/couchbase/nonSqlppSyntax';
 import { minePatterns } from '@couchbase-traces/common-utils/dist/drain';
 
 import {
@@ -156,11 +156,11 @@ describe('buildPatternPredicate', () => {
       "LogAttributes['exception.type']",
       String.raw`it's C:\x <*>`,
     );
-    // D2: was ClickHouse match(), which SQL++ rejects as an invalid function.
+    // D2: was a match() call, which SQL++ rejects as an invalid function.
     expect(predicate).toMatch(
       /^REGEXP_CONTAINS\(LogAttributes\['exception\.type'\], '/,
     );
-    expect(findClickhouseOnlyConstructs(predicate ?? '')).toEqual([]);
+    expect(findNonSqlppConstructs(predicate ?? '')).toEqual([]);
     // Quote doubled for SQL, backslash doubled for SQL on top of the regex escape.
     expect(predicate).toContain("it''s");
     expect(predicate).toContain(String.raw`C:\\\\x`);

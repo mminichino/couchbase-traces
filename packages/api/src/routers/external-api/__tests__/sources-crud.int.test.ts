@@ -218,7 +218,7 @@ describe('External API v2 Sources CRUD', () => {
     });
 
     // Materialized-view configuration was dropped with the other
-    // ClickHouse-only features (5f64b57): the request still succeeds, and the
+    // non-SQL++ features (5f64b57): the request still succeeds, and the
     // field is neither returned nor stored.
     it('should accept and drop materializedViews', async () => {
       const response = await authRequest('post', BASE_URL)

@@ -4,7 +4,7 @@ import {
 } from '@couchbase-traces/common-utils/dist/types';
 
 // The bucket the collector and default sources write to (the API's
-// `CBT_COUCHBASE_BUCKET` default). Upstream used ClickHouse's `default` database,
+// `CBT_COUCHBASE_BUCKET` default). A fixed `default` database name is not used,
 // which has no Couchbase counterpart.
 export const DEFAULT_DATABASE = 'otel';
 

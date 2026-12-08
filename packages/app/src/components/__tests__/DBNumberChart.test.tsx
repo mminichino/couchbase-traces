@@ -415,8 +415,8 @@ describe('DBNumberChart', () => {
       expect(mockGetColorFromCSSToken).not.toHaveBeenCalled();
     });
 
-    it('coerces string data values (ClickHouse UInt64) to numbers for rule evaluation', () => {
-      // ClickHouse returns UInt64 as a JSON string when quote_64bit_integers is set
+    it('coerces string data values (64-bit integers) to numbers for rule evaluation', () => {
+      // 64-bit integers can arrive as JSON strings
       mockUseQueriedChartConfig.mockReturnValue({
         data: { data: [{ value: '1000' }] },
         isLoading: false,

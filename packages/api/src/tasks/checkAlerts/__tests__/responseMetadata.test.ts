@@ -17,7 +17,7 @@ const data = (meta: Data['meta'], rows: Data['data'] = []) =>
   ({ meta, data: rows }) as Data;
 
 describe('getResponseMetadata', () => {
-  // SQL++ has no column header for zero rows; ClickHouse does (R2b).
+  // SQL++ has no column header for zero rows; the zero-row case is handled explicitly (R2b).
   it('treats a zero-row, zero-column time-series result as an empty window', () => {
     expect(getResponseMetadata(rawSql(DisplayType.Line), data([]))).toEqual({
       type: 'time_series',

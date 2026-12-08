@@ -98,7 +98,7 @@ export function buildClientContextId(
 
 /**
  * The statement with its attribution appended as a block comment, the SQL++
- * stand-in for ClickHouse `log_comment`: `system:completed_requests` keeps the
+ * way to tag a query: `system:completed_requests` keeps the
  * statement text. Trailing and on its own line, so a parse error's line and
  * column still point into the caller's statement and a trailing `--` comment
  * cannot swallow it. `buildLogComment` drops `*`, so the payload cannot end

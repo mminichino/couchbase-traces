@@ -37,7 +37,7 @@ describe('HyperJson wrap markers', () => {
   });
 });
 
-// ClickHouse returns `Map(...)` keys in physical storage order, which reads as
+// Map columns may return keys in physical storage order, which reads as
 // random for wide maps like `ProfileEvents`. Sort at render time so the tree is
 // scannable — and so the MAX_TREE_NODE_ITEMS cap slices a predictable prefix
 // rather than an arbitrary subset.

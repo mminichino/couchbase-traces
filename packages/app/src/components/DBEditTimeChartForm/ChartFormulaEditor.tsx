@@ -24,7 +24,7 @@ type ChartFormulaEditorProps = {
 };
 
 /**
- * Editor row for one metric formula (HDX-5080): a derived series computed
+ * Editor row for one metric formula: a derived series computed
  * from the chart's `select` entries via a letter-ref arithmetic expression
  * (`A` = series 1, `B` = series 2, ...). See `core/formula.ts` in
  * common-utils for the grammar; expressions are validated inline with the

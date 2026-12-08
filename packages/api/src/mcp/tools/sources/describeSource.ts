@@ -131,7 +131,7 @@ async function describeSourceSchema(
     connectionId,
     queryLanguage: await queryLanguageForConnection(connectionId),
     timestampColumn: source.timestampValueExpression,
-    // Round-trippable config for clickstack_save_source (clone / read-modify-
+    // Round-trippable config for cbt_save_source (clone / read-modify-
     // write); includes fields the curated summary below omits.
     config: extractSourceConfig(source),
   };
@@ -464,7 +464,7 @@ async function describeSourceSchema(
   // For metric sources, sample distinct MetricName values per discoverable
   // kind (including the non-queryable summary kind, so agents know those
   // metrics exist) so the agent has a starter list without needing a
-  // follow-up call to clickstack_list_metrics for the common case
+  // follow-up call to cbt_list_metrics for the common case
   // (<= 20 metrics/kind).
   // Defensively check for MetricUnit / MetricDescription columns: they
   // exist on the standard OTel Collector schema but a custom metric table

@@ -145,7 +145,7 @@ export class DashboardsListPage {
   getPresetDashboardCard(name: string) {
     // Match the card's title rather than any text: the Kubernetes card's
     // description contains "cluster", which a substring match on the Couchbase
-    // "Cluster" card also hits (upstream's "ClickHouse" card was unique).
+    // "Cluster" card also hits (a bare "Cluster" card would be ambiguous).
     return this.pageContainer
       .locator('a')
       .filter({ hasText: new RegExp(`^${escapeRegExp(name)}`) });

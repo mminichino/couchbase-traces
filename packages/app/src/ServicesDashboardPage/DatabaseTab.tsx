@@ -115,8 +115,6 @@ function buildDbTopQueriesSeriesConfig({
         },
       },
       buildZippedSeriesCte({
-        dialect,
-        connection: source.connection,
         cteName: 'zipped_series',
         fromTable: topCteName,
         groupColumn: 'Statement',

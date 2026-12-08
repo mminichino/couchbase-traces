@@ -162,7 +162,7 @@ function InnerHarness({ rowId }: { rowId: string }) {
   );
 }
 
-describe('DBRowSidePanelInner, span-link breadcrumb labels (HDX-3191)', () => {
+describe('DBRowSidePanelInner, span-link breadcrumb labels', () => {
   beforeEach(() => {
     mockUseRowData.mockReset();
     // The root row (log) carries the span link; the linked trace row (keyed on

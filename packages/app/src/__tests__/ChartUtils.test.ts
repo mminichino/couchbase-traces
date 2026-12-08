@@ -94,8 +94,8 @@ describe('ChartUtils', () => {
 
     it('returns empty results when an empty response cannot type its value columns', () => {
       // A Couchbase result with no rows has no values to infer a type from, so
-      // a plain-SQL value column reads as String; ClickHouse would report it
-      // from the schema. With no rows there are no series either way.
+      // a plain-SQL value column reads as String, since there is
+      // no schema to report it from. With no rows there are no series either way.
       const res: ResponseJSON<Record<string, any>> = {
         data: [],
         meta: [

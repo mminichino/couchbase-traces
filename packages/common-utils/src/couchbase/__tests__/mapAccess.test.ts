@@ -69,7 +69,7 @@ describe('rewriteMapSubscripts', () => {
   });
 });
 
-// Filter-key edge cases: a ClickHouse JSON path whose segment is a SQL++
+// Filter-key edge cases: a JSON path whose segment is a SQL++
 // reserved word (`key`) is a parse error unless backticked.
 describe('quoteReservedPathSegments', () => {
   it('quotes reserved words after a dot', () => {

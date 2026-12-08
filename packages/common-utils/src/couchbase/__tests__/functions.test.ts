@@ -137,8 +137,8 @@ describe('function builders', () => {
         files?: { path: string }[];
       }[];
     };
-    const extra: { clickhouse: string; reason: string }[] = [];
-    const seen = new Set(MAPPINGS.map(row => row.clickhouse));
+    const extra: { source: string; reason: string }[] = [];
+    const seen = new Set(MAPPINGS.map(row => row.source));
     for (const construct of catalog.constructs) {
       if (seen.has(construct.name)) continue;
       const live = (construct.files ?? []).some(
@@ -148,11 +148,11 @@ describe('function builders', () => {
       if (!live) continue;
       seen.add(construct.name);
       extra.push({
-        clickhouse: construct.name,
+        source: construct.name,
         reason: unsupportedReason(construct.name, construct.category),
       });
     }
-    extra.sort((a, b) => a.clickhouse.localeCompare(b.clickhouse));
+    extra.sort((a, b) => a.source.localeCompare(b.source));
     const markdown = renderMappingsMarkdown(extra);
     const docPath = join(__dirname, '../../../../../docs/sqlpp-mapping.md');
     if (process.env.WRITE_SQLPP_DOC === '1') writeFileSync(docPath, markdown);

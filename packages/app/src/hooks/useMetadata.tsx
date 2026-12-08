@@ -203,7 +203,7 @@ export function useJsonColumns(
 // Mirrors `useJsonColumns` for Map-typed columns. Used by `mergePath`
 // callers (notably `DBSearchPageFilters`) so numeric-looking sub-keys on a
 // Map render as `Map['key']` instead of the illegal array `Map[N+1]`.
-// HDX-4369.
+//.
 export function useMapColumns(
   tableConnection: TableConnection | undefined,
   options?: Partial<UseQueryOptions<string[]>>,

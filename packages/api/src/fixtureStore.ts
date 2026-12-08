@@ -1,7 +1,7 @@
 /**
- * CI fixture store client: ClickHouse-shaped helpers (ping / command / insert /
- * query) backed by the Couchbase query HTTP API so packages/api int tests keep
- * working after the DataClient ClickHouse surface was removed.
+ * CI fixture store client: helpers (ping / command / insert / query) backed by
+ * the Couchbase query HTTP API so packages/api int tests can seed and read
+ * telemetry fixtures.
  *
  * Uses `globalThis.realFetch` when present — jest.setup.ts mocks `global.fetch`
  * to a stub that returns `{}`, which would make every fixture query look like a
@@ -88,7 +88,7 @@ function translateCommand(sql: string): string {
     // No-op for Couchbase collections in fixtures; schema is managed by ingest setup.
     return 'SELECT RAW 1';
   }
-  // ClickHouse CREATE TABLE → SQL++ CREATE COLLECTION so alert/MCP fixtures that
+  // CREATE TABLE → SQL++ CREATE COLLECTION so alert/MCP fixtures that
   // spin up ephemeral tables get a real keyspace under the otel bucket.
   const createTable = trimmed.match(
     /^CREATE(?:\s+OR\s+REPLACE)?\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+([`\w.]+)\b/i,

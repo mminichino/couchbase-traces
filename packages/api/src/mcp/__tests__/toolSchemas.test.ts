@@ -21,7 +21,7 @@ import { createTestClient } from './mcpTestUtils';
  */
 describe('MCP tool input schemas', () => {
   // The tools/list response is built purely from the registered Zod schemas,
-  // so no database or ClickHouse fixtures are needed here.
+  // so no database or Couchbase fixtures are needed here.
   const context: McpContext = { teamId: 'team-id', userId: 'user-id' };
 
   // `strict: false` keeps Ajv from complaining about the vocabulary quirks of

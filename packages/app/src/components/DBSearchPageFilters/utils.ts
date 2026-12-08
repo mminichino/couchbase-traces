@@ -256,7 +256,7 @@ const isSqlFunctionCallExpression = (key: string): boolean =>
 // callers are the dot-form facet keys that originate from Map columns), so
 // `mergePath` must treat it as one. Without the third argument, a numeric-
 // looking sub-key like `LogAttributes.1` collapses into the Array branch and
-// emits the illegal `LogAttributes[2]`. HDX-4369.
+// emits the illegal `LogAttributes[2]`.
 export function toKeyExpression(key: string): string {
   if (
     key.includes("['") ||
@@ -266,7 +266,7 @@ export function toKeyExpression(key: string): string {
     // a function-call key (e.g. JSONExtractString(Body, 'app.user.currency'));
     // it must pass through untouched. Without this, parseMapFieldName splits on
     // the dot inside the quoted argument and mergePath mangles it into the
-    // invalid `JSONExtractString(Body, 'app['user.currency')']`. HDX-4427.
+    // invalid `JSONExtractString(Body, 'app['user.currency')']`.
     isSqlFunctionCallExpression(key)
   ) {
     return key;

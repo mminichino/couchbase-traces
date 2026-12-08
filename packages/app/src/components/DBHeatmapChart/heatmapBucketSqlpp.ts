@@ -1,5 +1,5 @@
 /**
- * ClickHouse `widthBucket(v, lo, hi, n)` in SQL++: 0 below `lo`, `n + 1` at or
+ * `widthBucket(v, lo, hi, n)` in SQL++: 0 below `lo`, `n + 1` at or
  * above `hi`, else `floor((v - lo) / (hi - lo) * n) + 1`. SQL++ has no
  * widthBucket, greatest, or toFloat64.
  */

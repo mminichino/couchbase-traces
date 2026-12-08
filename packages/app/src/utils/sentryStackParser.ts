@@ -5,7 +5,7 @@
 // https://github.com/getsentry/sentry-javascript/blob/11.10.0/packages/core/src/utils/stacktrace.ts
 //
 // Changes from upstream:
-// - Typed against HyperDX's `StacktraceFrame`, without upstream's `exec()`
+// - Typed against the local `StacktraceFrame`, without an `exec()`
 //   result casts.
 // - Only the Chrome and Gecko line parsers (upstream's
 //   `defaultStackLineParsers`); WinJS and Opera are dropped.

@@ -42,9 +42,9 @@ export function decideSelfTelemetry(
   const apiKey = env.CBT_API_KEY?.trim() || undefined;
   const otlpHeaders = env.OTEL_EXPORTER_OTLP_HEADERS?.trim() || undefined;
 
-  // The old HyperDX SDK skipped init without a key or OTLP headers, and
+  // The previous SDK skipped init without a key or OTLP headers, and
   // otel-node's init() always starts. Without this gate, deployments that never
-  // exported HyperDX's own telemetry would start sending it to localhost:4318,
+  // exported their own telemetry would start sending it to localhost:4318,
   // which is the bundled collector in the all-in-one image.
   if (!apiKey && !otlpHeaders) {
     return { start: false };

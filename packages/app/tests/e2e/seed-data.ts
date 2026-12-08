@@ -25,7 +25,7 @@ export const INTERESTING_FILTER_KEYS_ROWS = [
     jsonValue: 'value1',
     // Top-level JSON key that is NOT a bare identifier (`@` prefix). Selecting
     // it (`ResourceAttributesJSON.`@request_id``) and opening the row must keep
-    // the key backtick-quoted in the detail WHERE clause (HDX-5867).
+    // the key backtick-quoted in the detail WHERE clause.
     jsonAtKeyValue: 'request-A',
     clusterName: 'cluster1',
     serviceNameHyphen: 'svc-one',
@@ -66,7 +66,7 @@ export const INTERESTING_FILTER_KEYS_JSON_AT_KEY = '@request_id';
 // ServiceName isolates it from other default-logs tests, which all scope by
 // their own markers. The parsed-JSON "Add to Filters" test expands this Body
 // and filters on the nested value, exercising the JSONExtractString(...) filter
-// key path (HDX-4427).
+// key path.
 export const JSON_BODY_LOG = {
   // Underscores, not hyphens: Lucene matches an underscore token exactly inside
   // quotes, so `ServiceName:"json_body_filter_svc"` isolates this one row. A
@@ -173,14 +173,14 @@ export function getE2eSeedWindow() {
   };
 }
 
-export type E2eClickHouseRow = Record<string, unknown>;
+export type E2eSeedRow = Record<string, unknown>;
 
 export function buildE2eMainLogRows(
   count: number,
   startMs: number,
   endMs: number,
-): E2eClickHouseRow[] {
-  const rows: E2eClickHouseRow[] = [];
+): E2eSeedRow[] {
+  const rows: E2eSeedRow[] = [];
   const span = endMs - startMs;
 
   for (let i = 0; i < count; i++) {
@@ -229,8 +229,8 @@ export function buildE2eCustomServiceLogRows(
   count: number,
   startMs: number,
   endMs: number,
-): E2eClickHouseRow[] {
-  const rows: E2eClickHouseRow[] = [];
+): E2eSeedRow[] {
+  const rows: E2eSeedRow[] = [];
   const span = endMs - startMs;
 
   for (let i = 0; i < count; i++) {
@@ -256,8 +256,8 @@ export function buildE2eTraceRows(
   count: number,
   startMs: number,
   endMs: number,
-): E2eClickHouseRow[] {
-  const rows: E2eClickHouseRow[] = [];
+): E2eSeedRow[] {
+  const rows: E2eSeedRow[] = [];
   const spansPerTrace = 4;
   const numTraces = Math.ceil(count / spansPerTrace);
   const span = endMs - startMs;

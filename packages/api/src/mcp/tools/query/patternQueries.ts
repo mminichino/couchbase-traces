@@ -80,7 +80,7 @@ export function patternQuerySource(source: {
 /**
  * The random sample and the total count that pattern mining reads, as chart
  * configs for the SQL++ renderer. The count is a builder aggregate so the
- * renderer emits `COUNT(*)`; a raw `count()` select is ClickHouse and fails on
+ * renderer emits `COUNT(*)`; a raw `count()` select is not SQL++ and fails on
  * SQL++ with "Number of arguments to function count must be 1".
  */
 export function patternQueryConfigs(

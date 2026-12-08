@@ -114,8 +114,7 @@ export function SessionsTab(props: LLMChartProps) {
                   alias: 'Tool Calls',
                   aggFn: 'count',
                   valueExpression: '',
-                  // Select-list position: the hinted form cannot prune here.
-                  aggCondition: expressions.isToolSpanUnhinted,
+                  aggCondition: expressions.isToolSpan,
                   aggConditionLanguage: 'sql',
                   numberFormat: INTEGER_NUMBER_FORMAT,
                 },

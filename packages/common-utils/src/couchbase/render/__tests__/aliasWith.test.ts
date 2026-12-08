@@ -110,7 +110,7 @@ describe('D11 alias WITH clauses render as SQL++ LET', () => {
     expect(dates).toHaveLength(2);
   });
 
-  it('inlines an alias that references an earlier alias, as ClickHouse resolves it', async () => {
+  it('inlines an alias that references an earlier alias', async () => {
     const { sql } = await render(
       alertConfig('', [
         {

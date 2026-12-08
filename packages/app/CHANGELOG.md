@@ -12,7 +12,7 @@
 
 ### Patch Changes
 
-- Rename remaining HyperDX and ClickHouse UI text, hide "New source" without a
+- Rename remaining product and backend-specific UI text, hide "New source" without a
   provisioning credential, and fix upload into a new source.
 
 ## 1.2.0
@@ -32,8 +32,8 @@
 ### Patch Changes
 
 - Add webhook signing secret and rotation fields in `WebhookForm`, remove the
-  legacy ClickHouse connection UI branch and ClickHouse-named identifiers,
-  rename internal `hdx` helpers/prefixes to `cbt`, fold duplicate-code clones,
+  obsolete connection UI branch and backend-named identifiers,
+  rename internal helpers/prefixes to `cbt`, fold duplicate-code clones,
   and lower ESLint `--max-warnings` cap to `492`.
 
 ## 1.1.3
@@ -56,7 +56,7 @@
 
 ### Patch Changes
 
-- Local `Badge` and `Separator` replace `@clickhouse/click-ui`; browser RUM and
+- Local `Badge` and `Separator` replace the third-party UI package; browser RUM and
   session replay are ported into `src/telemetry` (same replay record format);
   the Next.js server uses `@couchbase-traces/otel-node`.
 

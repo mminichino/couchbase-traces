@@ -1,4 +1,4 @@
-import { findClickhouseOnlyConstructs } from '@couchbase-traces/common-utils/dist/couchbase/clickhouseOnly';
+import { findNonSqlppConstructs } from '@couchbase-traces/common-utils/dist/couchbase/nonSqlppSyntax';
 
 import { fetchMetricNames } from '@/mcp/tools/sources/listMetricsQueries';
 
@@ -52,7 +52,7 @@ describe('fetchMetricNames', () => {
 
     expect(names).toEqual(['b', 'c']);
     const [{ query: statement, query_params: params }] = query.mock.calls[0];
-    expect(findClickhouseOnlyConstructs(statement)).toEqual([]);
+    expect(findNonSqlppConstructs(statement)).toEqual([]);
     expect(statement).toContain('FROM `otel`.`default`.`otel_metrics_gauge`');
     expect(statement).toContain('MetricName > $after');
     expect(statement).toContain('LOWER(MetricName) LIKE LOWER($pattern)');
