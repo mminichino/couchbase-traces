@@ -36,7 +36,7 @@ function expand(template, env) {
 }
 
 test('make build-* tags the images docker-compose.yml pulls', () => {
-  const env = readDotenv('.env');
+  const env = readDotenv('.env.example');
   const compose = fs.readFileSync(
     path.join(root, 'docker-compose.yml'),
     'utf8',

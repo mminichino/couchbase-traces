@@ -14,6 +14,9 @@ compose() {
   docker compose -f docker-compose.yml "$@"
 }
 
+# `.env` is untracked: create it (generated secrets) when it is missing.
+"$ROOT/scripts/dev-env-init.sh"
+
 echo "check-compose-config: product stack with .env"
 compose --env-file .env config >/dev/null
 

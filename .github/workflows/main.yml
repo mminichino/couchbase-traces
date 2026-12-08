@@ -129,6 +129,10 @@ jobs:
           cache: 'yarn'
       - name: Install root dependencies
         run: yarn install --immutable
+      # `.env` is untracked; compose reads image names, versions and the
+      # collector key from it.
+      - name: Create .env
+        run: ./scripts/dev-env-init.sh
       - name: Expose GitHub Runtime
         uses: crazy-max/ghaction-github-runtime@v4
       # A docker-container builder for the collector only: the default docker

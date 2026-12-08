@@ -169,7 +169,7 @@ describe('shipped identity', () => {
       ),
       path.join(ROOT, 'packages/app/next.config.mjs'),
       path.join(ROOT, 'docker-compose.yml'),
-      path.join(ROOT, '.env'),
+      path.join(ROOT, '.env.example'),
     ].filter(f => sys.fileExists(f));
     const hits = files.flatMap(f => {
       const text = sys.readFile(f) ?? '';

@@ -29,7 +29,7 @@ fi
 # changelogs, and this script.
 paths=(packages scripts docker docker-compose.yml docker-compose.dev.yml
   docker-compose.ci.yml Makefile .github port/couchbase-test port/golden
-  port/stack-smoke port/acceptance .env .env.example)
+  port/stack-smoke port/acceptance .env.example)
 
 import_pattern="(from|require\\()[[:space:]]*['\"](mongoose|mongodb|bson|migrate-mongo|connect-mongo)(['\"/])"
 if hits=$(git grep -nE "$import_pattern" -- "${paths[@]}" ':!scripts/ci/check-no-mongo.sh'); then
