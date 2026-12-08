@@ -3,7 +3,7 @@
  * the upstream renderChartConfig integration test "Query Metrics
  * - Histogram" cases (same inputs, same values, same rows): a cumulative
  * series' first point is the zero-delta baseline, and a bucket with no
- * observations has no row. Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * observations has no row. Requires test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import { clusterCache } from '@/couchbase/node';
 import { toIso30 } from '@/couchbase/time';

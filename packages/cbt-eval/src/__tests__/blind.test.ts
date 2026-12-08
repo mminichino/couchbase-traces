@@ -13,17 +13,17 @@ const cbtDef: McpDefinition = {
   brandTerms: ['Couchbase Traces', 'cbt'],
 };
 
-const clickhouseDef: McpDefinition = {
+const rawsqlDef: McpDefinition = {
   type: 'stdio',
   command: 'uv',
-  toolPattern: 'mcp__clickhouse__*',
-  label: 'ClickHouse MCP',
-  brandTerms: ['ClickHouse MCP', 'clickhouse'],
+  toolPattern: 'mcp__rawsql__*',
+  label: 'Raw SQL MCP',
+  brandTerms: ['Raw SQL MCP', 'rawsql'],
 };
 
 const entries: BlindingEntry[] = buildBlindingEntries([
   { kind: 'cbt', def: cbtDef },
-  { kind: 'clickhouse', def: clickhouseDef },
+  { kind: 'rawsql', def: rawsqlDef },
 ]);
 
 describe('blindAnswer', () => {
@@ -39,12 +39,12 @@ describe('blindAnswer', () => {
     expect(out).toContain('mcp__redacted__');
   });
 
-  it('redacts mcp__clickhouse__ tool prefix', () => {
+  it('redacts mcp__rawsql__ tool prefix', () => {
     const out = blindAnswer(
-      'Used mcp__clickhouse__run_query to look up...',
+      'Used mcp__rawsql__run_query to look up...',
       entries,
     );
-    expect(out).not.toContain('mcp__clickhouse__');
+    expect(out).not.toContain('mcp__rawsql__');
     expect(out).toContain('mcp__redacted__');
   });
 
@@ -57,10 +57,10 @@ describe('blindAnswer', () => {
     expect(out).not.toContain('Couchbase Traces');
   });
 
-  it('replaces ClickHouse MCP brand mentions with anonymous label', () => {
-    const out = blindAnswer('Using ClickHouse MCP I confirmed...', entries);
+  it('replaces Raw SQL MCP brand mentions with anonymous label', () => {
+    const out = blindAnswer('Using Raw SQL MCP I confirmed...', entries);
     expect(out).toContain('MCP B');
-    expect(out).not.toContain('ClickHouse MCP');
+    expect(out).not.toContain('Raw SQL MCP');
   });
 
   it('preserves data references that are part of the answer', () => {
@@ -76,7 +76,7 @@ describe('blindAnswer', () => {
   it('assigns sequential labels: MCP A, MCP B, MCP C, ...', () => {
     const threeEntries = buildBlindingEntries([
       { kind: 'alpha', def: { ...cbtDef, brandTerms: ['AlphaMCP'] } },
-      { kind: 'beta', def: { ...clickhouseDef, brandTerms: ['BetaMCP'] } },
+      { kind: 'beta', def: { ...rawsqlDef, brandTerms: ['BetaMCP'] } },
       {
         kind: 'gamma',
         def: {

@@ -6,7 +6,7 @@
 export type McpKind = string;
 
 /**
- * Transport configuration for an HTTP-based MCP server (e.g. HyperDX MCP).
+ * Transport configuration for an HTTP-based MCP server (e.g. Couchbase Traces MCP).
  */
 type HttpMcpTransport = {
   type: 'http';
@@ -15,7 +15,7 @@ type HttpMcpTransport = {
 };
 
 /**
- * Transport configuration for a stdio-based MCP server (e.g. mcp-eval-store).
+ * Transport configuration for a stdio-based MCP server (e.g. mcp-rawsql).
  */
 type StdioMcpTransport = {
   type: 'stdio';

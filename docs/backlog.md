@@ -1,26 +1,20 @@
 # Couchbase Traces backlog
 
-The open work after P3 (`@clickhouse/*` packages removed). Released and fixed
-items stay in [`v1-release-plan.md`](./v1-release-plan.md) (section 2.2 for the
-original post-1.0 list, section 9.1 for defects) and
-[`port-notes.md`](./port-notes.md). An item moves out of this file when its PR
-merges; record the outcome in `port-notes.md` under the release that ships it.
+The open work after 1.3.0. Released and fixed items stay in
+[`history/v1-release-plan.md`](./history/v1-release-plan.md) (section 2.2 for
+the original post-1.0 list, section 9.1 for defects) and
+[`history/port-notes.md`](./history/port-notes.md). An item moves out of this
+file when its PR merges; record the outcome in the changelog for the release
+that ships it.
 
-Targets were accepted by the user on 2026-11-27; 1.1.1 shipped P3 only, 1.1.2
-shipped the non-default `scopeName` fix (#62), 1.1.3 shipped P9, P5, P7, and P17
-(#64), 1.1.4 shipped P6a, P6, P12 (webhook signing), P1, and P4 (#66, with no
-backwards-compatibility shims for legacy ClickHouse connections or `hdx`
-identifiers/headers, as decided on 2026-12-03), and P18 added the GitHub
-Pages-hosted Helm chart under `charts/couchbase-traces/` seeded at `1.1.4`
-without bumping the project version.
+1.3.0 shipped H1 to H10 (internal identity cleanup, the naming guard, and the
+telemetry rewrite on the OpenTelemetry JS SDK). Couchbase is the only
+supported data store, with no compatibility shims for other stores.
 
 ## Summary
 
 | ID  | Title                                                    | Proposed target    | Size | Blocked on        |
 | --- | -------------------------------------------------------- | ------------------ | ---- | ----------------- |
-| H8  | Internal identity cleanup                                | 1.3                | L    | —                 |
-| H9  | Extend the naming guard                                  | 1.3                | S    | H8                |
-| H10 | Rewrite telemetry on the OpenTelemetry JS SDK (optional) | 1.3                | M    | —                 |
 | P12 | Remaining upstream AI controller TODOs                   | later              | S    | —                 |
 | P16 | Browser telemetry on experimental OTel packages          | watch              | S    | upstream releases |
 | P8  | Rollup collections for value lists                       | only on regression | L    | latency evidence  |
@@ -29,38 +23,6 @@ without bumping the project version.
 | W3  | Integration shard 2 balance                              | watch              | —    | a shard timeout   |
 
 ## Items
-
-### H8: Internal identity cleanup
-
-- **Description:** Remove the `@hyperdx/lucene` fork, dead ClickHouse dialect
-  code, ClickHouse error and setting names, about 200 comments and test files,
-  and clean `cbt-eval`, `port/` and docs.
-- **Rationale:** Internal names still mention HyperDX and ClickHouse.
-- **Target:** 1.3.
-- **Dependencies:** none.
-- **Acceptance:** A search finds no HyperDX or ClickHouse text outside `NOTICE`
-  and `licenses/`.
-
-### H9: Extend the naming guard
-
-- **Description:** Extend the naming guard to HyperDX and ClickHouse, with
-  `NOTICE` and `licenses/` allowlisted.
-- **Rationale:** Keeps the cleanup from regressing.
-- **Target:** 1.3.
-- **Dependencies:** H8.
-- **Acceptance:** The guard fails on any new HyperDX or ClickHouse text outside
-  the allowlist.
-
-### H10: Rewrite telemetry on the OpenTelemetry JS SDK (optional)
-
-- **Description:** Rewrite the self-telemetry code on the OpenTelemetry JS SDK
-  so the ported Apache code can go.
-- **Rationale:** Lets `NOTICE` and `licenses/Apache-2.0-ClickHouse.txt` be
-  removed.
-- **Target:** 1.3.
-- **Dependencies:** none.
-- **Acceptance:** No ported code remains, `NOTICE` and the Apache license file
-  are removed, and telemetry tests pass.
 
 ### P12: Remaining upstream AI controller TODOs
 

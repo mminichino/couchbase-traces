@@ -87,9 +87,9 @@ describe('renderMarkdownReport', () => {
     batchDir: '/tmp/2026-05-09T07-50-58-566Z',
     pairs: [
       pair('error-root-cause', 'cbt', 0),
-      pair('error-root-cause', 'clickhouse', 0),
+      pair('error-root-cause', 'rawsql', 0),
       pair('latency-spike', 'cbt', 0),
-      pair('latency-spike', 'clickhouse', 0),
+      pair('latency-spike', 'rawsql', 0),
     ],
   });
   const md = renderMarkdownReport(summary);
@@ -97,7 +97,7 @@ describe('renderMarkdownReport', () => {
   it('renders a top-line verdict table', () => {
     expect(md).toContain('### Top-line verdict');
     // Dynamic column headers with MCP names
-    expect(md).toContain('clickhouse');
+    expect(md).toContain('rawsql');
     expect(md).toContain('cbt');
   });
 
@@ -117,7 +117,7 @@ describe('renderMarkdownReport', () => {
   });
 
   it('formats deltas with explicit sign', () => {
-    // hyperdx and clickhouse have identical fixtures → delta is 0
+    // cbt and rawsql have identical fixtures → delta is 0
     expect(md).toMatch(/\+0%|\+0\.0/);
   });
 
@@ -142,7 +142,7 @@ describe('renderMarkdownReport', () => {
   });
 
   it('shows MCPs and baseline in the header', () => {
-    expect(md).toContain('MCPs: cbt, clickhouse');
+    expect(md).toContain('MCPs: cbt, rawsql');
     expect(md).toContain('Baseline: cbt');
   });
 });
@@ -163,15 +163,9 @@ describe('renderMarkdownReport with adoption data', () => {
   });
   const summary = buildAggregate({
     batchDir: '/tmp/2026-05-09T07-50-58-566Z',
-    baseline: 'clickhouse',
+    baseline: 'rawsql',
     pairs: [
-      pair(
-        'metric-saturation',
-        'clickhouse',
-        0,
-        'none',
-        adopt(0, false, false),
-      ),
+      pair('metric-saturation', 'rawsql', 0, 'none', adopt(0, false, false)),
       pair('metric-saturation', 'cbt', 0, 'none', adopt(1, true, true)),
     ],
   });
@@ -185,7 +179,7 @@ describe('renderMarkdownReport with adoption data', () => {
     expect(md).toContain('Adoption per-check (usage rate)');
     expect(md).toContain('used_metric_tool');
     expect(md).toContain('named_jvm_memory');
-    // cbt (challenger) adoption 1.0 vs clickhouse (baseline) 0.0 → +100%.
+    // cbt (challenger) adoption 1.0 vs rawsql (baseline) 0.0 → +100%.
     expect(md).toContain('+100%');
   });
 

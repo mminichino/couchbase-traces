@@ -531,7 +531,7 @@ describe('determineTier', () => {
       // the always-critical list this fix would fall through to Tier 3.
       assert.equal(classify('alice', 'fix/webhook-ssrf-guard', [
         makeFile('packages/api/src/utils/validators.ts', 45, 15),
-        makeFile('packages/api/src/routers/api/clickhouseProxy.ts', 14, 5),
+        makeFile('packages/api/src/routers/api/dataProxy.ts', 14, 5),
         makeFile('packages/api/src/tasks/checkAlerts/template.ts', 14, 5),
       ]), 4);
     });

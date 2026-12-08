@@ -68,7 +68,7 @@ rm -rf .volumes/couchbase_* .volumes/db_dev_*
 | `make ci-unit`               | Unit tests                                    |
 | `make ci-lint`               | Lint + TypeScript                             |
 | `make dev-int FILE=…`        | API integration (Couchbase CI compose)        |
-| `port/couchbase-test/run.sh` | Couchbase harness for SQL++ integration tests |
+| `test/harness/couchbase/run.sh` | Couchbase harness for SQL++ integration tests |
 | `make ci-e2e-couchbase`      | Playwright against Couchbase e2e compose      |
 | `make e2e`                   | Full-stack E2E (Couchbase + API)              |
 
@@ -98,4 +98,3 @@ memory; the smoke script runs it with 8 GB (set `SMOKE_MEMORY` to change that).
 
 - [Capella](capella.md)
 - [Self-managed Couchbase](self-managed.md)
-- [Parity tracker](parity.md)

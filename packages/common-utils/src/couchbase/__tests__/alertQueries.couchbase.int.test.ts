@@ -1,6 +1,6 @@
 /**
  * D11 and D16: alert query shapes from the deferred checkAlerts cases, run on
- * a live cluster. Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * a live cluster. Requires test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import { aliasMapToWithClauses } from '@/core/utils';
 import { clusterCache } from '@/couchbase/node';

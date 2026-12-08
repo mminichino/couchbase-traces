@@ -179,7 +179,7 @@ describe('buildAggregate', () => {
     const pairs: GradedRunPair[] = [
       pair({
         scenario: 'error-root-cause',
-        mcp: 'clickhouse',
+        mcp: 'rawsql',
         i: 0,
         programmaticScore: 1,
         judgeScore: 1,
@@ -212,13 +212,13 @@ describe('buildAggregate', () => {
     const summary = buildAggregate({ batchDir: '/tmp/x', pairs });
     expect(summary.scenarios).toHaveLength(1);
     expect(summary.baseline).toBe('cbt');
-    expect(summary.columnOrder).toEqual(['cbt', 'clickhouse']);
+    expect(summary.columnOrder).toEqual(['cbt', 'rawsql']);
     // Deprecated alias:
-    expect(summary.mcpOrder).toEqual(['cbt', 'clickhouse']);
+    expect(summary.mcpOrder).toEqual(['cbt', 'rawsql']);
     expect(summary.multiModel).toBe(false);
     const sc = summary.scenarios[0];
     const h = sc.cells['cbt']!;
-    const c = sc.cells['clickhouse']!;
+    const c = sc.cells['rawsql']!;
     expect(h.n).toBe(2);
     expect(c.n).toBe(1);
     expect(h.toolCalls.mean).toBeCloseTo(12, 5);
@@ -226,9 +226,9 @@ describe('buildAggregate', () => {
     expect(h.programmatic.mean).toBeCloseTo(0.9, 5);
     expect(h.judge.weightedMean).toBeCloseTo(0.85, 5);
     expect(h.combinedScore.mean).toBeCloseTo(0.87, 5);
-    // Delta is clickhouse (challenger) - cbt (baseline)
-    expect(sc.deltas['clickhouse'].toolCalls).toBeCloseTo(-5, 5);
-    expect(sc.deltas['clickhouse'].combinedScore!).toBeCloseTo(0.13, 5);
+    // Delta is rawsql (challenger) - cbt (baseline)
+    expect(sc.deltas['rawsql'].toolCalls).toBeCloseTo(-5, 5);
+    expect(sc.deltas['rawsql'].combinedScore!).toBeCloseTo(0.13, 5);
     // No delta for baseline itself
     expect(sc.deltas['cbt']).toBeUndefined();
   });
@@ -247,7 +247,7 @@ describe('buildAggregate', () => {
       }),
       pair({
         scenario: 'error-root-cause',
-        mcp: 'clickhouse',
+        mcp: 'rawsql',
         i: 0,
         programmaticScore: 1,
         judgeScore: 1,
@@ -259,13 +259,13 @@ describe('buildAggregate', () => {
     const summary = buildAggregate({
       batchDir: '/tmp/x',
       pairs,
-      baseline: 'clickhouse',
+      baseline: 'rawsql',
     });
-    expect(summary.baseline).toBe('clickhouse');
+    expect(summary.baseline).toBe('rawsql');
     const sc = summary.scenarios[0];
-    // Delta should be cbt (challenger) - clickhouse (baseline)
+    // Delta should be cbt (challenger) - rawsql (baseline)
     expect(sc.deltas['cbt']).toBeDefined();
-    expect(sc.deltas['clickhouse']).toBeUndefined();
+    expect(sc.deltas['rawsql']).toBeUndefined();
 
     // A baseline that matches no column falls back to the first column
     // instead of producing all-null deltas.
@@ -455,11 +455,11 @@ describe('buildAggregate', () => {
     };
     const pairs: GradedRunPair[] = [
       pair({ ...base, mcp: 'cbt', i: 0 }),
-      pair({ ...base, mcp: 'clickhouse', i: 0 }),
+      pair({ ...base, mcp: 'rawsql', i: 0 }),
     ];
     const summary = buildAggregate({ batchDir: '/tmp/x', pairs });
     expect(summary.multiPlugin).toBe(false);
-    expect(summary.columnOrder).toEqual(['cbt', 'clickhouse']);
+    expect(summary.columnOrder).toEqual(['cbt', 'rawsql']);
   });
 
   it('aggregates adoption mean + per-check usage rate with a baseline delta', () => {
@@ -472,10 +472,10 @@ describe('buildAggregate', () => {
       durationMs: 40_000,
     };
     const pairs: GradedRunPair[] = [
-      // baseline (clickhouse): no metric tools used.
+      // baseline (rawsql): no metric tools used.
       pair({
         ...base,
-        mcp: 'clickhouse',
+        mcp: 'rawsql',
         i: 0,
         adoption: {
           score: 0,
@@ -514,11 +514,11 @@ describe('buildAggregate', () => {
     const summary = buildAggregate({
       batchDir: '/tmp/x',
       pairs,
-      baseline: 'clickhouse',
+      baseline: 'rawsql',
     });
     const sc = summary.scenarios[0];
     const h = sc.cells['cbt']!;
-    const c = sc.cells['clickhouse']!;
+    const c = sc.cells['rawsql']!;
     // Mean adoption score across the two cbt runs: (1 + 0.5) / 2.
     expect(h.adoption?.mean).toBeCloseTo(0.75, 5);
     expect(c.adoption?.mean).toBeCloseTo(0, 5);
@@ -535,7 +535,7 @@ describe('buildAggregate', () => {
     const pairs: GradedRunPair[] = [
       pair({
         scenario: 'error-root-cause',
-        mcp: 'clickhouse',
+        mcp: 'rawsql',
         i: 0,
         programmaticScore: 1,
         judgeScore: 1,
@@ -557,11 +557,11 @@ describe('buildAggregate', () => {
     const summary = buildAggregate({
       batchDir: '/tmp/x',
       pairs,
-      baseline: 'clickhouse',
+      baseline: 'rawsql',
     });
     const sc = summary.scenarios[0];
     expect(sc.cells['cbt'].adoption).toBeUndefined();
-    expect(sc.cells['clickhouse'].adoption).toBeUndefined();
+    expect(sc.cells['rawsql'].adoption).toBeUndefined();
     // The delta object should not carry an adoptionScore key at all.
     expect('adoptionScore' in sc.deltas['cbt']).toBe(false);
   });

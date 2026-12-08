@@ -2,7 +2,7 @@
  * D1: chart renderer defects found by the deferred API suites (R0), run
  * against a live cluster because both the ambiguous-reference and the
  * HAVING errors are raised by the query engine, not by the renderer.
- * Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * Requires test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import { convertToCategoricalChartConfig } from '@/core/utils';
 import { clusterCache } from '@/couchbase/node';

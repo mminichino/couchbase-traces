@@ -3,7 +3,7 @@
 The upstream project shipped a no-auth "local" image that kept everything in the
 browser. Couchbase Traces has no equivalent: it needs a Couchbase cluster for
 telemetry and for app metadata, and local mode was removed in Phase 10 (see
-`docs/port-notes.md`).
+`docs/history/port-notes.md`).
 
 ## What to use instead
 

@@ -124,3 +124,4 @@ docs/superpowers/
 /.pnp
 .pnp.js
 .vscode/*
+test/harness/acceptance/out/

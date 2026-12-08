@@ -2,7 +2,7 @@
  * D18: live-cluster connects that failed about 500 ms in with an SDK
  * "unambiguous timeout". The executor now logs the SDK's own diagnosis on a
  * TIMEOUT, and every connect gives DNS SRV a 2 s budget instead of 500 ms.
- * Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * Requires test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import { connect, UnambiguousTimeoutError } from 'couchbase';
 

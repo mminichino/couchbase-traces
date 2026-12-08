@@ -1,6 +1,6 @@
 # Couchbase Traces Changelog
 
-Release-level highlights. Upstream history is in docs/upstream/CHANGELOG.md.
+Release-level highlights.
 
 ## v1.2.2 — 2026-12-07
 

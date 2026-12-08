@@ -26,9 +26,9 @@ module.exports = {
     '^ky$': '<rootDir>/src/__mocks__/ky-universal.ts',
     '^react-markdown$': '<rootDir>/src/__mocks__/react-markdown.tsx',
     '^remark-gfm$': '<rootDir>/src/__mocks__/remark-gfm.ts',
-    // See port/jest/dataLayerShim.cjs.
+    // See test/harness/lib/dataLayerShim.cjs.
     '^@couchbase-traces/common-utils/dist/dataLayer$':
-      '<rootDir>/../../port/jest/dataLayerShim.cjs',
+      '<rootDir>/../../test/harness/lib/dataLayerShim.cjs',
   },
   setupFilesAfterEnv: ['<rootDir>/src/setupTests.tsx'],
   // Coverage floors are scoped to hooks/ and utils/ only — the genuinely

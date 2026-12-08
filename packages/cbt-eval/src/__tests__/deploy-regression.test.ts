@@ -659,7 +659,7 @@ describe('deploy-regression scenario', () => {
       // on wording luck because the regexes demanded exact adjacency.
       const rubric = loadScenarioRubric('deploy-regression');
       const cases = new Map([
-        // hyperdx/2 wrote "3 of 6 `checkout-api` pods" — words between the
+        // cbt/2 wrote "3 of 6 `checkout-api` pods" — words between the
         // count and "pods" must not break the match.
         [
           'cites_pod_split',

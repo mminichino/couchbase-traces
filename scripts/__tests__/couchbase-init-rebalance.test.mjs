@@ -13,7 +13,7 @@ const REPO = path.resolve(
   '..',
 );
 const DOCKER_INIT = path.join(REPO, 'docker/couchbase/init.sh');
-const HARNESS_INIT = path.join(REPO, 'port/couchbase-test/init.sh');
+const HARNESS_INIT = path.join(REPO, 'test/harness/couchbase/init.sh');
 
 function runBash(script, env) {
   return new Promise(resolve => {
@@ -151,7 +151,7 @@ fs.writeFileSync(${JSON.stringify(marker)}, JSON.stringify({ args: process.argv.
   });
 });
 
-describe('port/couchbase-test/init.sh rebalance gate before metadata provisioning (P9)', () => {
+describe('test/harness/couchbase/init.sh rebalance gate before metadata provisioning (P9)', () => {
   let tmp;
 
   beforeEach(() => {

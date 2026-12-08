@@ -10,7 +10,7 @@
  * computation" (same inputs and rows; that case's `'5 minutes'` is written
  * `'5 minute'`, the only form SQLIntervalSchema accepts). Gauge, histogram
  * `filters`, and aggCondition cases follow the same rule on this port's
- * fixtures. Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * fixtures. Requires test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import { clusterCache } from '@/couchbase/node';
 import { declaredColumns } from '@/couchbase/otelSchema';

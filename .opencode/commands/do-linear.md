@@ -43,7 +43,7 @@ were modified:
 
 1. Create a new branch named `<current-user>/$ARGUMENTS-<short-description>`.
    Use the current git/OS username when available, and use `whoami` as a
-   fallback to determine the prefix (e.g. `warren/HDX-1234-fix-search-filter`)
+   fallback to determine the prefix (e.g. `warren/CBT-1234-fix-search-filter`)
 2. Commit the changes using conventional commit format (e.g. `feat:`, `fix:`,
    `chore:`) and reference the ticket ID
 3. Push the branch to the remote

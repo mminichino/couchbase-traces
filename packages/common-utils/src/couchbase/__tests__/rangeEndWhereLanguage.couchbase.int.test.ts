@@ -3,7 +3,7 @@
  * returned unless `dateRangeEndInclusive` is false, in search, charts, and
  * metrics, as upstream `renderWhere`'s `dateRangeEndInclusive ?? true`.
  * D28: a `where` with no `whereLanguage` runs as SQL, as upstream's
- * `whereLanguage ?? 'sql'`. Requires port/couchbase-test
+ * `whereLanguage ?? 'sql'`. Requires test/harness/couchbase
  * (CBT_TEST_COUCHBASE_*).
  */
 import { clusterCache } from '@/couchbase/node';

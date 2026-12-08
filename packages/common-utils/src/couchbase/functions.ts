@@ -361,58 +361,20 @@ export const MAPPINGS: readonly Mapping[] = [
   },
 ];
 
-const DROPPED = new Set([
-  'PREWHERE',
-  'FINAL',
-  'SAMPLE',
-  'SETTINGS',
-  'FORMAT',
-  '->',
-]);
-
-/** Reason a catalog construct is not given its own builder. */
-export function unsupportedReason(name: string, category: string): string {
-  if (MAPPINGS.some(row => row.source === name)) return '';
-  if (category === 'setting')
-    return 'Query setting; the renderer drops SETTINGS';
-  if (category === 'type')
-    return 'Source type name; column types come from INFER';
-  if (category === 'parameter_type')
-    return 'Parameter type; SQL++ uses named parameters';
-  if (category === 'clause' && DROPPED.has(name))
-    return 'Dropped by the renderer';
-  if (category === 'clause')
-    return 'No SQL++ clause with the same shape in this phase';
-  if (category === 'dynamic_suffix')
-    return 'Combinator is expressed as CASE WHEN or ARRAY_CONTAINS';
-  return 'No SQL++ equivalent in this phase; catalog token or non-SQL++ function';
-}
-
-export function renderMappingsMarkdown(
-  extra: { source: string; reason: string }[],
-): string {
+/** Markdown reference for query authors, written to docs/sqlpp-mapping.md. */
+export function renderMappingsMarkdown(): string {
   const header = [
-    '# SQL++ mapping',
+    '# SQL++ function mapping',
     '',
     'Generated from `MAPPINGS` in `packages/common-utils/src/couchbase/functions.ts`.',
+    'Each row lists a function or clause name that charts and raw queries accept and the SQL++ the renderer emits for it.',
     '',
-    '| Source | SQL++ | Builder | Notes |',
+    '| Name | SQL++ | Builder | Notes |',
     '|---|---|---|---|',
   ];
   const rows = MAPPINGS.map(
     row =>
       `| \`${row.source.replace(/\|/g, '\\|')}\` | ${row.sqlpp.replace(/\|/g, '\\|')} | \`${row.builder}\` | ${row.notes} |`,
   );
-  const unsupported = [
-    '',
-    '## Not supported',
-    '',
-    '| Construct | Reason |',
-    '|---|---|',
-    ...extra.map(
-      row => `| \`${row.source.replace(/\|/g, '\\|')}\` | ${row.reason} |`,
-    ),
-    '',
-  ];
-  return [...header, ...rows, ...unsupported].join('\n');
+  return [...header, ...rows, ''].join('\n');
 }

@@ -13,8 +13,6 @@ ALLOWED=(
   'packages/*/.env.development'
   'packages/*/.env.test'
   'packages/*/.env.e2e'
-  # Dummy values for the rebrand tool's tests; deleted with port/rebrand (H8).
-  'port/rebrand/test/fixtures/*'
 )
 
 status=0

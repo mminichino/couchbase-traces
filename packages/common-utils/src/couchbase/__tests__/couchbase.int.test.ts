@@ -1,4 +1,4 @@
-// Runs against the container from port/couchbase-test (see run.sh there).
+// Runs against the container from test/harness/couchbase (see run.sh there).
 import type { CouchbaseConnectionConfig } from '@/couchbase/node';
 import {
   ClusterCache,

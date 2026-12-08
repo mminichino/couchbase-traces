@@ -25,7 +25,7 @@ describe('probeLive', () => {
     await expect(probeLive(conn, 'My suite', 'off')).resolves.toBe(false);
     expect(log).toHaveBeenCalledWith(intentionalSkipNotice('My suite'));
     expect(intentionalSkipNotice('My suite')).toMatch(
-      /^My suite: skipped on purpose \(CBT_TEST_COUCHBASE_REQUIRED=0\); it runs in port\/couchbase-test\/run\.sh\.$/,
+      /^My suite: skipped on purpose \(CBT_TEST_COUCHBASE_REQUIRED=0\); it runs in test\/harness\/couchbase\/run\.sh\.$/,
     );
     expect(warn).not.toHaveBeenCalled();
     log.mockRestore();

@@ -34,25 +34,21 @@ const TABLES = new Set([
 type Column = { name: string; type: string; kind: string };
 
 function schemaColumns(): Map<string, Column[]> {
-  const file = path.resolve(
-    __dirname,
-    '../../../../port/state/inventory/schema.json',
-  );
+  const file = path.resolve(__dirname, '../../../../test/fixtures/schema.json');
   const data = JSON.parse(readFileSync(file, 'utf8')) as {
     tables: { name: string; columns: Column[] }[];
   };
   const out = new Map<string, Column[]>();
   for (const table of data.tables) {
-    // The inventory seed names the sessions table and its materialized columns
-    // differently; the product collection is otel_sessions with
-    // __cbt_materialized_* fields.
+    // The fixture names the sessions table differently; the product collection
+    // is otel_sessions.
     const name = /_sessions$/.test(table.name) ? 'otel_sessions' : table.name;
     if (TABLES.has(name)) {
       out.set(
         name,
         table.columns.map(col => ({
           ...col,
-          name: col.name.replace(/^__\w+_materialized_/, '__cbt_materialized_'),
+          name: col.name,
         })),
       );
     }

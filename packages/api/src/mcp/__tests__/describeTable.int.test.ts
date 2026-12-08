@@ -125,7 +125,7 @@ describe('cbt_describe_table', () => {
   // Q54 (user, 2026-11-24): the GSI indexes and the document count are the
   // Couchbase equivalent of upstream's table metadata. engine, sortingKey,
   // primaryKey, partitionKey, comments and MATERIALIZED defaults do not apply
-  // to a collection (docs/parity.md).
+  // to a collection (docs/history/parity.md).
   it('describes columns, indexes, and size of a collection', async () => {
     const result = await call({ database: DATABASE, table: EVENTS });
     expect(result.isError).toBeFalsy();

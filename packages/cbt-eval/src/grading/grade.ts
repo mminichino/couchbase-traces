@@ -89,7 +89,7 @@ export type GradeBatchOptions = {
   /**
    * API config for post-run inspection hooks. When provided, scenarios
    * with a `postRunInspection` hook will receive this config so they
-   * can call the HyperDX API to inspect artifacts.
+   * can call the Couchbase Traces API to inspect artifacts.
    */
   inspectionConfig?: {
     apiUrl: string;

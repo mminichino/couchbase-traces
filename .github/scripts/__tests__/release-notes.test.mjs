@@ -436,7 +436,7 @@ test('validateBody accepts realistic release bodies', () => {
     'Summary line.\n\n### 🐛 Bug Fixes\n\n- **fix**: it works now (#1).\n',
     'Summary with an allowed link: [PR](https://github.com/mminichino/couchbase-traces/pull/1).\n',
     'Docs link: [guide](https://github.com/mminichino/couchbase-traces/tree/main/docs).\n',
-    'Mixed host casing: [PR](https://GitHub.com/hyperdxio/x).\n',
+    'Mixed host casing: [PR](https://GitHub.com/example-org/x).\n',
     // Prose that brushes against the patterns without matching them.
     'Latency dropped to <2ms and the `Map(String, String)` path is fixed.\n',
     'A single --- inside a sentence is fine, and so is a ### heading.\n',
@@ -523,7 +523,7 @@ test('validateBody does not fire on prose a code span or fence makes literal', (
     'Wrap the value in `<input>` and it works.\n',
     'Use `# heading` syntax in the template.\n',
     'The `<a href="x">` form is no longer emitted.\n',
-    'Copy from `https://clickhouse.com/docs` if you need the upstream page.\n',
+    'Copy from `https://example.com/docs` if you need the external page.\n',
   ];
   for (const body of good) {
     assert.deepEqual(validateBody(body), [], `should accept: ${body}`);
@@ -534,8 +534,8 @@ test('validateBody agrees with the render-time allowlist on parsed-URL forms', (
   // A prefix regex rejected these while allowChangelogUrl renders them, so the
   // publish job reddened for content that was fine. Same algorithm now.
   for (const url of [
-    'https://github.com:443/hyperdxio/hyperdx',
-    'https://user@github.com/hyperdxio/hyperdx',
+    'https://github.com:443/example-org/example-repo',
+    'https://user@github.com/example-org/example-repo',
     'https://github.com/mminichino/couchbase-traces/tree/main/docs',
     'https://GitHub.com/x',
   ]) {
@@ -636,7 +636,7 @@ test('validateBody ignores setext and definitions inside code blocks', () => {
     '```yaml',
     '---',
     'exporters:',
-    '  clickhouse: {}',
+    '  otlp: {}',
     '```',
     '',
     'Indented block:',

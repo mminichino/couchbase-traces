@@ -14,7 +14,7 @@ export type ProgrammaticCheck = {
  * An adoption check detects metric engagement from tool-call **arguments**
  * alone: it is satisfied when some single tool call's input args name one of
  * the scenario's target metrics, regardless of which tool was called. This
- * keeps the grader arm-agnostic — a ClickStack metric tool naming
+ * keeps the grader arm-agnostic — a Couchbase Traces metric tool naming
  * `jvm.gc.pause` and a raw SQL query filtering `MetricName = 'jvm.gc.pause'`
  * both count. Tool names and tool outputs are never matched.
  */

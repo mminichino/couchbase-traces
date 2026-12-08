@@ -253,10 +253,7 @@ describe('whats-new.json contract', () => {
     // next.config.mjs writes this payload at build time and the drawer validates
     // it at runtime. Nothing else pins the two together, and a mismatch shows
     // every user "Unable to load recent releases".
-    const changelog = readFileSync(
-      join(REPO_ROOT, 'docs/upstream/CHANGELOG.md'),
-      'utf-8',
-    );
+    const changelog = readFileSync(join(REPO_ROOT, 'CHANGELOG.md'), 'utf-8');
     const payload = parseWhatsNew(changelog, { maxReleases: 5 });
 
     expect(() => whatsNewSchema.parse(payload)).not.toThrow();
@@ -283,10 +280,7 @@ describe('whats-new.json release ordering', () => {
   };
 
   it('leads with the newest release in the real changelog', () => {
-    const changelog = readFileSync(
-      join(REPO_ROOT, 'docs/upstream/CHANGELOG.md'),
-      'utf-8',
-    );
+    const changelog = readFileSync(join(REPO_ROOT, 'CHANGELOG.md'), 'utf-8');
     const { releases } = parseWhatsNew(changelog, { maxReleases: 5 });
 
     expect(releases.length).toBeGreaterThan(1);
@@ -296,10 +290,7 @@ describe('whats-new.json release ordering', () => {
   });
 
   it('keeps every version in descending order', () => {
-    const changelog = readFileSync(
-      join(REPO_ROOT, 'docs/upstream/CHANGELOG.md'),
-      'utf-8',
-    );
+    const changelog = readFileSync(join(REPO_ROOT, 'CHANGELOG.md'), 'utf-8');
     const { releases } = parseWhatsNew(changelog, { maxReleases: 5 });
 
     releases.slice(1).forEach((release, i) => {

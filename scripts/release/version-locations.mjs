@@ -1,5 +1,5 @@
 // Every place a Couchbase Traces release version is written
-// (docs/v1-release-plan.md sections 3 and 6.1). set-version.mjs reads and
+// (docs/history/v1-release-plan.md sections 3 and 6.1). set-version.mjs reads and
 // writes only these; the unit test pins the list so a new location is a
 // deliberate change.
 //

@@ -212,7 +212,7 @@ jobs:
         env:
           # FixtureDataClient (api int) talks to the CI compose cluster.
           # Leave CBT_TEST_COUCHBASE_* unset so *.couchbase.int.test.ts skip
-          # here (they need the `test` bucket from port/couchbase-test).
+          # here (they need the `test` bucket from test/harness/couchbase).
           CBT_COUCHBASE_CONNSTR: couchbase://127.0.0.1
           CBT_COUCHBASE_BUCKET: otel
           CBT_COUCHBASE_SCOPE: default
@@ -262,7 +262,7 @@ jobs:
       - name: Build dependencies
         run: make ci-build
       - name: Replay parity goldens
-        run: GOLDEN_SKIP_GATE=1 bash port/golden/run.sh --suite ingest
+        run: GOLDEN_SKIP_GATE=1 bash test/harness/golden/run.sh --suite ingest
   # Stable aggregator context: `integration` is green only when all five shards
   # and the golden replay pass. Merge-queue / required-status checks target this
   # single context, since the per-shard contexts (Integration - Shard N) are not
@@ -342,7 +342,7 @@ jobs:
       - name: Build dependencies
         run: make ci-build
       - name: Run Couchbase integration harness
-        run: port/couchbase-test/run.sh
+        run: test/harness/couchbase/run.sh
   stack-smoke:
     name: Product stack smoke
     timeout-minutes: 45
@@ -359,7 +359,7 @@ jobs:
             docker/**
             packages/ingest/**
             packages/otel-collector/**
-            port/stack-smoke/**
+            test/harness/stack-smoke/**
             Makefile
             docker-compose*.yml
             .env.example
@@ -390,7 +390,7 @@ jobs:
         env:
           CBT_STACK_SMOKE_PRUNE: '1'
           BUILDKIT_MAX_PARALLELISM: '1'
-        run: bash port/stack-smoke/run.sh
+        run: bash test/harness/stack-smoke/run.sh
   # Playwright full-stack E2E on the Couchbase stack (R5; re-enabled after R4).
   # The report job is the required `End-to-End Tests` check and fails when any
   # shard fails or is cancelled.

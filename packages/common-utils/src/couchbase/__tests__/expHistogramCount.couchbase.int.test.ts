@@ -3,7 +3,7 @@
  * the upstream renderChartConfig integration test "Query Metrics
  * - Exponential Histogram" count cases (same inputs, same values, same
  * rows). Each series' cumulative deltas must come from its own previous
- * point. Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * point. Requires test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import { clusterCache } from '@/couchbase/node';
 import type { MetricTable } from '@/types';

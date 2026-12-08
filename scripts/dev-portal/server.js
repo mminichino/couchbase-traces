@@ -181,10 +181,8 @@ function parseProject(projectName) {
 
 // Canonical service name from a compose service name.
 // Dev containers carry cbt.dev.service; E2E/CI containers only have the
-// compose service name (ch-server, otel-collector, …).
-const COMPOSE_SERVICE_ALIASES = {
-  'ch-server': 'clickhouse',
-};
+// compose service name (otel-collector, …).
+const COMPOSE_SERVICE_ALIASES = {};
 
 function canonicalServiceName(labels) {
   if (labels['cbt.dev.service']) return labels['cbt.dev.service'];
@@ -455,7 +453,6 @@ async function buildDashboardData() {
     'api',
     'alerts',
     'common-utils',
-    'clickhouse',
     'otel-collector',
     'otel-collector-json',
   ];

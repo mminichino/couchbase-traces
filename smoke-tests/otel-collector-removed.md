@@ -1,3 +1,3 @@
 # OTel collector smoke tests
 
-The former Bats suite lived here. Collector behavior is covered by `port/golden/run.sh` (ingest replay) and product stack smoke (`port/stack-smoke/run.sh`).
+The former Bats suite lived here. Collector behavior is covered by `test/harness/golden/run.sh` (ingest replay) and product stack smoke (`test/harness/stack-smoke/run.sh`).

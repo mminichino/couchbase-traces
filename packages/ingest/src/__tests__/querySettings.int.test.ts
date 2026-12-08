@@ -10,7 +10,7 @@ import {
   nodeMgmtHttp,
 } from '@/setup/querySettings';
 
-// P13 against a live 8.0 node (port/couchbase-test/run.sh): the cluster-wide
+// P13 against a live 8.0 node (test/harness/couchbase/run.sh): the cluster-wide
 // setting reaches the query service, and a fast query carrying the API's
 // `cbt-<surface>-<uuid>` context id is then kept in system:completed_requests.
 jest.setTimeout(180_000);

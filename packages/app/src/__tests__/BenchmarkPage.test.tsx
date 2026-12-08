@@ -1,6 +1,5 @@
 /**
- * Smoke coverage for the benchmark page module: Stage 6 A2 needs a mapped
- * unit test for app-benchmark that runs under port/check.sh.
+ * Smoke coverage for the benchmark page module.
  */
 import BenchmarkPage from '@/BenchmarkPage';
 

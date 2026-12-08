@@ -1,1 +1,1 @@
-# @couchbase-traces/hdx-eval
+# @couchbase-traces/cbt-eval

@@ -3,7 +3,7 @@
  * against a live cluster because each one is a query-engine behavior: INFER's
  * nested result shape, `count()` arity, `ORDER BY "alias"` sorting by a
  * constant, HASHBYTES output, and whether the dashboard prompt's raw SQL++
- * examples parse. Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * examples parse. Requires test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import { anyValue, toString } from '@/couchbase/fn/scalar';
 import { parseInfer } from '@/couchbase/infer';

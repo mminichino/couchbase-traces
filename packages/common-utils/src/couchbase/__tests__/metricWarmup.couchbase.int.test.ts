@@ -7,7 +7,7 @@
  * the upstream renderChartConfig integration test (same inputs,
  * same values, same rows); upstream has no Sum or explicit Histogram
  * warm-up case, so those two follow the same rule on this port's fixtures.
- * Requires port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * Requires test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import { clusterCache } from '@/couchbase/node';
 import { toIso30 } from '@/couchbase/time';

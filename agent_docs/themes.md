@@ -75,7 +75,7 @@ function TopBar() {
 ```
 
 The marks are static SVGs in `packages/app/public/brand/`, copied from the
-`branding/` folder at the repo root by `port/rebrand.sh apply assets`:
+`branding/` folder at the repo root:
 
 - `logomark.svg`: the Couchbase symbol. `Logomark` renders it as a
   decorative `<img>` (empty `alt`, `aria-hidden`) for the collapsed rail and

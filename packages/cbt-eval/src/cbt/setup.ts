@@ -45,7 +45,7 @@ export async function runSetup(opts: SetupOptions): Promise<SetupResult> {
   // 2. Fetch user accessKey for MCP Bearer auth.
   const me = await api.me();
 
-  // 3. Ensure eval Connection exists pointing at the local ClickHouse.
+  // 3. Ensure eval Connection exists pointing at the local eval store.
   const connections = await api.listConnections();
   const chHost = `http://${opts.store.host}:${opts.store.port}`;
   let connection = connections.find(c => c.name === EVAL_CONNECTION_NAME);
@@ -171,23 +171,23 @@ export async function runSetup(opts: SetupOptions): Promise<SetupResult> {
     args: [
       'run',
       '--with',
-      'mcp-eval-store==0.3.0',
+      'mcp-rawsql==0.3.0',
       '--python',
       '3.10',
-      'mcp-eval-store',
+      'mcp-rawsql',
     ],
     env: {
-      CLICKHOUSE_HOST: opts.store.host,
-      EVAL_STORE_PORT: opts.store.port,
-      CLICKHOUSE_USER: opts.store.user,
-      CLICKHOUSE_PASSWORD: opts.store.password,
-      EVAL_STORE_SECURE: 'false',
-      EVAL_STORE_VERIFY: 'false',
-      EVAL_STORE_SEND_RECEIVE_TIMEOUT: String(QUERY_TIMEOUT_SECONDS),
+      EVALSTORE_HOST: opts.store.host,
+      EVALSTORE_PORT: opts.store.port,
+      EVALSTORE_USER: opts.store.user,
+      EVALSTORE_PASSWORD: opts.store.password,
+      EVALSTORE_SECURE: 'false',
+      EVALSTORE_VERIFY: 'false',
+      EVALSTORE_SEND_RECEIVE_TIMEOUT: String(QUERY_TIMEOUT_SECONDS),
     },
-    toolPattern: 'mcp__eval_store__*',
-    label: 'ClickHouse MCP',
-    brandTerms: ['ClickHouse MCP', 'clickhouse'],
+    toolPattern: 'mcp__rawsql__*',
+    label: 'Raw SQL MCP',
+    brandTerms: ['Raw SQL MCP', 'rawsql'],
   };
 
   const config: EvalConfig = {
@@ -216,8 +216,8 @@ function sourceId(source: CbtSource): string {
   return source.id ?? source._id;
 }
 
-// Apply a per-query max_execution_time to every Source so the HyperDX MCP
-// faces the same query timeout as the ClickHouse MCP. Simulates a busy
+// Apply a per-query max_execution_time to every Source so the Couchbase Traces MCP
+// faces the same query timeout as the Raw SQL MCP. Simulates a busy
 // production cluster where queries that scan everything time out.
 const EVAL_QUERY_SETTINGS = [
   { setting: 'max_execution_time', value: String(QUERY_TIMEOUT_SECONDS) },
@@ -348,7 +348,7 @@ export async function runCheck(
   let mcpReachable = false;
   let chReachable = false;
   if (cfg) {
-    // Check the HyperDX MCP if there's an http-type MCP in the config.
+    // Check the Couchbase Traces MCP if there's an http-type MCP in the config.
     const httpMcp = Object.values(cfg.mcps).find(m => m.type === 'http');
     if (httpMcp && httpMcp.type === 'http') {
       const accessKey =
@@ -367,10 +367,10 @@ export async function runCheck(
           signal: AbortSignal.timeout(10_000),
         });
         chReachable = res.ok;
-        if (!chReachable) errors.push(`ClickHouse ping → ${res.status}`);
+        if (!chReachable) errors.push(`eval store ping → ${res.status}`);
       } catch (e) {
         errors.push(
-          `ClickHouse not reachable: ${e instanceof Error ? e.message : e}`,
+          `eval store not reachable: ${e instanceof Error ? e.message : e}`,
         );
       }
     }

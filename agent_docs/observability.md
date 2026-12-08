@@ -305,9 +305,7 @@ request or job, then anything passed with an individual query.
 attribution in the `attribution` field of the `/couchbase/query` request body,
 and the route passes it to the server-side query so the scope is applied there.
 `QUERY_ATTRIBUTION_HEADER` (`x-cbt-query-attribution`) and
-`parseLogComment` remain for routes that cannot carry a body field; upstream
-used them for the PromQL route, which was removed with PromQL sources (see
-`docs/parity.md`).
+`parseLogComment` remain for routes that cannot carry a body field.
 
 ### Rules
 

@@ -168,8 +168,8 @@ program
     'Couchbase Traces eval framework — synthetic telemetry generators + agent harness',
   )
   .option('--ch-url <url>', 'query HTTP URL')
-  .option('--ch-user <user>', 'ClickHouse username', 'default')
-  .option('--ch-password <password>', 'ClickHouse password', '');
+  .option('--ch-user <user>', 'eval store username', 'default')
+  .option('--ch-password <password>', 'eval store password', '');
 
 program
   .command('list')
@@ -188,7 +188,7 @@ program
 
 program
   .command('seed <scenario>')
-  .description('Seed ClickHouse with synthetic data for the given scenario')
+  .description('Seed eval store with synthetic data for the given scenario')
   .option('--seed <n>', 'PRNG seed', '42')
   .option('--now <iso>', 'Anchor "now" to a fixed ISO timestamp')
   .option(
@@ -336,7 +336,7 @@ program
           result.mcpReachable ? 'OK' : 'UNREACHABLE',
         );
         console.log(
-          'ClickHouse:       ',
+          'eval store:       ',
           result.storeReachable ? 'OK' : 'UNREACHABLE',
         );
         console.log(
@@ -424,7 +424,7 @@ program
   )
   .option(
     '--reseed',
-    'Re-seed ClickHouse data before running (default: skip reseed and reuse ' +
+    'Re-seed eval store data before running (default: skip reseed and reuse ' +
       'existing data). Use after changing seed parameters or when data is stale.',
   )
   .option(
@@ -597,7 +597,7 @@ program
       // The anchor is "sticky": once generated it persists in eval.config.json
       // and is reused across runs. We intentionally do NOT refresh a stale
       // anchor or force a reseed when wall-clock time advances. Previously we
-      // did, solely so clickstack_describe_source's fixed 24h WALL-CLOCK
+      // did, solely so cbt_describe_source's fixed 24h WALL-CLOCK
       // sampling window could still see the seeded data — but that coupled the
       // anchor to real time and forced frequent reseeds (slow in CI with
       // cached seed data). Instead, the system prompt now tells the agent that
@@ -852,7 +852,7 @@ program
           })),
         );
         // Build inspection config when the scenario has a postRunInspection
-        // hook and the HyperDX API config is available.
+        // hook and the Couchbase Traces API config is available.
         const inspectionConfig = scenario.postRunInspection
           ? buildInspectionConfig(config, cmdOpts, anchorTimeIso)
           : undefined;
@@ -1070,7 +1070,7 @@ program
 program
   .command('runs-instrument <batch>')
   .description(
-    'Enrich each run with per-tool-call query_log timings from ClickHouse',
+    'Enrich each run with per-tool-call query_log timings from eval store',
   )
   .action(async (batch: string) => {
     const opts = program.opts<GlobalOpts>();

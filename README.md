@@ -22,10 +22,8 @@ enterprise access control and data workflows:
 - **Data & visual reporting** exporting CSV, NDJSON, multi-tile ZIP, and
   headless-Chromium dashboard PDF/PNG ([docs/reporting.md](docs/reporting.md))
 
-PromQL and the careers page are dropped, and the pages for other storage
-engines are replaced by Couchbase equivalents; each exception is signed off in
-[docs/parity.md](docs/parity.md). The latest acceptance run is in
-[docs/acceptance.md](docs/acceptance.md).
+PromQL and the careers page are not part of the product. The sign-offs are
+recorded in [docs/history/parity.md](docs/history/parity.md).
 
 ## Supported versions
 

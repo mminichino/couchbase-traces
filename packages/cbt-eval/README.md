@@ -5,14 +5,14 @@ Generates deterministic synthetic telemetry (traces + logs) with planted
 anomalies, spawns Claude Code as an SRE agent with access to any configured
 MCP, records full trajectories, and grades answers using programmatic checks and
 an LLM-as-judge. The framework is **MCP-agnostic** — compare any combination of
-MCPs: Couchbase Traces vs a raw ClickHouse MCP, feature-branch vs main, two different
+MCPs: Couchbase Traces vs a raw Raw SQL MCP, feature-branch vs main, two different
 Couchbase Traces instances, or any N-way comparison. MCPs are defined in a config registry and
 selected at run time.
 
 > **Status.** The eval store (synthetic telemetry, `seed`, `drop`, and
-> `runs-instrument`) is a ClickHouse server, inherited from upstream. Couchbase
-> Traces does not use ClickHouse, and `yarn dev` no longer starts one, so these
-> commands need a ClickHouse server you run yourself (point `CBT_EVAL_CH_URL` at
+> `runs-instrument`) is an external SQL server. Couchbase
+> Traces does not use it, and `yarn dev` does not start one, so these
+> commands need an eval store server you run yourself (point `CBT_EVAL_CH_URL` at
 > it). Commands that only read recorded runs (`runs-list`, `runs-show`, `grade`,
 > `report`) and the unit tests do not need it.
 
@@ -25,8 +25,8 @@ selected at run time.
 - **`ANTHROPIC_API_KEY`** or **`AI_API_KEY`** in `.env.local` at the monorepo
   root (for `run` and `grade` commands)
 - **[`uv`](https://docs.astral.sh/uv/)** installed (only needed if you
-  configure a `stdio`-type ClickHouse MCP — it launches via
-  `uv run --with mcp-eval-store`)
+  configure a `stdio`-type Raw SQL MCP — it launches via
+  `uv run --with mcp-rawsql`)
 
 ## Quick Start
 
@@ -83,7 +83,7 @@ This gives you:
 |---|---|---|
 | API | `http://localhost:30198` | `http://localhost:30199` |
 | App | `http://localhost:30298` | `http://localhost:30299` |
-| Eval store (ClickHouse, run separately) | `http://localhost:30598` | `http://localhost:30599` |
+| Eval store (SQL store, run separately) | `http://localhost:30598` | `http://localhost:30599` |
 | MCP | `http://localhost:30198/mcp` | `http://localhost:30199/mcp` |
 
 ### 2. Run `setup-cbt` against each instance
@@ -173,7 +173,7 @@ anonymize the MCP identity for fair LLM judging.
 | `plugins` | no | Claude Code plugin registry (see [Plugins](#plugins)) |
 | `scenarios` | no | Per-scenario Couchbase Traces Source IDs (populated by `setup-cbt`) |
 | `cbtApi` | no | Couchbase Traces API URL + access key (used only by `setup-cbt`) |
-| `evalstore` | no | ClickHouse eval-store connection for `seed`, `drop`, `runs-instrument` commands |
+| `evalstore` | no | eval-store connection for `seed`, `drop`, `runs-instrument` commands |
 | `anchorTime` | no | Fixed "now" anchor (ISO 8601). Auto-generated and saved on first `run`. See [Anchor Time](#anchor-time). |
 
 ### Plugins
@@ -239,28 +239,28 @@ Each named plugin is loaded into the isolated agent session via `--plugin-url`
 }
 ```
 
-### Example: stdio MCP (raw ClickHouse)
+### Example: stdio MCP (raw SQL)
 
 ```json
 {
   "type": "stdio",
   "command": "uv",
-  "args": ["run", "--with", "mcp-eval-store==0.3.0", "--python", "3.10", "mcp-eval-store"],
+  "args": ["run", "--with", "mcp-rawsql==0.3.0", "--python", "3.10", "mcp-rawsql"],
   "env": {
-    "EVAL_STORE_HOST": "localhost",
-    "EVAL_STORE_PORT": "30598",
-    "EVAL_STORE_USER": "default",
-    "EVAL_STORE_PASSWORD": ""
+    "EVALSTORE_HOST": "localhost",
+    "EVALSTORE_PORT": "30598",
+    "EVALSTORE_USER": "default",
+    "EVALSTORE_PASSWORD": ""
   },
-  "toolPattern": "mcp__eval_store__*",
-  "label": "ClickHouse MCP",
-  "brandTerms": ["ClickHouse MCP", "evalstore"]
+  "toolPattern": "mcp__rawsql__*",
+  "label": "Raw SQL MCP",
+  "brandTerms": ["Raw SQL MCP", "evalstore"]
 }
 ```
 
 ## Scenarios
 
-Each scenario writes into its own eval-store (ClickHouse) tables
+Each scenario writes into its own eval-store tables
 (`eval_<scenario>_otel_traces` / `eval_<scenario>_otel_logs`) whose schema
 mirrors Couchbase Traces's `otel_traces` / `otel_logs` exactly.
 
@@ -339,7 +339,7 @@ dev runs-list                               # list recorded batches
 dev runs-show <path>                        # summary of a run
 dev runs-show <path> --queries              # every tool call + SQL
 dev runs-show <path> --final-answer         # print the agent's answer
-dev runs-instrument <batch>                 # enrich with eval-store (ClickHouse) query_log timings
+dev runs-instrument <batch>                 # enrich with eval-store query_log timings
 ```
 
 ### Grading & Reporting

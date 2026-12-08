@@ -9,6 +9,8 @@ import {
   ENCODED_TERMS,
   loadAllowlist,
   scanFile,
+  scanLockfile,
+  scanPath,
   targets,
 } from '../ci/check-reference-product-text.mjs';
 
@@ -49,19 +51,19 @@ test('detects encoded terms in code, docs, and JSON case-insensitively', () => {
 
 test('does not false-positive on substring inside unrelated identifier', () => {
   const hits = scanFile(
-    'port/rebrand/token-map.json',
-    '{"token": "hyperdx-package-list"}\n',
+    'config/token-map.json',
+    '{"token": "legacy-package-list"}\n',
   );
   assert.deepEqual(hits, []);
 });
 
-test('excludes node_modules and docs/upstream and respects allowlist', () => {
+test('excludes node_modules and docs/history and respects allowlist', () => {
   const [termA, termB] = ENCODED_TERMS.map(decode);
   const root = fixture({
     'packages/app/src/a.ts': `export const kind = '${termA}';\n`,
     'docs/design.md': `Compatible with ${termB} clients.\n`,
     'packages/cbt-eval/data.json': `{"engine":"${termA}"}\n`,
-    'docs/upstream/CHANGELOG.md': `Added ${termB} support\n`,
+    'docs/history/CHANGELOG.md': `Added ${termB} support\n`,
     'node_modules/pkg/index.js': `module.exports = '${termA}';\n`,
   });
 
@@ -114,6 +116,70 @@ test('reports stale allowlist entries and validates allowlist schema', () => {
   });
   assert.equal(failures.length, 0);
   assert.equal(stale.length, 1);
+});
+
+test('detects every encoded term, including inside longer identifiers', () => {
+  for (const term of ENCODED_TERMS.map(decode)) {
+    const hits = scanFile('src/x.ts', `const a = 'x-${term}';\n`);
+    assert.equal(hits.length, 1, `term ${term.length} chars should match`);
+  }
+  const legacy = ENCODED_TERMS.map(decode).find(t => t.length > 8);
+  assert.equal(scanFile('src/x.ts', `${legacy}Proxy();\n`).length, 1);
+  // Letters on either side mean it is part of an unrelated word.
+  assert.deepEqual(scanFile('src/x.ts', 'const swordx = 1;\n'), []);
+});
+
+test('flags file names that carry a disallowed term', () => {
+  const [term] = ENCODED_TERMS.map(decode);
+  const root = fixture({
+    [`packages/app/src/${term}Adapter.ts`]: 'export {};\n',
+    'packages/app/src/clean.ts': 'export {};\n',
+  });
+  const { failures } = check({ root });
+  assert.equal(failures.length, 1);
+  assert.equal(failures[0].line, 0);
+  assert.deepEqual(scanPath('packages/app/src/clean.ts'), []);
+
+  const allowed = check({
+    root,
+    allowlist: [
+      {
+        file: `packages/app/src/${term}Adapter.ts`,
+        match: term,
+        reason: 'path test',
+      },
+    ],
+  });
+  assert.deepEqual(allowed, { failures: [], stale: [] });
+});
+
+test('scans yarn.lock package descriptors but not resolutions', () => {
+  const term = decode(ENCODED_TERMS[0]);
+  const lock = [
+    '# yarn lockfile',
+    `"@scope/${term}-pkg@npm:^1.0.0":`,
+    '  version: 1.0.0',
+    `  resolution: "https://registry.example/${term}/-/x.tgz"`,
+    '',
+  ].join('\n');
+  const hits = scanLockfile('yarn.lock', lock);
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].line, 2);
+});
+
+test('a whole-file allowlist entry covers every hit and goes stale with the file', () => {
+  const term = decode(ENCODED_TERMS[0]);
+  const root = fixture({
+    'CHANGELOG.md': `Removed ${term}.\nAlso ${term} again.\n`,
+    'other.md': 'No names here.\n',
+  });
+  const entry = { file: 'CHANGELOG.md', reason: 'release history' };
+  assert.deepEqual(check({ root, allowlist: [entry] }), {
+    failures: [],
+    stale: [],
+  });
+  const clean = fixture({ 'CHANGELOG.md': 'Nothing to see.\n' });
+  assert.equal(check({ root: clean, allowlist: [entry] }).stale.length, 1);
 });
 
 test('the repository is clean', () => {

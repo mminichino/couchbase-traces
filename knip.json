@@ -58,7 +58,7 @@
     ".github/actions/**",
     "docker/cbt/**",
     ".claude/**",
-    "port/**",
+    "test/harness/**",
     "packages/api/src/controllers/aiSummarize.ts",
     "packages/api/src/middleware/validation.ts",
     "packages/api/src/utils/apiDataClient.ts"

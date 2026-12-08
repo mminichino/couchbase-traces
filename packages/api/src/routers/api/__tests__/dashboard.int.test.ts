@@ -2099,7 +2099,7 @@ describe('dashboard router', () => {
           })
           .expect(400);
 
-        // PromQL is dropped (docs/parity.md): a PromQL filter is rejected
+        // PromQL is dropped (docs/history/parity.md): a PromQL filter is rejected
         // before its sources are checked, so the message names PromQL.
         expect(response.body.message).toContain(
           sourceType === 'promql' ? 'PromQL' : source,

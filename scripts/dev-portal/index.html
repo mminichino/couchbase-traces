@@ -456,8 +456,8 @@
         return `<div class="stacks">${groups.map(group => renderWorktreeCard(group, dupNames)).join('')}</div>`;
       }
 
-      // Group by full path so checkouts that share a folder name (a/hyperdx,
-      // b/hyperdx) get separate cards. Items with no known path fall back to
+      // Group by full path so checkouts that share a folder name (a/cbt,
+      // b/cbt) get separate cards. Items with no known path fall back to
       // their folder name.
       function groupByWorktree(items) {
         const groups = new Map();

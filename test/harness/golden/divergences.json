@@ -1,0 +1,17 @@
+[
+  {
+    "caseId": "search-patterns-sample",
+    "reason": "nondeterministic",
+    "note": "RANDOM() sample order differs between runs"
+  },
+  {
+    "caseId": "search-event-deltas-sample",
+    "reason": "sampling",
+    "note": "RANDOM() event-deltas sample rows differ between runs"
+  },
+  {
+    "caseId": "charts-agg-any-none",
+    "reason": "nondeterministic",
+    "note": "any() picks an arbitrary row; the SQL++ rendering uses MIN(x) for a stable result"
+  }
+]

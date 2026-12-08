@@ -1,4 +1,4 @@
-// Runs against the containers started by port/couchbase-test/run.sh: Couchbase
+// Runs against the containers started by test/harness/couchbase/run.sh: Couchbase
 // for queries and the metadata store (users, teams, sessions, connections).
 // It builds its own server instead of using MockServer.
 import { CouchbaseClient } from '@couchbase-traces/common-utils/dist/couchbase/browser';
@@ -58,7 +58,7 @@ describe('Couchbase API integration', () => {
   beforeAll(async () => {
     if (OFF) {
       console.log(
-        'Couchbase API integration: skipped on purpose (CBT_TEST_COUCHBASE_REQUIRED=0); it runs in port/couchbase-test/run.sh.',
+        'Couchbase API integration: skipped on purpose (CBT_TEST_COUCHBASE_REQUIRED=0); it runs in test/harness/couchbase/run.sh.',
       );
       return;
     }
@@ -71,7 +71,7 @@ describe('Couchbase API integration', () => {
       const reason = probe.success
         ? ''
         : `${probe.error.code}: ${probe.error.message}`;
-      const msg = `Couchbase API integration test skipped: ${CONNSTR} is unreachable (${reason}). Start it with port/couchbase-test/run.sh.`;
+      const msg = `Couchbase API integration test skipped: ${CONNSTR} is unreachable (${reason}). Start it with test/harness/couchbase/run.sh.`;
       if (REQUIRED) throw new Error(msg);
       console.warn(msg);
       return;

@@ -2,7 +2,7 @@
  * D3: the MCP trace tools' SQL++ (trace extent probe, span tree, correlated
  * logs, top time-consuming operations) run on a live cluster, because
  * `{name:Type}` parameters and non-SQL++ functions are rejected by the query
- * service. Requires port/couchbase-test
+ * service. Requires test/harness/couchbase
  * (CBT_TEST_COUCHBASE_*).
  */
 import { clusterCache } from '@/couchbase/node';

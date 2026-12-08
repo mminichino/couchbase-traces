@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Asserts a built image carries the release version metadata
-# (docs/v1-release-plan.md section 6.2): the OCI version, revision, source and
+# (docs/history/v1-release-plan.md section 6.2): the OCI version, revision, source and
 # license labels, and CODE_VERSION in its environment.
 #
 #   scripts/ci/check-image-labels.sh <image> <expected-version> [<expected-revision>]

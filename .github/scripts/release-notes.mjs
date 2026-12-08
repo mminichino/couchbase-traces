@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 // produce a file that differs from the seed.
 const HEADER = `# Couchbase Traces Changelog
 
-Release-level highlights. Upstream history is in docs/upstream/CHANGELOG.md.
+Release-level highlights.
 `;
 
 const MARKER_RE =

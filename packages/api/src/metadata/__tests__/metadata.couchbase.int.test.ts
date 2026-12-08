@@ -1,4 +1,4 @@
-// Runs against the cluster started by port/couchbase-test/run.sh. Provisions
+// Runs against the cluster started by test/harness/couchbase/run.sh. Provisions
 // its own metadata bucket with the cluster admin role, so it also covers
 // setup idempotency, RBAC, startup verification, and the transaction probe.
 import { dnsConfig } from '@couchbase-traces/common-utils/dist/couchbase/dnsConfig';
@@ -32,7 +32,7 @@ jest.setTimeout(600_000);
 const maybe = REQUIRED ? describe : describe.skip;
 if (process.env.CBT_TEST_COUCHBASE_REQUIRED === '0') {
   console.log(
-    'Metadata store contract: skipped on purpose (CBT_TEST_COUCHBASE_REQUIRED=0); it runs in port/couchbase-test/run.sh.',
+    'Metadata store contract: skipped on purpose (CBT_TEST_COUCHBASE_REQUIRED=0); it runs in test/harness/couchbase/run.sh.',
   );
 }
 

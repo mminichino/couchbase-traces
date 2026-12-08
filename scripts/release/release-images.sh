@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds and pushes the release images (docs/v1-release-plan.md sections 5.1
+# Builds and pushes the release images (docs/history/v1-release-plan.md sections 5.1
 # and 6.2). Run only on the user's explicit instruction, from a clean checkout
 # of the v<version> tag (R8 step 5). --dry-run prints the plan and builds
 # nothing.

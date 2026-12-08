@@ -3,7 +3,7 @@
  * common-utils/src/__tests__/metricNoRecordedValue.int.test.ts (same
  * fixtures and expectations): a point with OTLP FLAG_NO_RECORDED_VALUE
  * (Flags bit 0) is left out of every metric source. Requires
- * port/couchbase-test (CBT_TEST_COUCHBASE_*).
+ * test/harness/couchbase (CBT_TEST_COUCHBASE_*).
  */
 import { clusterCache } from '@/couchbase/node';
 import { declaredColumns } from '@/couchbase/otelSchema';

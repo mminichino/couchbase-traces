@@ -169,7 +169,7 @@ setup_couchbase() {
   container=$(docker inspect -f '{{.Name}}' "$container" | sed 's#^/##')
   echo "Initializing Couchbase cluster in $container..."
   export CBT_PARITY_COUCHBASE_CONTAINER="$container"
-  bash "$REPO_ROOT/port/golden/lib/couchbase-init.sh" || {
+  bash "$REPO_ROOT/test/harness/golden/lib/couchbase-init.sh" || {
     echo "Couchbase cluster-init failed"
     exit 1
   }
