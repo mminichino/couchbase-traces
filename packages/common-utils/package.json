@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@hyperdx/lucene": "^3.1.1",
-    "couchbase": "4.7.2",
+    "couchbase": "4.8.0",
     "date-fns": "^2.28.0",
     "date-fns-tz": "^2.0.0",
     "handlebars": "^4.7.10",

@@ -4785,3 +4785,15 @@ Plan: [`docs/plans/v1.3.0-release-plan.md`](plans/v1.3.0-release-plan.md).
   parser in `packages/common-utils/src/lucene/` that returns the same AST shape,
   checked against goldens generated from the fork before the dependency is
   removed (T7a).
+
+### T1: F1, Couchbase Node SDK 4.8 (2026-12-08)
+
+- `couchbase` moved from 4.7.2 to 4.8.0 in `packages/api`,
+  `packages/common-utils` and `packages/ingest` (same exact pin in all three).
+  4.8 fixes the teardown hang (JSCBC-1520/1522) suspected in the PR #27 CI
+  stall. Per the task owner, 8.x compatibility of 4.8 is assumed (the Couchbase
+  compatibility page showed 4.7 for Server 8.0 on 2026-11-27); no code changes
+  were needed.
+- Gates on `enterprise-8.0.4`: `make ci-build`, `make ci-unit` (all suites
+  green), `make ci-int` (api 2,216 passed and 53 skipped; common-utils 127
+  passed). The int-test watchdog (Q38) stays.

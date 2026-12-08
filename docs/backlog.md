@@ -16,25 +16,24 @@ without bumping the project version.
 
 ## Summary
 
-| ID  | Title                                                    | Proposed target    | Size | Blocked on                   |
-| --- | -------------------------------------------------------- | ------------------ | ---- | ---------------------------- |
-| H1  | Privilege cache lag across replicas                      | 1.3                | M    | —                            |
-| H2  | Page audit log and role cleanup                          | 1.3                | S    | —                            |
-| H3  | Shared storage for chunked uploads                       | 1.3                | M    | —                            |
-| H4  | `_update_by_query` consistency                           | 1.3                | S    | —                            |
-| H5  | Reporter sandbox test                                    | 1.3                | S    | —                            |
-| H6  | Tracked `.env` with fixed dev tokens                     | 1.3                | S    | —                            |
-| H7  | SQL++ type names in query responses                      | 1.3                | S    | —                            |
-| H8  | Internal identity cleanup                                | 1.3                | L    | —                            |
-| H9  | Extend the naming guard                                  | 1.3                | S    | H8                           |
-| H10 | Rewrite telemetry on the OpenTelemetry JS SDK (optional) | 1.3                | M    | —                            |
-| P12 | Remaining upstream AI controller TODOs                   | later              | S    | —                            |
-| P16 | Browser telemetry on experimental OTel packages          | watch              | S    | upstream releases            |
-| F1  | Couchbase Node SDK 4.8                                   | when listed        | S    | Couchbase compatibility list |
-| P8  | Rollup collections for value lists                       | only on regression | L    | latency evidence             |
-| W1  | Q61 watch: E2E waits under CI load                       | watch              | —    | —                            |
-| W2  | Flaky-test watch list                                    | watch              | —    | —                            |
-| W3  | Integration shard 2 balance                              | watch              | —    | a shard timeout              |
+| ID  | Title                                                    | Proposed target    | Size | Blocked on        |
+| --- | -------------------------------------------------------- | ------------------ | ---- | ----------------- |
+| H1  | Privilege cache lag across replicas                      | 1.3                | M    | —                 |
+| H2  | Page audit log and role cleanup                          | 1.3                | S    | —                 |
+| H3  | Shared storage for chunked uploads                       | 1.3                | M    | —                 |
+| H4  | `_update_by_query` consistency                           | 1.3                | S    | —                 |
+| H5  | Reporter sandbox test                                    | 1.3                | S    | —                 |
+| H6  | Tracked `.env` with fixed dev tokens                     | 1.3                | S    | —                 |
+| H7  | SQL++ type names in query responses                      | 1.3                | S    | —                 |
+| H8  | Internal identity cleanup                                | 1.3                | L    | —                 |
+| H9  | Extend the naming guard                                  | 1.3                | S    | H8                |
+| H10 | Rewrite telemetry on the OpenTelemetry JS SDK (optional) | 1.3                | M    | —                 |
+| P12 | Remaining upstream AI controller TODOs                   | later              | S    | —                 |
+| P16 | Browser telemetry on experimental OTel packages          | watch              | S    | upstream releases |
+| P8  | Rollup collections for value lists                       | only on regression | L    | latency evidence  |
+| W1  | Q61 watch: E2E waits under CI load                       | watch              | —    | —                 |
+| W2  | Flaky-test watch list                                    | watch              | —    | —                 |
+| W3  | Integration shard 2 balance                              | watch              | —    | a shard timeout   |
 
 ## Items
 
@@ -167,20 +166,6 @@ without bumping the project version.
 - **Dependencies:** upstream releases.
 - **Acceptance (per bump):** `src/telemetry` tests pass, and a manual or E2E
   check shows a session with a replay in the Sessions page.
-
-### F1: Couchbase Node SDK 4.8
-
-- **Description:** move `couchbase` from 4.7.2 (api, common-utils, ingest) to
-  4.8.x, which fixes a teardown hang (JSCBC-1520/1522) suspected in the PR #27
-  CI stall.
-- **Rationale:** the int-test watchdog (Q38) only fails fast; 4.8 removes the
-  cause.
-- **Target:** the first release after Couchbase lists 4.8 for Server 8.0.
-- **Dependencies:** blocked on the Couchbase SDK compatibility list; on
-  2026-11-27 it showed Node SDK 4.7 for Server 8.0, not 4.8 (AGENTS.md: use the
-  release that lists Server 8.0).
-- **Acceptance:** all three packages on the same 4.8.x; `make ci-int`,
-  `bash port/couchbase-test/run.sh` and `make e2e` green; the watchdog stays.
 
 ### P8: Rollup collections for value lists
 

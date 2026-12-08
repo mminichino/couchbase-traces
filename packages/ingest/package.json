@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@couchbase-traces/common-utils": "workspace:*",
-    "couchbase": "4.7.2"
+    "couchbase": "4.8.0"
   },
   "devDependencies": {
     "@couchbase-traces/common-utils": "workspace:*",
