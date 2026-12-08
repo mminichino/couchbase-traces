@@ -78,7 +78,7 @@ test('live-cluster suites skip on purpose, with a log line naming run.sh', () =>
   assert.equal(vars.CBT_TEST_COUCHBASE_REQUIRED, '0');
   assert.match(
     stderr,
-    /CBT_TEST_COUCHBASE_REQUIRED=0: live-cluster suites .* run in port\/couchbase-test\/run\.sh/,
+    /CBT_TEST_COUCHBASE_REQUIRED=0: live-cluster suites .* run in test\/harness\/couchbase\/run\.sh/,
   );
 });
 

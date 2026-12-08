@@ -316,6 +316,16 @@ export class FilterComponent {
    * button isn't present (already expanded, or nothing more to show).
    */
   async showMoreFilters(): Promise<void> {
+    // The sidebar fills in after its first facet query. Looking for the
+    // button before any group renders skips the expand, and the button then
+    // appears with the target group still hidden behind it.
+    await this.page
+      .locator(
+        '[data-testid^="filter-group-"], [data-testid^="nested-filter-group-"]',
+      )
+      .first()
+      .waitFor({ state: 'visible', timeout: 10000 })
+      .catch(() => {});
     const btn = this.page.getByRole('button', {
       name: 'More filters',
       exact: true,

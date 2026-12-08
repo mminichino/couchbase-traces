@@ -1,5 +1,11 @@
 # @couchbase-traces/otel-collector
 
+## 1.3.0
+
+### Minor Changes
+
+- Version bump with the lock-stepped release.
+
 ## 1.2.2
 
 ### Patch Changes
@@ -22,8 +28,8 @@
 
 ### Patch Changes
 
-- Rename internal branding comments/references to Couchbase Traces;
-  lock-stepped with the product at 1.1.4.
+- Rename internal branding comments/references to Couchbase Traces; lock-stepped
+  with the product at 1.1.4.
 
 ## 1.1.3
 

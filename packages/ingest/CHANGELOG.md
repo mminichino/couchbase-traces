@@ -1,5 +1,11 @@
 # @couchbase-traces/ingest
 
+## 1.3.0
+
+### Minor Changes
+
+- Couchbase Node SDK 4.8.0.
+
 ## 1.2.2
 
 ### Patch Changes

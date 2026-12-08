@@ -1,5 +1,14 @@
 # @couchbase-traces/app
 
+## 1.3.0
+
+### Minor Changes
+
+- Read SQL++ column types and hints; the filter sidebar, group-by ordering and
+  row panel use `hint: 'category'` and `datetime` instead of type text.
+- Add a Load more button to the audit log in the security tab.
+- Self-telemetry is first-party code written from `docs/telemetry.md`.
+
 ## 1.2.2
 
 ### Patch Changes
@@ -12,8 +21,8 @@
 
 ### Patch Changes
 
-- Rename remaining product and backend-specific UI text, hide "New source" without a
-  provisioning credential, and fix upload into a new source.
+- Rename remaining product and backend-specific UI text, hide "New source"
+  without a provisioning credential, and fix upload into a new source.
 
 ## 1.2.0
 
@@ -32,9 +41,9 @@
 ### Patch Changes
 
 - Add webhook signing secret and rotation fields in `WebhookForm`, remove the
-  obsolete connection UI branch and backend-named identifiers,
-  rename internal helpers/prefixes to `cbt`, fold duplicate-code clones,
-  and lower ESLint `--max-warnings` cap to `492`.
+  obsolete connection UI branch and backend-named identifiers, rename internal
+  helpers/prefixes to `cbt`, fold duplicate-code clones, and lower ESLint
+  `--max-warnings` cap to `492`.
 
 ## 1.1.3
 
@@ -56,9 +65,9 @@
 
 ### Patch Changes
 
-- Local `Badge` and `Separator` replace the third-party UI package; browser RUM and
-  session replay are ported into `src/telemetry` (same replay record format);
-  the Next.js server uses `@couchbase-traces/otel-node`.
+- Local `Badge` and `Separator` replace the third-party UI package; browser RUM
+  and session replay are ported into `src/telemetry` (same replay record
+  format); the Next.js server uses `@couchbase-traces/otel-node`.
 
 ## 1.1.0
 

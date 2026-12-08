@@ -4915,3 +4915,79 @@ Plan: [`docs/plans/v1.3.0-release-plan.md`](plans/v1.3.0-release-plan.md).
   `reporter-image` job runs it, path-filtered like the rest of the job.
 - Helm: `reporter.securityContext.seccompProfile` defaults to `RuntimeDefault`;
   `DEPLOY.md` documents the `Localhost` option.
+
+### T6: H10, first-party telemetry (2026-12-08)
+
+- `packages/otel-node/src` and `packages/app/src/telemetry` were rewritten from
+  `docs/telemetry.md` and the public OpenTelemetry APIs. No file carries a
+  "Ported from" header, so `NOTICE` and `licenses/` were removed and AGENTS.md
+  rule 8 now names `LICENSE` as the only attribution file.
+
+### T7: H8, internal identity cleanup (2026-12-08)
+
+- **Lucene.** A first-party parser in `packages/common-utils/src/lucene/`
+  returns the same AST as the fork it replaced; goldens generated from the fork
+  were checked before the dependency was removed.
+- **Code.** Dead legacy-dialect branches, constants, settings, error classes,
+  comments and test fixtures were removed or renamed in `packages/{app,api,
+  common-utils}`. `test/fixtures/schema.json` now spells the materialized
+  columns `__cbt_materialized_*`.
+- **Harnesses.** `port/couchbase-test`, `port/golden`, `port/acceptance` and
+  `port/stack-smoke` moved to `test/harness/{couchbase,golden,acceptance,
+  stack-smoke}`; `port/jest/dataLayerShim.cjs` moved to
+  `test/harness/lib/`. Static checks that read historical port state and the
+  dual-store capture scripts were dropped; the golden harness is a Couchbase
+  regression replay only. The acceptance runner writes ignored output under
+  `test/harness/acceptance/out/`. The rest of `port/` was deleted; git history
+  keeps it.
+- **`cbt-eval`.** The raw-SQL baseline arm is named `rawsql`
+  (`mcp__rawsql__*`, `EVALSTORE_*`). The eval store still needs an external SQL
+  server you run yourself, as before.
+- **Docs.** The port-era specs, plans, `port-notes.md`, `parity.md`, the
+  upstream changelogs and `UPSTREAM.md` live under `docs/history/`.
+  `docs/sqlpp-mapping.md` is regenerated from `MAPPINGS` in
+  `packages/common-utils/src/couchbase/functions.ts`.
+- **Not done.** The comment in `packages/api/jest.int.setup.ts` still names
+  `docs/port-notes.md`: the pre-commit ESLint pass cannot parse that file (two
+  candidate `tsconfigRootDir`s), so it was left alone.
+
+### T8: H9, naming guard (2026-12-08)
+
+- `scripts/ci/check-reference-product-text.mjs` adds five legacy terms
+  (base64-encoded), scans file names, and scans `yarn.lock` package descriptor
+  lines (this replaces `scripts/ci/check-no-clickhouse-packages.sh`, deleted).
+  Names of seven or more letters match anywhere (`<name>Proxy`); shorter ones
+  need letter boundaries. `scripts/ci/reference-product-allowlist.json` entries
+  need `file` and `reason`; `match` is optional (whole file). The only entry is
+  `CHANGELOG.md` (release history). Stale entries fail the check.
+- `check-legacy-store-text.mjs` stays: it guards a different phrase.
+- Plans moved to `docs/history/plans/` so the guard needs no `docs/plans`
+  exemption.
+
+### v1.3.0 release gate: E2E flakes (W1, W2)
+
+The `make e2e` run for v1.3.0 passed 459 tests with two that passed only on
+retry. No timeout was changed (Q61).
+
+- **D35: `filter-key-edge-cases.spec.ts`, "includes and excludes by
+  ServiceName".** `FilterComponent.showMoreFilters` looked for the "More
+  filters" button before the sidebar had rendered any facet group, found
+  nothing, and skipped the expand; the button then appeared with
+  `filter-group-ServiceName` still hidden behind it. The helper now waits for
+  the first facet group before deciding. Test-only.
+- **D36: `team.spec.ts`, "should cancel team name editing" (W2 recurrence).**
+  "Should change team name" and the cancel test rename the one shared team.
+  `fullyParallel` ran them on different workers, so the cancel test read the
+  name through the API while the other test's rename was in flight. Both now sit
+  in a serial `team name` describe, so they run in order on one worker.
+- **Build break found by the gate (not a flake).** `@opentelemetry/
+  browser-instrumentation/experimental/resource-timing` reads `window` when
+  imported, and `telemetry/browser.ts` is imported by server-rendered
+  components, so `next build` failed with "window is not defined" while
+  collecting `/join-team`. The SDK setup moved to `telemetry/browserSdk.ts`,
+  loaded with `import()` from `init`; session state moved to
+  `telemetry/registry.ts`. `telemetry/__tests__/ssrSafe.test.ts` guards it.
+- **Stale CI images.** `make ci-int` does not rebuild `couchbase-init`, so a
+  stale `packages/ingest` image lacked the new `upload_chunks` collection and
+  most API integration suites failed with `collection_not_found`. Run
+  `make dev-int-build` after pulling schema changes.

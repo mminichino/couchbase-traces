@@ -1,5 +1,18 @@
 # @couchbase-traces/api
 
+## 1.3.0
+
+### Minor Changes
+
+- Page audit logs and role cleanup by key. `GET /security/audit-logs` takes a
+  `cursor` and returns `nextCursor`; `offset` is removed.
+- Share the privilege-cache epoch across replicas through a counter in
+  `cbt_meta`, and stage chunked uploads in the new `upload_chunks` collection.
+- Read every page of a by-query id scan with `RequestPlus`.
+- Return SQL++ column `type` and `hint` values in query responses and external
+  API v2 (breaking for clients that parsed the old type strings).
+- Couchbase Node SDK 4.8.0.
+
 ## 1.2.2
 
 ### Patch Changes
@@ -39,8 +52,8 @@
   `previousSecret` key rotation across `/webhooks`, `/api/v2/webhooks`, MCP
   `cbt_save_webhook`, and alert webhook delivery.
 - Rename the team header to `x-cbt-team` and internal identifiers from the
-  former product to `CBT_*` / neutral names; fold duplicate-code clones and lower
-  ESLint `--max-warnings` cap to `307`.
+  former product to `CBT_*` / neutral names; fold duplicate-code clones and
+  lower ESLint `--max-warnings` cap to `307`.
 
 ## 1.1.3
 

@@ -1,5 +1,12 @@
 # @couchbase-traces/otel-node
 
+## 1.3.0
+
+### Minor Changes
+
+- First-party OpenTelemetry self-telemetry written from `docs/telemetry.md`;
+  `NOTICE` and the Apache license file are removed.
+
 ## 1.2.2
 
 ### Patch Changes

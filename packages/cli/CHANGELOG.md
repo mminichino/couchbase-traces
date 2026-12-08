@@ -1,5 +1,11 @@
 # @couchbase-traces/cli
 
+## 1.3.0
+
+### Minor Changes
+
+- Read SQL++ column types and hints from query responses.
+
 ## 1.2.2
 
 ### Patch Changes

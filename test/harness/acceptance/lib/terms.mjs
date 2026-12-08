@@ -13,7 +13,7 @@ export const BLOCKED_HOSTS = Object.freeze(
 
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Matches any brand term, hdx only as a whole token. */
+/** Matches any brand term; short terms only as a whole token. */
 export const BRAND_PATTERN = new RegExp(
   BRAND_TERMS.map(t => (t.length <= 3 ? `(?:^|[^a-z])${escape(t)}(?:[^a-z]|$)` : escape(t))).join('|'),
   'i',
