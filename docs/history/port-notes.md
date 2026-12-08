@@ -4929,20 +4929,20 @@ Plan: [`docs/plans/v1.3.0-release-plan.md`](plans/v1.3.0-release-plan.md).
   returns the same AST as the fork it replaced; goldens generated from the fork
   were checked before the dependency was removed.
 - **Code.** Dead legacy-dialect branches, constants, settings, error classes,
-  comments and test fixtures were removed or renamed in `packages/{app,api,
-  common-utils}`. `test/fixtures/schema.json` now spells the materialized
-  columns `__cbt_materialized_*`.
+  comments and test fixtures were removed or renamed in
+  `packages/{app,api, common-utils}`. `test/fixtures/schema.json` now spells the
+  materialized columns `__cbt_materialized_*`.
 - **Harnesses.** `port/couchbase-test`, `port/golden`, `port/acceptance` and
-  `port/stack-smoke` moved to `test/harness/{couchbase,golden,acceptance,
-  stack-smoke}`; `port/jest/dataLayerShim.cjs` moved to
-  `test/harness/lib/`. Static checks that read historical port state and the
-  dual-store capture scripts were dropped; the golden harness is a Couchbase
-  regression replay only. The acceptance runner writes ignored output under
-  `test/harness/acceptance/out/`. The rest of `port/` was deleted; git history
-  keeps it.
-- **`cbt-eval`.** The raw-SQL baseline arm is named `rawsql`
-  (`mcp__rawsql__*`, `EVALSTORE_*`). The eval store still needs an external SQL
-  server you run yourself, as before.
+  `port/stack-smoke` moved to
+  `test/harness/{couchbase,golden,acceptance, stack-smoke}`;
+  `port/jest/dataLayerShim.cjs` moved to `test/harness/lib/`. Static checks that
+  read historical port state and the dual-store capture scripts were dropped;
+  the golden harness is a Couchbase regression replay only. The acceptance
+  runner writes ignored output under `test/harness/acceptance/out/`. The rest of
+  `port/` was deleted; git history keeps it.
+- **`cbt-eval`.** The raw-SQL baseline arm is named `rawsql` (`mcp__rawsql__*`,
+  `EVALSTORE_*`). The eval store still needs an external SQL server you run
+  yourself, as before.
 - **Docs.** The port-era specs, plans, `port-notes.md`, `parity.md`, the
   upstream changelogs and `UPSTREAM.md` live under `docs/history/`.
   `docs/sqlpp-mapping.md` is regenerated from `MAPPINGS` in
@@ -4980,14 +4980,31 @@ retry. No timeout was changed (Q61).
   `fullyParallel` ran them on different workers, so the cancel test read the
   name through the API while the other test's rename was in flight. Both now sit
   in a serial `team name` describe, so they run in order on one worker.
-- **Build break found by the gate (not a flake).** `@opentelemetry/
-  browser-instrumentation/experimental/resource-timing` reads `window` when
-  imported, and `telemetry/browser.ts` is imported by server-rendered
-  components, so `next build` failed with "window is not defined" while
-  collecting `/join-team`. The SDK setup moved to `telemetry/browserSdk.ts`,
-  loaded with `import()` from `init`; session state moved to
-  `telemetry/registry.ts`. `telemetry/__tests__/ssrSafe.test.ts` guards it.
+- **Build break found by the gate (not a flake).**
+  `@opentelemetry/ browser-instrumentation/experimental/resource-timing` reads
+  `window` when imported, and `telemetry/browser.ts` is imported by
+  server-rendered components, so `next build` failed with "window is not
+  defined" while collecting `/join-team`. The SDK setup moved to
+  `telemetry/browserSdk.ts`, loaded with `import()` from `init`; session state
+  moved to `telemetry/registry.ts`. `telemetry/__tests__/ssrSafe.test.ts` guards
+  it.
 - **Stale CI images.** `make ci-int` does not rebuild `couchbase-init`, so a
   stale `packages/ingest` image lacked the new `upload_chunks` collection and
   most API integration suites failed with `collection_not_found`. Run
   `make dev-int-build` after pulling schema changes.
+
+### D37: upload import fails with `index_not_found` on CI (v1.3.0 PR #89)
+
+`file-upload.spec.ts` ("uploads a multiline log file into a new source") failed
+on all three tries in E2E shard 2 with "Could not prepare collection
+otel.default.u\_...: index not found index_not_found (17)". It passed locally 3
+times in a row and on the T0 PR. The failing step is
+`DROP PRIMARY INDEX IF EXISTS` on a collection that never had a primary index:
+on the slower CI index service the statement returned `index_not_found` despite
+`IF EXISTS`. `provisionUploadCollection` now treats that error on the primary
+drop as "nothing to drop"; the existing final check still requires the timestamp
+index online and zero primary indexes, so a real failure is not masked. Unit
+test added in `collectionProvisioner.test.ts`. No timeout changed. The other
+shard 2 miss, `dashboard.spec.ts` "should warn when closing tile editor with
+unsaved changes", passed on retry (W1 watch; no fix without a second
+occurrence).
