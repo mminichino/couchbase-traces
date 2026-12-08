@@ -2,6 +2,33 @@ apiVersion: v1
 entries:
   couchbase-traces:
   - apiVersion: v2
+    appVersion: 1.3.0
+    created: "2026-12-08T17:58:39.879499-06:00"
+    description: Couchbase Traces observability stack (UI, API, ingest, and OpenTelemetry
+      collector) backed by Couchbase Server Enterprise 8.x or Capella.
+    digest: 18aa30bb379e23b99b565828cbbed361b48bfa3f9fdf9a762294239f462b5090
+    home: https://github.com/mminichino/couchbase-traces
+    icon: https://raw.githubusercontent.com/mminichino/couchbase-traces/main/branding/logomark.svg
+    keywords:
+    - couchbase
+    - observability
+    - opentelemetry
+    - traces
+    - logs
+    - metrics
+    - sqlpp
+    kubeVersion: '>=1.26.0-0'
+    maintainers:
+    - name: Michael Minichino
+      url: https://github.com/mminichino
+    name: couchbase-traces
+    sources:
+    - https://github.com/mminichino/couchbase-traces
+    type: application
+    urls:
+    - https://mminichino.github.io/couchbase-traces/couchbase-traces-1.3.0.tgz
+    version: 1.3.0
+  - apiVersion: v2
     appVersion: 1.2.2
     created: "2026-12-07T17:16:10.103113-06:00"
     description: Couchbase Traces observability stack (UI, API, ingest, and OpenTelemetry
@@ -109,4 +136,4 @@ entries:
     urls:
     - https://mminichino.github.io/couchbase-traces/couchbase-traces-1.1.4.tgz
     version: 1.1.4
-generated: "2026-12-07T17:16:10.102256-06:00"
+generated: "2026-12-08T17:58:39.878498-06:00"
