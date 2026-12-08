@@ -328,21 +328,28 @@ product, and invite people to it deliberately. See [docs/rbac.md](docs/rbac.md).
 
 ### File uploads with more than one API replica
 
-Uploads arrive as 2 MB chunks that the API stages on the local disk of the pod
-that received them, in `CBT_UPLOAD_TEMP_DIR` (default
-`<os.tmpdir()>/cbt-uploads`). The import then reads the staged file back. With
-several API replicas, every chunk request of one upload and its import must
-reach the same replica, or the upload fails with a missing-session or
-missing-chunk error. Choose one:
+By default the API stages upload chunks in the `upload_chunks` collection of the
+`cbt_meta` bucket, so any replica can receive any chunk and run the import. No
+shared volume or sticky routing is needed. Chunks (up to
+`CBT_UPLOAD_CHUNK_MAX_BYTES`, default 8 MiB) expire with the collection's 7-day
+`maxTTL`, and sessions that are never committed are swept after
+`CBT_UPLOAD_ABANDONED_TTL_MS`. Existing deployments get the collection when
+`couchbase-init` (or `CBT_METADATA_AUTO_PROVISION`) runs; schema version 8
+requires it.
 
-- Mount storage that every replica shares (for example a ReadWriteMany volume)
-  at `CBT_UPLOAD_TEMP_DIR`. The Helm chart does not mount one; you must add it.
-- Route one client to one replica with sticky sessions (cookie or client-IP
-  affinity on the Ingress or load balancer).
-- Run a single API replica (`app.replicaCount=1`, the chart default).
+Set `CBT_UPLOAD_STAGING=local` to stage on the local disk of one replica in
+`CBT_UPLOAD_TEMP_DIR` instead. Then every chunk request of an upload and its
+import must reach the same replica: mount shared storage, use sticky sessions,
+or run one replica. See [docs/upload.md](docs/upload.md).
 
-Sessions that are never committed are swept after `CBT_UPLOAD_ABANDONED_TTL_MS`.
-See [docs/upload.md](docs/upload.md).
+### Privilege changes with more than one API replica
+
+Every replica caches resolved privileges for `CBT_RBAC_CACHE_TTL_MS`. A role,
+membership, or user change bumps a counter (`rbac_epoch`) in the `system`
+collection, and each replica reads that counter at most every
+`CBT_RBAC_EPOCH_POLL_MS` (default 1000, range 100 to 60000). A revoked privilege
+therefore applies on every replica within the poll interval plus one read. If
+the counter cannot be read or bumped, the replica falls back to the cache TTL.
 
 ## Upgrading from v1.1.x
 
@@ -420,6 +427,7 @@ unless a row says otherwise.
 | ------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `CBT_MASTER_KEY`                | unset                   | 32-byte key (64 hex characters or standard base64) that encrypts stored secrets with AES-256-GCM. Alias `TOKEN_ENCRYPTION_KEY`. Required in production unless `CBT_ALLOW_PLAINTEXT_SECRETS=true`. See [Secrets at rest](#secrets-at-rest) |
 | `CBT_ALLOW_PLAINTEXT_SECRETS`   | `false`                 | `true` lets a production process start without a master key and stores secrets unencrypted. Evaluation only                                                                                                                               |
+| `CBT_RBAC_EPOCH_POLL_MS`        | `1000`                  | How often a replica reads the shared privilege epoch, in ms (100 to 60000). Bounds how long a revoked privilege lives on another replica                                                                                                  |
 | `CBT_RBAC_CACHE_TTL_MS`         | `5000`                  | How long resolved privileges are cached per user, in ms. `0` disables the cache, so a role change applies at once at the cost of more metadata reads                                                                                      |
 | `CBT_AUTH_RATE_LIMIT_MAX`       | `30` (`500` in test/CI) | Failed password attempts allowed per window, per client address and per account, on login and Data API Basic password auth                                                                                                                |
 | `CBT_AUTH_RATE_LIMIT_WINDOW_MS` | `60000`                 | Window for `CBT_AUTH_RATE_LIMIT_MAX`, in ms. Values below `1000` are ignored                                                                                                                                                              |
@@ -470,20 +478,22 @@ The Data API listens on its own port. See [docs/data-api.md](docs/data-api.md).
 
 ### File upload
 
-The upload staging directory is local to each API replica. See
+Chunks are staged in Couchbase by default, so replicas share them. See
 [File uploads with more than one API replica](#file-uploads-with-more-than-one-api-replica)
 and [docs/upload.md](docs/upload.md).
 
-| Variable                          | Default                     | Purpose                                                                         |
-| --------------------------------- | --------------------------- | ------------------------------------------------------------------------------- |
-| `CBT_UPLOAD_MAX_BYTES`            | `104857600` (100 MB)        | Largest upload, in bytes. Values above `1073741824` (1 GB) are capped           |
-| `CBT_UPLOAD_TEMP_DIR`             | `<os.tmpdir()>/cbt-uploads` | Directory that stages chunks and error CSVs                                     |
-| `CBT_UPLOAD_ABANDONED_TTL_MS`     | `86400000` (24 hours)       | Age after which an uncommitted upload session is swept                          |
-| `CBT_UPLOAD_BATCH_SIZE`           | `500` (max `5000`)          | Documents per key-value batch                                                   |
-| `CBT_UPLOAD_WRITER_CONCURRENCY`   | `64` (max `256`)            | Concurrent key-value writes per import job                                      |
-| `CBT_UPLOAD_KV_TIMEOUT_MS`        | `10000` (max `60000`)       | Per-document write timeout, in ms                                               |
-| `CBT_UPLOAD_PROVISION_TIMEOUT_MS` | `60000` (max `300000`)      | Total wait for a new collection and its timestamp index to become usable, in ms |
-| `CBT_UPLOAD_PROVISION_POLL_MS`    | `250` (max `5000`)          | Poll interval while waiting for that, in ms                                     |
+| Variable                          | Default                     | Purpose                                                                              |
+| --------------------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
+| `CBT_UPLOAD_MAX_BYTES`            | `104857600` (100 MB)        | Largest upload, in bytes. Values above `1073741824` (1 GB) are capped                |
+| `CBT_UPLOAD_STAGING`              | `couchbase`                 | `couchbase` stages chunks and error CSVs in `upload_chunks`; `local` uses the disk   |
+| `CBT_UPLOAD_CHUNK_MAX_BYTES`      | `8388608` (8 MiB)           | Largest chunk a client may send (max 16 MiB). Clients read it from `/uploads/config` |
+| `CBT_UPLOAD_TEMP_DIR`             | `<os.tmpdir()>/cbt-uploads` | Directory for `local` staging only                                                   |
+| `CBT_UPLOAD_ABANDONED_TTL_MS`     | `86400000` (24 hours)       | Age after which an uncommitted upload session is swept                               |
+| `CBT_UPLOAD_BATCH_SIZE`           | `500` (max `5000`)          | Documents per key-value batch                                                        |
+| `CBT_UPLOAD_WRITER_CONCURRENCY`   | `64` (max `256`)            | Concurrent key-value writes per import job                                           |
+| `CBT_UPLOAD_KV_TIMEOUT_MS`        | `10000` (max `60000`)       | Per-document write timeout, in ms                                                    |
+| `CBT_UPLOAD_PROVISION_TIMEOUT_MS` | `60000` (max `300000`)      | Total wait for a new collection and its timestamp index to become usable, in ms      |
+| `CBT_UPLOAD_PROVISION_POLL_MS`    | `250` (max `5000`)          | Poll interval while waiting for that, in ms                                          |
 
 ### Reporting and export
 

@@ -5,7 +5,7 @@
 import { keyspace, quoteIdent } from './sqlpp';
 
 /** Raise when a release makes a non-additive document change (plan §2.6). */
-export const METADATA_SCHEMA_VERSION = 7;
+export const METADATA_SCHEMA_VERSION = 8;
 
 export const METADATA_DEFAULTS = {
   bucket: 'cbt_meta',
@@ -41,6 +41,8 @@ export const METADATA_COLLECTIONS = [
   { name: 'preset_dashboard_filters', maxTTL: 0 },
   { name: 'data_tasks', maxTTL: ONE_DAY_S },
   { name: 'upload_jobs', maxTTL: SEVEN_DAYS_S },
+  // Chunk staging for uploads; every write also sets its own, shorter expiry.
+  { name: 'upload_chunks', maxTTL: SEVEN_DAYS_S },
   { name: 'report_jobs', maxTTL: SEVEN_DAYS_S },
   { name: 'report_chunks', maxTTL: SEVEN_DAYS_S },
   { name: 'auth_providers', maxTTL: 0 },

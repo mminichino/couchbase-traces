@@ -18,8 +18,6 @@ without bumping the project version.
 
 | ID  | Title                                                    | Proposed target    | Size | Blocked on        |
 | --- | -------------------------------------------------------- | ------------------ | ---- | ----------------- |
-| H1  | Privilege cache lag across replicas                      | 1.3                | M    | —                 |
-| H3  | Shared storage for chunked uploads                       | 1.3                | M    | —                 |
 | H5  | Reporter sandbox test                                    | 1.3                | S    | —                 |
 | H6  | Tracked `.env` with fixed dev tokens                     | 1.3                | S    | —                 |
 | H7  | SQL++ type names in query responses                      | 1.3                | S    | —                 |
@@ -34,28 +32,6 @@ without bumping the project version.
 | W3  | Integration shard 2 balance                              | watch              | —    | a shard timeout   |
 
 ## Items
-
-### H1: Privilege cache lag across replicas
-
-- **Description:** RBAC privilege caches (`CBT_RBAC_CACHE_TTL_MS`) are per
-  replica, so a role change can take up to the TTL to apply on other replicas.
-- **Rationale:** Revoked access should take effect within a bounded, documented
-  time.
-- **Target:** 1.3.
-- **Dependencies:** none.
-- **Acceptance:** The lag is bounded and documented, or invalidation messages
-  reach every replica; a two-replica test shows a revoked privilege applies
-  within the stated bound.
-
-### H3: Shared storage for chunked uploads
-
-- **Description:** Chunked uploads are staged on local disk, so multi-replica
-  deployments need shared storage or sticky routing.
-- **Rationale:** Uploads fail when chunks land on different replicas.
-- **Target:** 1.3.
-- **Dependencies:** item 20 documents the 1.2.1 limitation.
-- **Acceptance:** Chunks are staged in shared or Couchbase-backed storage; a
-  two-replica test uploads a file whose chunks hit both replicas.
 
 ### H5: Reporter sandbox test
 

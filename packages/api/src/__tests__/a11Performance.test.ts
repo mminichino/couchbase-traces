@@ -115,7 +115,7 @@ describe('Phase A11: performance gates (privilege cache, SQL++ RLS/FLS, Data API
     );
     expect(updated?.subFeatures.searchExportData).toBe(false);
 
-    invalidatePrivilegeCache();
+    await invalidatePrivilegeCache(store.kv);
   });
 
   it('renders search and dashboard SQL++ queries with RLS/FLS within tight sub-ms overhead', async () => {

@@ -111,6 +111,8 @@ export async function extractApiErrorMessage(err: unknown): Promise<string> {
 
 export type UploadConfig = {
   maxBytes: number;
+  /** Largest chunk the server accepts; the client never sends more. */
+  chunkMaxBytes?: number;
   /** False when the server has no credential that can create collections. */
   canProvisionSources?: boolean;
 };
@@ -160,6 +162,16 @@ export async function uploadFileInChunks(opts: {
   signal?: AbortSignal;
 }): Promise<UploadSessionMeta> {
   const { file, onProgress, signal } = opts;
+  // The server states its largest accepted chunk; fall back to the default
+  // when the config cannot be read (the first chunk then reports any limit).
+  const serverMax = await cbtServer('uploads/config', { signal })
+    .json<UploadConfig>()
+    .then(c => c.chunkMaxBytes)
+    .catch(() => undefined);
+  const chunkBytes = Math.max(
+    1,
+    Math.min(CHUNK_SIZE_BYTES, serverMax ?? CHUNK_SIZE_BYTES),
+  );
   const createRes = await cbtServer('uploads/sessions', {
     method: 'POST',
     json: {
@@ -173,7 +185,7 @@ export async function uploadFileInChunks(opts: {
   let offset = 0;
 
   while (offset < file.size) {
-    const end = Math.min(offset + CHUNK_SIZE_BYTES, file.size);
+    const end = Math.min(offset + chunkBytes, file.size);
     const slice = file.slice(offset, end);
     const buf = await slice.arrayBuffer();
     const chunkRes = await cbtServer(

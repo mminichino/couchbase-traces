@@ -21,7 +21,11 @@ import { TeamRepository } from '@/metadata/repos/teams';
 import { UploadJobRepository } from '@/metadata/repos/uploadJobs';
 import { UserRepository } from '@/metadata/repos/users';
 import { WebhookRepository } from '@/metadata/repos/webhooks';
-import type { MetaCollection, MetaKv } from '@/metadata/types';
+import type {
+  MetaCollection,
+  MetaKv,
+  MetaTransactions,
+} from '@/metadata/types';
 import { invalidatePrivilegeCache } from '@/rbac/privilegeCache';
 
 const RBAC_COLLECTIONS = new Set<MetaCollection>([
@@ -31,9 +35,9 @@ const RBAC_COLLECTIONS = new Set<MetaCollection>([
 ]);
 
 function wrapRbacInvalidatingKv(getKv: () => MetaKv): MetaKv {
-  const maybeInvalidate = (c: MetaCollection) => {
+  const maybeInvalidate = async (c: MetaCollection) => {
     if (RBAC_COLLECTIONS.has(c)) {
-      invalidatePrivilegeCache();
+      await invalidatePrivilegeCache(getKv());
     }
   };
   return {
@@ -41,27 +45,28 @@ function wrapRbacInvalidatingKv(getKv: () => MetaKv): MetaKv {
     getMany: (c, keys) => getKv().getMany(c, keys),
     insert: async (c, key, value, o) => {
       const cas = await getKv().insert(c, key, value, o);
-      maybeInvalidate(c);
+      await maybeInvalidate(c);
       return cas;
     },
     replace: async (c, key, value, o) => {
       const cas = await getKv().replace(c, key, value, o);
-      maybeInvalidate(c);
+      await maybeInvalidate(c);
       return cas;
     },
     upsert: async (c, key, value, o) => {
       const cas = await getKv().upsert(c, key, value, o);
-      maybeInvalidate(c);
+      await maybeInvalidate(c);
       return cas;
     },
     remove: async (c, key, o) => {
       const ok = await getKv().remove(c, key, o);
-      if (ok) maybeInvalidate(c);
+      if (ok) await maybeInvalidate(c);
       return ok;
     },
     touch: (c, key, expiry) => getKv().touch(c, key, expiry),
     upsertBinary: (c, key, value, o) => getKv().upsertBinary(c, key, value, o),
     getBinary: (c, key) => getKv().getBinary(c, key),
+    increment: (c, key, o) => getKv().increment(c, key, o),
   };
 }
 
@@ -97,6 +102,15 @@ export type Repositories = {
 
 export function createRepositories(deps: RepoDeps): Repositories {
   const wrappedKv = wrapRbacInvalidatingKv(() => deps.kv);
+  // Transactions only serve team deletion and member removal, and write
+  // through the SDK rather than the wrapped kv, so they invalidate here.
+  const wrappedTx: MetaTransactions = {
+    run: async fn => {
+      const out = await deps.tx.run(fn);
+      await invalidatePrivilegeCache(deps.kv);
+      return out;
+    },
+  };
   const rbacDeps: RepoDeps = {
     get kv() {
       return wrappedKv;
@@ -105,7 +119,7 @@ export function createRepositories(deps: RepoDeps): Repositories {
       return deps.find;
     },
     get tx() {
-      return deps.tx;
+      return wrappedTx;
     },
     get queries() {
       return deps.queries;

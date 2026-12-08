@@ -130,6 +130,25 @@ export function describeMetadataContract(
       });
     });
 
+    describe('counters', () => {
+      it('creates at the initial value, then counts up atomically', async () => {
+        const key = `${p}::counter`;
+        expect(await h.kv.getBinary('system', key)).toBeNull();
+        expect(await h.kv.increment('system', key, { initial: 5 })).toBe(5);
+        expect(await h.kv.increment('system', key, { initial: 5 })).toBe(6);
+        const raw = await h.kv.getBinary('system', key);
+        expect(raw?.toString('utf8')).toBe('6');
+        const many = await Promise.all(
+          Array.from({ length: 10 }, () =>
+            h.kv.increment('system', key, { initial: 5 }),
+          ),
+        );
+        expect(new Set(many).size).toBe(10);
+        expect(Math.max(...many)).toBe(16);
+        await h.kv.remove('system', key);
+      });
+    });
+
     describe('unique keys', () => {
       it('is idempotent per owner and exclusive across owners', async () => {
         const parts = [p, 'a@example.com'];

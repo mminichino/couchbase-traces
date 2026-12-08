@@ -5,6 +5,8 @@ import { dnsConfig } from '@couchbase-traces/common-utils/dist/couchbase/dnsConf
 import { ensureMetadataKeyspace } from '@couchbase-traces/common-utils/dist/couchbase/nodeMetadataProvision';
 import { type Cluster, connect } from 'couchbase';
 
+import { CouchbaseUploadStaging } from '@/fileUpload/staging/couchbase';
+import { describeUploadStaging } from '@/fileUpload/testing/stagingContract';
 import { loadMetadataConfig } from '@/metadata/couchbase/config';
 import { CouchbaseMetadataStore } from '@/metadata/couchbase/store';
 import { newId } from '@/metadata/ids';
@@ -12,6 +14,7 @@ import { describeAlertRepos } from '@/metadata/testing/alertsContract';
 import { describeContentRepos } from '@/metadata/testing/contentContract';
 import { describeMetadataContract } from '@/metadata/testing/contract';
 import { describePagingRepos } from '@/metadata/testing/pagingContract';
+import { bumpSharedEpoch, currentEpoch } from '@/rbac/privilegeEpoch';
 
 const REQUIRED = process.env.CBT_TEST_COUCHBASE_REQUIRED === '1';
 const CONNSTR =
@@ -35,6 +38,8 @@ if (process.env.CBT_TEST_COUCHBASE_REQUIRED === '0') {
 
 let admin: Cluster | undefined;
 let store: CouchbaseMetadataStore | undefined;
+// A second connection stands in for a second API replica (H1, H3).
+let replicaStore: CouchbaseMetadataStore | undefined;
 const provisionLog: string[] = [];
 
 /**
@@ -98,10 +103,21 @@ maybe('metadata on Couchbase', () => {
       { pollMs: 1000 },
     );
     await step('store start', () => store!.start());
+    replicaStore = new CouchbaseMetadataStore(
+      loadMetadataConfig({
+        CBT_METADATA_CONNSTR: CONNSTR,
+        CBT_METADATA_BUCKET: BUCKET,
+        CBT_METADATA_USER: META_USER,
+        CBT_METADATA_PASSWORD: META_PASSWORD,
+      }),
+      { pollMs: 1000 },
+    );
+    await step('replica start', () => replicaStore!.start());
   });
 
   afterAll(async () => {
     await store?.close();
+    await replicaStore?.close();
     await admin?.close();
   });
 
@@ -123,6 +139,31 @@ maybe('metadata on Couchbase', () => {
   describeContentRepos('couchbase', async () => store!);
   describeAlertRepos('couchbase', async () => store!);
   describePagingRepos('couchbase', async () => store!);
+
+  // H3: chunks staged by one replica are read by another, over real KV.
+  describeUploadStaging('couchbase', async () => {
+    const views = [store!, replicaStore!];
+    let n = 0;
+    return {
+      kv: store!.kv,
+      replica: o => {
+        const kv = views[n++ % views.length].kv;
+        return new CouchbaseUploadStaging(() => kv, {
+          abandonedTtlMs: 24 * 60 * 60 * 1000,
+          chunkMaxBytes: o?.chunkMaxBytes ?? 8 * 1024 * 1024,
+        });
+      },
+    };
+  });
+
+  // H1: a bump on one connection is read through another.
+  it('shares the privilege epoch between two connections', async () => {
+    const before = await currentEpoch(replicaStore!.kv, Date.now() + 10_000);
+    const bumped = await bumpSharedEpoch(store!.kv);
+    expect(bumped).toBeGreaterThan(before);
+    const seen = await currentEpoch(replicaStore!.kv, Date.now() + 20_000);
+    expect(seen).toBe(bumped);
+  });
 
   // D13: the losing requests read the winner's invite by KV get while its
   // insert is in flight, so every caller gets the one invite.

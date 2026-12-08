@@ -74,7 +74,7 @@ export async function resolveUserPrivilegesInTeam(
   teamId: string,
   store: MetadataStore = getMetadataStore(),
 ): Promise<EffectivePrivileges | null> {
-  const cached = getCachedPrivilege(store, userId, teamId);
+  const cached = await getCachedPrivilege(store, userId, teamId);
   if (cached.hit) {
     return cached.value;
   }
@@ -84,11 +84,11 @@ export async function resolveUserPrivilegesInTeam(
     store.teams.getById(teamId),
   ]);
   if (!user || user.isDisabled || user.isVirtual) {
-    setCachedPrivilege(store, userId, teamId, null);
+    setCachedPrivilege(store, userId, teamId, null, cached.token);
     return null;
   }
   if (!team || team.deletingAt) {
-    setCachedPrivilege(store, userId, teamId, null);
+    setCachedPrivilege(store, userId, teamId, null, cached.token);
     return null;
   }
 
@@ -109,7 +109,7 @@ export async function resolveUserPrivilegesInTeam(
   const membership = allMemberships.find(m => m.teamId === teamId) ?? null;
 
   if (!superuser && !membership) {
-    setCachedPrivilege(store, userId, teamId, null);
+    setCachedPrivilege(store, userId, teamId, null, cached.token);
     return null;
   }
 
@@ -141,7 +141,7 @@ export async function resolveUserPrivilegesInTeam(
     teamRoles,
     membershipRoles,
   });
-  setCachedPrivilege(store, userId, teamId, resolved);
+  setCachedPrivilege(store, userId, teamId, resolved, cached.token);
   return resolved;
 }
 
@@ -154,7 +154,7 @@ export async function resolveOrgKeyPrivileges(
   teamId: string,
   store: MetadataStore = getMetadataStore(),
 ): Promise<EffectivePrivileges> {
-  const cached = getCachedPrivilege(store, orgKeyUser._id, teamId);
+  const cached = await getCachedPrivilege(store, orgKeyUser._id, teamId);
   if (cached.hit && cached.value) {
     return cached.value;
   }
@@ -194,7 +194,7 @@ export async function resolveOrgKeyPrivileges(
     orgKeyRoleCap: orgKeyRoles,
     creatorEffective,
   });
-  setCachedPrivilege(store, orgKeyUser._id, teamId, resolved);
+  setCachedPrivilege(store, orgKeyUser._id, teamId, resolved, cached.token);
   return resolved;
 }
 

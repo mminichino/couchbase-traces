@@ -89,7 +89,7 @@ describe('Phase A5: schema v4 source aliases & data_tasks repository', () => {
 
     const schemaRes = await runPendingMigrations(store, { now });
     expect(schemaRes).toBe(METADATA_SCHEMA_VERSION);
-    expect(METADATA_SCHEMA_VERSION).toBe(7);
+    expect(METADATA_SCHEMA_VERSION).toBe(8);
 
     const migrated1 = await store.sources.getByAlias(teamA, 'app-logs');
     const migrated2 = await store.sources.getByAlias(teamA, 'app-logs-2');

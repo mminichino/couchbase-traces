@@ -5,8 +5,19 @@ export const DEFAULT_UPLOAD_MAX_BYTES = 100 * 1024 * 1024; // 100 MB
 export const ABSOLUTE_MAX_UPLOAD_BYTES = 1024 * 1024 * 1024; // 1 GB
 export const DEFAULT_ABANDONED_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
+export const DEFAULT_CHUNK_MAX_BYTES = 8 * 1024 * 1024;
+/** Below Couchbase's 20 MiB document limit and the 16 MiB request limit. */
+export const ABSOLUTE_CHUNK_MAX_BYTES = 16 * 1024 * 1024;
+
+export type UploadStagingKind = 'couchbase' | 'local';
+
 export type UploadConfig = {
   maxBytes: number;
+  /** Where chunks wait for the import job; `local` needs sticky routing. */
+  staging: UploadStagingKind;
+  /** Largest accepted chunk; the app splits files at or below this. */
+  chunkMaxBytes: number;
+  /** Used by `local` staging only. */
   tempDir: string;
   abandonedTtlMs: number;
   batchSize: number;
@@ -37,6 +48,15 @@ export function getUploadConfig(
       env.CBT_UPLOAD_MAX_BYTES,
       DEFAULT_UPLOAD_MAX_BYTES,
       ABSOLUTE_MAX_UPLOAD_BYTES,
+    ),
+    staging:
+      env.CBT_UPLOAD_STAGING?.trim().toLowerCase() === 'local'
+        ? 'local'
+        : 'couchbase',
+    chunkMaxBytes: parsePositiveInt(
+      env.CBT_UPLOAD_CHUNK_MAX_BYTES,
+      DEFAULT_CHUNK_MAX_BYTES,
+      ABSOLUTE_CHUNK_MAX_BYTES,
     ),
     tempDir:
       env.CBT_UPLOAD_TEMP_DIR?.trim() || path.join(os.tmpdir(), 'cbt-uploads'),

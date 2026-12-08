@@ -4831,3 +4831,29 @@ Plan: [`docs/plans/v1.3.0-release-plan.md`](plans/v1.3.0-release-plan.md).
   tests exceeded 5 s once in a loaded local `make ci-unit` (10 parallel jest
   workers) and pass alone (under 1 s) and in the app package run. Not seen on
   CI; watch in the T9 window.
+
+### T3: H1 and H3, multi-replica correctness (2026-12-08)
+
+- **H1.** `MetaKv.increment` (SDK `binary().increment`) backs `rbac_epoch` in
+  the `system` collection. Cache entries carry `{ local, shared }` tokens, so a
+  value resolved while a mutation was in flight is not stored as current. Every
+  metadata mutation and transaction goes through `wrapRbacInvalidatingKv`;
+  `users.update` takes `{ privilege: false }` for password, onboarding, and
+  `lastUsedAt` writes so they do not bump the epoch. Failures to read or bump
+  fall back to the cache TTL and log a rate-limited warning.
+- **H3.** `UploadStaging` has `LocalUploadStaging` and `CouchbaseUploadStaging`
+  (default). Session meta is `upload_chunks::<id>::meta`, chunks are
+  `upload_chunks::<id>::<n>`. An append reserves chunk `n` with a CAS write of
+  `pending: { n, at }` on the meta before writing the chunk, so two concurrent
+  appends at one offset cannot both land (the loser gets 409 `OFFSET_MISMATCH`);
+  a stale `pending` is taken over. Error CSVs use a counter `job::<id>::seq`.
+  Schema version is 8; the collection has a 7-day `maxTTL`.
+- **Found on a real node.** A counter such as `42` is valid JSON, so the server
+  flags it as JSON and `RawBinaryTranscoder` refuses to decode it ("JSON format
+  not supported"). `CouchbaseKv.getBinary` now uses a pass-through transcoder
+  that returns the bytes whatever the flags. Memory-only tests could not have
+  caught this.
+- **Verified** on `enterprise-8.0.4` through `port/couchbase-test/run.sh`: the
+  counters contract, the two-connection staging contract (3 chunks alternating
+  replicas, concurrent append race, stale and fresh `pending`, missing chunk,
+  removal, job errors) and the shared-epoch test pass (127 + 11 + 69 + 8 tests).

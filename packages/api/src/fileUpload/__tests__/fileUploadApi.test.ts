@@ -61,6 +61,7 @@ describe('Phase A6 File Upload API, privileges, sweeper, cancel & restart resume
     const baseTmp = path.join(__dirname, '.tmp-uploads');
     await fsp.mkdir(baseTmp, { recursive: true });
     tmpDir = await fsp.mkdtemp(path.join(baseTmp, 'run-'));
+    process.env.CBT_UPLOAD_STAGING = 'local';
     process.env.CBT_UPLOAD_TEMP_DIR = tmpDir;
     process.env.CBT_UPLOAD_MAX_BYTES = '1048576'; // 1 MB test ceiling
     process.env.CBT_UPLOAD_BATCH_SIZE = '3';
@@ -169,6 +170,7 @@ describe('Phase A6 File Upload API, privileges, sweeper, cancel & restart resume
   });
 
   afterEach(async () => {
+    delete process.env.CBT_UPLOAD_STAGING;
     delete process.env.CBT_UPLOAD_TEMP_DIR;
     delete process.env.CBT_UPLOAD_MAX_BYTES;
     delete process.env.CBT_UPLOAD_BATCH_SIZE;

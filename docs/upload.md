@@ -50,15 +50,16 @@ Uploads are validated by inspecting file content, not file extension alone:
   rejected before parsing.
 - Maximum upload size is controlled by `CBT_UPLOAD_MAX_BYTES` (default
   `104857600` / 100 MB, hard cap `1073741824` / 1 GB).
-- Files upload in 2 MB binary chunks (`POST /uploads/sessions/:id/chunks`) into
-  `CBT_UPLOAD_TEMP_DIR`. Abandoned upload sessions older than
+- Files upload in binary chunks (`POST /uploads/sessions/:id/chunks`); the
+  client reads the chunk size limit (`CBT_UPLOAD_CHUNK_MAX_BYTES`, default 8
+  MiB) from `GET /uploads/config`. Abandoned upload sessions older than
   `CBT_UPLOAD_ABANDONED_TTL_MS` (default 24 hours) are swept automatically.
-- **Multiple API replicas need shared staging storage or sticky routing.**
-  Chunks are staged on the local disk of the replica that receives them, and the
-  import reads the staged file back. Either mount storage that every replica
-  shares (for example a ReadWriteMany volume) at `CBT_UPLOAD_TEMP_DIR`, route
-  each client to one replica with sticky sessions, or run a single API replica.
-  The Helm chart does not mount an upload volume. See
+- **Staging is shared by default.** With `CBT_UPLOAD_STAGING=couchbase` (the
+  default), chunks and error CSVs live in the `upload_chunks` collection, so any
+  API replica can take any chunk or run the import. A duplicate or concurrent
+  chunk at the same offset gets `409 OFFSET_MISMATCH`. With
+  `CBT_UPLOAD_STAGING=local`, chunks stay on the local disk of one replica in
+  `CBT_UPLOAD_TEMP_DIR`; use shared storage, sticky routing, or one replica. See
   [DEPLOY.md](../DEPLOY.md#file-uploads-with-more-than-one-api-replica).
 
 ## Analysis, preview, and overrides
@@ -159,7 +160,9 @@ Imports run asynchronously via `upload_jobs` metadata documents in
 | Variable                                                            | Default                     | Description                                                                                                                                                                                                            |
 | ------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `CBT_UPLOAD_MAX_BYTES`                                              | `104857600` (100 MB)        | Maximum upload size in bytes (capped at 1 GB).                                                                                                                                                                         |
-| `CBT_UPLOAD_TEMP_DIR`                                               | `<os.tmpdir()>/cbt-uploads` | Temporary directory for chunk staging and error CSVs. Local to each replica: share it or use sticky routing when running several API replicas.                                                                         |
+| `CBT_UPLOAD_STAGING`                                                | `couchbase`                 | `couchbase` or `local`. Couchbase staging is shared by every API replica.                                                                                                                                              |
+| `CBT_UPLOAD_CHUNK_MAX_BYTES`                                        | `8388608` (8 MiB)           | Largest chunk accepted (max 16 MiB).                                                                                                                                                                                   |
+| `CBT_UPLOAD_TEMP_DIR`                                               | `<os.tmpdir()>/cbt-uploads` | Directory for `local` staging only.                                                                                                                                                                                    |
 | `CBT_UPLOAD_ABANDONED_TTL_MS`                                       | `86400000` (24 hours)       | Age threshold before uncommitted upload sessions are swept.                                                                                                                                                            |
 | `CBT_UPLOAD_BATCH_SIZE`                                             | `500`                       | Number of documents written per KV batch.                                                                                                                                                                              |
 | `CBT_UPLOAD_WRITER_CONCURRENCY`                                     | `64` (max 256)              | Maximum concurrent Couchbase KV `mutateIn` operations per job.                                                                                                                                                         |

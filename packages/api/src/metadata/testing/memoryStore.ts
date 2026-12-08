@@ -6,6 +6,7 @@ import { MemoryKv } from '@/metadata/testing/memoryKv';
 import { MemoryTransactions } from '@/metadata/testing/memoryTx';
 import type { MetadataReadiness, MetadataStore } from '@/metadata/types';
 import { invalidatePrivilegeCache } from '@/rbac/privilegeCache';
+import { resetEpochState } from '@/rbac/privilegeEpoch';
 
 export type MemoryStore = MetadataStore & { kv: MemoryKv; reset(): void };
 
@@ -14,8 +15,11 @@ export type MemoryStore = MetadataStore & { kv: MemoryKv; reset(): void };
  * in the same phase that adds them to the Couchbase store (C1–C4), and both
  * run testing/contract.ts.
  */
-export function createMemoryStore(o: { now?: () => Date } = {}): MemoryStore {
-  const kv = new MemoryKv(o.now);
+export function createMemoryStore(
+  o: { now?: () => Date; kv?: MemoryKv } = {},
+): MemoryStore {
+  // `kv` lets a second store stand in for another replica of the same data.
+  const kv = o.kv ?? new MemoryKv(o.now);
   const find = new MemoryFind(kv);
   const tx = new MemoryTransactions(kv, find);
   const alertQueries = new MemoryAlertQueries(kv);
@@ -33,7 +37,8 @@ export function createMemoryStore(o: { now?: () => Date } = {}): MemoryStore {
     },
     reset: () => {
       kv.clear();
-      invalidatePrivilegeCache();
+      resetEpochState(kv);
+      void invalidatePrivilegeCache();
       state = { ready: true, state: 'ready' };
     },
   };

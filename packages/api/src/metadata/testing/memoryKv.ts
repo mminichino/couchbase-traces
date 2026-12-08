@@ -166,6 +166,22 @@ export class MemoryKv implements MetaKv {
     return null;
   }
 
+  async increment(
+    c: MetaCollection,
+    key: string,
+    o: { initial: number },
+  ): Promise<number> {
+    const entry = this.live(c, key);
+    const current = entry && Buffer.isBuffer(entry.value) ? entry.value : null;
+    const next = current ? Number(current.toString('utf8')) + 1 : o.initial;
+    this.data.set(this.k(c, key), {
+      value: Buffer.from(String(next)),
+      cas: {},
+      expiry: entry?.expiry,
+    });
+    return next;
+  }
+
   /** Test helper: every live key in a collection. */
   keys(c: MetaCollection): string[] {
     const prefix = `${c}\u0000`;

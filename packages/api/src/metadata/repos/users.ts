@@ -96,7 +96,7 @@ export class UserRepository {
     try {
       await claimUnique(this.kv, ACCESS_KEY, [doc.accessKey], id);
       await this.kv.insert('users', id, doc);
-      invalidatePrivilegeCache();
+      await invalidatePrivilegeCache(this.kv);
     } catch (err) {
       await releaseUnique(this.kv, ACCESS_KEY, [doc.accessKey], id);
       await releaseUnique(this.kv, EMAIL, [doc.email], id);
@@ -326,9 +326,15 @@ export class UserRepository {
     return out;
   }
 
+  /**
+   * `privilege: false` marks writes that cannot change anyone's privileges
+   * (last-used stamps, onboarding, credentials), so they do not bump the
+   * cluster-wide epoch.
+   */
   private async update(
     id: Id,
     fn: (cur: UserDoc) => UserDoc | null,
+    o: { privilege?: boolean } = {},
   ): Promise<IUser | null> {
     if (!isValidId(id)) return null;
     let skipped = false;
@@ -338,7 +344,7 @@ export class UserRepository {
       return next && { ...next, updatedAt: iso(this.now()) };
     });
     if (res && !skipped) {
-      invalidatePrivilegeCache();
+      if (o.privilege !== false) await invalidatePrivilegeCache(this.kv);
       return withoutSecret(toUser(id, res.after));
     }
     return null;
@@ -396,53 +402,69 @@ export class UserRepository {
   async setPassword(id: Id, password: string): Promise<IUser | null> {
     if (!password) throw new Error(AUTH_ERRORS.missingPassword);
     const hash = await hashPassword(password);
-    return this.update(id, cur => ({ ...cur, hash }));
+    return this.update(id, cur => ({ ...cur, hash }), { privilege: false });
   }
 
   async replacePasswordHash(id: Id, from: string, to: string): Promise<void> {
-    await this.update(id, cur =>
-      cur.hash === from ? { ...cur, hash: to } : null,
+    await this.update(
+      id,
+      cur => (cur.hash === from ? { ...cur, hash: to } : null),
+      { privilege: false },
     );
   }
 
   addOnboardingTask(id: Id, task: OnboardingTaskId): Promise<IUser | null> {
-    return this.update(id, cur => ({
-      ...cur,
-      onboardingData: {
-        ...cur.onboardingData,
-        completedTasks: cur.onboardingData.completedTasks.includes(task)
-          ? cur.onboardingData.completedTasks
-          : [...cur.onboardingData.completedTasks, task],
-      },
-    }));
+    return this.update(
+      id,
+      cur => ({
+        ...cur,
+        onboardingData: {
+          ...cur.onboardingData,
+          completedTasks: cur.onboardingData.completedTasks.includes(task)
+            ? cur.onboardingData.completedTasks
+            : [...cur.onboardingData.completedTasks, task],
+        },
+      }),
+      { privilege: false },
+    );
   }
 
   setOnboardingDismissed(id: Id, isDismissed: boolean): Promise<IUser | null> {
-    return this.update(id, cur => ({
-      ...cur,
-      onboardingData: { ...cur.onboardingData, isDismissed },
-    }));
+    return this.update(
+      id,
+      cur => ({
+        ...cur,
+        onboardingData: { ...cur.onboardingData, isDismissed },
+      }),
+      { privilege: false },
+    );
   }
 
   async recordOnboardingTask(id: Id, task: OnboardingTaskId): Promise<void> {
-    await this.update(id, cur =>
-      cur.isVirtual || cur.onboardingData.completedTasks.includes(task)
-        ? null
-        : {
-            ...cur,
-            onboardingData: {
-              ...cur.onboardingData,
-              completedTasks: [...cur.onboardingData.completedTasks, task],
+    await this.update(
+      id,
+      cur =>
+        cur.isVirtual || cur.onboardingData.completedTasks.includes(task)
+          ? null
+          : {
+              ...cur,
+              onboardingData: {
+                ...cur.onboardingData,
+                completedTasks: [...cur.onboardingData.completedTasks, task],
+              },
             },
-          },
+      { privilege: false },
     );
   }
 
   async touchLastUsed(id: Id, at: Date, staleBefore: Date): Promise<void> {
-    await this.update(id, cur =>
-      cur.lastUsedAt != null && new Date(cur.lastUsedAt) >= staleBefore
-        ? null
-        : { ...cur, lastUsedAt: iso(at) },
+    await this.update(
+      id,
+      cur =>
+        cur.lastUsedAt != null && new Date(cur.lastUsedAt) >= staleBefore
+          ? null
+          : { ...cur, lastUsedAt: iso(at) },
+      { privilege: false },
     );
   }
 
@@ -499,7 +521,7 @@ export class UserRepository {
       await releaseUnique(this.kv, ACCESS_KEY, [outcome.user.accessKey], id);
       await releaseUnique(this.kv, EMAIL, [outcome.user.email], id);
     }
-    invalidatePrivilegeCache();
+    await invalidatePrivilegeCache(this.kv);
     return 'deleted';
   }
 
@@ -521,7 +543,7 @@ export class UserRepository {
     await this.kv.remove('users', id);
     await releaseUnique(this.kv, ACCESS_KEY, [doc.accessKey], id);
     await releaseUnique(this.kv, EMAIL, [doc.email], id);
-    invalidatePrivilegeCache();
+    await invalidatePrivilegeCache(this.kv);
     return true;
   }
 }

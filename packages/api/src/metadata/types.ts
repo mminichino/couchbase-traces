@@ -83,6 +83,16 @@ export interface MetaKv {
   ): Promise<Cas>;
   /** Reads raw binary bytes stored via `upsertBinary`; null when missing. */
   getBinary(c: MetaCollection, key: string): Promise<Buffer | null>;
+  /**
+   * Atomically adds one to a counter document and returns the new value. The
+   * first call creates it with `initial`. Counter documents are ASCII decimal
+   * text, so `getBinary` reads the current value without changing it.
+   */
+  increment(
+    c: MetaCollection,
+    key: string,
+    o: { initial: number },
+  ): Promise<number>;
 }
 
 export type FindScalar = string | number | boolean;

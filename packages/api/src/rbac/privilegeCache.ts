@@ -1,12 +1,20 @@
 import type { EffectivePrivileges } from '@couchbase-traces/common-utils/dist/rbac';
 
-import type { MetadataStore } from '@/metadata/types';
+import type { MetadataStore, MetaKv } from '@/metadata/types';
+import { bumpSharedEpoch, currentEpoch } from '@/rbac/privilegeEpoch';
+import logger from '@/utils/logger';
 
 const DEFAULT_RBAC_CACHE_TTL_MS = 5_000;
 const MAX_CACHE_ENTRIES_PER_STORE = 2_000;
 
+/**
+ * Taken before the privilege inputs are read, so a value computed across an
+ * invalidation is stored under the old token and misses on the next read.
+ */
+export type CacheToken = { local: number; shared: number };
+
 type PrivilegeCacheEntry = {
-  epoch: number;
+  token: CacheToken;
   expiresAt: number;
   value: EffectivePrivileges | null;
 };
@@ -15,7 +23,8 @@ const cacheByStore = new WeakMap<
   MetadataStore,
   Map<string, PrivilegeCacheEntry>
 >();
-let globalCacheEpoch = 1;
+/** Same-process invalidation, effective before the shared bump finishes. */
+let localEpoch = 1;
 
 function resolveRbacCacheTtlMs(): number {
   const raw = Number(process.env.CBT_RBAC_CACHE_TTL_MS);
@@ -29,31 +38,42 @@ function makeCacheKey(principalId: string, teamId: string): string {
   return `${principalId}::${teamId}`;
 }
 
-export function getCachedPrivilege(
+export async function getCachedPrivilege(
   store: MetadataStore,
   principalId: string,
   teamId: string,
   nowMs: number = Date.now(),
-): { hit: true; value: EffectivePrivileges | null } | { hit: false } {
+): Promise<
+  | { hit: true; value: EffectivePrivileges | null; token: CacheToken }
+  | { hit: false; token: CacheToken }
+> {
   if (resolveRbacCacheTtlMs() === 0) {
-    return { hit: false };
+    return { hit: false, token: { local: localEpoch, shared: 0 } };
   }
+  const token: CacheToken = {
+    local: localEpoch,
+    shared: await currentEpoch(store.kv, nowMs),
+  };
   const map = cacheByStore.get(store);
-  if (!map) return { hit: false };
+  if (!map) return { hit: false, token };
 
   const key = makeCacheKey(principalId, teamId);
   const entry = map.get(key);
-  if (!entry) return { hit: false };
+  if (!entry) return { hit: false, token };
 
-  if (entry.epoch !== globalCacheEpoch || entry.expiresAt <= nowMs) {
+  if (
+    entry.token.local !== token.local ||
+    entry.token.shared !== token.shared ||
+    entry.expiresAt <= nowMs
+  ) {
     map.delete(key);
-    return { hit: false };
+    return { hit: false, token };
   }
 
   // Refresh LRU insertion order
   map.delete(key);
   map.set(key, entry);
-  return { hit: true, value: entry.value };
+  return { hit: true, value: entry.value, token };
 }
 
 export function setCachedPrivilege(
@@ -61,6 +81,7 @@ export function setCachedPrivilege(
   principalId: string,
   teamId: string,
   value: EffectivePrivileges | null,
+  token: CacheToken,
   nowMs: number = Date.now(),
 ): void {
   const ttlMs = resolveRbacCacheTtlMs();
@@ -83,16 +104,28 @@ export function setCachedPrivilege(
   }
 
   map.set(key, {
-    epoch: globalCacheEpoch,
+    token,
     expiresAt: nowMs + ttlMs,
     value,
   });
 }
 
 /**
- * O(1) local cache invalidation triggered automatically whenever teams, roles,
- * memberships, or user records are mutated.
+ * Invalidates this process at once and every other replica through the shared
+ * epoch counter (they notice within `CBT_RBAC_EPOCH_POLL_MS`). Called after
+ * teams, roles, memberships, or user records change. A failed bump is logged,
+ * not thrown: the write already happened, and other replicas still converge
+ * when their entries expire at `CBT_RBAC_CACHE_TTL_MS`.
  */
-export function invalidatePrivilegeCache(): void {
-  globalCacheEpoch += 1;
+export async function invalidatePrivilegeCache(kv?: MetaKv): Promise<void> {
+  localEpoch += 1;
+  if (!kv) return;
+  try {
+    await bumpSharedEpoch(kv);
+  } catch (err) {
+    logger.error(
+      { err },
+      'RBAC epoch bump failed; other replicas apply the change at cache expiry',
+    );
+  }
 }
