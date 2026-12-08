@@ -101,14 +101,16 @@ export const METADATA_INDEXES: readonly MetadataIndexSpec[] = [
     keys: [f('name')],
   },
   {
-    name: 'ix_audit_team_ts',
+    // The document id is a key so the keyset page order
+    // (timestamp DESC, id ASC) is the index order and no sort is needed.
+    name: 'ix_audit_team_ts_id',
     collection: 'audit_logs',
-    keys: [f('teamId'), `${f('timestamp')} DESC`],
+    keys: [f('teamId'), `${f('timestamp')} DESC`, 'META().`id`'],
   },
   {
-    name: 'ix_audit_ts',
+    name: 'ix_audit_ts_id',
     collection: 'audit_logs',
-    keys: [`${f('timestamp')} DESC`, f('action')],
+    keys: [`${f('timestamp')} DESC`, 'META().`id`', f('action')],
   },
   {
     name: 'ix_invites_team',

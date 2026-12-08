@@ -154,7 +154,8 @@ export const AuditLogQuerySchema = z.object({
   fromMs: z.coerce.number().int().nonnegative().optional(),
   toMs: z.coerce.number().int().nonnegative().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
-  offset: z.coerce.number().int().min(0).max(5000).default(0),
+  /** Opaque; take it from `nextCursor` of the previous page. */
+  cursor: z.string().max(512).optional(),
 });
 export type AuditLogQuery = z.infer<typeof AuditLogQuerySchema>;
 

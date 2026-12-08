@@ -142,7 +142,6 @@ describe('Phase A10: SAML 2.0 negative security fixture suite', () => {
     const audits = await store.auditLogs.query({
       action: 'sso.login.denied',
       limit: 5,
-      offset: 0,
     });
     expect(audits.data.length).toBeGreaterThanOrEqual(1);
     const latest = audits.data[0];

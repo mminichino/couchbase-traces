@@ -19,9 +19,7 @@ without bumping the project version.
 | ID  | Title                                                    | Proposed target    | Size | Blocked on        |
 | --- | -------------------------------------------------------- | ------------------ | ---- | ----------------- |
 | H1  | Privilege cache lag across replicas                      | 1.3                | M    | —                 |
-| H2  | Page audit log and role cleanup                          | 1.3                | S    | —                 |
 | H3  | Shared storage for chunked uploads                       | 1.3                | M    | —                 |
-| H4  | `_update_by_query` consistency                           | 1.3                | S    | —                 |
 | H5  | Reporter sandbox test                                    | 1.3                | S    | —                 |
 | H6  | Tracked `.env` with fixed dev tokens                     | 1.3                | S    | —                 |
 | H7  | SQL++ type names in query responses                      | 1.3                | S    | —                 |
@@ -49,16 +47,6 @@ without bumping the project version.
   reach every replica; a two-replica test shows a revoked privilege applies
   within the stated bound.
 
-### H2: Page audit log and role cleanup
-
-- **Description:** Audit log and role cleanup read at most 1,000 rows and filter
-  in memory.
-- **Rationale:** Large installs silently skip rows past the cap.
-- **Target:** 1.3.
-- **Dependencies:** none.
-- **Acceptance:** Cleanup and audit queries page through all rows with a keyset
-  cursor; a test with more than 1,000 rows passes.
-
 ### H3: Shared storage for chunked uploads
 
 - **Description:** Chunked uploads are staged on local disk, so multi-replica
@@ -68,16 +56,6 @@ without bumping the project version.
 - **Dependencies:** item 20 documents the 1.2.1 limitation.
 - **Acceptance:** Chunks are staged in shared or Couchbase-backed storage; a
   two-replica test uploads a file whose chunks hit both replicas.
-
-### H4: `_update_by_query` consistency
-
-- **Description:** After the first page, `_update_by_query` reads use
-  `NotBounded` consistency and can miss recent writes.
-- **Rationale:** Updates can skip documents written just before the call.
-- **Target:** 1.3.
-- **Dependencies:** none.
-- **Acceptance:** Every page uses `RequestPlus` or an equivalent bound; a test
-  writes during paging and sees all documents updated.
 
 ### H5: Reporter sandbox test
 

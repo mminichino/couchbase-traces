@@ -64,7 +64,7 @@ describe('alert runAs backfill (N2)', () => {
     expect(await runAs('b2')).toBe('someone-else');
     expect(await runAs('b3')).toBeUndefined();
 
-    const audit = await store.auditLogs.query({ limit: 20, offset: 0 });
+    const audit = await store.auditLogs.query({ limit: 20 });
     expect(audit.data.map(a => a.action)).toContain(ALERT_RUN_AS_UNRESOLVED);
 
     // Rerun: nothing left to backfill.

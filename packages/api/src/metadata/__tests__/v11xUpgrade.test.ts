@@ -416,7 +416,7 @@ describe('v1.2.1: v1.1.x upgrade at scale (secrets, team ids, runAs)', () => {
     expect(macro?.sourceGrants[0].rowFilter?.expression).toContain(
       '{{user.teams}}',
     );
-    const audit = await store.auditLogs.query({ limit: 50, offset: 0 });
+    const audit = await store.auditLogs.query({ limit: 50 });
     expect(audit.data.map(a => a.action)).toEqual(
       expect.arrayContaining([
         'rbac.role.row_filter.team_ids_rewritten',

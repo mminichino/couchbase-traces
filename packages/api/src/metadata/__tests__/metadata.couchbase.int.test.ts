@@ -11,6 +11,7 @@ import { newId } from '@/metadata/ids';
 import { describeAlertRepos } from '@/metadata/testing/alertsContract';
 import { describeContentRepos } from '@/metadata/testing/contentContract';
 import { describeMetadataContract } from '@/metadata/testing/contract';
+import { describePagingRepos } from '@/metadata/testing/pagingContract';
 
 const REQUIRED = process.env.CBT_TEST_COUCHBASE_REQUIRED === '1';
 const CONNSTR =
@@ -121,6 +122,7 @@ maybe('metadata on Couchbase', () => {
 
   describeContentRepos('couchbase', async () => store!);
   describeAlertRepos('couchbase', async () => store!);
+  describePagingRepos('couchbase', async () => store!);
 
   // D13: the losing requests read the winner's invite by KV get while its
   // insert is in flight, so every caller gets the one invite.

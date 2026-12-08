@@ -4797,3 +4797,37 @@ Plan: [`docs/plans/v1.3.0-release-plan.md`](plans/v1.3.0-release-plan.md).
 - Gates on `enterprise-8.0.4`: `make ci-build`, `make ci-unit` (all suites
   green), `make ci-int` (api 2,216 passed and 53 skipped; common-utils 127
   passed). The int-test watchdog (Q38) stays.
+
+### T2: H4 and H2, read completeness (2026-12-08)
+
+- **H4.** `runByQueryPages` reads every id page with `RequestPlus` (it used
+  `NotBounded` after the first page, so a document written just before or by
+  this task could be missed). The harness records the scan consistency of each
+  paging query and a test with `scroll_size=1` asserts all of them.
+- **H2.** `FindSpec` gained `range` (inclusive bounds) and `keyset` (one
+  `orderBy` field plus the document key as tie-breaker, cursor
+  `{ value, key }`). Both backends implement it; the SQL++ is
+  `(f < $v OR (f = $v AND META(d).id > $k))` for descending order.
+  `pageCollection` now pages by key with it, and `roles.remove` pages teams,
+  memberships and virtual users (before: a bare 1,000-row find, so a role held
+  by the 1,001st team survived its own deletion; the new test shows 150 stale
+  teams on the old code).
+- **Audit log API.** `GET /security/audit-logs` takes an opaque `cursor` and
+  returns `nextCursor` while `hasMore`. `offset` is removed (it was capped at
+  5,000 and applied to a 1,000-row window); the UI never sent it. The time
+  window and the actor email filter now run in the store, so the result no
+  longer depends on how many newer rows exist. The security tab has a Load more
+  button.
+- **Indexes.** `ix_audit_team_ts` and `ix_audit_ts` are replaced by
+  `ix_audit_team_ts_id` (`teamId, timestamp DESC, META().id`) and
+  `ix_audit_ts_id` (`timestamp DESC, META().id, action`), so the page order is
+  the index order. Provisioning (`couchbase-init`, the Helm setup job, or
+  `CBT_METADATA_AUTO_PROVISION`) creates them; the old indexes are no longer
+  required and can be dropped by an operator.
+- **Verified on a real node.** `describePagingRepos` runs on memory and on
+  `enterprise-8.0.4` through `port/couchbase-test/run.sh` (1,120 audit rows and
+  1,080 teams): both cases pass.
+- **Flake note (W1).** `TimePickerTimeZone` and `UserPreferencesModal` time zone
+  tests exceeded 5 s once in a loaded local `make ci-unit` (10 parallel jest
+  workers) and pass alone (under 1 s) and in the app package run. Not seen on
+  CI; watch in the T9 window.

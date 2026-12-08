@@ -1,4 +1,5 @@
 import { SourceKind } from '@couchbase-traces/common-utils/dist/types';
+import { QueryScanConsistency } from 'couchbase';
 import request from 'supertest';
 
 import { newId } from '@/metadata/ids';
@@ -207,6 +208,35 @@ describe('Phase A5 Data API: mixed bulk, by-query conflicts/throttling, and task
     expect(proceedRes.body.throttled_millis).toBeGreaterThan(0);
 
     jest.restoreAllMocks();
+  });
+
+  it('reads every page of a by-query run with RequestPlus (H4)', async () => {
+    for (const id of ['p-1', 'p-2', 'p-3', 'p-4']) {
+      await request(dataApiApp)
+        .put(`/events/_create/${id}`)
+        .set('Authorization', `Bearer ${ownerKey}`)
+        .send({ Timestamp: '2026-12-05T10:00:00Z', ServiceName: 'paged' })
+        .expect(201);
+    }
+    memCb.cluster.pageScanConsistency.length = 0;
+
+    const res = await request(dataApiApp)
+      .post('/events/_update_by_query?scroll_size=1')
+      .set('Authorization', `Bearer ${ownerKey}`)
+      .send({
+        query: { term: { ServiceName: 'paged' } },
+        script: { source: 'ctx._source.tag = "v9"' },
+      })
+      .expect(200);
+
+    expect(res.body.updated).toBe(4);
+    // Four pages plus the empty read that ends the loop.
+    expect(memCb.cluster.pageScanConsistency.length).toBeGreaterThanOrEqual(4);
+    expect(
+      memCb.cluster.pageScanConsistency.every(
+        c => c === QueryScanConsistency.RequestPlus,
+      ),
+    ).toBe(true);
   });
 
   it('enforces _tasks ownership: creator and manageTeam allowed, viewer denied', async () => {

@@ -664,7 +664,6 @@ describe('Phase A9: SSO framework, OIDC RP, negative suite, and D7 lockout safet
     const auditPage = await store.auditLogs.query({
       outcome: 'deny',
       limit: 50,
-      offset: 0,
     });
     expect(auditPage.data.length).toBeGreaterThanOrEqual(8);
 

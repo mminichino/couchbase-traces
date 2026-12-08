@@ -912,7 +912,6 @@ describe('Phase A3: Query authorization, server-rendered query-config, EXPLAIN g
     const deniedAudits = await store.auditLogs.query({
       action: 'query.denied',
       limit: 50,
-      offset: 0,
     });
     expect(deniedAudits.data.length).toBeGreaterThanOrEqual(8);
 
