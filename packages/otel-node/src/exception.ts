@@ -1,66 +1,41 @@
-import {
-  ATTR_EXCEPTION_MESSAGE,
-  ATTR_EXCEPTION_STACKTRACE,
-} from '@opentelemetry/semantic-conventions';
-
 const MAX_CAUSES = 5;
 
-type ErrorLike = { message?: unknown; stack?: unknown; cause?: unknown };
+function describe(error: Error): string {
+  return error.stack ?? `${error.name}: ${error.message}`;
+}
+
+function jsonText(value: unknown): string {
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
+}
 
 /**
- * The `exception.*` attributes of a crash record that the logs SDK does not
- * derive itself. A `cause` chain, up to five deep, is appended to the stack
- * as `Caused by:` sections; a thrown non-error is recorded as JSON text.
+ * Extra `exception.*` attributes for a thrown value. The SDK already records
+ * errors and strings; this covers thrown non-errors (as JSON text) and adds an
+ * error's cause chain to the stack trace.
  */
-export function exceptionAttributes(value: unknown): Record<string, string> {
-  try {
-    if (typeof value === 'string') return {};
-    if (!isErrorLike(value)) return { [ATTR_EXCEPTION_MESSAGE]: toText(value) };
-    return value.cause === undefined
-      ? {}
-      : { [ATTR_EXCEPTION_STACKTRACE]: stackWithCauses(value) };
-  } catch {
-    return {};
+export function exceptionAttributes(thrown: unknown): Record<string, string> {
+  if (typeof thrown === 'string') return {};
+  if (!(thrown instanceof Error)) {
+    return { 'exception.message': jsonText(thrown) };
   }
-}
 
-function isErrorLike(value: unknown): value is ErrorLike {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    ('message' in value || 'stack' in value)
-  );
-}
-
-function stackWithCauses(error: ErrorLike): string {
-  let text = errorText(error);
-  const seen = new Set<unknown>([error]);
-  let { cause } = error;
-  for (
-    let depth = 0;
-    depth < MAX_CAUSES && cause !== undefined && !seen.has(cause);
-    depth++
-  ) {
+  const seen = new Set<unknown>([thrown]);
+  const sections: string[] = [];
+  let cause: unknown = thrown.cause;
+  while (cause !== undefined && sections.length < MAX_CAUSES) {
+    if (seen.has(cause)) break;
     seen.add(cause);
-    text += `\nCaused by: ${isErrorLike(cause) ? errorText(cause) : toText(cause)}`;
-    cause = isErrorLike(cause) ? cause.cause : undefined;
+    sections.push(
+      `Caused by: ${cause instanceof Error ? describe(cause) : jsonText(cause)}`,
+    );
+    cause = cause instanceof Error ? cause.cause : undefined;
   }
-  return text;
-}
-
-function errorText(error: ErrorLike): string {
-  const header = Error.prototype.toString.call(error);
-  const { stack } = error;
-  if (typeof stack !== 'string') return header;
-  return stack.startsWith(header) ? stack : `${header}\n${stack}`;
-}
-
-function toText(value: unknown): string {
-  try {
-    const json = JSON.stringify(value);
-    if (json !== undefined) return json;
-  } catch {
-    // Cycles and BigInts fall through.
-  }
-  return String(value);
+  if (sections.length === 0) return {};
+  return {
+    'exception.stacktrace': [describe(thrown), ...sections].join('\n'),
+  };
 }

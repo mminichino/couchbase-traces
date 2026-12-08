@@ -23,23 +23,6 @@ const OUT_PATH = join(ROOT, 'docs/licenses.md');
 const LICENSE_CHECKER_PKG = 'license-checker-rseidelsohn@5.0.1';
 const GO_LICENSES_MODULE = 'github.com/google/go-licenses@v1.6.0';
 
-/**
- * Source ported into this repository rather than installed (P3), so no
- * scanner sees it. The NOTICE file carries the attribution.
- */
-const PORTED_SOURCE = [
-  {
-    origin: '@clickhouse/clickstack-node 1.0.2',
-    license: 'Apache-2.0',
-    path: 'packages/otel-node/src',
-  },
-  {
-    origin: '@clickhouse/clickstack-browser 1.2.1',
-    license: 'Apache-2.0',
-    path: 'packages/app/src/telemetry',
-  },
-];
-
 const REVIEW_LICENSE_RE =
   /\b(GPL|AGPL|LGPL|SSPL|EUPL|MPL|CDDL|BUSL)\b|Elastic(\s+|-)?License|Commons\s+Clause|UNKNOWN|UNLICENSED/i;
 
@@ -563,20 +546,6 @@ function buildMarkdown(npm, goRows) {
       ),
     );
   }
-
-  parts.push('');
-  parts.push('## Ported source code');
-  parts.push('');
-  parts.push(
-    'No `@clickhouse/*` package is installed (P3). This code was ported from them; see `NOTICE` and `licenses/Apache-2.0-ClickHouse.txt`.',
-  );
-  parts.push('');
-  parts.push(
-    renderTable(
-      ['Ported from', 'License', 'Now in'],
-      PORTED_SOURCE.map(r => [r.origin, r.license, `\`${r.path}\``]),
-    ),
-  );
 
   return `${parts.join('\n')}\n`;
 }

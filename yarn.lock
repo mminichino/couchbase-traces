@@ -2627,7 +2627,6 @@ __metadata:
     "@opentelemetry/resources": "npm:^2.12.0"
     "@opentelemetry/sdk-logs": "npm:^0.223.0"
     "@opentelemetry/sdk-trace": "npm:^2.12.0"
-    "@opentelemetry/semantic-conventions": "npm:^1.43.0"
     "@playwright/test": "npm:^1.57.0"
     "@rrweb/record": "npm:~2.2.0"
     "@rrweb/replay": "npm:2.1.1"
@@ -2859,7 +2858,6 @@ __metadata:
     "@types/jest": "npm:^29.5.14"
     "@types/node": "npm:^22.15.18"
     eslint: "npm:^9.39.1"
-    import-in-the-middle: "npm:^3.5.2"
     jest: "npm:^30.2.0"
     rimraf: "npm:^4.4.1"
     ts-jest: "npm:^29.4.11"
@@ -17852,7 +17850,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"import-in-the-middle@npm:^3.0.0, import-in-the-middle@npm:^3.5.2":
+"import-in-the-middle@npm:^3.0.0":
   version: 3.5.3
   resolution: "import-in-the-middle@npm:3.5.3"
   dependencies:

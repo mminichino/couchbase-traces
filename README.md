@@ -88,4 +88,4 @@ Releases: [docs/release.md](docs/release.md). Open and proposed work:
 
 ## License
 
-MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MIT. See [LICENSE](LICENSE).

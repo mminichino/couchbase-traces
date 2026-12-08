@@ -1,10 +1,5 @@
-import {
-  BodyCapture,
-  MAX_BYTES,
-  redactForm,
-  redactJson,
-  responseHasNoBody,
-} from '../body/rules';
+import { BodyCapture, MAX_BYTES, responseHasNoBody } from '../capture/body';
+import { redactForm, redactJson } from '../capture/redact';
 
 describe('redactJson', () => {
   it.each([

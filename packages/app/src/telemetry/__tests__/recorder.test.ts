@@ -1,24 +1,21 @@
-import type {
-  Session,
-  SessionObserver,
-} from '@opentelemetry/browser-sdk/session';
-import {
-  InMemoryLogRecordExporter,
-  LoggerProvider,
-  SimpleLogRecordProcessor,
-} from '@opentelemetry/sdk-logs';
 import { record } from '@rrweb/record';
 
-import { pageState } from '@/telemetry/endpoints';
-import type { RrwebEvent } from '@/telemetry/mutationLimiter';
-import { Recorder, type SessionSource } from '@/telemetry/recorder';
+import { Recorder } from '@/telemetry/replay/recorder';
+import { Sessions } from '@/telemetry/session';
+
+type Emit = (event: unknown) => void;
+let emit: Emit = () => undefined;
+const stop = jest.fn();
 
 jest.mock('@rrweb/record', () => ({
   record: Object.assign(
-    jest.fn(() => jest.fn()),
+    jest.fn((options: { emit: Emit }) => {
+      emit = options.emit;
+      return stop;
+    }),
     {
       takeFullSnapshot: jest.fn(),
-      mirror: { getNode: jest.fn(() => null), getMeta: jest.fn(() => null) },
+      mirror: { getNode: () => null, getId: () => -1, getMeta: () => null },
     },
   ),
 }));
@@ -26,132 +23,114 @@ jest.mock('@rrweb/record', () => ({
 const recordMock = jest.mocked(record);
 const takeFullSnapshot = jest.mocked(record.takeFullSnapshot);
 
-/**
- * The browser SDK's SessionManager contract (it ships ESM only, which this
- * Jest setup does not transform): observers hear each new session.
- */
-function sessions(startTimestamp: number) {
-  let session: Session = { id: 's1', startTimestamp };
-  const observers: SessionObserver[] = [];
-  const source: SessionSource = {
-    getSessionId: () => session.id,
-    getSession: () => session,
-    addObserver: observer => {
-      observers.push(observer);
-    },
-  };
-  const rotate = (id: string) => {
-    const previous = session;
-    session = { id, startTimestamp: Date.now() };
-    for (const o of observers) {
-      o.onSessionEnded(previous);
-      o.onSessionStarted(session, previous);
-    }
-  };
-  return { source, rotate };
-}
-
-function setup(sessionStart = Date.now()) {
-  const { source, rotate } = sessions(sessionStart);
-  const exporter = new InMemoryLogRecordExporter();
-  const provider = new LoggerProvider({
-    processors: [new SimpleLogRecordProcessor({ exporter })],
-  });
-  const recorder = new Recorder({
-    sessionManager: source,
-    provider,
-    maskAllText: true,
-    maskAllInputs: true,
-  });
-  recorder.start();
-  jest.advanceTimersByTime(0);
-  const options = recordMock.mock.calls.at(-1)?.[0];
-  const emitToRecorder = options?.emit;
-  if (emitToRecorder === undefined) throw new Error('rrweb was not started');
-  // rrweb types its events in detail; the recorder reads only these fields.
-  const emit = (event: RrwebEvent) =>
-    emitToRecorder(event as Parameters<typeof emitToRecorder>[0]);
-  const emitted = () =>
-    exporter.getFinishedLogRecords().map(r => ({
-      type: JSON.parse(String(r.body)).type,
-      attributes: r.attributes,
-    }));
-  return { recorder, rotate, emit, emitted, options };
-}
-
-const meta = (t = Date.now()) => ({
-  type: 4,
-  timestamp: t,
-  data: { href: 'x' },
-});
-const snapshot = (t = Date.now()) => ({ type: 2, timestamp: t, data: {} });
-const click = (t = Date.now()) => ({
-  type: 3,
-  timestamp: t,
-  data: { source: 2, type: 2 },
-});
+const scroll = { type: 3, timestamp: 10, data: { source: 3 } };
+const mutation = { type: 3, timestamp: 11, data: { source: 0, adds: [] } };
+const snapshot = { type: 2, timestamp: 12, data: { node: {} } };
 
 describe('Recorder', () => {
+  let now = 1_000_000;
+  let sessions: Sessions;
+  let records: { body: string; attributes: Record<string, unknown> }[];
+  let recorder: Recorder;
+
   beforeEach(() => {
-    // The recorder defers snapshots and stops with queueMicrotask.
-    jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
+    jest.useFakeTimers();
+    now = Date.now();
+    jest.setSystemTime(now);
+    takeFullSnapshot.mockReset();
+    // rrweb emits the snapshot synchronously through the same callback.
+    takeFullSnapshot.mockImplementation(() => emit(snapshot));
     recordMock.mockClear();
-    takeFullSnapshot.mockClear();
-    pageState().recording = false;
+    localStorage.clear();
+    sessions = new Sessions(localStorage, () => Date.now());
+    records = [];
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'visible',
+    });
+    recorder = new Recorder({
+      sessions,
+      sink: { add: r => records.push(r) },
+      maskAllText: true,
+      maskAllInputs: true,
+    });
+    recorder.start();
   });
-  afterEach(() => jest.useRealTimers());
 
-  it('masks text and inputs and records from the first full snapshot', () => {
-    const { emit, emitted, options } = setup();
-    expect(options).toMatchObject({
+  afterEach(() => {
+    recorder.stop();
+    jest.useRealTimers();
+  });
+
+  it('masks text and inputs by default', () => {
+    expect(recordMock.mock.calls[0][0]).toMatchObject({
+      maskAllInputs: true,
       maskTextSelector: '*',
-      maskInputOptions: { input: true, textarea: true, select: true },
-      userTriggeredOnInput: true,
     });
-    emit(click());
-    expect(emitted()).toHaveLength(0);
-    emit(meta());
-    emit(snapshot());
-    emit(click());
-    expect(emitted().map(r => r.type)).toEqual([4, 2, 3]);
-    const [first, second] = emitted().map(r => r.attributes);
-    expect(first).toMatchObject({
-      'session.id': 's1',
-      'rr-web.chunk': 1,
-      'rr-web.total-chunks': 1,
-    });
-    expect(second['rr-web.event']).toBe(Number(first['rr-web.event']) + 1);
-    expect(second['rr-web.offset']).toBe(Number(first['rr-web.offset']) + 1);
   });
 
-  it('after a session change, waits for input and takes a new snapshot', async () => {
-    const { emit, emitted, rotate } = setup();
-    emit(snapshot());
-    rotate('s2');
-    emit(click());
-    await Promise.resolve();
+  it('keeps nothing until the user does something, then opens with a snapshot', () => {
+    emit(mutation);
+    expect(records).toHaveLength(0);
+    emit(scroll);
     expect(takeFullSnapshot).toHaveBeenCalledWith(true);
-    emit(click());
-    expect(emitted()).toHaveLength(1);
-    emit(snapshot());
-    expect(emitted().at(-1)?.attributes['session.id']).toBe('s2');
+    expect(records).toHaveLength(1);
+    expect(JSON.parse(records[0].body)).toEqual(snapshot);
+    emit(mutation);
+    expect(records).toHaveLength(2);
   });
 
-  it('stops recording a session older than four hours', async () => {
-    const start = Date.now();
-    const { emit, emitted } = setup(start);
-    const stop = recordMock.mock.results[0].value;
-    emit(snapshot(start));
-    emit(click(start + 14_400_001));
-    await Promise.resolve();
-    expect(emitted()).toHaveLength(1);
+  it('does not start on a hidden page', () => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+    emit(scroll);
+    expect(takeFullSnapshot).not.toHaveBeenCalled();
+    expect(records).toHaveLength(0);
+  });
+
+  it('labels chunks with the session, an event counter and a rising offset', () => {
+    emit(scroll);
+    emit(mutation);
+    const [first, second] = records.map(r => r.attributes);
+    expect(first['session.id']).toBe(sessions.current().id);
+    expect(first['rr-web.chunk']).toBe(1);
+    expect(first['rr-web.total-chunks']).toBe(1);
+    expect(second['rr-web.event']).toBe(Number(first['rr-web.event']) + 1);
+    expect(second['rr-web.offset']).toBeGreaterThan(
+      Number(first['rr-web.offset']),
+    );
+  });
+
+  it('waits for new input after the session changes', () => {
+    emit(scroll);
+    const before = records.length;
+    sessions.startNew();
+    emit(mutation);
+    expect(records).toHaveLength(before);
+    emit(scroll);
+    expect(records.length).toBeGreaterThan(before);
+    expect(records[records.length - 1].attributes['session.id']).toBe(
+      sessions.current().id,
+    );
+  });
+
+  it('stops recording a session at four hours, even while the user is active', () => {
+    emit(scroll);
+    const before = records.length;
+    const first = sessions.current().id;
+    for (let i = 1; i <= 25; i++) {
+      jest.setSystemTime(now + i * 10 * 60 * 1000);
+      sessions.touch();
+    }
+    expect(sessions.current().id).not.toBe(first);
+    emit(mutation);
+    expect(records).toHaveLength(before);
+  });
+
+  it('stops rrweb on stop', () => {
+    recorder.stop();
     expect(stop).toHaveBeenCalled();
-  });
-
-  it('shuts the provider down and clears the page flag', async () => {
-    const { recorder } = setup();
-    expect(pageState().recording).toBe(true);
-    await recorder.shutdown();
-    expect(pageState().recording).toBe(false);
   });
 });

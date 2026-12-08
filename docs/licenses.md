@@ -5,8 +5,7 @@ Generated: 2026-11-28 (`node port/remove-ch/licenses.mjs`).
 ## Project license and attribution rule
 
 - The root `LICENSE` (MIT) is the project's attribution. It names DeploySentinel, Inc. (2023, upstream HyperDX) and Michael Minichino (2026).
-- **Allowed exception (v1.2.1, decision V3):** `NOTICE` and `licenses/Apache-2.0-ClickHouse.txt` stay as the only third-party attribution. They cover the ported self-telemetry code in `packages/otel-node/src` and `packages/app/src/telemetry`, which derives from `@clickhouse/clickstack-node` and `@clickhouse/clickstack-browser` (Apache-2.0). The ported files keep their Apache headers ("Ported from @clickhouse/clickstack-… (Apache-2.0), see NOTICE").
-- No `@clickhouse/*` package is installed; only the ported code remains.
+- No third-party attribution file exists. The self-telemetry code in `packages/otel-node/src` and `packages/app/src/telemetry` is first-party, written from [`docs/telemetry.md`](telemetry.md) and the public OpenTelemetry APIs. No `@clickhouse/*` package is installed.
 
 ## Summary
 
@@ -2461,12 +2460,3 @@ Packages under GPL, AGPL, LGPL, SSPL, EUPL, MPL, CDDL, Elastic License, BUSL, Co
 | go | github.com/hashicorp/golang-lru/v2/internal | (module) | MPL-2.0 | collector builder manifest (OTel 0.155.0) |
 | go | github.com/hashicorp/nomad/api | v0.0.0-20260528135333-5b027732945f | MPL-2.0 | collector builder manifest (OTel 0.155.0) |
 | go | github.com/hashicorp/serf/coordinate | (module) | MPL-2.0 | collector builder manifest (OTel 0.155.0) |
-
-## Ported source code
-
-No `@clickhouse/*` package is installed (P3). This code was ported from them; see `NOTICE` and `licenses/Apache-2.0-ClickHouse.txt`.
-
-| Ported from | License | Now in |
-| --- | --- | --- |
-| @clickhouse/clickstack-node 1.0.2 | Apache-2.0 | `packages/otel-node/src` |
-| @clickhouse/clickstack-browser 1.2.1 | Apache-2.0 | `packages/app/src/telemetry` |

@@ -1,290 +1,224 @@
-/**
- * Browser RUM and session replay for the app's own telemetry, on the
- * upstream OpenTelemetry browser SDK.
- *
- * Ported from @clickhouse/clickstack-browser 1.2.1 (Apache-2.0), see
- * NOTICE. Options the
- * app never set (trace origins, URL sanitizing, environment) were left out.
- */
 import type { Attributes } from '@opentelemetry/api';
-import { diag, DiagConsoleLogger, DiagLogLevel } from '@opentelemetry/api';
 import { ConsoleInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/console';
 import { ErrorsInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/errors';
 import { FetchInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/fetch';
 import { NavigationInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/navigation';
 import { NavigationTimingInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/navigation-timing';
+import { ResourceTimingInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/resource-timing';
 import { UserActionInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/user-action';
 import { WebVitalsInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/web-vitals';
 import { XhrInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/xhr';
 import { startBrowserSdk } from '@opentelemetry/browser-sdk';
 import { browserDetector } from '@opentelemetry/browser-sdk/browser-detector';
-import {
-  createDocumentLogRecordProcessor,
-  createDocumentSpanProcessor,
-  createLocationDocumentProvider,
-} from '@opentelemetry/browser-sdk/document';
-import {
-  createDefaultSessionIdGenerator,
-  createLocalStorageSessionStore,
-  createSessionLogRecordProcessor,
-  createSessionManager,
-  createSessionSpanProcessor,
-  type SessionManager,
-} from '@opentelemetry/browser-sdk/session';
 import { LongTaskInstrumentation } from '@opentelemetry/instrumentation-long-task';
-import {
-  JsonLogsSerializer,
-  JsonTraceSerializer,
-} from '@opentelemetry/otlp-transformer';
 import { detectResources } from '@opentelemetry/resources';
 import { BatchLogRecordProcessor } from '@opentelemetry/sdk-logs';
 import { BatchSpanProcessor } from '@opentelemetry/sdk-trace';
-import {
-  ATTR_SERVICE_NAME,
-  ATTR_SERVICE_VERSION,
-  ATTR_TELEMETRY_DISTRO_NAME,
-  ATTR_TELEMETRY_DISTRO_VERSION,
-} from '@opentelemetry/semantic-conventions';
 
-import { pageState, resolveUrl, signalUrl } from './endpoints';
-import { OtlpJsonExporter } from './otlpExporter';
-import { Recorder } from './recorder';
-import { createReplayProvider } from './replayExport';
 import {
-  attributesLogRecordProcessor,
-  attributesSpanProcessor,
-  consoleExceptionProcessor,
+  createLogDecorator,
+  createSpanDecorator,
+  setAttributes,
+  setUser,
+} from '@/telemetry/attributes';
+import { resolveEndpoints } from '@/telemetry/endpoints';
+import {
   exceptionAttributes,
-  listenForResourceErrors,
+  firstError,
   serializeConsoleArgs,
-  userLogRecordProcessor,
-  userSpanProcessor,
-  VERSION,
-} from './rum';
+} from '@/telemetry/exceptions';
+import { JsonLogExporter, JsonSpanExporter } from '@/telemetry/exporters';
+import { ReplayExporter } from '@/telemetry/replay/exporter';
+import { Recorder } from '@/telemetry/replay/recorder';
+import { watchResourceErrors } from '@/telemetry/resourceErrors';
+import { Sessions, trackActivity } from '@/telemetry/session';
+import type { Destination } from '@/telemetry/transport';
 
-export { setAttributes, setUser } from './rum';
+export { setAttributes, setUser };
+export type { TelemetryUser } from '@/telemetry/attributes';
 
-export type ConsoleLevel = 'error' | 'warn' | 'info' | 'debug';
+type Instrumentations = NonNullable<
+  Parameters<typeof startBrowserSdk>[0]
+>['instrumentations'];
+
+export const VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.0.0';
+const PAGE_FLAG = Symbol.for('couchbase-traces.browser-telemetry');
+const BATCH = { maxExportBatchSize: 64, scheduledDelayMillis: 5000 };
+
+type ConsoleLevel = 'error' | 'warn' | 'info' | 'debug';
+const CONSOLE_METHODS = {
+  error: ['error'],
+  warn: ['warn', 'error'],
+  info: ['info', 'warn', 'error'],
+  debug: ['log', 'info', 'warn', 'error', 'debug'],
+} as const satisfies Record<ConsoleLevel, readonly string[]>;
 
 export type BrowserTelemetryOptions = {
-  /** OTLP/HTTP base URL; `/v1/traces` and `/v1/logs` are appended. */
+  /** Base collector URL; signals go to `<endpoint>/v1/traces` and `/v1/logs`. */
   endpoint?: string;
-  /** Full traces URL, used as is; wins over `endpoint`. */
   tracesEndpoint?: string;
-  /** Full logs and replay URL, used as is; wins over `endpoint`. */
   logsEndpoint?: string;
-  /** Sent as the `authorization` header. */
   apiKey?: string;
   serviceName: string;
   serviceVersion?: string;
   resourceAttributes?: Attributes;
-  /** Records a session replay. Default: true. */
-  replay?: boolean;
-  /** Default: true. */
-  maskAllText?: boolean;
-  /** Default: true. */
-  maskAllInputs?: boolean;
-  /** Console level captured as log events, or false. Default: 'error'. */
+  /** Lowest console level sent as log records. Default `error`; false turns it off. */
   console?: ConsoleLevel | false;
+  /** Session replay. Default on. */
+  replay?: boolean;
+  maskAllText?: boolean;
+  maskAllInputs?: boolean;
 };
 
-const CONSOLE_METHODS = {
-  error: ['error'],
-  warn: ['error', 'warn'],
-  info: ['error', 'warn', 'info', 'log'],
-  debug: ['error', 'warn', 'info', 'log', 'debug'],
-} as const;
+let sessions: Sessions | undefined;
 
-const BATCH_CONFIG = { maxExportBatchSize: 64, scheduledDelayMillis: 5_000 };
-
-// Kept for continuity with sessions recorded before the port.
-const SESSION_STORAGE_KEY = 'opentelemetry-session';
-
-const run: {
-  sessionId: string | null;
-  sessionManager?: SessionManager;
-} = { sessionId: null };
-
-/**
- * Starts RUM and session replay in the background. Does nothing without a
- * document (SSR, workers); only the first call on a page counts.
- */
-export function init(options: BrowserTelemetryOptions): void {
-  if (typeof document === 'undefined') return;
-  const page = pageState();
-  if (page.initialized) {
-    diag.warn(
-      'couchbase-traces browser telemetry: init already ran on this page; this call is ignored',
-    );
-    return;
-  }
-  const tracesUrl = options.tracesEndpoint
-    ? resolveUrl(options.tracesEndpoint)?.href
-    : signalUrl(options.endpoint, 'traces');
-  const logsUrl = options.logsEndpoint
-    ? resolveUrl(options.logsEndpoint)?.href
-    : signalUrl(options.endpoint, 'logs');
-  if (
-    tracesUrl === undefined ||
-    logsUrl === undefined ||
-    !options.serviceName
-  ) {
-    diag.setLogger(new DiagConsoleLogger(), DiagLogLevel.WARN);
-    diag.error(
-      'couchbase-traces browser telemetry: init needs a serviceName and an http(s) endpoint, or both tracesEndpoint and logsEndpoint',
-    );
-    return;
-  }
-  page.initialized = true;
-  start(options, tracesUrl, logsUrl).catch((error: unknown) => {
-    diag.error('couchbase-traces browser telemetry: init failed', error);
-  });
+/** The current session id, or null before `init`. Not counted as activity. */
+export function getSessionId(): string | null {
+  return sessions ? sessions.current().id : null;
 }
 
-async function start(
-  options: BrowserTelemetryOptions,
-  tracesUrl: string,
-  logsUrl: string,
-): Promise<void> {
-  const sessionManager = createSessionManager({
-    sessionIdGenerator: createDefaultSessionIdGenerator(),
-    sessionStore: createLocalStorageSessionStore(),
-    maxDuration: 14_400,
-    inactivityTimeout: 900,
-  });
-  run.sessionManager = sessionManager;
-  await sessionManager.start();
-  // Loaded on demand: it is the largest instrumentation.
-  const { ResourceTimingInstrumentation } = await import(
-    '@opentelemetry/browser-instrumentation/experimental/resource-timing'
-  );
-  run.sessionId = sessionManager.getSessionId();
-  sessionManager.addObserver({
-    onSessionStarted: session => {
-      run.sessionId = session.id;
-    },
-    onSessionEnded: () => undefined,
-  });
+/** Ends the session and starts another; user and attributes carry over. */
+export function startNewSession(): void {
+  sessions?.startNew();
+}
 
-  const resourceAttributes: Attributes = {
-    ...detectResources({ detectors: [browserDetector] }).attributes,
+function resourceAttributes(options: BrowserTelemetryOptions): Attributes {
+  const detected = detectResources({ detectors: [browserDetector] }).attributes;
+  return {
+    ...detected,
     ...options.resourceAttributes,
-    [ATTR_TELEMETRY_DISTRO_NAME]: 'couchbase-traces-browser',
-    [ATTR_TELEMETRY_DISTRO_VERSION]: VERSION,
-    [ATTR_SERVICE_NAME]: options.serviceName,
+    'telemetry.distro.name': 'couchbase-traces-browser',
+    'telemetry.distro.version': VERSION,
+    'service.name': options.serviceName,
     ...(options.serviceVersion
-      ? { [ATTR_SERVICE_VERSION]: options.serviceVersion }
+      ? { 'service.version': options.serviceVersion }
       : {}),
   };
-  const ignoreUrls = [tracesUrl, logsUrl];
-  const consoleLevel = options.console ?? 'error';
-  const instrumentations = [
-    new FetchInstrumentation({ enabled: false, ignoreUrls }),
-    new XhrInstrumentation({ enabled: false, ignoreUrls }),
-    new ResourceTimingInstrumentation({ enabled: false, ignoreUrls }),
-    new ErrorsInstrumentation({
-      enabled: false,
-      applyCustomAttributes: exceptionAttributes,
-    }),
-    new NavigationInstrumentation({ enabled: false }),
+}
+
+function instrumentations(
+  options: BrowserTelemetryOptions,
+  ignore: string[],
+  pendingConsoleError: { current?: Error },
+): NonNullable<Instrumentations> {
+  const list: NonNullable<Instrumentations> = [
     new NavigationTimingInstrumentation({ enabled: false }),
+    new NavigationInstrumentation({ enabled: false }),
+    new FetchInstrumentation({ enabled: false, ignoreUrls: ignore }),
+    new XhrInstrumentation({ enabled: false, ignoreUrls: ignore }),
     new UserActionInstrumentation({ enabled: false }),
     new WebVitalsInstrumentation({ enabled: false }),
+    new ResourceTimingInstrumentation({ enabled: false, ignoreUrls: ignore }),
     new LongTaskInstrumentation({ enabled: false }),
-    ...(consoleLevel
-      ? [
-          new ConsoleInstrumentation({
-            enabled: false,
-            logMethods: [...CONSOLE_METHODS[consoleLevel]],
-            messageSerializer: serializeConsoleArgs,
-          }),
-        ]
-      : []),
+    new ErrorsInstrumentation({
+      enabled: false,
+      applyCustomAttributes: error => exceptionAttributes(error),
+    }),
   ];
-  const documentProvider = createLocationDocumentProvider({});
-  startBrowserSdk({
-    logLevel: 'WARN',
-    resourceAttributes,
-    logs: {
-      processors: [
-        createSessionLogRecordProcessor(sessionManager),
-        createDocumentLogRecordProcessor(documentProvider),
-        userLogRecordProcessor,
-        consoleExceptionProcessor,
-        attributesLogRecordProcessor,
-        new BatchLogRecordProcessor({
-          exporter: new OtlpJsonExporter(
-            logsUrl,
-            options.apiKey,
-            JsonLogsSerializer,
-          ),
-          ...BATCH_CONFIG,
-        }),
-      ],
-    },
-    traces: {
-      processors: [
-        createSessionSpanProcessor(sessionManager),
-        createDocumentSpanProcessor(documentProvider),
-        userSpanProcessor,
-        attributesSpanProcessor,
-        new BatchSpanProcessor({
-          exporter: new OtlpJsonExporter(
-            tracesUrl,
-            options.apiKey,
-            JsonTraceSerializer,
-          ),
-          ...BATCH_CONFIG,
-        }),
-      ],
-    },
-    instrumentations,
-  });
-  listenForResourceErrors();
-
-  if (options.replay !== false && pageState().recording !== true) {
-    new Recorder({
-      sessionManager,
-      provider: createReplayProvider(
-        logsUrl,
-        options.apiKey,
-        resourceAttributes,
-      ),
-      maskAllText: options.maskAllText ?? true,
-      maskAllInputs: options.maskAllInputs ?? true,
-    }).start();
+  const level = options.console === undefined ? 'error' : options.console;
+  if (level !== false) {
+    list.push(
+      new ConsoleInstrumentation({
+        enabled: false,
+        logMethods: [...CONSOLE_METHODS[level]],
+        messageSerializer: args => {
+          pendingConsoleError.current = firstError(args);
+          return serializeConsoleArgs(args);
+        },
+      }),
+    );
   }
+  return list;
 }
 
-/**
- * The current `session.id`, as on every span, log, and replay record, or
- * null before init has started. Does not count as session activity.
- */
-export function getSessionId(): string | null {
-  return run.sessionId;
-}
-
-/**
- * Ends the session and starts one with a new id, as on sign-out. Replay
- * continues in the new session from the next user input. Keeps the user;
- * call `setUser(null)` as well.
- */
-export function startNewSession(): void {
-  const sessionManager = run.sessionManager;
-  if (sessionManager === undefined || run.sessionId === null) return;
-  // resetSession is private in browser-sdk 0.6, so it is called only where it
-  // exists at run time; otherwise the stored session is dropped.
-  const resetSession: unknown = Reflect.get(sessionManager, 'resetSession');
-  if (typeof resetSession === 'function') {
-    Reflect.apply(resetSession, sessionManager, []);
+/** Starts RUM, tracing and session replay. Only the first call on a page counts. */
+export function init(options: BrowserTelemetryOptions): void {
+  if (typeof document === 'undefined') return;
+  if (Reflect.get(window, PAGE_FLAG) === true) {
+    console.warn('[telemetry] init was already called on this page');
     return;
   }
-  try {
-    localStorage.removeItem(SESSION_STORAGE_KEY);
-  } catch {
-    // Storage can be blocked; the next page load starts a session anyway.
+
+  const urls = resolveEndpoints(options);
+  if ((!urls.traces && !urls.logs) || !options.serviceName) {
+    console.error(
+      '[telemetry] not started: set serviceName and a collector endpoint',
+    );
+    return;
   }
-  diag.warn(
-    'couchbase-traces browser telemetry: startNewSession takes effect on the next page load',
-  );
+  Reflect.set(window, PAGE_FLAG, true);
+
+  try {
+    const headers: Record<string, string> = options.apiKey
+      ? { authorization: options.apiKey }
+      : {};
+    const attributes = resourceAttributes(options);
+    sessions = new Sessions();
+    trackActivity(sessions, window);
+    const sessionId = () => sessions!.current().id;
+
+    const pendingConsoleError: { current?: Error } = {};
+    const spanProcessors = [createSpanDecorator(sessionId)];
+    const logProcessors = [
+      createLogDecorator(sessionId, record => {
+        const error = pendingConsoleError.current;
+        if (record.eventName !== 'browser.console' || !error) return undefined;
+        pendingConsoleError.current = undefined;
+        return exceptionAttributes(error);
+      }),
+    ];
+    const destination = (url: string, label: string): Destination => ({
+      url,
+      headers,
+      label,
+    });
+    if (urls.traces) {
+      spanProcessors.push(
+        new BatchSpanProcessor({
+          exporter: new JsonSpanExporter(destination(urls.traces, 'traces')),
+          ...BATCH,
+        }),
+      );
+    }
+    if (urls.logs) {
+      logProcessors.push(
+        new BatchLogRecordProcessor({
+          exporter: new JsonLogExporter(destination(urls.logs, 'logs')),
+          ...BATCH,
+        }),
+      );
+    }
+
+    const ignore = [urls.traces, urls.logs].filter(
+      (url): url is string => url !== undefined,
+    );
+    startBrowserSdk({
+      resourceAttributes: attributes,
+      instrumentations: instrumentations(options, ignore, pendingConsoleError),
+      traces: { processors: spanProcessors },
+      logs: { processors: logProcessors },
+    });
+    watchResourceErrors(window);
+
+    if (options.replay !== false && urls.logs) {
+      const exporter = new ReplayExporter(
+        destination(urls.logs, 'session replay'),
+        () => attributes,
+      );
+      exporter.start();
+      new Recorder({
+        sessions,
+        sink: exporter,
+        maskAllText: options.maskAllText ?? true,
+        maskAllInputs: options.maskAllInputs ?? true,
+      }).start();
+      const flush = () => void exporter.flush();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flush();
+      });
+      window.addEventListener('pagehide', flush);
+    }
+  } catch (err) {
+    console.error('[telemetry] failed to start', err);
+  }
 }

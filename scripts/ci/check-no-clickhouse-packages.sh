@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fails if a @clickhouse/* package comes back (P3). Couchbase Traces ships its
-# own UI primitives and self-telemetry; NOTICE credits the ported code. Docs
-# and attribution comments may still name the packages.
+# own UI primitives and self-telemetry, written from docs/telemetry.md. Docs
+# may still name the packages.
 set -uo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -27,7 +27,7 @@ fi
 # Imports, requires, jest mocks, and config entries such as
 # serverExternalPackages or transpilePackages: a quoted specifier anywhere in
 # code the product builds or runs from. Backticks are left out so comments
-# can name the packages they credit.
+# can name the packages.
 paths=(packages scripts docker Makefile .github port/couchbase-test
   port/golden port/stack-smoke port/acceptance)
 spec_pattern="['\"]@clickhouse/"

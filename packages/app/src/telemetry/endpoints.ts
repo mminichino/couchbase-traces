@@ -1,62 +1,60 @@
-/**
- * Collector URL handling for the browser telemetry SDK.
- *
- * Ported from @clickhouse/clickstack-browser 1.2.1 (Apache-2.0), see
- * NOTICE.
- */
+export type Signal = 'traces' | 'logs';
 
-const SIGNAL_PATH = /\/v1\/(?:traces|logs)\/*$/;
+const SIGNAL_SUFFIX = /\/v1\/(traces|logs)\/*$/;
 
 /**
- * Resolves a collector URL to an absolute http(s) URL. A relative value, such
- * as a same-origin proxy path, resolves against the page URL, because the
- * upstream SDK accepts only absolute URLs.
- *
- * @returns The URL, or `undefined` when empty, unparsable, or not http(s).
+ * Turns a configured URL into an absolute http(s) URL without a fragment.
+ * Relative values resolve against the page, so a collector proxied under a
+ * path of the app works. Returns undefined for anything unusable.
  */
-export function resolveUrl(url: string | undefined): URL | undefined {
-  if (!url) return undefined;
+export function resolveUrl(
+  value: string | undefined,
+  base: string = typeof location === 'undefined' ? '' : location.href,
+): string | undefined {
+  if (value === undefined || value.trim() === '') return undefined;
   try {
-    const resolved = new URL(url, location.href);
-    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') {
-      return undefined;
-    }
-    resolved.hash = '';
-    return resolved;
+    const url = new URL(value.trim(), base || undefined);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
+    url.hash = '';
+    return url.href;
   } catch {
     return undefined;
   }
 }
 
-/**
- * Builds one signal's OTLP/HTTP URL from the collector base URL, as for
- * `OTEL_EXPORTER_OTLP_ENDPOINT`: `/v1/<signal>` is appended after dropping a
- * `/v1/traces` or `/v1/logs` the endpoint already ends with.
- */
-export function signalUrl(
-  endpoint: string | undefined,
-  signal: 'traces' | 'logs',
-): string | undefined {
-  const url = resolveUrl(endpoint);
-  if (url === undefined) return undefined;
-  url.pathname = `${url.pathname.replace(SIGNAL_PATH, '').replace(/\/+$/, '')}/v1/${signal}`;
+/** True when the URL already ends in `/v1/traces` or `/v1/logs`. */
+export function hasSignalPath(url: string): boolean {
+  try {
+    return SIGNAL_SUFFIX.test(new URL(url).pathname);
+  } catch {
+    return false;
+  }
+}
+
+/** `<endpoint>/v1/<signal>`, replacing a signal path the endpoint already has. */
+export function signalUrl(endpoint: string, signal: Signal): string {
+  const url = new URL(endpoint);
+  url.pathname = `${url.pathname.replace(SIGNAL_SUFFIX, '').replace(/\/+$/, '')}/v1/${signal}`;
+  url.hash = '';
   return url.href;
 }
 
-/** Whether an endpoint already ends with `/v1/traces` or `/v1/logs`. */
-export function hasSignalPath(endpoint: string | undefined): boolean {
-  const url = resolveUrl(endpoint);
-  return url !== undefined && SIGNAL_PATH.test(url.pathname);
-}
+export type EndpointOptions = {
+  endpoint?: string;
+  tracesEndpoint?: string;
+  logsEndpoint?: string;
+};
 
-type PageState = { initialized?: boolean; recording?: boolean };
-
-const PAGE_KEY = Symbol.for('@couchbase-traces/browser-telemetry');
-
-/** Page-wide flags on `globalThis`, so a second bundle copy sees them too. */
-export function pageState(): PageState {
-  const holder = globalThis as typeof globalThis & {
-    [PAGE_KEY]?: PageState;
+/** Per-signal URLs win over the base endpoint. */
+export function resolveEndpoints(options: EndpointOptions): {
+  traces?: string;
+  logs?: string;
+} {
+  const base = resolveUrl(options.endpoint);
+  const pick = (explicit: string | undefined, signal: Signal) =>
+    resolveUrl(explicit) ?? (base ? signalUrl(base, signal) : undefined);
+  return {
+    traces: pick(options.tracesEndpoint, 'traces'),
+    logs: pick(options.logsEndpoint, 'logs'),
   };
-  return (holder[PAGE_KEY] ??= {});
 }

@@ -27,7 +27,6 @@ async function j1(ctx) {
   );
   const sha = preflight.upstream?.sha;
   const licensePath = join(ctx.root, 'LICENSE');
-  const noticePath = join(ctx.root, 'NOTICE');
   const upstreamMd = join(ctx.root, 'UPSTREAM.md');
 
   // LICENSE vs upstream
@@ -52,18 +51,8 @@ async function j1(ctx) {
     problems.push('Could not load upstream LICENSE for comparison');
   }
 
-  const notice = readFileSync(noticePath, 'utf8');
-  if (!notice.includes(PRODUCT_NAME)) {
-    problems.push('NOTICE missing PRODUCT_NAME');
-  }
-  if (!notice.includes(UPSTREAM_URL) && !notice.includes('github.com/hyperdxio/hyperdx')) {
-    problems.push('NOTICE missing upstream URL');
-  }
-  if (sha && !notice.includes(sha)) {
-    problems.push('NOTICE missing preflight SHA');
-  }
-  if (!notice.includes('Copyright (c) 2023 DeploySentinel, Inc.')) {
-    problems.push('NOTICE missing upstream copyright line');
+  if (!localLicense.includes('Copyright (c) 2023 DeploySentinel, Inc.')) {
+    problems.push('LICENSE missing upstream copyright line');
   }
 
   const upstream = readFileSync(upstreamMd, 'utf8');
@@ -93,7 +82,7 @@ async function j1(ctx) {
     id: 'J1',
     title: 'Legal files',
     status: 'pass',
-    summary: 'LICENSE, NOTICE, and UPSTREAM.md are correct',
+    summary: 'LICENSE and UPSTREAM.md are correct',
     details: { sha },
     durationMs: Date.now() - started,
   });

@@ -3,7 +3,7 @@ import { Socket } from 'node:net';
 
 import { INVALID_SPAN_CONTEXT, trace } from '@opentelemetry/api';
 
-import { composeInstrumentationConfig } from '../compose';
+import { composeInstrumentationConfig } from '../instrumentations';
 
 const HTTP = '@opentelemetry/instrumentation-http';
 const UNDICI = '@opentelemetry/instrumentation-undici';

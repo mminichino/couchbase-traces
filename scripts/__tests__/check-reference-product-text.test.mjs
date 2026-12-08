@@ -55,13 +55,12 @@ test('does not false-positive on substring inside unrelated identifier', () => {
   assert.deepEqual(hits, []);
 });
 
-test('excludes node_modules, licenses, and docs/upstream and respects allowlist', () => {
+test('excludes node_modules and docs/upstream and respects allowlist', () => {
   const [termA, termB] = ENCODED_TERMS.map(decode);
   const root = fixture({
     'packages/app/src/a.ts': `export const kind = '${termA}';\n`,
     'docs/design.md': `Compatible with ${termB} clients.\n`,
     'packages/cbt-eval/data.json': `{"engine":"${termA}"}\n`,
-    'licenses/third-party.txt': `Includes ${termA} notice\n`,
     'docs/upstream/CHANGELOG.md': `Added ${termB} support\n`,
     'node_modules/pkg/index.js': `module.exports = '${termA}';\n`,
   });

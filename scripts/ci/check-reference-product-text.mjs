@@ -37,7 +37,6 @@ const ROOT = path.resolve(
 
 const SKIP_PREFIXES = [
   'node_modules/',
-  'licenses/',
   'docs/upstream/',
   '.yarn/',
 ];
