@@ -1,0 +1,37 @@
+:root {
+  --ifm-color-primary: var(--cbt-brand-600);
+  --ifm-color-primary-dark: var(--cbt-brand-700);
+  --ifm-color-primary-darker: var(--cbt-brand-800);
+  --ifm-color-primary-darkest: var(--cbt-brand-900);
+  --ifm-color-primary-light: var(--cbt-brand-500);
+  --ifm-color-primary-lighter: var(--cbt-brand-400);
+  --ifm-color-primary-lightest: var(--cbt-brand-300);
+  --ifm-code-font-size: 95%;
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: var(--cbt-brand-400);
+  --ifm-color-primary-dark: var(--cbt-brand-500);
+  --ifm-color-primary-darker: var(--cbt-brand-600);
+  --ifm-color-primary-darkest: var(--cbt-brand-700);
+  --ifm-color-primary-light: var(--cbt-brand-300);
+  --ifm-color-primary-lighter: var(--cbt-brand-200);
+  --ifm-color-primary-lightest: var(--cbt-brand-100);
+}
+
+.hero-cbt {
+  padding: 4rem 0;
+  text-align: center;
+}
+
+.hero-cbt__logo {
+  height: 7rem;
+  margin-bottom: 1rem;
+}
+
+.feature-grid {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  padding: 2rem 0 4rem;
+}

@@ -1,0 +1,33 @@
+name: Docs
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'docs/**'
+      - 'packages/api/openapi.json'
+      - 'CHANGELOG.md'
+      - 'branding/**'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    branches: [main]
+    paths: *paths
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Setup node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+          cache-dependency-path: 'docs/yarn.lock'
+          cache: 'yarn'
+      - name: Typecheck, test, and build
+        run: make docs-build

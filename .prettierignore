@@ -9,3 +9,12 @@ packages/api/openapi.json
 
 # Go-templated Helm manifests are not valid standalone YAML before rendering.
 charts/**/templates/**
+
+# The docs site is a standalone project with its own toolchain; snapshots and
+# generated API pages are copies by design.
+docs/node_modules
+docs/build
+docs/.docusaurus
+docs/versioned_docs
+docs/content/reference/api
+docs/openapi

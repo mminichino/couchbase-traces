@@ -396,3 +396,19 @@ build-all-in-one-nightly:
 		-t $(ALL_IN_ONE_IMAGE):$(IMAGE_NIGHTLY_TAG) \
 		--target all-in-one-auth
 
+
+# Documentation site (docs/, Docusaurus). A standalone Yarn project: it has its
+# own lockfile and is not an nx project.
+.PHONY: docs-install
+docs-install:
+	cd docs && yarn install --immutable
+
+.PHONY: docs-dev
+docs-dev: docs-install
+	cd docs && yarn start
+
+# Typecheck, unit tests, then a production build. The build fails on any broken
+# link or anchor in any docs version.
+.PHONY: docs-build
+docs-build: docs-install
+	cd docs && yarn ci

@@ -53,6 +53,7 @@
     }
   },
   "ignore": [
+    "docs/**",
     "scripts/dev-portal/**",
     ".github/scripts/**",
     ".github/actions/**",

@@ -1,0 +1,9 @@
+node_modules
+build
+.docusaurus
+.cache-loader
+
+# Written by scripts/sync-branding.mjs from the repo's branding/ directory.
+static/img/brand
+src/css/brand-tokens.css
+.yarn
