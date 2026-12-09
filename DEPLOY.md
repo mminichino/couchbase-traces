@@ -396,8 +396,9 @@ Upgrade with Helm:
 ```bash
 helm get values couchbase-traces -n couchbase-traces > values-current.yaml
 helm repo update couchbase-traces
-helm upgrade couchbase-traces couchbase-traces/couchbase-traces --version 1.3.0 \
-  --namespace couchbase-traces -f values-current.yaml --set setup.enabled=true
+helm upgrade couchbase-traces couchbase-traces/couchbase-traces \
+  --version 1.3.0 --namespace couchbase-traces \
+  -f values-current.yaml --set setup.enabled=true
 ```
 
 Then check that the API logs `Metadata store ready` and that
