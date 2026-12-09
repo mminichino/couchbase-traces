@@ -248,6 +248,7 @@ ci-unit:
 	node --test scripts/__tests__/check-legacy-store-text.test.mjs
 	node --test scripts/__tests__/check-reference-product-text.test.mjs
 	node --test scripts/__tests__/set-version.test.mjs
+	node --test scripts/__tests__/docs-version.test.mjs
 	node --test scripts/__tests__/image-tags.test.mjs
 	node --test scripts/__tests__/couchbase-init-rebalance.test.mjs
 	node --test scripts/__tests__/helm-chart.test.mjs
@@ -296,6 +297,7 @@ version:
 .PHONY: version-check
 version-check:
 	node scripts/release/set-version.mjs --check "$$(node -p "require('./package.json').version")"
+	node scripts/release/docs-version.mjs --check
 
 # D34: build the release CLI binaries and run --version/--help on the ones this
 # host can execute.
@@ -396,3 +398,34 @@ build-all-in-one-nightly:
 		-t $(ALL_IN_ONE_IMAGE):$(IMAGE_NIGHTLY_TAG) \
 		--target all-in-one-auth
 
+
+# Documentation site (docs/, Docusaurus). A standalone Yarn project: it has its
+# own lockfile and is not an nx project.
+.PHONY: docs-install
+docs-install:
+	cd docs && yarn install --immutable
+
+.PHONY: docs-dev
+docs-dev: docs-install
+	cd docs && yarn start
+
+# Typecheck, unit tests, then a production build. The build fails on any broken
+# link or anchor in any docs version.
+.PHONY: docs-build
+docs-build: docs-install
+	cd docs && yarn ci
+
+# Regenerates the screenshots in docs/static/img/screenshots against the e2e
+# stack (Couchbase in Docker, seeded data, pinned clock). Needs Docker with 6 GB
+# or more. AREA limits the run to one area, e.g. `make docs-screenshots AREA=search`.
+# Review the image diff in the PR: nothing here masks data you add to the seeds.
+.PHONY: docs-screenshots
+docs-screenshots:
+	./scripts/test-e2e.sh --config tests/docs-screenshots/playwright.docs.config.ts $(if $(AREA),--grep "$(AREA)/") $(ARGS)
+
+# Cuts (X.Y.0) or re-syncs (X.Y.Z, Z > 0) the docs site version for a release.
+# Run on the release branch after `make version`.
+.PHONY: docs-version
+docs-version:
+	@test -n "$(VERSION)" || { echo "usage: make docs-version VERSION=X.Y.Z" >&2; exit 2; }
+	node scripts/release/docs-version.mjs "$(VERSION)"

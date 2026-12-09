@@ -1,0 +1,69 @@
+---
+id: delete-webhook
+title: "Delete Webhook"
+description: "Deletes a webhook. Blocked with a 409 while any alert still references it — reassign or remove those alerts first — so deletion never leaves an alert pointing at a missing webhook (which would silently drop notifications). Mirrors the internal webhook delete guard."
+sidebar_label: "Delete Webhook"
+hide_title: true
+hide_table_of_contents: true
+api: eJztV9tu3DYQ/ZUB+5IAzO7acetYKAo4sYMaza2+ICgco54lZ1eMKVIhqXXUhYB+RL+wX1IMJfm2aR+KPgV9WvE6c84Mz8yuhaaogqmT8U4U4oAsJYqAcE3z0vurCTy3Xl2RhmuTSkDYme3BdWksAboW0FJIEJOxFgItKJBTFMEk+PP3PyAQxmiWDnyAQJVfEaTSR+qPRViYEPud0YNm08Y7cLSiAJZwxY64wUbtjUvGLQETIFQmRh4MXsKj69KoEq59YzVEY8kl24IOvgbnk1kYhXx3fDyB1yYEHyKkksC4RMGhvbknO0GwbDDoiZDC1xTyySMtCtGvvu/3CikSLqMozsUwE8WFFDUGrChR4JW1cFiRKITRQgrDDNeYSiFFoE+NCaRFkUJDUkRVUoWiWIvU1nwipmDcUnTyQYQGW3B0IKSgz1jVlrd/O9tdbC12d+dq8ew7pXf39nae7s22tkR3wcZi7V2kyPdvz2b8c//Wk0YpinHRWKYtw9QjKUIK5V0il/gc1rUd2Jx+jHx4vem8n38klYQUdWAGk8mmOymSSdndw6pO7fHgFoO8QbLuuq6TYme2tenlmcMmlT6Y30j/Z16JimLEJW1y/5D6H5sK3ZNAqHFuCYjzCIbTk3vRePP29NeXb8/eHBSwn7PX+QQL3zgturss8A1iBPx0E/BLH+ZGa3JfH9qdTbRjat8e/+pQ7/09ahMf6qiGeQveEctn5cMom18XK50UFaXS3+oru8kiWYgp1ma62p4OQhSna6M7IUWksBoFtglWFGKdIVNXTKfr0sfUbUD4xTcBXvhGlXOMBKcBc6FyMaFTbHOFwTC6eMNgJoZcU7HGlynVTD3/ss5rWmBjkyiGlU4KNtzHd1yyXqHl6eLZ7Nlsk1YfE6DTUPuQwC+GmtS7JGHhAwzMQsr+TobhRPmK2btgLlQTTGozGc8JA4X9htk7v7i7fJIBZWx3N90EPsOSN7jFPG8Scvh46UOFjGj/3RH8RG0OpnELn68YgrrB7uHnobzuvzvaBH96+o4XMsyHRyfwGh0ux5SXoDGWc49BRwkRV6QhEgZVEo99ExR/KO8cqVzo5Vi9osysJsJKZq4DZbY/+nmcwM8NhRZUidzFUDC549AQ8Hq4HzQmnMD7YBJJbmi0hKbWyCPeOTQMiSxVlEIL2qumIpe4wQi+WZbZ/AEmZLCTD+6D++YbYPbJpeHh8uQJOQ24maHM0BW1gNyU9cGA5K/IFXC5P1TDfEkBfWDh+ytqf7icwDF9aiimCKFxfffGntTBrIylJcUx4a6oZQ4heEtP2LQGzN0A85mCtxKCv35iaUUWxnzq0S8MWf1gBViRWkgeuI9rQaG1I+znDOzs+BUPD/Mqv3SWvkAWk+EG0UPLT/XLz+AyP7ZiOt18D6NY9BlzybLEItEn2/ZkNpkNwokqv9KhM3tIuJCDpIyWliaVzTxbqCrjjCqN81M1HnvSe8Lv3xpF3M7cXv766PRf3jedWz+fVmjc9NXRi8M3J4f5ydU+pgrdHRN9xw63Tem9V7a+LRX/9/YPevtB+RJ9TtPaonEcwxyr9VCAzgXWhvNoW0gx6omQojCaS0Cv9+divebAnQXbdTz9iTWF9fe2pmRx1ibytxbFAm2kf4jUo+Ph38FjuNfuf9HjYRJdm4uYbXgkpLiitv/j0V1wbSLUFLIf/cK+UlSnO0c2GgkuHzel+eDw1eEp5+BfJv/15w==
+sidebar_class_name: "delete api-method"
+info_path: docs/api/couchbase-traces-external-api
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Delete Webhook"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"delete"}
+  path={"/api/v2/webhooks/{id}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Deletes a webhook. Blocked with a 409 while any alert still references it — reassign or remove those alerts first — so deletion never leaves an alert pointing at a missing webhook (which would silently drop notifications). Mirrors the internal webhook delete guard.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./delete-webhook.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./delete-webhook.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./delete-webhook.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

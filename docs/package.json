@@ -1,0 +1,49 @@
+{
+  "name": "couchbase-traces-docs",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "yarn@4.13.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "sync-branding": "node scripts/sync-branding.mjs",
+    "sync-openapi": "node scripts/sync-openapi.mjs",
+    "release-notes": "node scripts/release-notes.mjs",
+    "gen-api-docs": "docusaurus clean-api-docs all && docusaurus gen-api-docs all",
+    "start": "yarn sync-branding && yarn sync-openapi && yarn release-notes && yarn gen-api-docs && docusaurus start",
+    "build": "yarn sync-branding && yarn sync-openapi && yarn release-notes && yarn gen-api-docs && docusaurus build",
+    "serve": "docusaurus serve",
+    "clear": "docusaurus clear",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test scripts/__tests__/*.test.mjs",
+    "check-screenshots": "node scripts/check-screenshots.mjs",
+    "ci": "yarn typecheck && yarn test && yarn check-screenshots && yarn build"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@docusaurus/theme-mermaid": "3.10.2",
+    "@easyops-cn/docusaurus-search-local": "0.55.3",
+    "@mdx-js/react": "^3.0.0",
+    "@mermaid-js/layout-elk": "^1.0.2",
+    "clsx": "^2.0.0",
+    "docusaurus-plugin-openapi-docs": "5.2.0",
+    "docusaurus-plugin-sass": "^0.2.3",
+    "docusaurus-theme-openapi-docs": "5.2.0",
+    "prism-react-renderer": "^2.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "sass": "^1.108.2"
+  },
+  "devDependencies": {
+    "@docusaurus/module-type-aliases": "3.10.2",
+    "@docusaurus/tsconfig": "3.10.2",
+    "@docusaurus/types": "3.10.2",
+    "typescript": "~5.6.2"
+  },
+  "resolutions": {
+    "webpack": "5.109.2"
+  }
+}

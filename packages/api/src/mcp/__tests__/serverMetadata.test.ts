@@ -28,7 +28,7 @@ describe('MCP server metadata', () => {
     expect(info).toMatchObject({
       name: 'couchbase-traces',
       title: 'Couchbase Traces',
-      websiteUrl: expect.stringMatching(/^https:\/\//),
+      websiteUrl: 'https://www.couchbase-traces.com/docs/',
       description: expect.any(String),
     });
     expect(info?.icons).toEqual([

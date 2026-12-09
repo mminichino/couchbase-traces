@@ -1,0 +1,69 @@
+---
+id: put-data-document
+title: "Index or replace a document by ID"
+description: "Upserts or replaces a JSON document by ID, supporting optimistic concurrency via if_seq_no and if_primary_term or op_type=create."
+sidebar_label: "Index or replace a document by ID"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "put api-method"
+info_path: docs/api/couchbase-traces-external-api
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Index or replace a document by ID"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"put"}
+  path={"/api/v2/data/{target}/_doc/{id}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Upserts or replaces a JSON document by ID, supporting optimistic concurrency via if_seq_no and if_primary_term or op_type=create.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./put-data-document.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./put-data-document.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./put-data-document.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

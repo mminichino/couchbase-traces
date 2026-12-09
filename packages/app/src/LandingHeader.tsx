@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { Anchor, Burger, Button, Container, Group } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 
+import { DOCS_HREF } from '@/config';
+
 import api from './api';
 import { useWordmark } from './brand';
 
@@ -48,7 +50,7 @@ export default function LandingHeader({
 
             <Group gap="lg" visibleFrom="lg">
               <Anchor
-                href="https://github.com/mminichino/couchbase-traces/tree/main/docs"
+                href={DOCS_HREF}
                 c={activeKey === 'docs' ? 'var(--color-text-primary)' : 'gray'}
                 underline="never"
                 style={{ fontWeight: activeKey === 'docs' ? 600 : 400 }}
@@ -94,7 +96,7 @@ export default function LandingHeader({
           {opened && (
             <Group gap="sm" mt="md" hiddenFrom="lg" style={{ fontSize: 14 }}>
               <Anchor
-                href="https://github.com/mminichino/couchbase-traces/tree/main/docs"
+                href={DOCS_HREF}
                 underline="never"
                 style={{ fontWeight: activeKey === 'docs' ? 600 : 400 }}
               >

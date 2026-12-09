@@ -1,0 +1,120 @@
+---
+id: couchbase-traces-external-api
+title: "Couchbase Traces External API"
+description: "HTTP API for Couchbase Traces. Manage alerts, dashboards, saved searches, sources, connections, webhooks, the team, and report jobs. Query chart series and raw search data. Write, read, update, and delete telemetry documents through the Data API."
+sidebar_label: Introduction
+sidebar_position: 0
+hide_title: true
+custom_edit_url: null
+---
+
+import ApiLogo from "@theme/ApiLogo";
+import Heading from "@theme/Heading";
+import SchemaTabs from "@theme/SchemaTabs";
+import TabItem from "@theme/TabItem";
+import Export from "@theme/ApiExplorer/Export";
+
+<span
+  className={"theme-doc-version-badge badge badge--secondary"}
+  children={"Version: 2.0.0"}
+>
+</span>
+
+<Export
+  url={"/openapi/1.3/openapi.yaml"}
+>
+  
+</Export>
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Couchbase Traces External API"}
+>
+</Heading>
+
+
+
+HTTP API for Couchbase Traces. Manage alerts, dashboards, saved searches, sources, connections, webhooks, the team, and report jobs. Query chart series and raw search data. Write, read, update, and delete telemetry documents through the Data API.
+
+## Authentication
+
+Send a Couchbase Traces API key as a bearer token: `Authorization: Bearer <key>`. Requests run with the privileges of the key, so role-based access control, row-level security, and field-level security apply to every call.
+
+## Base URL
+
+Every path is relative to your instance, for example `https://traces.example.com/api/v2/alerts`.
+
+<div
+  style={{"marginBottom":"2rem"}}
+>
+  <Heading
+    id={"authentication"}
+    as={"h2"}
+    className={"openapi-tabs__heading"}
+    children={"Authentication"}
+  >
+  </Heading><SchemaTabs
+    className={"openapi-tabs__security-schemes"}
+  >
+    <TabItem
+      label={"HTTP: Bearer Auth"}
+      value={"BearerAuth"}
+    >
+      
+      
+      
+      
+      <div>
+        <table>
+          <tbody>
+            <tr>
+              <th>
+                Security Scheme Type:
+              </th><td>
+                http
+              </td>
+            </tr><tr>
+              <th>
+                HTTP Authorization Scheme:
+              </th><td>
+                bearer
+              </td>
+            </tr><tr>
+              <th>
+                Bearer format:
+              </th><td>
+                API Key
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </TabItem>
+  </SchemaTabs>
+</div><div
+  style={{"display":"flex","flexDirection":"column","marginBottom":"var(--ifm-paragraph-margin-bottom)"}}
+>
+  <h3
+    style={{"marginBottom":"0.25rem"}}
+  >
+    Contact
+  </h3><span>
+    Couchbase Traces: 
+  </span><span>
+    URL: [https://github.com/mminichino/couchbase-traces](https://github.com/mminichino/couchbase-traces)
+  </span>
+</div><div
+  style={{"marginBottom":"var(--ifm-paragraph-margin-bottom)"}}
+>
+  <h3
+    style={{"marginBottom":"0.25rem"}}
+  >
+    License
+  </h3><a
+    href={"https://github.com/mminichino/couchbase-traces/blob/main/LICENSE"}
+  >
+    MIT
+  </a>
+</div>
+      

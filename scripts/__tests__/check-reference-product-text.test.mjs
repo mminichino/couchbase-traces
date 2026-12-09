@@ -93,6 +93,18 @@ test('excludes node_modules and docs/history and respects allowlist', () => {
   assert.deepEqual(allowed, { failures: [], stale: [] });
 });
 
+test('skips generated docs snapshot files but not hand-written snapshot pages', () => {
+  const [term] = ENCODED_TERMS.map(decode);
+  const root = fixture({
+    'docs/versioned_docs/version-1.3/api/x.api.mdx': `api: ${term}\n`,
+    'docs/versioned_docs/version-1.3/reference/release-notes.md': `${term}\n`,
+    'docs/versioned_docs/version-1.3/guides/a.md': `${term}\n`,
+  });
+  assert.deepEqual(targets(root).sort(), [
+    'docs/versioned_docs/version-1.3/guides/a.md',
+  ]);
+});
+
 test('reports stale allowlist entries and validates allowlist schema', () => {
   const root = fixture({
     'packages/app/src/clean.ts': "export const store = 'Couchbase';\n",

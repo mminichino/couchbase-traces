@@ -17,6 +17,7 @@ import {
 import { IconExternalLink, IconSearch } from '@tabler/icons-react';
 
 import { useBrandDisplayName } from '@/brand';
+import { DOCS_HREF } from '@/config';
 
 type Language = 'sql' | 'lucene';
 
@@ -344,7 +345,7 @@ export default function SyntaxReferenceModal({
               size="xs"
               c="dimmed"
               component="a"
-              href="https://github.com/mminichino/couchbase-traces/tree/main/docs"
+              href={DOCS_HREF}
               target="_blank"
               rel="noopener noreferrer"
               style={{ textDecoration: 'none', lineHeight: 1 }}

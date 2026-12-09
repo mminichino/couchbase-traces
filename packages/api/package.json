@@ -10,7 +10,8 @@
     "targets": {
       "ci:lint": {
         "outputs": [
-          "{projectRoot}/openapi.json"
+          "{projectRoot}/openapi.json",
+          "{workspaceRoot}/docs/openapi/next/openapi.yaml"
         ]
       }
     }
@@ -99,7 +100,8 @@
     "tsc-alias": "^1.8.8",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^6.0.3",
-    "xml-crypto": "^6.4.0"
+    "xml-crypto": "^6.4.0",
+    "yaml": "^2.8.0"
   },
   "scripts": {
     "start": "node ./build/index.js",

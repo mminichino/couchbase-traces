@@ -6,10 +6,10 @@ import { WEBHOOK_TEMPLATE_VARIABLES } from '@/types';
 // The form callout and the API's fallback body both derive from
 // WEBHOOK_TEMPLATE_VARIABLES, so they cannot fall behind it. The docs table is
 // hand-written and has no such guarantee, which is what this pins.
-describe('docs/alert-webhook-template-variables.md', () => {
+describe('docs/content/use/alert-webhook-template-variables.md', () => {
   const docPath = path.join(
     __dirname,
-    '../../../../docs/alert-webhook-template-variables.md',
+    '../../../../docs/content/use/alert-webhook-template-variables.md',
   );
 
   it('documents every published template variable', () => {

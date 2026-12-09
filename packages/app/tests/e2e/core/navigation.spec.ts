@@ -133,7 +133,7 @@ test.describe('Navigation', { tag: ['@core'] }, () => {
               ],
               title: 'The big headline feature',
               summary:
-                'A **great** thing landed, see [the docs](https://github.com/mminichino/couchbase-traces/tree/main/docs) and [evil](https://evil.example/phish).',
+                'A **great** thing landed, see [the docs](https://www.couchbase-traces.com/docs/) and [evil](https://evil.example/phish).',
             },
             {
               version: '9.9.8',
@@ -253,9 +253,7 @@ test.describe('Navigation', { tag: ['@core'] }, () => {
       // syntax. Jest stubs react-markdown out, so this is the only place the
       // real urlTransform/disallowedElements run.
       await expect(
-        drawer.locator(
-          'a[href="https://github.com/mminichino/couchbase-traces/tree/main/docs"]',
-        ),
+        drawer.locator('a[href="https://www.couchbase-traces.com/docs/"]'),
       ).toHaveCount(1);
       await expect(drawer.locator('a[href*="evil.example"]')).toHaveCount(0);
       await expect(drawer.locator('img')).toHaveCount(0);

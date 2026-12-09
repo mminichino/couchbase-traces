@@ -1,0 +1,1 @@
+{"responses":{"200":{"description":"Successfully deleted the invitation"},"404":{"description":"Invitation not found"}}}

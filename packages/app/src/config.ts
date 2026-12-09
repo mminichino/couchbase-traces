@@ -1,4 +1,5 @@
 import { env } from 'next-runtime-env';
+import { docsUrlForVersion } from '@couchbase-traces/common-utils/dist/docsLinks';
 
 // eslint-disable-next-line no-restricted-imports -- package.json lives outside src, no @/ alias reaches it
 import packageJson from '../package.json';
@@ -45,6 +46,10 @@ export const IS_DEV = NODE_ENV === 'development';
 
 // Frontend build version — from package.json, bundled at build time. Will include sha in nightly builds.
 export const APP_VERSION = packageJson.version ?? 'dev';
+
+// Documentation for the release this build is, or the unreleased docs for a
+// prerelease or dev build. See common-utils/src/docsLinks.ts.
+export const DOCS_HREF = docsUrlForVersion(APP_VERSION);
 
 export const IS_OSS = process.env.NEXT_PUBLIC_IS_OSS ?? 'true' === 'true';
 /** Local app mode was removed in Phase 10. */

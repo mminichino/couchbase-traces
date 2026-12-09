@@ -5,9 +5,9 @@
 New bug reports and feature requests open with a `Needs Feedback` label (the
 issue templates apply it automatically). That label means the issue is still
 being discussed — the scope, the approach, or whether we want the change at all
-isn't settled yet. **Please don't start a PR against a `Needs Feedback`
-issue**; the discussion often changes what the fix should be, and code written
-too early tends to get thrown away.
+isn't settled yet. **Please don't start a PR against a `Needs Feedback` issue**;
+the discussion often changes what the fix should be, and code written too early
+tends to get thrown away.
 
 Once a maintainer is happy with the direction, they swap `Needs Feedback` for
 `Accepting PR`. That's the green light: the issue is understood and ready for
@@ -28,19 +28,18 @@ can't triage the issue or review the PR.
 **Reproduce it locally.** The quickest way is the frontend in local mode, which
 needs no Docker and no account: run `yarn app:dev:local`, open the app URL it
 prints, and add a connection to your telemetry backend (full-stack dev uses
-Couchbase via `make dev`). Connections and sources live in browser storage; clear site
-data to start over.
+Couchbase via `make dev`). Connections and sources live in browser storage;
+clear site data to start over.
 
 Local mode has no API behind it (dashboards and saved searches are kept in local
 storage), so it can't reproduce anything involving alerts, webhooks, auth,
 teams, or the API itself. For those, use the full stack (`make dev`, see
-[Development](#development) and [docs/development.md](docs/development.md)).
-Preset Couchbase sources apply when `CBT_DEFAULT_SOURCES_PRESET=couchbase` (see
+[Development](#development) and [development.md](docs/development.md)). Preset
+Couchbase sources apply when `CBT_DEFAULT_SOURCES_PRESET=couchbase` (see
 `CBT_API_KEY` under [Development](#development)).
 
 If the bug depends on your own schema or data, say so, and include Couchbase
-collection/index detail or source
-settings. Strip anything sensitive.
+collection/index detail or source settings. Strip anything sensitive.
 
 **What good steps look like:**
 
@@ -66,9 +65,9 @@ Any PR that changes something a user can see in the app must include before and
 after screenshots, or a short video if the change involves interaction or
 animation. Put them in the "Screenshots or video" table of the PR template.
 
-- **Before** is `main`; **after** is your branch. Take both at the same
-  viewport size and theme, showing the same screen and data, so the difference
-  is obvious.
+- **Before** is `main`; **after** is your branch. Take both at the same viewport
+  size and theme, showing the same screen and data, so the difference is
+  obvious.
 - For a brand new screen or component there's no "before"; show the place it's
   reached from instead.
 - If the change affects both light and dark mode, include each one that looks
@@ -85,8 +84,8 @@ them.
 Service Descriptions:
 
 - OpenTelemetry Collector (otel-collector): Receives OTLP and forwards to the
-  ingest service (Couchbase).
-  Includes OpAMP supervisor that pulls configuration from the API.
+  ingest service (Couchbase). Includes OpAMP supervisor that pulls configuration
+  from the API.
 - Couchbase: Telemetry storage (logs, traces, metrics, sessions).
 - Ingest: Normalizes OTLP and writes to Couchbase.
 - Couchbase metadata bucket (`cbt_meta`): Stores users, saved searches, alerts,
@@ -109,8 +108,8 @@ You can get started by deploying a complete development stack in dev mode.
 yarn dev
 ```
 
-This starts the API, Next.js frontend, OpenTelemetry collector, and
-Couchbase (see [docs/development.md](docs/development.md)).
+This starts the API, Next.js frontend, OpenTelemetry collector, and Couchbase
+(see [development.md](docs/development.md)).
 
 Each worktree automatically gets unique ports so multiple developers (or agents)
 can run `yarn dev` simultaneously without conflicts. A dev portal at
@@ -123,13 +122,13 @@ To stop the stack:
 yarn dev:down
 ```
 
-To enable self-instrumentation and demo logs, you can set the `CBT_API_KEY`
-to your ingestion key (visit the Team settings page after creating your account).
+To enable self-instrumentation and demo logs, you can set the `CBT_API_KEY` to
+your ingestion key (visit the Team settings page after creating your account).
 The API and the Next.js server pass it to the OpenTelemetry SDK
 (`@couchbase-traces/otel-node`) as `apiKey`, and the browser telemetry
-(`packages/app/src/telemetry`) gets it from `/api/config`. The API and the
-alert task report as `cbt-oss-dev-api`, the Next.js server as
-`cbt-oss-dev-app-next`, and the browser as `cbt-oss-dev-app`.
+(`packages/app/src/telemetry`) gets it from `/api/config`. The API and the alert
+task report as `cbt-oss-dev-api`, the Next.js server as `cbt-oss-dev-app-next`,
+and the browser as `cbt-oss-dev-app`.
 
 To do this, create a `.env.local` file in the root of the project and add the
 following:
@@ -168,8 +167,8 @@ simultaneously with the dev stack and across multiple worktrees.
 
 ### E2E Tests
 
-E2E tests run against a full local stack (Couchbase + API). Docker must
-be running.
+E2E tests run against a full local stack (Couchbase + API). Docker must be
+running.
 
 ```bash
 # Run all E2E tests
@@ -251,22 +250,30 @@ pin. Drop it if that blanket resolution is ever narrowed.
 
 ## AI-Assisted Development
 
-Couchbase Traces includes an [MCP server](https://modelcontextprotocol.io/) that lets AI assistants query observability data, manage dashboards, and
-explore data sources. See [MCP.md](/MCP.md) for setup instructions.
+Couchbase Traces includes an [MCP server](https://modelcontextprotocol.io/) that
+lets AI assistants query observability data, manage dashboards, and explore data
+sources. See [MCP server](./docs/content/integrations/mcp.md) for setup
+instructions.
 
-The repo also ships with configuration for AI coding assistants that enables interactive browser-based E2E test generation and debugging via
-the [Playwright MCP server](https://github.com/microsoft/playwright-mcp).
+The repo also ships with configuration for AI coding assistants that enables
+interactive browser-based E2E test generation and debugging via the
+[Playwright MCP server](https://github.com/microsoft/playwright-mcp).
 
 ### Claude Code
 
-The project includes agents and skills for test generation, healing, and planning under `.claude/`. These are loaded automatically when you open the project in Claude Code. No additional setup required.
+The project includes agents and skills for test generation, healing, and
+planning under `.claude/`. These are loaded automatically when you open the
+project in Claude Code. No additional setup required.
 
 ### Cursor
 
-A Playwright MCP server config is included at `.cursor/mcp.json`. To activate it:
+A Playwright MCP server config is included at `.cursor/mcp.json`. To activate
+it:
 
 1. Open **Cursor Settings → Tools & MCP**
-2. The `playwright-test` server should appear automatically from the project config
+2. The `playwright-test` server should appear automatically from the project
+   config
 3. Enable it
 
-This gives Cursor's AI access to a live browser for test exploration and debugging.
+This gives Cursor's AI access to a live browser for test exploration and
+debugging.

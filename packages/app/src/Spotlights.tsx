@@ -14,7 +14,7 @@ import {
   IconSettings,
 } from '@tabler/icons-react';
 
-import { IS_K8S_DASHBOARD_ENABLED } from './config';
+import { DOCS_HREF, IS_K8S_DASHBOARD_ENABLED } from './config';
 import { dataStoreLinks, useConnections } from './connection';
 import { useDashboards } from './dashboard';
 import { useSavedSearches } from './savedSearch';
@@ -193,9 +193,7 @@ export const useSpotlightActions = () => {
         label: 'Documentation',
         keywords: ['help', 'docs'],
         onClick: () => {
-          router.push(
-            'https://github.com/mminichino/couchbase-traces/tree/main/docs',
-          );
+          router.push(DOCS_HREF);
         },
       },
     );

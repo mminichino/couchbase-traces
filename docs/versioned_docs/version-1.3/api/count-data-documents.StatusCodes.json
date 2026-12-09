@@ -1,0 +1,1 @@
+{"responses":{"200":{"description":"Document count.","content":{"application/json":{"schema":{"type":"object","required":["count"],"properties":{"count":{"type":"integer","description":"Total number of matching documents visible to the caller."}},"title":"DataCountResponse"}}}}}}

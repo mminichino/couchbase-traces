@@ -3,6 +3,8 @@
 // no AI hallmarks) so the prose-lint hook treats it like any other
 // reviewer-facing artifact.
 
+import { DOCS_URL } from '@couchbase-traces/common-utils/dist/docsLinks';
+
 /** Which optional sections a prompt includes. */
 export type PromptOptions = {
   /** @deprecated PromQL removed in Phase 10; always ignored. */
@@ -1633,11 +1635,11 @@ drill into a pattern with cbt_search.
 External docs for the syntax and macros referenced in this guide:
 
   Lucene search syntax (the "where" field with whereLanguage: "lucene"):
-    https://github.com/mminichino/couchbase-traces/tree/main/docs
+    ${DOCS_URL}
 
   SQL++ functions (the "where" field with whereLanguage: "sql", and any sqlTemplate body):
     https://docs.couchbase.com/server/current/n1ql/n1ql-language-reference/index.html
 
   Dashboard time / filter macros used in raw-SQL tile sqlTemplate ($__timeFilter, $__timeFilter_ms, $__timeInterval, $__timeInterval_ms, $__filters, $__sourceTable):
-    https://github.com/mminichino/couchbase-traces/tree/main/docs`;
+    ${DOCS_URL}`;
 }

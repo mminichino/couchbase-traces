@@ -23,6 +23,7 @@ import {
 } from '@tabler/icons-react';
 
 import { useBrandDisplayName } from '@/brand';
+import { DOCS_HREF } from '@/config';
 import { useLocalStorage } from '@/utils';
 
 import { DISPLAY_TYPE_INSTRUCTIONS } from './constants';
@@ -80,10 +81,7 @@ export function RawSqlChartInstructions({
               This chart may use query parameters or macros to reference
               dashboard context. Use editor autocomplete to see available
               options, or see the{' '}
-              <Anchor
-                href="https://github.com/mminichino/couchbase-traces/tree/main/docs"
-                target="_blank"
-              >
+              <Anchor href={DOCS_HREF} target="_blank">
                 {brandName} documentation
               </Anchor>{' '}
               for an exhaustive list.

@@ -1,0 +1,1 @@
+{"responses":{"200":{"description":"Successfully removed the member"},"400":{"description":"Cannot remove yourself or the last team member"},"404":{"description":"Member not found"}}}

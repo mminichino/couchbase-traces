@@ -6,7 +6,12 @@
       "ignoreDependencies": ["husky"]
     },
     "packages/app": {
-      "entry": ["pages/**/*.{ts,tsx}", "scripts/*.js", "tests/e2e/**/*.ts"],
+      "entry": [
+        "pages/**/*.{ts,tsx}",
+        "scripts/*.js",
+        "tests/e2e/**/*.ts",
+        "tests/docs-screenshots/**/*.ts"
+      ],
       "project": ["src/**/*.{ts,tsx}", "pages/**/*.{ts,tsx}"],
       "ignore": [".storybook/public/**"],
       "ignoreDependencies": [
@@ -53,6 +58,7 @@
     }
   },
   "ignore": [
+    "docs/**",
     "scripts/dev-portal/**",
     ".github/scripts/**",
     ".github/actions/**",

@@ -1,0 +1,69 @@
+---
+id: get-data-document
+title: "Retrieve a document by ID"
+description: "Fetches a single document by ID, enforcing source read privileges, row-level security, and field-level projection."
+sidebar_label: "Retrieve a document by ID"
+hide_title: true
+hide_table_of_contents: true
+api: eJzFVllv3DYQ/isD5qUF6NXWdVtXKAo4iZO6OeDYGxStY9iz4uyKMUUqJLW2utB/L4bSHvY6vR7aJ4nXHN/MNzNLoSgUXtdROyty8YJiUVIAhKDt3BAoVzQV2QjTFk6eSyA7c77Qdg7BNb4g8IQKaq8X2tCcggTvbvcMLchAoKLxOrYS0CqYaTJqOKm9+0gF6xwJKVxNHnlxokQu5hSfY8Tng2IhRcR5EPmF4G1xKUWNHiuK5Hl3KTQbXmMshRQWKxK5iOjnxE89fWq0JyXy6BuSIhQlVSjypYhtzTdD9NrORdfJRwVp9Y+EXPLlUDsbKPD5/njMn/sYrzyDmWusYgAKZyO7mi8F1rXRRUIj+xj4/nJXn5syevcsuxBXa6evktVJeoLLM8BR9yatru1YLx+YOUn3VmFGozGA86AV2ahnmjxbTndY1YalYF3vGTcPousN+Ev5axg+J1G54mr81c/f/3bw6vDN/tuvTw/efXP27fl3k8OkY0E+6B6gQZG2kebkdzQ9a7xnRetcHp7CbUl2FYVuhdhG3tQ5Q2h3kfENgZ5BLLf4QXc6xJAyvcYQKDxChKTlqkf0sXCiUpp1oDndilmfdJ8Br8bWOFSAs0j+HsdWSu+RreukiDomfJlOLymeDQkruo5PD8YHf5Ky1g1py6lQaqXIcmV41NVOiopi6QZSC9lzKxcZ1jpb7GcKI2bLPh+77Eq5Iltq1QkpAvnFit6NNyIXy0QC6vIsW5YuxG4nKr+6xsMz1xTlFAPBxGNBAbQNEW1BQooFeo1T09OgF8d/ZJuK+VPGWAch05dpo2iGjYkiH046KVhxD87qyLgCDW/nh+PD8Y5NP7kQ+5RwPoLrU2ZlkoSZ8zDkO8Rk72hYjgpXcUAuGYse0QTGU0JP/qhhHC8ut4/Pk0PJt+1L6yRLbsm132KaLgk5/LxwvkL26Oj0BF5Rm8Kn7cwlEUPG7KB7fBfJWzRwdHqy6/xkcsoHyc2HT0fwBi3OubCQj0GCwlBOHXoVJARckIJA6LkZyaEGBQmFs7ZP5SDhlqalczdBJlQjYdU3Gk8J7Y9uGkbwriHfQlGijxDIa+op6vF2kA+chSP4xetIMnUzCU2tkFd8U5GhyOINVRR9u2Z8gFh618zLpJ7JxM6OPtgP9skTYPS5rPWlnDfPySrA3QxlhG6oBeSu2wcDorshm8M1S3Fe/56E5NAHFn64ofbH6xGc0aeGuOj4xsKtjr0lm168SrgbahlD8M7QHqtWgEVBITCe0Tvz95r2uqBwj2ohOqBFAheNWbn9lB17f/aal8fplDkPOoAng1EviN+1TNXHaXCdyJZn2S4fVmWjz5hrbhbrHiD2R+PReGilWCSWDi38IeBCDiVlpWmuY9lMk4aq0lYXpbYuK1bP9npLmP9GF8SVciP8zcnkX8rLpsZNswq1zV6fPDt+e36cKFe7ECu0WyrOKHpNCwJ8MIw9JNxyM0f8P3PcUGki3cWsNqgtY5awWQ6l/0JgrTlu+2w8j3NS5Ju5RbmCN3QaW/pieyGWS0btvTddx9ufmNBc/DYFPVVGpQP/K5HP0ISHDXMbmy/OhqnpS/ic0cMm2jb1DdPwSkhxQ+1muuSR8T/UqpXoLrkJESryyef+4KgoqI5bT3ZmSO4T61b88ngiuu4Pr9Mn3Q==
+sidebar_class_name: "get api-method"
+info_path: docs/api/couchbase-traces-external-api
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Retrieve a document by ID"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/api/v2/data/{target}/_doc/{id}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Fetches a single document by ID, enforcing source read privileges, row-level security, and field-level projection.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./get-data-document.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./get-data-document.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./get-data-document.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

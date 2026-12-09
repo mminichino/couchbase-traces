@@ -127,6 +127,16 @@ export default [
     },
   },
   {
+    // Scripts sit outside `src/`, so pin the tsconfig root explicitly. Linting
+    // them together with files from another package (docs/) otherwise makes the
+    // parser find more than one candidate tsconfig root.
+    files: ['scripts/**/*.ts'],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: { tsconfigRootDir: import.meta.dirname },
+    },
+  },
+  {
     // Process entry points and the CLI task runner: exiting with a status code
     // on startup failure, task completion, or a last-resort uncaught-exception
     // handler is the intended behavior here.

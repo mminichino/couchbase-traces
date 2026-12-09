@@ -2584,6 +2584,7 @@ __metadata:
     uuid: "npm:^8.3.2"
     xml-crypto: "npm:^6.4.0"
     xml-encryption: "npm:^3.1.0"
+    yaml: "npm:^2.8.0"
     zod: "npm:3.25"
     zod-express-middleware: "npm:^1.4.0"
   languageName: unknown
@@ -2712,6 +2713,7 @@ __metadata:
     rimraf: "npm:^4.4.1"
     sass: "npm:^1.54.8"
     serve: "npm:^14.0.0"
+    sharp: "npm:^0.35.5"
     sql-formatter: "npm:^15.7.2"
     sqlstring: "npm:^2.3.3"
     storybook: "npm:^10.6.2"
@@ -13303,6 +13305,7 @@ __metadata:
     prettier: "npm:3.3.3"
     tslib: "npm:^2.6.0"
     typescript-eslint: "npm:^8.46.0"
+    yaml: "npm:^2.8.0"
   languageName: unknown
   linkType: soft
 
@@ -29470,7 +29473,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"yaml@npm:^2.8.3":
+"yaml@npm:^2.8.0, yaml@npm:^2.8.3":
   version: 2.9.1
   resolution: "yaml@npm:2.9.1"
   bin:

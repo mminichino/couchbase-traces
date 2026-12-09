@@ -152,6 +152,7 @@
     "prettier": "^3.3.2",
     "rimraf": "^4.4.1",
     "serve": "^14.0.0",
+    "sharp": "^0.35.5",
     "storybook": "^10.6.2",
     "stylelint": "^16.26.1",
     "stylelint-config-standard-scss": "^16.0.0",

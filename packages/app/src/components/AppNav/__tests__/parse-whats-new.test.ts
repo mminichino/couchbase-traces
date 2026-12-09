@@ -24,7 +24,7 @@ never reach users.
 
 **Formulas land on every chart**
 
-Formulas are the headline of this release. Read [the docs](https://github.com/mminichino/couchbase-traces/tree/main/docs).
+Formulas are the headline of this release. Read [the docs](https://www.couchbase-traces.com/docs/).
 
 ### 💥 Breaking Changes
 

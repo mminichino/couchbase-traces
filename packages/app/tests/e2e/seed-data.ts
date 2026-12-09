@@ -164,7 +164,10 @@ const FUTURE_MS =
   2 * 60 * 60 * 1000; // 2 hours default
 
 export function getE2eSeedWindow() {
-  const seedRef = Date.now();
+  // The docs screenshot runner pins the reference so every capture shows the
+  // same timestamps (tests/docs-screenshots/playwright.docs.config.ts).
+  const pinned = Number(process.env.E2E_SEED_REF_MS);
+  const seedRef = Number.isFinite(pinned) && pinned > 0 ? pinned : Date.now();
   return {
     seedRef,
     startMs: seedRef - PAST_MS,

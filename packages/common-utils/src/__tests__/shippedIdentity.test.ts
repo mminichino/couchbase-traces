@@ -140,8 +140,12 @@ describe('shipped identity', () => {
     expect(file).toContain('to = cbt_dashboard.dashboard_');
   });
 
-  it('keeps the README and DEPLOY guide free of forbidden names', () => {
-    for (const doc of ['README.md', 'DEPLOY.md']) {
+  it('keeps the README and deployment guide free of forbidden names', () => {
+    for (const doc of [
+      'README.md',
+      'docs/content/deploy/overview.md',
+      'docs/content/deploy/environment-variables.md',
+    ]) {
       const hits = (sys.readFile(path.join(ROOT, doc)) ?? '')
         .split('\n')
         .filter(line => hasForbiddenName(line) && !ALLOWED_LINE.test(line));

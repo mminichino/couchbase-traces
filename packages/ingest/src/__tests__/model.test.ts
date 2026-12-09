@@ -193,12 +193,18 @@ describe('generated docs', () => {
   const root = path.resolve(__dirname, '../../../..');
 
   it('matches the files on disk', () => {
-    expect(readFileSync(path.join(root, 'docs/indexes.md'), 'utf8')).toBe(
-      renderIndexesMd(),
-    );
-    expect(readFileSync(path.join(root, 'docs/data-model.md'), 'utf8')).toBe(
-      renderDataModelMd(),
-    );
+    expect(
+      readFileSync(
+        path.join(root, 'docs/content/reference/indexes.md'),
+        'utf8',
+      ),
+    ).toBe(renderIndexesMd());
+    expect(
+      readFileSync(
+        path.join(root, 'docs/content/reference/data-model.md'),
+        'utf8',
+      ),
+    ).toBe(renderDataModelMd());
   });
 });
 

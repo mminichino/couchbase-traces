@@ -120,12 +120,18 @@ describe('function builders', () => {
     );
   });
 
-  it('keeps docs/sqlpp-mapping.md in sync with MAPPINGS', () => {
+  it('keeps docs/content/reference/sqlpp-functions.md in sync with MAPPINGS', () => {
     const markdown = renderMappingsMarkdown();
-    const docPath = join(__dirname, '../../../../../docs/sqlpp-mapping.md');
+    const docPath = join(
+      __dirname,
+      '../../../../../docs/content/reference/sqlpp-functions.md',
+    );
     if (process.env.WRITE_SQLPP_DOC === '1') writeFileSync(docPath, markdown);
     const committed = readFileSync(
-      join(__dirname, '../../../../../docs/sqlpp-mapping.md'),
+      join(
+        __dirname,
+        '../../../../../docs/content/reference/sqlpp-functions.md',
+      ),
       'utf8',
     );
     expect(committed).toBe(markdown);

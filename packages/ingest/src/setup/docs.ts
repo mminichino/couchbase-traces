@@ -11,8 +11,30 @@ import {
 export const GENERATED_HEADER =
   'Generated from packages/ingest/src/model; do not edit.';
 
+/** Docusaurus front matter plus the do-not-edit marker, ahead of the page body. */
+function pageHead(title: string, description: string, position: number) {
+  return [
+    '---',
+    `title: ${title}`,
+    `description: ${description}`,
+    `sidebar_position: ${position}`,
+    '---',
+    '',
+    `<!-- ${GENERATED_HEADER} -->`,
+    '',
+  ];
+}
+
 export function renderIndexesMd(bucket = 'otel', scope = 'default'): string {
-  const lines = [GENERATED_HEADER, '', '# Indexes', ''];
+  const lines = [
+    ...pageHead(
+      'Indexes',
+      'SQL++ index definitions and Search index definitions for every telemetry collection.',
+      2,
+    ),
+    '# Indexes',
+    '',
+  ];
   for (const spec of COLLECTIONS) {
     lines.push(`## \`${spec.name}\``, '');
     for (const index of spec.indexes) {
@@ -36,8 +58,11 @@ export function renderIndexesMd(bucket = 'otel', scope = 'default'): string {
 
 export function renderDataModelMd(): string {
   const lines = [
-    GENERATED_HEADER,
-    '',
+    ...pageHead(
+      'Data model',
+      'Fields, document keys, TTLs, and Couchbase roles for every telemetry collection.',
+      1,
+    ),
     '# Data model',
     '',
     'Bucket `otel`, scope `default`. Timestamps are 30-character ISO-8601 UTC strings.',
@@ -123,7 +148,7 @@ function documentType(field: FieldSpec): string {
 export function repoRoot(): string {
   let dir = __dirname;
   for (let i = 0; i < 8; i++) {
-    if (existsSync(join(dir, 'packages')) && existsSync(join(dir, 'port')))
+    if (existsSync(join(dir, 'packages')) && existsSync(join(dir, 'docs')))
       return dir;
     dir = dirname(dir);
   }
@@ -131,7 +156,7 @@ export function repoRoot(): string {
 }
 
 export function writeDocs(root = repoRoot()): void {
-  const docs = join(root, 'docs');
+  const docs = join(root, 'docs', 'content', 'reference');
   mkdirSync(docs, { recursive: true });
   writeFileSync(join(docs, 'indexes.md'), renderIndexesMd());
   writeFileSync(join(docs, 'data-model.md'), renderDataModelMd());
