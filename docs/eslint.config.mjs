@@ -15,7 +15,7 @@ export default [
       'build/**',
       '.docusaurus/**',
       'versioned_docs/**',
-      'content/reference/api/**',
+      'content/api/**',
     ],
   },
   {

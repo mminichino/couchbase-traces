@@ -16,5 +16,5 @@ docs/node_modules
 docs/build
 docs/.docusaurus
 docs/versioned_docs
-docs/content/reference/api
+docs/content/api
 docs/openapi

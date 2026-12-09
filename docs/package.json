@@ -9,8 +9,10 @@
   },
   "scripts": {
     "sync-branding": "node scripts/sync-branding.mjs",
-    "start": "yarn sync-branding && docusaurus start",
-    "build": "yarn sync-branding && docusaurus build",
+    "sync-openapi": "node scripts/sync-openapi.mjs",
+    "gen-api-docs": "docusaurus clean-api-docs all && docusaurus gen-api-docs all",
+    "start": "yarn sync-branding && yarn sync-openapi && yarn gen-api-docs && docusaurus start",
+    "build": "yarn sync-branding && yarn sync-openapi && yarn gen-api-docs && docusaurus build",
     "serve": "docusaurus serve",
     "clear": "docusaurus clear",
     "typecheck": "tsc --noEmit",
@@ -25,14 +27,21 @@
     "@mdx-js/react": "^3.0.0",
     "@mermaid-js/layout-elk": "^1.0.2",
     "clsx": "^2.0.0",
+    "docusaurus-plugin-openapi-docs": "5.2.0",
+    "docusaurus-plugin-sass": "^0.2.3",
+    "docusaurus-theme-openapi-docs": "5.2.0",
     "prism-react-renderer": "^2.3.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "sass": "^1.108.2"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "3.10.2",
     "@docusaurus/tsconfig": "3.10.2",
     "@docusaurus/types": "3.10.2",
     "typescript": "~5.6.2"
+  },
+  "resolutions": {
+    "webpack": "5.109.2"
   }
 }

@@ -35,8 +35,28 @@ const config: Config = {
 
   i18n: { defaultLocale: 'en', locales: ['en'] },
 
+  plugins: [
+    'docusaurus-plugin-sass',
+    [
+      'docusaurus-plugin-openapi-docs',
+      {
+        id: 'api',
+        docsPluginId: 'classic',
+        config: {
+          cbt: {
+            specPath: 'openapi/next/openapi.yaml',
+            outputDir: 'content/api',
+            downloadUrl: '/openapi/next/openapi.yaml',
+            sidebarOptions: { groupPathsBy: 'tag', categoryLinkSource: 'tag' },
+          },
+        },
+      },
+    ],
+  ],
+
   themes: [
     '@docusaurus/theme-mermaid',
+    'docusaurus-theme-openapi-docs',
     [
       '@easyops-cn/docusaurus-search-local',
       {
@@ -59,6 +79,7 @@ const config: Config = {
           path: 'content',
           routeBasePath: 'docs',
           sidebarPath: './sidebars.ts',
+          docItemComponent: '@theme/ApiItem',
           lastVersion: versions[0] ?? 'current',
           versions: {
             current: {

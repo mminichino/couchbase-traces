@@ -2,8 +2,20 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Couchbase Traces External API",
-    "description": "API for managing Couchbase Traces alerts and dashboards",
-    "version": "2.0.0"
+    "description": "HTTP API for Couchbase Traces. Manage alerts, dashboards, saved searches, sources, connections, webhooks, the team, and report jobs. Query chart series and raw search data. Write, read, update, and delete telemetry documents through the Data API.\n\n## Authentication\n\nSend a Couchbase Traces API key as a bearer token: `Authorization: Bearer <key>`. Requests run with the privileges of the key, so role-based access control, row-level security, and field-level security apply to every call.\n\n## Base URL\n\nEvery path is relative to your instance, for example `https://traces.example.com/api/v2/alerts`.",
+    "version": "2.0.0",
+    "contact": {
+      "name": "Couchbase Traces",
+      "url": "https://github.com/mminichino/couchbase-traces"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://github.com/mminichino/couchbase-traces/blob/main/LICENSE"
+    }
+  },
+  "externalDocs": {
+    "description": "Couchbase Traces documentation",
+    "url": "https://www.couchbase-traces.com/docs/"
   },
   "servers": [
     {
@@ -31,6 +43,14 @@
     {
       "name": "Sources",
       "description": "Endpoints for managing data sources"
+    },
+    {
+      "name": "Saved Searches",
+      "description": "Endpoints for managing saved searches"
+    },
+    {
+      "name": "Team",
+      "description": "Endpoints for managing team members and invitations"
     },
     {
       "name": "Webhooks",
