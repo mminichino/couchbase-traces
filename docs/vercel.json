@@ -5,5 +5,17 @@
   "buildCommand": "yarn build",
   "outputDirectory": "build",
   "cleanUrls": true,
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../packages/api/openapi.json ../CHANGELOG.md ../branding"
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../packages/api/openapi.json ../CHANGELOG.md ../branding",
+  "redirects": [
+    {
+      "source": "/docs/1.3",
+      "destination": "/docs",
+      "permanent": false
+    },
+    {
+      "source": "/docs/1.3/:path*",
+      "destination": "/docs/:path*",
+      "permanent": false
+    }
+  ]
 }

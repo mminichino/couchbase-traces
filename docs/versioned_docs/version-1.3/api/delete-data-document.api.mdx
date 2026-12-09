@@ -1,0 +1,69 @@
+---
+id: delete-data-document
+title: "Delete a document by ID"
+description: "Deletes a single document by ID when the caller holds delete privileges on the target source."
+sidebar_label: "Delete a document by ID"
+hide_title: true
+hide_table_of_contents: true
+api: eJy9Vm1vGzcM/iuE+qUFLj43y7bsMAxImwzLmhRpkmLY0iChJdqnRiddJJ1Tz/B/HyidY8fuWmzA9slnvZB8HpKPOBeKgvS6jdpZUYlDMhQpAELQdmIIlJNdQzbCaAbHh/BQk4VYE0g0hjzUzqgAKt2C1uupNjShAC6fiugnFCG4zksaiEK4ljyyr2MlKpHvHWLEw96NKETESRDVleBlcV2IFj02FMnz6lxoDrPFWItCWGxIVCJ7EYXwdN9pT0pU0XdUiCBralBUcxFnLZ8M0Ws7EYtF8VlDWv0jI9d8OLTOBgq8vzsc8s8Go0sCM1jFLEhnI4Ot5gLb1miZKCk/Br4x3/boRh9JPgV4JW4eYd+kuG+m5AP7TFF1Ju0Eur+xjr9arxv0s5tIvkm0es5F1Dn0pbEtlMUGnMv1jAIajQGcB63IRj3W5BkffcKmNWwF23bHuEkQixzmV+0/0rWyCA861vpJQUlnDEm+8tSdcvJm+PLXH/7Ye7N/uvv2m7O9d9+ef3fx/eV+CmDJ0CoKbSNNyG+Fceqsi85qCa8PLnYUeT0lBf190FZxzpwfsNme7c9AI9s1nCrpCSNxkrpW9V99OXDxOddyRjYi6GKqCnBdlK4hSJVCCqJLTCwb8ykBS0+LVe6/DvaC7juyksB2zYg8RHdHFpagx9418Np1sh5hIOYjoX5aUF93cpaPAx/vPTx/CWPn12xPX3XyjiKgjHpKECJGejHgdhVRxwSQVeE3ryOd950nFgve3xvufaH3rIswdp1V2VhDsXYrARJF1oFKlNjqcrpbKoxYznOxLcob5WQ512ohChHIT5dS1HkjKjFP7UqLqizntQtxsQX9d9eto7z0KCmAtiGilex9il7jyORWzOb4a1k+dYxtEEX6zYUyxlRx/c6iEOw4419uGSfR8HK1P9wfbsX0iwsR0CponY/gxqmmliEVKS99VUFM8Q76vwPpGub8mrmQnddxlsh4RejJH3TM49X1+vZFApSwrR96rJgEq3jELUbpkCj6j5+db5ARHZwdwxuapQxqO86V3ZfFFrtHnyJ5iwYOzo63wV9envHGRvnlqwM4RYsTFjfyMRSgMNQjh16FAgJySwRCL2vi/0kHQwHSWZsVKRTwQKPaubtQZM0ibIrEtafE9kc3CgN415GfgazRRwjkNb+6fAYfevvAVTiAVO0FeEJVQNaPbK1/dSMZaij62aMkBIi1d92kTu65Yxjs4IP9YJ89A2afpTU/Orx4QVYBblcoM3RHM0CeB3IycudWcMtWnNd/JiMV5MTCj3c0++l2AOesKCEG8J1N8p0iWZ8PcsHd0Yw5BO8M7bBrBSglhcB8Ru9MAd497BiakoFlPWX0Y01GbewkjZyxQtI0kYvGLGG/YmDvz0/471Ha5Z4HHcCTwaQ30cGMW/XzbXCbmq0qy+1+WMpGrphbluTHp0bsDoaDYf/oo0xd2o8bm4Tz+5AkZelpomPdjZKHptFWy1pbV8rltZ0cCfe/0ZJYDFfGT48v/6W9cmTcqGxQ2/Lk+PXR24uj1HKtC7FBu+YiD4uAG0PiZrvNV/POfz5f9pIS6VMsW4PaMjmJhHmv8VcCW80J2uU4ecYsRLUapZSTvKAVC21W1SsxnzM9771ZLHj5njuXVW6l3EkClQ78rUQ1RhPoCzQ8P+8HuRfwd0H3i2hn6YEwHf8Thbij2Wrk5Tn2f/SqlVhc82tDqMgnzHnjQEpq49qVrbGWH4THZ/fw6OTokqvqL+GXUt0=
+sidebar_class_name: "delete api-method"
+info_path: docs/api/couchbase-traces-external-api
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Delete a document by ID"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"delete"}
+  path={"/api/v2/data/{target}/_doc/{id}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Deletes a single document by ID when the caller holds delete privileges on the target source.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./delete-data-document.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./delete-data-document.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./delete-data-document.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

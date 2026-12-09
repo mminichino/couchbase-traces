@@ -1,0 +1,1 @@
+{"parameters":[{"in":"path","name":"target","required":true,"schema":{"type":"string"}}]}

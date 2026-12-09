@@ -248,6 +248,7 @@ ci-unit:
 	node --test scripts/__tests__/check-legacy-store-text.test.mjs
 	node --test scripts/__tests__/check-reference-product-text.test.mjs
 	node --test scripts/__tests__/set-version.test.mjs
+	node --test scripts/__tests__/docs-version.test.mjs
 	node --test scripts/__tests__/image-tags.test.mjs
 	node --test scripts/__tests__/couchbase-init-rebalance.test.mjs
 	node --test scripts/__tests__/helm-chart.test.mjs
@@ -296,6 +297,7 @@ version:
 .PHONY: version-check
 version-check:
 	node scripts/release/set-version.mjs --check "$$(node -p "require('./package.json').version")"
+	node scripts/release/docs-version.mjs --check
 
 # D34: build the release CLI binaries and run --version/--help on the ones this
 # host can execute.
@@ -412,3 +414,10 @@ docs-dev: docs-install
 .PHONY: docs-build
 docs-build: docs-install
 	cd docs && yarn ci
+
+# Cuts (X.Y.0) or re-syncs (X.Y.Z, Z > 0) the docs site version for a release.
+# Run on the release branch after `make version`.
+.PHONY: docs-version
+docs-version:
+	@test -n "$(VERSION)" || { echo "usage: make docs-version VERSION=X.Y.Z" >&2; exit 2; }
+	node scripts/release/docs-version.mjs "$(VERSION)"

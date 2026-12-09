@@ -1,0 +1,1 @@
+{"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"},"description":"Connection ID","example":"507f1f77bcf86cd799439012"}]}

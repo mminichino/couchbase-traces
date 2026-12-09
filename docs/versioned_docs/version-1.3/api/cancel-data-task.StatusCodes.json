@@ -1,0 +1,1 @@
+{"responses":{"200":{"description":"Cancellation acknowledged."},"404":{"description":"Task not found."}}}

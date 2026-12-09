@@ -1,0 +1,69 @@
+---
+id: list-webhooks
+title: "List Webhooks"
+description: "Retrieves webhooks for the authenticated team (paginated). Results are capped at `limit` (default and maximum 1000). When more records exist than are returned, `meta.total` exceeds `data.length`; clients with large collections must page with `limit`/`offset` to retrieve them all."
+sidebar_label: "List Webhooks"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "get api-method"
+info_path: docs/api/couchbase-traces-external-api
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"List Webhooks"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/api/v2/webhooks"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Retrieves webhooks for the authenticated team (paginated). Results are capped at `limit` (default and maximum 1000). When more records exist than are returned, `meta.total` exceeds `data.length`; clients with large collections must page with `limit`/`offset` to retrieve them all.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./list-webhooks.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./list-webhooks.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./list-webhooks.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

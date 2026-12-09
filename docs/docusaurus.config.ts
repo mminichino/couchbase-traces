@@ -111,7 +111,13 @@ const config: Config = {
           position: 'left',
           label: 'Docs',
         },
-        { type: 'docsVersionDropdown', position: 'right' },
+        {
+          type: 'docsVersionDropdown',
+          position: 'right',
+          dropdownItemsAfter: [
+            { to: '/docs/reference/older-releases', label: 'Older releases' },
+          ],
+        },
         { href: REPO, label: 'GitHub', position: 'right' },
       ],
     },

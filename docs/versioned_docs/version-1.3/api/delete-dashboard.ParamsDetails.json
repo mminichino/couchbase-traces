@@ -1,0 +1,1 @@
+{"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"},"description":"Dashboard ID","example":"65f5e4a3b9e77c001a567890"}]}

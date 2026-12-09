@@ -13,7 +13,8 @@ export function syncOpenapi(root = docsRoot) {
   const copied = [];
   for (const version of readdirSync(source)) {
     const spec = join(source, version, 'openapi.yaml');
-    if (!statSync(join(source, version)).isDirectory() || !existsSync(spec)) continue;
+    if (!statSync(join(source, version)).isDirectory() || !existsSync(spec))
+      continue;
     mkdirSync(join(target, version), { recursive: true });
     cpSync(spec, join(target, version, 'openapi.yaml'));
     copied.push(version);

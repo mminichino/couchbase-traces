@@ -1,0 +1,69 @@
+---
+id: list-saved-searches
+title: "List Saved Searches"
+description: "Retrieves saved searches for the authenticated team (paginated). Results are capped at `limit` (default and maximum 1000). When more records exist than are returned, `meta.total` exceeds `data.length`; clients with large collections must page with `limit`/`offset` to retrieve them all."
+sidebar_label: "List Saved Searches"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "get api-method"
+info_path: docs/api/couchbase-traces-external-api
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"List Saved Searches"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/api/v2/saved-searches"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Retrieves saved searches for the authenticated team (paginated). Results are capped at `limit` (default and maximum 1000). When more records exist than are returned, `meta.total` exceeds `data.length`; clients with large collections must page with `limit`/`offset` to retrieve them all.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./list-saved-searches.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./list-saved-searches.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./list-saved-searches.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

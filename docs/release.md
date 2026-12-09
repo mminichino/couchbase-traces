@@ -31,9 +31,9 @@ version such as `1.1.0-rc.1` gets only its exact image tag.
 written: the root and package `package.json` files (except `cbt-eval`),
 `charts/couchbase-traces/Chart.yaml` (`version` and `appVersion`),
 `CODE_VERSION` and `IMAGE_VERSION` in `.env` and `.env.example`, and the image
-and Helm chart versions in the deployment pages under `docs/content/deploy/`, `LOCAL.md`, and `docs/development.md`.
-The list is in `scripts/release/version-locations.mjs`; add a location there,
-not by hand.
+and Helm chart versions in the deployment pages under `docs/content/deploy/`,
+`LOCAL.md`, and `docs/development.md`. The list is in
+`scripts/release/version-locations.mjs`; add a location there, not by hand.
 
 ```bash
 make version VERSION=1.0.0           # write every location
@@ -55,18 +55,26 @@ On a branch named `mm--release-vX-Y-Z`:
 2. Add a `## vX.Y.Z — <date>` section to `CHANGELOG.md`: highlights, breaking
    changes, supported Couchbase versions, and image names. Add `## X.Y.Z` to
    each lock-stepped package changelog.
-3. Run the gates: `make ci-lint`, `make ci-unit`, `make ci-int`,
-   `make version-check`, and `make e2e`.
-4. Commit `Release vX.Y.Z`, push the branch, open the PR, and merge with
+3. Cut the documentation version: `make docs-version VERSION=X.Y.Z`. An `X.Y.0`
+   release adds a new `X.Y` snapshot under `docs/versioned_docs/`. A patch
+   release (`X.Y.Z`, `Z > 0`) re-syncs the `X.Y` snapshot from the current docs.
+   The command also writes `docs/openapi/X.Y/openapi.yaml`, updates
+   `docs/versions.json`, and regenerates the `/docs/X.Y/` redirects in
+   `docs/vercel.json`. Prereleases are skipped: cut the docs at the final
+   release. Run it after the `CHANGELOG.md` section from step 2 exists, because
+   the release notes page is rendered from it, and commit the result.
+4. Run the gates: `make ci-lint`, `make ci-unit`, `make ci-int`,
+   `make docs-build`, `make version-check`, and `make e2e`.
+5. Commit `Release vX.Y.Z`, push the branch, open the PR, and merge with
    `gh pr merge` once every required check passes and the maintainer approves.
-5. Tag the merge commit (maintainer instruction only):
+6. Tag the merge commit (maintainer instruction only):
 
    ```bash
    git tag -a vX.Y.Z -m "Couchbase Traces vX.Y.Z" <merge sha>
    git push origin vX.Y.Z
    ```
 
-6. Publish the images from a clean checkout of the tag (maintainer instruction
+7. Publish the images from a clean checkout of the tag (maintainer instruction
    only). Log in to ghcr.io first
    (`gh auth token | docker login ghcr.io -u <user> --password-stdin`);
    `docker buildx` must support `linux/amd64` and `linux/arm64`.
@@ -82,7 +90,7 @@ On a branch named `mm--release-vX-Y-Z`:
    `org.opencontainers.image.version` and `org.opencontainers.image.revision`;
    `scripts/ci/check-image-labels.sh <image> X.Y.Z <sha>` checks them.
 
-7. Package and publish the Helm chart to `gh-pages` from the same clean checkout
+8. Package and publish the Helm chart to `gh-pages` from the same clean checkout
    of the `vX.Y.Z` tag (maintainer instruction only; requires `helm` on `PATH`):
 
    ```bash
@@ -96,7 +104,7 @@ On a branch named `mm--release-vX-Y-Z`:
    pushes `gh-pages`. Refuses to overwrite an already-published `X.Y.Z` archive
    unless `--force` is given.
 
-8. Create the GitHub release (maintainer instruction only), attaching the CLI
+9. Create the GitHub release (maintainer instruction only), attaching the CLI
    binaries built with `yarn workspace @couchbase-traces/cli compile:linux`,
    `compile:macos`, and `compile:macos-x64`. These need Bun at the version in
    `packages/cli/package.json` `engines.bun` on `PATH`, and
@@ -110,20 +118,27 @@ On a branch named `mm--release-vX-Y-Z`:
      packages/cli/dist/cbt-linux-x64 packages/cli/dist/cbt-darwin-arm64 packages/cli/dist/cbt-darwin-x64
    ```
 
-9. Smoke the published images and Helm repo from a clean directory:
-   - Compose: copy `.env.example` to `.env`, fill in the secrets, run
-     `docker compose pull && docker compose up -d`, and check that
-     `curl localhost:8080/api/health` reports `"version": "X.Y.Z"`.
-   - Helm: run `helm repo update couchbase-traces` and
-     `helm pull couchbase-traces/couchbase-traces --version X.Y.Z`.
+10. Smoke the published images and Helm repo from a clean directory:
+
+- Compose: copy `.env.example` to `.env`, fill in the secrets, run
+  `docker compose pull && docker compose up -d`, and check that
+  `curl localhost:8080/api/health` reports `"version": "X.Y.Z"`.
+- Helm: run `helm repo update couchbase-traces` and
+  `helm pull couchbase-traces/couchbase-traces --version X.Y.Z`.
+- Docs: after the merge, Vercel deploys `main`. Check that
+  `https://www.couchbase-traces.com/docs/` lists `X.Y` in the version menu and
+  that `curl -fsS https://www.couchbase-traces.com/openapi/X.Y/openapi.yaml`
+  succeeds.
 
 ## Recovering from a failed release
 
-| Failure                                      | Recovery                                                                                                     |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `make version` reports a location mismatch   | Nothing was written. Fix the pattern in `version-locations.mjs` or the file, then re-run                     |
-| An image build fails                         | Nothing was pushed. Fix and re-run `make release-images`                                                     |
-| A push fails partway                         | The script names the images already pushed. Re-run; it pushes the same tags again                            |
-| `make release-helm` fails before push        | `gh-pages` is untouched (work happens in a temp worktree). Fix and re-run `make release-helm VERSION=X.Y.Z`  |
-| A bad image or chart was pushed              | Do not move `X.Y.Z`. Release `X.Y.(Z+1)` with the fix; `X.Y`, `X`, `latest`, and the newest chart move to it |
-| The tag points at the wrong commit, unpushed | `git tag -d vX.Y.Z` and tag again                                                                            |
+| Failure                                      | Recovery                                                                                                                                                       |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `make version` reports a location mismatch   | Nothing was written. Fix the pattern in `version-locations.mjs` or the file, then re-run                                                                       |
+| An image build fails                         | Nothing was pushed. Fix and re-run `make release-images`                                                                                                       |
+| A push fails partway                         | The script names the images already pushed. Re-run; it pushes the same tags again                                                                              |
+| `make release-helm` fails before push        | `gh-pages` is untouched (work happens in a temp worktree). Fix and re-run `make release-helm VERSION=X.Y.Z`                                                    |
+| A bad image or chart was pushed              | Do not move `X.Y.Z`. Release `X.Y.(Z+1)` with the fix; `X.Y`, `X`, `latest`, and the newest chart move to it                                                   |
+| `make docs-version` fails                    | Docs files may be partly written. Run `git checkout docs && git clean -fd docs/openapi docs/versioned_docs docs/versioned_sidebars`, fix the cause, and re-run |
+| A docs page is wrong after release           | Edit it in `docs/versioned_docs/version-X.Y/` (errata) and in `docs/content/` if it still applies; Vercel redeploys on merge                                   |
+| The tag points at the wrong commit, unpushed | `git tag -d vX.Y.Z` and tag again                                                                                                                              |

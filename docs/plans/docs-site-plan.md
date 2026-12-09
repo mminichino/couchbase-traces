@@ -279,8 +279,10 @@ Releases are tagged from `main`, so `docs/content/` on the release branch is
 what shipped. New steps in `docs/release.md`, on the `mm--release-vX-Y-Z`
 branch:
 
-- After step 1 (`make version`): `make docs-version VERSION=X.Y.Z`. `X.Y.0` cuts
-  a new version. `X.Y.Z` with `Z > 0` re-syncs the `X.Y` snapshot.
+- After the changelog step (`make version`, then the `CHANGELOG.md` section,
+  because the release notes page is rendered from it):
+  `make docs-version VERSION=X.Y.Z`. `X.Y.0` cuts a new version. `X.Y.Z` with
+  `Z > 0` re-syncs the `X.Y` snapshot.
 - Optional, before step 1: `make docs-screenshots` with the dev stack and sample
   data running. Review the image diff in the PR.
 - Step 3 gates add `make docs-build`.
@@ -492,5 +494,26 @@ No feature is removed, so no `CHANGELOG.md` sign-off is needed.
   exceeds the 15,000-file upload limit). Later deployments come from pushes to
   GitHub.
 - Smoke checks: `https://www.couchbase-traces.com/docs/` returns 200, the apex
-  returns 308 to `www` with the path preserved, and
-  `/openapi/next/openapi.yaml` returns 200.
+  returns 308 to `www` with the path preserved, and `/openapi/next/openapi.yaml`
+  returns 200.
+
+## D5 build notes
+
+Differences from the sections above, found while building:
+
+- The API reference is generated into `docs/content/api/` (gitignored for Next,
+  committed inside each snapshot), not `content/reference/api/`.
+- `docs:version` is wrapped by `scripts/release/docs-version.mjs`, which also
+  freezes `docs/openapi/<X.Y>/openapi.yaml` with `info.x-cbt-release`, so the
+  spec is stamped with the product release. `info.version` keeps the API
+  contract version.
+- Only the latest minor is redirected, and with two rules: `/docs/X.Y` and
+  `/docs/X.Y/:path*`, both 307. Older minors are served by Docusaurus at
+  `/docs/X.Y/`.
+- `docs/scripts/release-notes.mjs` renders `CHANGELOG.md` into
+  `content/reference/release-notes.md` (gitignored; snapshots carry their copy).
+  Relative links in the changelog map to site pages or GitHub.
+- A patch release re-syncs only the latest minor. Re-syncing or cutting an older
+  minor needs `--force`, because the snapshot would be built from newer docs.
+- `make version-check` runs `docs-version.mjs --check`: on a final release the
+  latest docs version must equal the product minor.

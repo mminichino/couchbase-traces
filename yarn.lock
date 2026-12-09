@@ -13304,6 +13304,7 @@ __metadata:
     prettier: "npm:3.3.3"
     tslib: "npm:^2.6.0"
     typescript-eslint: "npm:^8.46.0"
+    yaml: "npm:^2.8.0"
   languageName: unknown
   linkType: soft
 

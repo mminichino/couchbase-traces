@@ -10,9 +10,10 @@
   "scripts": {
     "sync-branding": "node scripts/sync-branding.mjs",
     "sync-openapi": "node scripts/sync-openapi.mjs",
+    "release-notes": "node scripts/release-notes.mjs",
     "gen-api-docs": "docusaurus clean-api-docs all && docusaurus gen-api-docs all",
-    "start": "yarn sync-branding && yarn sync-openapi && yarn gen-api-docs && docusaurus start",
-    "build": "yarn sync-branding && yarn sync-openapi && yarn gen-api-docs && docusaurus build",
+    "start": "yarn sync-branding && yarn sync-openapi && yarn release-notes && yarn gen-api-docs && docusaurus start",
+    "build": "yarn sync-branding && yarn sync-openapi && yarn release-notes && yarn gen-api-docs && docusaurus build",
     "serve": "docusaurus serve",
     "clear": "docusaurus clear",
     "typecheck": "tsc --noEmit",
