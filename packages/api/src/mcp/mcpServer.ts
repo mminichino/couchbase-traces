@@ -1,3 +1,4 @@
+import { DOCS_URL } from '@couchbase-traces/common-utils/dist/docsLinks';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Implementation } from '@modelcontextprotocol/sdk/types.js';
 
@@ -55,7 +56,7 @@ const SERVER_INFO: Implementation = {
     'Query and investigate logs, metrics, traces, and sessions stored in ' +
     'Couchbase, and manage Couchbase Traces dashboards, alerts, data sources, ' +
     'and saved searches.',
-  websiteUrl: 'https://github.com/mminichino/couchbase-traces/tree/main/docs',
+  websiteUrl: DOCS_URL,
   ...(SERVER_ICON_URL && {
     icons: [
       { src: SERVER_ICON_URL, mimeType: 'image/svg+xml', sizes: ['any'] },

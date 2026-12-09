@@ -8,7 +8,7 @@ import { IconX } from '@tabler/icons-react';
 import { useBrandDisplayName } from '@/brand';
 import AppNav from '@/components/AppNav';
 import { useDashboardPrintMode } from '@/components/Reports/printMode';
-import { IS_LEGACY_ENGINE_BUILD } from '@/config';
+import { DOCS_HREF, IS_LEGACY_ENGINE_BUILD } from '@/config';
 import { QueryAttributionProvider } from '@/queryAttribution';
 
 import { CBTSpotlightProvider } from './Spotlights';
@@ -85,7 +85,7 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
               proper experience, visit the{' '}
               <strong>
                 <Link
-                  href="https://github.com/mminichino/couchbase-traces/tree/main/docs"
+                  href={DOCS_HREF}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

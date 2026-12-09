@@ -12,10 +12,8 @@ describe('allowChangelogUrl', () => {
       ),
     ).toBe('https://github.com/mminichino/couchbase-traces/pull/1');
     expect(
-      allowChangelogUrl(
-        'https://github.com/mminichino/couchbase-traces/tree/main/docs',
-      ),
-    ).toBe('https://github.com/mminichino/couchbase-traces/tree/main/docs');
+      allowChangelogUrl('https://www.couchbase-traces.com/docs/next/'),
+    ).toBe('https://www.couchbase-traces.com/docs/next/');
   });
 
   it('compares the whole hostname, so a lookalike is rejected', () => {

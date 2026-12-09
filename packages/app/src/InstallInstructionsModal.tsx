@@ -2,6 +2,8 @@ import cx from 'classnames';
 import { Button, Group, Modal } from '@mantine/core';
 import { IconClipboard, IconClipboardCheck } from '@tabler/icons-react';
 
+import { DOCS_HREF } from '@/config';
+
 import api from './api';
 import Clipboard from './Clipboard';
 
@@ -149,7 +151,7 @@ export default function InstallInstructionModal({
         <div className="fs-6 mb-2 mt-4">Platform</div>
         <div className="mb-2">
           <a
-            href="https://github.com/mminichino/couchbase-traces/tree/main/docs"
+            href={DOCS_HREF}
             target="_blank"
             rel="noreferrer"
             className="text-link"
@@ -173,7 +175,7 @@ export default function InstallInstructionModal({
         <div className="fs-6 mb-2 mt-4">Data Collector</div>
         <div className="mb-2">
           <a
-            href="https://github.com/mminichino/couchbase-traces/tree/main/docs"
+            href={DOCS_HREF}
             target="_blank"
             rel="noreferrer"
             className="text-link"

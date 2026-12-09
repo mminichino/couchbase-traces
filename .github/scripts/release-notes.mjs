@@ -145,7 +145,7 @@ const MAX_BODY_BYTES = 65536;
 // Kept in sync with ALLOWED_LINK_HOSTS in
 // packages/app/src/components/AppNav/WhatsNewDrawer.tsx, and pinned there by a
 // test. Exported for that test.
-export const ALLOWED_LINK_HOSTS = new Set(['github.com']);
+export const ALLOWED_LINK_HOSTS = new Set(['github.com', 'www.couchbase-traces.com']);
 
 // Deliberately the same algorithm as allowChangelogUrl in WhatsNewDrawer.tsx:
 // parse, then compare the whole hostname. A prefix regex disagrees with the

@@ -22,6 +22,7 @@ import { AlertCardList } from '@/components/alerts/AlertCardList';
 import { AlertsFilterBar } from '@/components/alerts/AlertsFilterBar';
 import EmptyState from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
+import { DOCS_HREF } from '@/config';
 import { ALERT_STATE_FILTER_OPTIONS } from '@/utils/alerts';
 
 import api from './api';
@@ -159,11 +160,7 @@ export default function AlertsPage() {
               mt="md"
             >
               Alerts can be{' '}
-              <a
-                href="https://github.com/mminichino/couchbase-traces/tree/main/docs"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a href={DOCS_HREF} target="_blank" rel="noopener noreferrer">
                 created
               </a>{' '}
               from dashboard charts, saved searches, and the chart explorer.

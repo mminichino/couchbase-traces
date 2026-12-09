@@ -8,7 +8,7 @@
     "url": "git+https://github.com/mminichino/couchbase-traces.git",
     "directory": "packages/cli"
   },
-  "homepage": "https://github.com/mminichino/couchbase-traces/tree/main/packages/cli#readme",
+  "homepage": "https://www.couchbase-traces.com/docs/integrations/cli",
   "bugs": {
     "url": "https://github.com/mminichino/couchbase-traces/issues"
   },

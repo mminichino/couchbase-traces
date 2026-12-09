@@ -19,7 +19,7 @@ Change these here and nowhere else. Plans refer to them by name.
 | `ENV_PREFIX` | `CBT_` |
 | `BRAND_ASSETS` | `branding/` in this project (logo SVGs, favicon, color tokens) |
 | `SHORT_SLUG` | `cbt` |
-| `DOCS_URL` | `https://github.com/mminichino/couchbase-traces/tree/main/docs` |
+| `DOCS_URL` | `https://www.couchbase-traces.com/docs/` |
 | `IMAGE_REGISTRY` | `ghcr.io` |
 | `IMAGE_NAMESPACE` | `mminichino` |
 | `COUCHBASE_VERSION` | Couchbase Server Enterprise 8.x; minimum 8.0 |
@@ -105,4 +105,5 @@ Merged from the earlier conventions docs and the Cursor rules for Playwright and
 - `packages/cli` — terminal CLI and interactive TUI (`cbt`) with its own `packages/cli/AGENTS.md`.
 - `packages/otel-collector` — custom OpenTelemetry Collector (Go, OCB).
 - `packages/cbt-eval` — AI eval framework for MCP server benchmarking.
+- `docs/` — Docusaurus documentation site (`DOCS_URL`), a standalone Yarn project with its own lockfile. Published pages live in `docs/content/`; `docs/versioned_docs/` holds release snapshots cut by `make docs-version`. Release steps are in `docs/release.md`.
 - Package-specific guides live under each package; cross-cutting agent docs live in `agent_docs/`.

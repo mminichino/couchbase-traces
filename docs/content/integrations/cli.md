@@ -281,7 +281,7 @@ The CLI is built to be driven by scripts and AI agents:
 ## Links
 
 - [Couchbase Traces repository](https://github.com/mminichino/couchbase-traces)
-- [Couchbase Traces documentation](https://github.com/mminichino/couchbase-traces/tree/main/docs)
+- [Couchbase Traces documentation](../intro.md)
 - [Report an issue](https://github.com/mminichino/couchbase-traces/issues)
 - [Contributing](https://github.com/mminichino/couchbase-traces/tree/main/packages/cli/CONTRIBUTING.md)
 

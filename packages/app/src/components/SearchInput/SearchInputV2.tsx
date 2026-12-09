@@ -19,6 +19,7 @@ import {
   VariableIssueIndicator,
   variableValidationState,
 } from '@/components/SQLEditor/variableValidation';
+import { DOCS_HREF } from '@/config';
 import {
   ILanguageFormatter,
   useAutoCompleteOptions,
@@ -271,7 +272,7 @@ export default function SearchInputV2({
           <a
             className={styles.docsLink}
             target="_blank"
-            href="https://github.com/mminichino/couchbase-traces/tree/main/docs"
+            href={DOCS_HREF}
             rel="noreferrer"
           >
             <Group gap={5}>

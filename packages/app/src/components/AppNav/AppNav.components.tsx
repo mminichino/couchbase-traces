@@ -28,7 +28,7 @@ import {
 } from '@tabler/icons-react';
 
 import { Badge } from '@/components/Badge/Badge';
-import { IS_LOCAL_MODE } from '@/config';
+import { DOCS_HREF, IS_LOCAL_MODE } from '@/config';
 import { setAttributes, setUser, startNewSession } from '@/telemetry/browser';
 import { copyTextToClipboard } from '@/utils/clipboard';
 
@@ -307,7 +307,7 @@ export const AppNavHelpMenu = ({
 
           <Menu.Item
             data-testid="documentation-menu-item"
-            href="https://github.com/mminichino/couchbase-traces/tree/main/docs"
+            href={DOCS_HREF}
             component="a"
             target="_blank"
             rel="noopener noreferrer"
@@ -318,7 +318,7 @@ export const AppNavHelpMenu = ({
           <Menu.Item
             data-testid="setup-instructions-menu-item"
             leftSection={<IconBulb size={16} />}
-            href="https://github.com/mminichino/couchbase-traces/tree/main/docs"
+            href={DOCS_HREF}
             component="a"
             target="_blank"
             rel="noopener noreferrer"

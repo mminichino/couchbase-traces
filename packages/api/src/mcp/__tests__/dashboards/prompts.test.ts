@@ -1,3 +1,5 @@
+import { DOCS_URL } from '@couchbase-traces/common-utils/dist/docsLinks';
+
 import {
   buildCreateDashboardPrompt,
   buildDashboardExamplesPrompt,
@@ -231,15 +233,11 @@ describe('MCP Dashboard Prompts', () => {
       const idx = prompt.indexOf('== REFERENCES ==');
       expect(idx).toBeGreaterThan(-1);
       const section = prompt.slice(idx);
-      expect(section).toContain(
-        'https://github.com/mminichino/couchbase-traces/tree/main/docs',
-      );
+      expect(section).toContain(DOCS_URL);
       expect(section).toContain(
         'https://docs.couchbase.com/server/current/n1ql/n1ql-language-reference/index.html',
       );
-      expect(section).toContain(
-        'https://github.com/mminichino/couchbase-traces/tree/main/docs',
-      );
+      expect(section).toContain(DOCS_URL);
     });
 
     it('strengthens the validate-every-tile rule under common mistakes', () => {

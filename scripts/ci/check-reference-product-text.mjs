@@ -57,6 +57,14 @@ const SKIP_PREFIXES = [
 
 const SKIP_EXACT = new Set();
 
+// Generated content frozen into a docs version snapshot. The API pages carry a
+// compressed spec blob that matches by chance, and the release notes page is the
+// root CHANGELOG.md, which has its own allowlist entry. Neither is hand-written.
+const SKIP_PATTERNS = [
+  /^docs\/versioned_docs\/[^/]+\/api\//,
+  /^docs\/versioned_docs\/[^/]+\/reference\/release-notes\.md$/,
+];
+
 const BINARY_EXT = new Set([
   '.png',
   '.jpg',
@@ -86,6 +94,7 @@ function isExcludedPath(rel) {
     return true;
   }
   if (SKIP_PREFIXES.some(prefix => normalized.startsWith(prefix))) return true;
+  if (SKIP_PATTERNS.some(re => re.test(normalized))) return true;
   if (BINARY_EXT.has(path.extname(normalized).toLowerCase())) return true;
   return false;
 }
