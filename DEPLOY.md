@@ -91,6 +91,7 @@ On a fresh self-managed cluster where setup should also create the `otel` and
 When you run more than one API replica (`app.replicaCount` above `1`), read
 [File uploads with more than one API replica](#file-uploads-with-more-than-one-api-replica).
 Upgrading an existing installation? See
+[Upgrading from v1.2.x](#upgrading-from-v12x) or
 [Upgrading from v1.1.x](#upgrading-from-v11x).
 
 ## Bring Your Own Couchbase
@@ -359,6 +360,73 @@ collection, and each replica reads that counter at most every
 `CBT_RBAC_EPOCH_POLL_MS` (default 1000, range 100 to 60000). A revoked privilege
 therefore applies on every replica within the poll interval plus one read. If
 the counter cannot be read or bumped, the replica falls back to the cache TTL.
+
+## Upgrading from v1.2.x
+
+The first start of v1.3.0 moves the `cbt_meta` schema version from 7 to 8. The
+step only adds the `upload_chunks` collection; it rewrites no documents.
+
+Before you upgrade:
+
+1. **Back up the `cbt_meta` bucket.** A v1.2.x API refuses to start against a
+   newer schema version, so rolling the image back needs the backup restored.
+2. **Make sure something creates the new collection and indexes.** v1.3.0 needs
+   the `upload_chunks` collection and the audit log indexes
+   `ix_audit_team_ts_id` and `ix_audit_ts_id`. Until they exist the API logs
+   `Metadata keyspace not ready`, retries, and does not run the migration. Use
+   one of:
+
+   - Helm: `--set setup.enabled=true`. The setup job runs as a `pre-upgrade`
+     hook and creates them before the new pods start.
+   - Any deployment: `CBT_METADATA_AUTO_PROVISION=true` (Helm
+     `metadata.autoProvision=true`). The API credential needs `scope_admin` and
+     `query_manage_index` on the bucket.
+   - Docker Compose: the `couchbase-init` service creates them; run it again
+     (`docker compose up couchbase-init`).
+
+   Both `setup.enabled` and `metadata.autoProvision` default to `false`.
+
+3. **Do not use `helm upgrade --reuse-values`.** It keeps the old chart's values
+   and skips the one this release adds
+   (`reporter.securityContext.seccompProfile`). Export your values and pass them
+   as a file. If you pin image tags, set them to `1.3.0`.
+
+Upgrade with Helm:
+
+```bash
+helm get values couchbase-traces -n couchbase-traces > values-current.yaml
+helm repo update couchbase-traces
+helm upgrade couchbase-traces couchbase-traces/couchbase-traces \
+  --version 1.3.0 --namespace couchbase-traces \
+  -f values-current.yaml --set setup.enabled=true
+```
+
+Then check that the API logs `Metadata store ready` and that
+`curl <host>/api/health` reports `"version": "1.3.0"`. Moving from 7 to 8 logs
+no migration line of its own. After that you can drop the old audit indexes
+`ix_audit_team_ts` and `ix_audit_ts`; nothing reads them.
+
+What changes for clients:
+
+- **Query column types are SQL++ types.** Results from the query API, external
+  API v2, MCP tools and the CLI describe each column with `type` (`number`,
+  `string`, `object`, `array`), an optional `hint` (`integer`, `unsigned`,
+  `float`, `datetime`, `map`, `category`) and `items`. The old `UInt64`,
+  `Float64`, `Nullable(...)` and `LowCardinality(...)` strings are gone. Update
+  any client that parses `type`.
+- **Audit log paging uses a cursor.** `GET /security/audit-logs` takes `cursor`
+  and returns `nextCursor` while `hasMore`; `offset` is removed.
+- **Uploads stage in Couchbase.** With more than one API replica no shared
+  volume or sticky routing is needed. Set `CBT_UPLOAD_STAGING=local` to keep the
+  old disk staging. See
+  [File uploads with more than one API replica](#file-uploads-with-more-than-one-api-replica).
+- **The reporter pod defaults to `seccompProfile: RuntimeDefault`.** If the PDF
+  renderer fails because the runtime profile blocks Chromium's sandbox, use the
+  profile in `packages/reporter/security/seccomp.json` as described in
+  `charts/couchbase-traces/values.yaml`.
+
+Pipelines that write straight into your data buckets, for example a Kafka
+connector, are not affected.
 
 ## Upgrading from v1.1.x
 
