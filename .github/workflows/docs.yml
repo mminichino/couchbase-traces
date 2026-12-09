@@ -2,20 +2,22 @@ name: Docs
 on:
   push:
     branches: [main]
-    paths: &paths
+    paths:
       - 'docs/**'
       - 'packages/api/openapi.json'
       - 'CHANGELOG.md'
       - 'branding/**'
       - '.github/workflows/docs.yml'
+  # No path filter on pull requests: this check is required on main, and a
+  # required check that never runs would block every PR that skips docs.
   pull_request:
     branches: [main]
-    paths: *paths
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
+    name: Docs build
     timeout-minutes: 10
     runs-on: ubuntu-24.04
     permissions:
