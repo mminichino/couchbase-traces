@@ -10,12 +10,12 @@ telemetry and for app metadata, and local mode was removed in Phase 10 (see
 Run `yarn install` once from the repo root first. It installs dependencies and
 the git hooks.
 
-| Goal                                 | Command                                                              |
-| ------------------------------------ | -------------------------------------------------------------------- |
-| Full dev stack with Couchbase        | `make dev` ([docs/development.md](docs/development.md))              |
-| Published images with Docker Compose | `docker compose up -d` ([DEPLOY.md](DEPLOY.md))                      |
-| Single container (local build)       | `make build-all-in-one`, then run it as below                        |
-| Frontend hot reload (no Docker)      | `yarn app:dev:local`; features that call the API need `make dev` too |
+| Goal                                 | Command                                                                           |
+| ------------------------------------ | --------------------------------------------------------------------------------- |
+| Full dev stack with Couchbase        | `make dev` ([development.md](docs/development.md))                                |
+| Published images with Docker Compose | `docker compose up -d` ([deployment overview](./docs/content/deploy/overview.md)) |
+| Single container (local build)       | `make build-all-in-one`, then run it as below                                     |
+| Frontend hot reload (no Docker)      | `yarn app:dev:local`; features that call the API need `make dev` too              |
 
 ## All-in-one (local build)
 
@@ -42,5 +42,6 @@ Send telemetry with the team ingestion API key (`Authorization: <key>`).
 
 ## Production
 
-See [DEPLOY.md](DEPLOY.md), [docs/self-managed.md](docs/self-managed.md), and
-[docs/capella.md](docs/capella.md).
+See [deployment overview](./docs/content/deploy/overview.md),
+[self-managed Couchbase](./docs/content/deploy/couchbase-self-managed.md), and
+[Capella](./docs/content/deploy/couchbase-capella.md).

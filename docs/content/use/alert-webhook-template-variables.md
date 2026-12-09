@@ -1,3 +1,8 @@
+---
+title: "Alert webhook template variables"
+description: "Template variables, request signing, and examples for alert webhook bodies."
+sidebar_position: 2
+---
 # Alert webhook template variables
 
 **Generic** and **incident.io** webhook bodies are Handlebars templates. These

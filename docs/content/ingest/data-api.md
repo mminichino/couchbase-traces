@@ -1,3 +1,8 @@
+---
+title: "Data API"
+description: "Document and bulk API compatible with Beats, Fluent Bit, Vector, and Logstash."
+sidebar_position: 2
+---
 # Data API
 
 Couchbase Traces provides a wire-compatible HTTP and NDJSON Document & Bulk Data API so standard log shippers, ETL jobs, and scripts can index, read, update, count, and delete documents directly in team sources governed by RBAC, row-level security, and field-level security.

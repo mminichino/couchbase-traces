@@ -1,3 +1,8 @@
+---
+title: "Reporting and data export"
+description: "Export search and dashboard data as CSV, NDJSON, ZIP, PDF, or PNG."
+sidebar_position: 1
+---
 # Reporting & Data Export
 
 Couchbase Traces provides server-side data and visual export for searches, dashboard tiles, and whole dashboards in **CSV**, **NDJSON**, **ZIP**, **PDF**, and **PNG** formats, backed by an RBAC-enforced report job framework and an isolated headless Chromium reporting worker.

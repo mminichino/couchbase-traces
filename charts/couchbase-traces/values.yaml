@@ -200,7 +200,7 @@ reporter:
     # runtime default profile blocks that, copy
     # packages/reporter/security/seccomp.json to each node's kubelet seccomp
     # directory and set `type: Localhost` plus
-    # `localhostProfile: couchbase-traces/reporter.json`. See DEPLOY.md.
+    # `localhostProfile: couchbase-traces/reporter.json`. See docs/content/deploy/environment-variables.md.
     seccompProfile:
       type: RuntimeDefault
   resources: {}

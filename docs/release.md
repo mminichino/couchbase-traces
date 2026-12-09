@@ -31,7 +31,7 @@ version such as `1.1.0-rc.1` gets only its exact image tag.
 written: the root and package `package.json` files (except `cbt-eval`),
 `charts/couchbase-traces/Chart.yaml` (`version` and `appVersion`),
 `CODE_VERSION` and `IMAGE_VERSION` in `.env` and `.env.example`, and the image
-and Helm chart versions in `DEPLOY.md`, `LOCAL.md`, and `docs/development.md`.
+and Helm chart versions in the deployment pages under `docs/content/deploy/`, `LOCAL.md`, and `docs/development.md`.
 The list is in `scripts/release/version-locations.mjs`; add a location there,
 not by hand.
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Fails when code reads a CBT_* environment variable that DEPLOY.md does not
-// document. Test files, build output and node_modules are ignored. A variable
-// that is internal (test harness, dev slot plumbing) goes in INTERNAL below
-// with a reason, not in DEPLOY.md.
+// Fails when code reads a CBT_* environment variable that the deployment guide
+// (docs/content/deploy/) does not document. Test files, build output and
+// node_modules are ignored. A variable that is internal (test harness, dev slot plumbing) goes in INTERNAL below
+// with a reason, not in the guide.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -92,7 +92,13 @@ for (const entry of SCAN_DIRS) {
   }
 }
 
-const docs = readFileSync(join(root, 'DEPLOY.md'), 'utf8');
+// Variables are spread over several deployment pages (connection settings live
+// next to the Couchbase setup, the reference table has the rest).
+const deployDir = join(root, 'docs', 'content', 'deploy');
+const docs = readdirSync(deployDir)
+  .filter(name => name.endsWith('.md'))
+  .map(name => readFileSync(join(deployDir, name), 'utf8'))
+  .join('\n');
 const missing = [...used.keys()]
   .filter(v => !NOT_ENV.has(v))
   .filter(v => ![...INTERNAL.keys()].some(re => re.test(v)))
@@ -100,7 +106,7 @@ const missing = [...used.keys()]
   .sort();
 
 if (missing.length > 0) {
-  console.error(`check-env-docs: ${missing.length} variable(s) read by code but missing from DEPLOY.md:`);
+  console.error(`check-env-docs: ${missing.length} variable(s) read by code but missing from docs/content/deploy/:`);
   for (const v of missing) console.error(`  ${v}  (first seen in ${used.get(v)})`);
   process.exit(1);
 }

@@ -1,4 +1,10 @@
-Generated from packages/ingest/src/model; do not edit.
+---
+title: Indexes
+description: SQL++ index definitions and Search index definitions for every telemetry collection.
+sidebar_position: 2
+---
+
+<!-- Generated from packages/ingest/src/model; do not edit. -->
 
 # Indexes
 

@@ -1,3 +1,8 @@
+---
+title: "Capella"
+description: "Run Couchbase Traces against a Couchbase Capella cluster on Server 8.x."
+sidebar_position: 7
+---
 # Capella
 
 Run Couchbase Traces against a **Capella** cluster on Couchbase Server 8.x
@@ -20,7 +25,7 @@ instead of a self-managed cluster.
 
    The setup credential (`CBT_COUCHBASE_ADMIN_USER`) needs rights to create
    collections and indexes in both buckets. Application-level user roles, teams,
-   and audit logs are stored in `cbt_meta` (see [rbac.md](rbac.md)).
+   and audit logs are stored in `cbt_meta` (see [rbac.md](../administer/rbac.md)).
 
 4. Allow the deployment host's IP in Capella networking.
 5. Copy the connection string (`couchbases://…`).
@@ -55,7 +60,7 @@ Setup creates collections and indexes in both buckets and logs the roles from
 step 3. On Kubernetes, install the `couchbase-traces` Helm chart with
 `couchbase.connectionString` set to the Capella `couchbases://` endpoint and
 `setup.enabled=true` (leaving `setup.createBucket` and `setup.createUsers`
-`false`); see [DEPLOY.md](../DEPLOY.md#kubernetes-helm-chart).
+`false`); see [Kubernetes (Helm chart)](./kubernetes-helm.md).
 
 ## Known limits
 
@@ -65,7 +70,7 @@ step 3. On Kubernetes, install the `couchbase-traces` Helm chart with
   skipped with a notice; ask Couchbase support to change
   `queryCompletedThreshold` and `queryCompletedLimit` if you need fast queries
   in `system:completed_requests` (see
-  [DEPLOY.md](../DEPLOY.md#completed-requests-log-settings) for the memory
+  [bring your own Couchbase](./bring-your-own-couchbase.md#completed-requests-log-settings) for the memory
   cost).
 
 - Search index replica counts may differ from self-managed defaults; adjust them
@@ -75,6 +80,6 @@ step 3. On Kubernetes, install the `couchbase-traces` Helm chart with
 - Capella billing and quotas apply to index builds and search backfill during
   the first ingest.
 
-See [development.md](development.md) for local development,
-[self-managed.md](self-managed.md) for self-managed clusters, and
-[DEPLOY.md](../DEPLOY.md) for every setting.
+See [development guide](https://github.com/mminichino/couchbase-traces/blob/main/docs/development.md) for local development,
+[self-managed Couchbase](./couchbase-self-managed.md) for self-managed clusters, and
+[environment variables](./environment-variables.md) for every setting.

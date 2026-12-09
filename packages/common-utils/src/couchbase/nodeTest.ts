@@ -107,7 +107,7 @@ export async function testConnection(
 }
 
 export const NO_INDEX_MESSAGE =
-  'No index can serve this collection yet; create the indexes from docs/indexes.md.';
+  'No index can serve this collection yet; create the indexes from docs/content/reference/indexes.md.';
 
 function isIndexUnavailable(err: CouchbaseQueryError): boolean {
   return (

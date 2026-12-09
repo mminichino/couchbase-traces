@@ -115,9 +115,9 @@ describe('version locations', () => {
         'env:IMAGE_VERSION',
         'env:IMAGE_VERSION_SUB_TAG',
         'env:IMAGE_NIGHTLY_TAG',
-        'doc:DEPLOY.md:helm',
-        'doc:DEPLOY.md:app',
-        'doc:DEPLOY.md:all-in-one',
+        'doc:deploy:helm',
+        'doc:deploy:app',
+        'doc:deploy:all-in-one',
         'doc:LOCAL.md:all-in-one',
         'doc:development.md:all-in-one',
       ],
@@ -144,9 +144,12 @@ describe('set-version', () => {
       JSON.parse(read('packages/cli/package.json')).version,
       '1.0.0',
     );
-    assert.match(read('DEPLOY.md'), /couchbase-traces:1 *$/m);
     assert.match(
-      read('DEPLOY.md'),
+      read('docs/content/deploy/bring-your-own-couchbase.md'),
+      /couchbase-traces:1 *$/m,
+    );
+    assert.match(
+      read('docs/content/deploy/kubernetes-helm.md'),
       /couchbase-traces\/couchbase-traces --version 1\.0\.0/,
     );
     const chartYaml = read('charts/couchbase-traces/Chart.yaml');

@@ -1,3 +1,8 @@
+---
+title: "Role-based access control"
+description: "Built-in and custom roles, row-level and field-level security, and the audit log."
+sidebar_position: 1
+---
 # Role-based access control and security administration
 
 Couchbase Traces enforces role-based access control (RBAC) across every API

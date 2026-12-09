@@ -12,15 +12,18 @@ metrics, sessions, alerts, and Kubernetes views on Couchbase SQL++, plus
 enterprise access control and data workflows:
 
 - **Multi-team & granular RBAC** with row-level (RLS) and field-level (FLS)
-  security ([docs/rbac.md](docs/rbac.md), [docs/security.md](docs/security.md))
+  security ([role-based access control](./docs/content/administer/rbac.md),
+  [security.md](./docs/content/administer/security.md))
 - **Enterprise Single Sign-On** via OpenID Connect and SAML 2.0 with JIT
-  provisioning and IdP group-to-team mapping ([docs/sso.md](docs/sso.md))
-- **Document & Bulk Data API** (`/api/v2/data/*`) compatible with Beats,
-  Fluent Bit, Vector, and Logstash ([docs/data-api.md](docs/data-api.md))
+  provisioning and IdP group-to-team mapping
+  ([single sign-on guide](./docs/content/administer/sso/overview.md))
+- **Document & Bulk Data API** (`/api/v2/data/*`) compatible with Beats, Fluent
+  Bit, Vector, and Logstash ([data-api.md](./docs/content/ingest/data-api.md))
 - **Browser file upload** for CSV, NDJSON, and unstructured log files
-  ([docs/upload.md](docs/upload.md))
+  ([file-upload.md](./docs/content/ingest/file-upload.md))
 - **Data & visual reporting** exporting CSV, NDJSON, multi-tile ZIP, and
-  headless-Chromium dashboard PDF/PNG ([docs/reporting.md](docs/reporting.md))
+  headless-Chromium dashboard PDF/PNG
+  ([reporting.md](./docs/content/use/reporting.md))
 
 PromQL and the careers page are not part of the product. The sign-offs are
 recorded in [docs/history/parity.md](docs/history/parity.md).
@@ -46,7 +49,8 @@ recorded in [docs/history/parity.md](docs/history/parity.md).
 
 Releases are tagged `X.Y.Z`, `X.Y`, `X`, and `latest`. The all-in-one image
 bundles Couchbase Server Enterprise and is not published; build it locally with
-`make build-all-in-one`. See [DEPLOY.md](DEPLOY.md).
+`make build-all-in-one`. See
+[deployment overview](./docs/content/deploy/overview.md).
 
 ## Coming from another observability stack
 
@@ -60,10 +64,11 @@ Couchbase Traces is not a drop-in replacement for an existing deployment:
 
 ## Deploy
 
-- [DEPLOY.md](DEPLOY.md): Helm chart, images, Docker Compose, and configuration
+- [deployment overview](./docs/content/deploy/overview.md): Helm chart, images,
+  Docker Compose, and configuration
 - [Helm chart (`charts/couchbase-traces`)](charts/couchbase-traces/README.md)
-- [Self-managed Couchbase](docs/self-managed.md)
-- [Capella](docs/capella.md)
+- [Self-managed Couchbase](./docs/content/deploy/couchbase-self-managed.md)
+- [Capella](./docs/content/deploy/couchbase-capella.md)
 
 ## Development
 
@@ -79,9 +84,9 @@ make ci-unit
 make e2e              # Playwright full stack on Couchbase
 ```
 
-Full setup, sample data, and tests: [docs/development.md](docs/development.md).
-Releases: [docs/release.md](docs/release.md). Open and proposed work:
-[docs/backlog.md](docs/backlog.md). Contribution workflow:
+Full setup, sample data, and tests: [development.md](docs/development.md).
+Releases: [release.md](docs/release.md). Open and proposed work:
+[backlog.md](docs/backlog.md). Contribution workflow:
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License

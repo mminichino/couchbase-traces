@@ -20,6 +20,9 @@ export default [
   },
   {
     files: ['**/*.{ts,tsx}'],
+    // Pinned because a commit that stages files from several packages makes the
+    // parser find more than one candidate tsconfig root.
+    languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } },
     plugins: { 'simple-import-sort': simpleImportSort },
     rules: {
       'simple-import-sort/imports': 'error',

@@ -1,3 +1,8 @@
+---
+title: "Single sign-on overview"
+description: "Choose between OIDC and SAML 2.0 and follow identity provider recipes."
+sidebar_position: 1
+---
 # Single Sign-On (SSO) Guide
 
 Couchbase Traces supports enterprise Single Sign-On across both **OpenID Connect
@@ -5,9 +10,9 @@ Couchbase Traces supports enterprise Single Sign-On across both **OpenID Connect
 multi-provider support on the login screen, and automatic IdP group-to-team
 membership reconciliation.
 
-- **OpenID Connect guide**: [`docs/sso-oidc.md`](./sso-oidc.md) (PKCE `S256`, `client_secret_basic`, `client_secret_post`, `private_key_jwt`, JWKS rotation)
-- **SAML 2.0 guide**: [`docs/sso-saml.md`](./sso-saml.md) (SP metadata XML, IdP metadata URL/XML import, signed `AuthnRequest`, encrypted assertions, dual-cert rollover, SLO)
-- **RBAC & Security model**: [`docs/rbac.md`](./rbac.md) and [`docs/security.md`](./security.md)
+- **OpenID Connect guide**: [`docs/sso-oidc.md`](./oidc.md) (PKCE `S256`, `client_secret_basic`, `client_secret_post`, `private_key_jwt`, JWKS rotation)
+- **SAML 2.0 guide**: [`docs/sso-saml.md`](./saml.md) (SP metadata XML, IdP metadata URL/XML import, signed `AuthnRequest`, encrypted assertions, dual-cert rollover, SLO)
+- **RBAC & Security model**: [`docs/rbac.md`](../rbac.md) and [`docs/security.md`](../security.md)
 
 ---
 

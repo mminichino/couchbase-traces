@@ -1,3 +1,8 @@
+---
+title: "Security architecture and threat model"
+description: "Trust boundaries, STRIDE analysis, and the production hardening checklist."
+sidebar_position: 3
+---
 # Couchbase Traces Security Architecture & Threat Model
 
 This document describes the Couchbase Traces security model, trust boundaries,
@@ -8,9 +13,9 @@ deployment hardening checklist.
 For day-to-day administration, see:
 
 - [Role-based access control (`docs/rbac.md`)](./rbac.md)
-- [Single sign-on overview (`docs/sso.md`)](./sso.md) — [OIDC (`docs/sso-oidc.md`)](./sso-oidc.md) and [SAML 2.0 (`docs/sso-saml.md`)](./sso-saml.md)
-- [Data API (`docs/data-api.md`)](./data-api.md)
-- [Reporting & PDF/PNG export (`docs/reporting.md`)](./reporting.md)
+- [Single sign-on overview (`docs/sso.md`)](./sso/overview.md) — [OIDC (`docs/sso-oidc.md`)](./sso/oidc.md) and [SAML 2.0 (`docs/sso-saml.md`)](./sso/saml.md)
+- [Data API (`docs/data-api.md`)](../ingest/data-api.md)
+- [Reporting & PDF/PNG export (`docs/reporting.md`)](../use/reporting.md)
 
 ---
 

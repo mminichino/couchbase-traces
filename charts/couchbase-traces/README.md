@@ -61,7 +61,7 @@ helm upgrade --install couchbase-traces couchbase-traces/couchbase-traces \
 #### Couchbase Capella (8.x)
 
 Pre-create the `otel` and `cbt_meta` Magma buckets and database credentials in
-Capella (see [`docs/capella.md`](../../docs/capella.md)), then run setup with
+Capella (see [`docs/capella.md`](../../docs/content/deploy/couchbase-capella.md)), then run setup with
 `createBucket=false` and `createUsers=false` to create collections and indexes:
 
 ```bash
@@ -82,7 +82,7 @@ from v1.1.x (the first v1.2.1 start re-encrypts existing secrets). Production
 pods refuse to start without it. For evaluation only,
 `--set app.allowPlaintextSecrets=true` (`CBT_ALLOW_PLAINTEXT_SECRETS`) starts
 without a key and leaves those secrets unencrypted. See
-[DEPLOY.md](../../DEPLOY.md#upgrading-from-v11x) for the upgrade steps.
+[upgrade notes](../../docs/content/deploy/upgrading.md#upgrading-from-v11x) for the upgrade steps.
 
 ## File uploads with more than one API replica
 

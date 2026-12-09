@@ -96,5 +96,5 @@ memory; the smoke script runs it with 8 GB (set `SMOKE_MEMORY` to change that).
 
 ## Further reading
 
-- [Capella](capella.md)
-- [Self-managed Couchbase](self-managed.md)
+- [Capella](./content/deploy/couchbase-capella.md)
+- [Self-managed Couchbase](./content/deploy/couchbase-self-managed.md)

@@ -204,7 +204,7 @@ describe('buildWebhookTemplateVariables', () => {
       );
 
     expect(render('{"tags": "{{tags}}"}').tags).toBe('team-payments,say "hi"');
-    // The array form published in docs/alert-webhook-template-variables.md.
+    // The array form published in docs/content/use/alert-webhook-template-variables.md.
     expect(
       render(
         '{"tags": [{{#each tags}}"{{this}}"{{#unless @last}}, {{/unless}}{{/each}}]}',
@@ -224,7 +224,7 @@ describe('buildWebhookTemplateVariables', () => {
   });
 });
 
-// The guard published in docs/alert-webhook-template-variables.md is the only
+// The guard published in docs/content/use/alert-webhook-template-variables.md is the only
 // way a receiver can put an optional number in an unquoted JSON slot, so a
 // change to the helper set that breaks it would break every template using it.
 describe('the documented guard for an optional numeric variable', () => {

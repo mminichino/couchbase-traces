@@ -1,3 +1,11 @@
+---
+title: SQL++ functions
+description: The SQL++ that each chart and query function compiles to.
+sidebar_position: 3
+---
+
+<!-- Generated from MAPPINGS in packages/common-utils/src/couchbase/functions.ts; do not edit. -->
+
 # SQL++ function mapping
 
 Generated from `MAPPINGS` in `packages/common-utils/src/couchbase/functions.ts`.

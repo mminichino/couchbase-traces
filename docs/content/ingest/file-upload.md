@@ -1,3 +1,8 @@
+---
+title: "File upload"
+description: "Import CSV, NDJSON, and unstructured log files from the browser."
+sidebar_position: 3
+---
 # File upload
 
 Couchbase Traces lets authorized users upload structured and semi-structured
@@ -60,7 +65,7 @@ Uploads are validated by inspecting file content, not file extension alone:
   chunk at the same offset gets `409 OFFSET_MISMATCH`. With
   `CBT_UPLOAD_STAGING=local`, chunks stay on the local disk of one replica in
   `CBT_UPLOAD_TEMP_DIR`; use shared storage, sticky routing, or one replica. See
-  [DEPLOY.md](../DEPLOY.md#file-uploads-with-more-than-one-api-replica).
+  [running multiple API replicas](../deploy/multiple-replicas.md#file-uploads-with-more-than-one-api-replica).
 
 ## Analysis, preview, and overrides
 

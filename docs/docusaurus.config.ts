@@ -27,6 +27,8 @@ const config: Config = {
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
   markdown: {
+    // .md is CommonMark (the existing guides use braces and angle brackets freely); only .mdx is MDX.
+    format: 'detect',
     mermaid: true,
     hooks: { onBrokenMarkdownLinks: 'throw' },
   },

@@ -1,4 +1,10 @@
-Generated from packages/ingest/src/model; do not edit.
+---
+title: Data model
+description: Fields, document keys, TTLs, and Couchbase roles for every telemetry collection.
+sidebar_position: 1
+---
+
+<!-- Generated from packages/ingest/src/model; do not edit. -->
 
 # Data model
 

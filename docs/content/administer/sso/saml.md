@@ -1,6 +1,11 @@
+---
+title: "SAML 2.0"
+description: "Configure SAML 2.0 single sign-on and roll over the service provider certificate."
+sidebar_position: 3
+---
 # Single Sign-On (SAML 2.0) Administration Guide
 
-Couchbase Traces supports enterprise **SAML 2.0 Service Provider (SP)** authentication alongside OpenID Connect ([`docs/sso-oidc.md`](./sso-oidc.md)) and local password accounts.
+Couchbase Traces supports enterprise **SAML 2.0 Service Provider (SP)** authentication alongside OpenID Connect ([`docs/sso-oidc.md`](./oidc.md)) and local password accounts.
 
 ## Features
 

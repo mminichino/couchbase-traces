@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the reporter image under the restricted container profile that
-# DEPLOY.md recommends, waits for /ready, then renders a PDF in the same
+# the deployment guide recommends, waits for /ready, then renders a PDF in the same
 # container. Fails if Chromium cannot start its own sandbox under the profile.
 #
 #   scripts/ci/check-reporter-sandbox.sh [<image>]
