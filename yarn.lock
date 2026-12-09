@@ -2713,6 +2713,7 @@ __metadata:
     rimraf: "npm:^4.4.1"
     sass: "npm:^1.54.8"
     serve: "npm:^14.0.0"
+    sharp: "npm:^0.35.5"
     sql-formatter: "npm:^15.7.2"
     sqlstring: "npm:^2.3.3"
     storybook: "npm:^10.6.2"

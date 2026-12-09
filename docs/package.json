@@ -18,7 +18,8 @@
     "clear": "docusaurus clear",
     "typecheck": "tsc --noEmit",
     "test": "node --test scripts/__tests__/*.test.mjs",
-    "ci": "yarn typecheck && yarn test && yarn build"
+    "check-screenshots": "node scripts/check-screenshots.mjs",
+    "ci": "yarn typecheck && yarn test && yarn check-screenshots && yarn build"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",

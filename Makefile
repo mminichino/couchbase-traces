@@ -415,6 +415,14 @@ docs-dev: docs-install
 docs-build: docs-install
 	cd docs && yarn ci
 
+# Regenerates the screenshots in docs/static/img/screenshots against the e2e
+# stack (Couchbase in Docker, seeded data, pinned clock). Needs Docker with 6 GB
+# or more. AREA limits the run to one area, e.g. `make docs-screenshots AREA=search`.
+# Review the image diff in the PR: nothing here masks data you add to the seeds.
+.PHONY: docs-screenshots
+docs-screenshots:
+	./scripts/test-e2e.sh --config tests/docs-screenshots/playwright.docs.config.ts $(if $(AREA),--grep "$(AREA)/") $(ARGS)
+
 # Cuts (X.Y.0) or re-syncs (X.Y.Z, Z > 0) the docs site version for a release.
 # Run on the release branch after `make version`.
 .PHONY: docs-version

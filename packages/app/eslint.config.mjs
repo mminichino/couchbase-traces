@@ -292,7 +292,7 @@ export default [
     },
   },
   {
-    files: ['tests/e2e/**/*.{ts,js}'],
+    files: ['tests/e2e/**/*.{ts,js}', 'tests/docs-screenshots/**/*.ts'],
     ...playwrightPlugin.configs['flat/recommended'],
     rules: {
       ...playwrightPlugin.configs['flat/recommended'].rules,
