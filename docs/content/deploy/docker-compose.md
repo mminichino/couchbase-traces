@@ -1,11 +1,13 @@
 ---
-title: "Docker Compose"
-description: "Run the stack with Docker Compose or the single-container all-in-one image."
+title: 'Docker Compose'
+description:
+  'Run the stack with Docker Compose or the single-container all-in-one image.'
 sidebar_position: 4
 ---
+
 # Docker Compose
 
-## All-in-one Docker Compose Stack
+## All-in-one Docker Compose stack
 
 The easiest way to get started from scratch is the product Docker Compose stack
 (Couchbase, ingest, OpenTelemetry collector, API, and UI). The repository does
@@ -28,8 +30,10 @@ To get started, clone this repository and run the following command:
 docker compose up -d
 ```
 
-This will start the Couchbase Traces stack and open a port for the UI, API, and
-OTel collector.
+This starts the Couchbase Traces stack and publishes ports for the UI, the API
+and the OpenTelemetry collector. The
+[quick start](../getting-started/quick-start.md) walks through the first sign-in
+and sending data.
 
 When deploying into production, you'll want to disable any extra ports outside
 of the otel collector and api container. Beware that exposing any port in Docker
@@ -59,8 +63,8 @@ key that appeared in a repository. Compose also forwards
 
 ## Single-container all-in-one (local build)
 
-For demos or air-gapped trials, build the all-in-one image locally (bundles
-Couchbase Server Enterprise — not redistributed without Couchbase approval):
+For demos or air-gapped trials, build the all-in-one image locally. It bundles
+Couchbase Server Enterprise, which is not redistributed:
 
 ```bash
 make build-all-in-one
@@ -71,4 +75,5 @@ docker run --memory=4g -p 8080:8080 -p 4318:4318 \
 Register a user at first visit; the entrypoint generates Couchbase and ingest
 secrets under `/data/cbt/secrets.env`. It does not generate `CBT_MASTER_KEY`:
 add `-e CBT_MASTER_KEY=$(openssl rand -hex 32)` to the `docker run` command and
-reuse the same value on later runs (see [Secrets at rest](./bring-your-own-couchbase.md#secrets-at-rest)).
+reuse the same value on later runs (see
+[secrets at rest](./bring-your-own-couchbase.md#secrets-at-rest)).

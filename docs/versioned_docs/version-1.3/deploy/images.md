@@ -1,8 +1,9 @@
 ---
-title: "Container images"
-description: "Published image names, tags, and labels."
+title: 'Container images'
+description: 'Published image names, tags, and labels.'
 sidebar_position: 2
 ---
+
 # Container image names
 
 Releases publish four images to `ghcr.io/mminichino`. Each release is tagged
@@ -11,13 +12,13 @@ such as `1.1.0-rc.1` gets only its exact tag. `docker-compose.yml` pulls
 `${IMAGE_VERSION}` (the major tag, `IMAGE_VERSION=1` in `.env.example`), so it
 follows patch and minor releases.
 
-| Image                       | Name                                                 | Published |
-| --------------------------- | ---------------------------------------------------- | --------- |
-| Couchbase Traces (UI + API) | `ghcr.io/mminichino/couchbase-traces`                | Yes       |
-| Ingest                      | `ghcr.io/mminichino/couchbase-traces-ingest`         | Yes       |
-| PDF/PNG Reporter            | `ghcr.io/mminichino/couchbase-traces-reporter`       | Yes       |
-| OpenTelemetry collector     | `ghcr.io/mminichino/couchbase-traces-otel-collector` | Yes       |
-| All-in-one (with auth)      | `ghcr.io/mminichino/couchbase-traces-all-in-one`     | No        |
+| Image                         | Name                                                 | Published |
+| ----------------------------- | ---------------------------------------------------- | --------- |
+| Couchbase Traces (UI and API) | `ghcr.io/mminichino/couchbase-traces`                | Yes       |
+| Ingest                        | `ghcr.io/mminichino/couchbase-traces-ingest`         | Yes       |
+| PDF and PNG reporter          | `ghcr.io/mminichino/couchbase-traces-reporter`       | Yes       |
+| OpenTelemetry collector       | `ghcr.io/mminichino/couchbase-traces-otel-collector` | Yes       |
+| All-in-one (with auth)        | `ghcr.io/mminichino/couchbase-traces-all-in-one`     | No        |
 
 The all-in-one image bundles Couchbase Server Enterprise, which is not
 redistributed, so it is built locally only. Every image carries

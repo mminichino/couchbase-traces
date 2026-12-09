@@ -21,12 +21,15 @@ const section = (label: string, dirName: string) => ({
 const sidebars: SidebarsConfig = {
   docs: [
     'intro',
+    section('Get started', 'getting-started'),
+    'architecture',
     section('Deploy', 'deploy'),
     section('Ingest data', 'ingest'),
     section('Use Couchbase Traces', 'use'),
     section('Administer', 'administer'),
     section('Integrations', 'integrations'),
     section('Reference', 'reference'),
+    'troubleshooting',
     {
       type: 'category',
       label: 'API reference',

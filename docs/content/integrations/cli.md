@@ -1,28 +1,43 @@
 ---
-title: "Command-line interface"
-description: "The cbt terminal UI and CLI."
+title: 'Command-line interface'
+description:
+  'Install the cbt binary to search, tail, chart, and query logs, traces, and
+  metrics from the terminal.'
 sidebar_position: 2
 ---
-# @couchbase-traces/cli
 
+# Command-line interface
 
-Terminal UI and CLI for [Couchbase Traces](https://github.com/mminichino/couchbase-traces) —
-search, tail, chart, and query your logs, traces, and metrics without leaving
-the terminal.
+Terminal UI and CLI for
+[Couchbase Traces](https://github.com/mminichino/couchbase-traces) — search,
+tail, chart, and query your logs, traces, and metrics without leaving the
+terminal.
 
-The CLI talks to your Couchbase Traces instance (Cloud or self-hosted) and runs the exact
-same query pipeline as the web app, so results always match what you see in the
-browser.
+The CLI talks to your Couchbase Traces instance and runs the exact same query
+pipeline as the web app, so results always match what you see in the browser.
 
 ## Install
 
+Download the `cbt` binary for your platform from the
+[latest GitHub release](https://github.com/mminichino/couchbase-traces/releases/latest).
+Each release attaches three binaries and no installer:
+
+| Platform             | Release asset      |
+| -------------------- | ------------------ |
+| Linux x64            | `cbt-linux-x64`    |
+| macOS, Apple silicon | `cbt-darwin-arm64` |
+| macOS, Intel         | `cbt-darwin-x64`   |
+
+For example, on Apple silicon:
+
 ```bash
-npm install -g @couchbase-traces/cli    # installs the `cbt` binary
-# or run without installing:
-npx @couchbase-traces/cli --help
+curl -fsSL -o cbt https://github.com/mminichino/couchbase-traces/releases/latest/download/cbt-darwin-arm64
+chmod +x cbt
+sudo mv cbt /usr/local/bin/cbt
+cbt --version
 ```
 
-Requires Node.js >= 22.16.
+The binaries bundle their runtime, so Node.js is not required.
 
 ## Quickstart
 
@@ -52,8 +67,8 @@ cbt query --connection-id "$CONN" --sql 'SELECT COUNT(*) AS n FROM `otel`.`defau
   Traces API, as NDJSON, JSON, CSV, or TSV
 - **Log pattern mining** — cluster query results into Drain log patterns to
   summarize large result sets
-- **Alerts & dashboards** — browse alerts (with trigger history) and dashboards
-  from the TUI
+- **Alerts and dashboards** — browse alerts (with trigger history) and
+  dashboards from the TUI
 - **Multi-team support** — kubectx-style team switching for users in multiple
   teams
 - **Agent-friendly** — `--json` output on discovery commands, NDJSON streaming,
@@ -69,16 +84,16 @@ cbt chart --sql <query> -s <source> # Ad-hoc chart from raw SQL
 cbt query --connection-id <id> --sql <query>  # Raw SQL to stdout
 cbt sources                         # List data sources and their field mappings
 cbt connections                     # List Couchbase connections
-cbt dashboards                      # List dashboards with tile summaries
+cbt dashboards [list|export|create|import]  # List, export, create, or import dashboards
+cbt saved-searches [list|create]    # List or create saved searches
 cbt auth login|status|logout        # Manage authentication
 cbt team list|current|use <team>    # Switch between teams
 cbt mcp install                     # Add the MCP server to your AI agents
-cbt upload-sourcemaps               # Upload JS source maps
 ```
 
-Every command accepts `-a, --app-url <url>` to point at a Couchbase Traces instance.
-After `cbt auth login`, the URL is saved and the flag becomes optional. Run
-`cbt <command> --help` for full flag documentation.
+Every command accepts `-a, --app-url <url>` to point at a Couchbase Traces
+instance. After `cbt auth login`, the URL is saved and the flag becomes
+optional. Run `cbt <command> --help` for full flag documentation.
 
 ### `cbt tui` — Interactive TUI
 
@@ -107,7 +122,7 @@ cbt tui -q "level:error" -f      # Start with a search query, in follow mode
 | `Shift+P`     | Show event patterns                        |
 | `Shift+D`     | Show generated SQL                         |
 | `f`           | Toggle follow mode (live tail)             |
-| `o`           | Open trace in browser                      |
+| `o`           | Open trace in browser (with a row open)    |
 | `w`           | Toggle line wrap                           |
 | `Shift+A`     | Open alerts page                           |
 | `d`           | Open dashboards page                       |
@@ -158,9 +173,9 @@ cbt chart -s Logs --sql 'SELECT $__timeInterval(Timestamp) AS ts, COUNT(*) AS n
 
 Execute read-only SQL++ (`SELECT`, `WITH`, or `INFER`; one statement per call)
 against a Couchbase connection through the Couchbase Traces API. Output defaults
-to `JSONEachRow` (NDJSON — one JSON object per line), so results pipe cleanly into
-`jq` and friends. `--format` also accepts `JSON`, `CSV`, `TabSeparatedRaw`, and
-`JSONCompactEachRowWithNamesAndTypes`.
+to `JSONEachRow` (NDJSON — one JSON object per line), so results pipe cleanly
+into `jq` and friends. `--format` also accepts `JSON`, `CSV`, `TabSeparatedRaw`,
+and `JSONCompactEachRowWithNamesAndTypes`.
 
 Name keyspaces in full and backtick-quote `default` (a reserved word). Read map
 attributes with field access, e.g. ``LogAttributes.`http.route` ``.
@@ -196,6 +211,34 @@ cbt connections --json    # Connection IDs for `cbt query` / `cbt chart --sql`
 cbt dashboards            # Dashboards + tile names for `cbt chart -d`
 ```
 
+### `cbt dashboards` and `cbt saved-searches`
+
+`cbt dashboards` (alias `cbt dashboard`) lists dashboards by default and has
+three subcommands:
+
+```bash
+cbt dashboards --query latency --format json   # Filter by name; table, json, or csv
+cbt dashboards export --id "Service Health" > dash.json
+cbt dashboards import -f dash.json --name-override "Service Health copy" --if-not-exists
+cbt dashboards create -f dash.json             # Full definition from a file or "-" for stdin
+cbt dashboards create --name "Errors" --chart-file charts.json --tags prod
+```
+
+`export` prints a definition that `import` accepts. `create` takes either a full
+definition (`-f`) or chart definitions (`--chart`, `--chart-file`) with
+`--name`. Both `create` and `import` accept `--if-not-exists` and `--json`.
+
+`cbt saved-searches` lists saved searches by default (`--json` for JSON). Create
+one with:
+
+```bash
+cbt saved-searches create --name "Checkout errors" --source Logs \
+    --where 'ServiceName:checkout AND SeverityText:error' --tags prod
+```
+
+`create` also accepts `--where-language lucene|sql`, `--select`, and
+`--order-by`.
+
 ### `cbt auth` — Authentication
 
 ```bash
@@ -206,13 +249,13 @@ cbt auth status                                   # Who am I + active team
 cbt auth logout
 ```
 
-The session is saved to `~/.config/couchbase-traces/cli/session.json` (mode `0600`) and
-reused by all commands until it expires.
+The session is saved to `~/.config/couchbase-traces/cli/session.json` (mode
+`0600`) and reused by all commands until it expires.
 
 ### `cbt team` — Team switching
 
-For users that belong to multiple teams, switch the team
-that all commands are scoped to — kubectx-style:
+For users that belong to multiple teams, switch the team that all commands are
+scoped to — kubectx-style:
 
 ```bash
 cbt team list             # All teams, active one marked
@@ -225,44 +268,20 @@ commands are effectively no-ops.
 
 ### `cbt mcp install` — Connect AI agents
 
-Adds the Couchbase Traces MCP server to every supported agent it finds: Claude Code,
-Codex, Cursor, and VS Code. It asks for a personal access key or an
-organization API key with hidden input and checks it before changing any
-config, so the key stays out of shell history and agent chats.
+Adds the Couchbase Traces MCP server to every supported agent it finds: Claude
+Code, Codex, Cursor, and VS Code. It asks for a personal access key or an
+organization API key with hidden input and checks it before changing any config,
+so the key stays out of shell history and agent chats. It needs an interactive
+terminal.
 
 ```bash
-npx @couchbase-traces/cli mcp install -a https://traces.example.com
+cbt mcp install -a https://traces.example.com
 ```
 
-The key is stored in plain text in each agent's user config, which the
-command lists when it finishes. Running it again replaces the existing entry.
+The key is stored in plain text in each agent's user config, which the command
+lists when it finishes. Running it again replaces the existing entry.
 
-### `cbt upload-sourcemaps` — Source maps
-
-Upload JavaScript source maps to Couchbase Traces for stack trace de-obfuscation. Run it
-in your build pipeline:
-
-```bash
-npx @couchbase-traces/cli upload-sourcemaps \
-  --serviceKey "$CBT_API_ACCESS_KEY" \
-  --apiUrl "$CBT_API_URL" \
-  --path .next \
-  --releaseId "$RELEASE_ID"
-```
-
-| Flag                     | Description                                            | Default |
-| ------------------------ | ------------------------------------------------------ | ------- |
-| `-k, --serviceKey <key>` | Couchbase Traces service account API key                        |         |
-| `-p, --path <dir>`       | Directory containing sourcemaps                        | `.`     |
-| `-u, --apiUrl <url>`     | Couchbase Traces API URL (required for self-hosted deployments) |         |
-| `-rid, --releaseId <id>` | Release ID to associate with the sourcemaps            |         |
-| `-bp, --basePath <path>` | Base path for the uploaded sourcemaps                  |         |
-| `--apiVersion <version>` | API version: `v1` (Couchbase Traces V1 Cloud) or `v2` (latest)  | `v1`    |
-
-Optionally, set the `CBT_SERVICE_KEY` environment variable to avoid passing
-the `--serviceKey` flag.
-
-## For AI agents & scripting
+## For AI agents and scripting
 
 The CLI is built to be driven by scripts and AI agents:
 

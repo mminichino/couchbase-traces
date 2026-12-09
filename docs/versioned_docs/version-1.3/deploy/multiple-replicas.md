@@ -1,9 +1,13 @@
 ---
-title: "Running multiple API replicas"
-description: "File uploads and privilege changes when more than one API replica runs."
+title: 'Running multiple API replicas'
+description:
+  'File uploads and privilege changes when more than one API replica runs.'
 sidebar_position: 8
 ---
-# Access control notes
+
+# Running multiple API replicas
+
+## Access control notes
 
 **Members of the Admin team are superusers.** A user is a superuser when they
 belong to a team flagged as the Admin team (the first team registered on a new
@@ -11,7 +15,8 @@ installation), hold the built-in `superuser` role, or are flagged as a superuser
 account. Superusers resolve to full privileges on every team and every source:
 team privilege checks do not apply to them, and they can see and administer all
 teams. Treat membership of the Admin team as the highest privilege in the
-product, and invite people to it deliberately. See [role-based access control](../administer/rbac.md).
+product, and invite people to it deliberately. See
+[role-based access control](../administer/rbac.md).
 
 ## File uploads with more than one API replica
 

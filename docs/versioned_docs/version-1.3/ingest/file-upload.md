@@ -1,14 +1,16 @@
 ---
-title: "File upload"
-description: "Import CSV, NDJSON, and unstructured log files from the browser."
-sidebar_position: 3
+title: 'File upload'
+description: 'Import CSV, NDJSON, and unstructured log files from the browser.'
+sidebar_position: 4
 ---
+
 # File upload
 
 Couchbase Traces lets authorized users upload structured and semi-structured
 files directly into an existing or newly provisioned Couchbase source, with
 server-side content sniffing, field and timestamp analysis, interactive mapping
-overrides, and background streaming ingestion.
+overrides, and background streaming ingestion. To load data from a script or log
+shipper instead, use the [Data API](./data-api.md).
 
 ## Entry points
 
@@ -138,8 +140,8 @@ Imports run asynchronously via `upload_jobs` metadata documents in
 `cbt_meta.app` (7-day TTL):
 
 - Streams decompressed bytes from temporary storage through incremental parsers
-  and the A5 Couchbase KV batch writer (`mutateIn` with `cbt.v` version xattr
-  and per-document TTL).
+  and the Couchbase KV batch writer (`mutateIn` with `cbt.v` version xattr and
+  per-document TTL).
 - Tracks `bytesProcessed`, `rowsRead`, `rowsWritten`, `rowsFailed`, and
   `errorSample` in real time.
 - **Per-row error report**: rows failing type coercion, timestamp parsing, or KV
@@ -153,12 +155,12 @@ Imports run asynchronously via `upload_jobs` metadata documents in
 
 ## Privileges summary
 
-| Operation                                           | Feature privilege                  | Source privilege                        |
-| --------------------------------------------------- | ---------------------------------- | --------------------------------------- |
-| View upload wizard & job status, download error CSV | `fileUpload: read`                 | —                                       |
-| Upload chunks & run sample analysis                 | `fileUpload: all`                  | Checked if target specified             |
-| Import into existing source                         | `fileUpload: all`                  | `createDoc` or `write` on target source |
-| Provision new source during import                  | `fileUpload: all` + `sources: all` | `manage` on new source pattern          |
+| Operation                                             | Feature privilege                  | Source privilege                        |
+| ----------------------------------------------------- | ---------------------------------- | --------------------------------------- |
+| View upload wizard and job status, download error CSV | `fileUpload: read`                 | —                                       |
+| Upload chunks and run sample analysis                 | `fileUpload: all`                  | Checked if target specified             |
+| Import into existing source                           | `fileUpload: all`                  | `createDoc` or `write` on target source |
+| Provision new source during import                    | `fileUpload: all` + `sources: all` | `manage` on new source pattern          |
 
 ## Environment variables
 

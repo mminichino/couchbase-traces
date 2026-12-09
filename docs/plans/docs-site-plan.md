@@ -517,3 +517,20 @@ Differences from the sections above, found while building:
   minor needs `--force`, because the snapshot would be built from newer docs.
 - `make version-check` runs `docs-version.mjs --check`: on a final release the
   latest docs version must equal the product minor.
+
+## D8 build notes
+
+- Written as one commit on `mm--docs-site-plan` instead of one PR per area. The
+  five areas are get started, use, administer, ingest, and integrations.
+- New pages: `getting-started/{quick-start,concepts}`, `architecture`,
+  `troubleshooting`, `use/{search,live-tail,saved-searches,event-patterns,
+  event-deltas,chart-explorer,dashboards,kubernetes,traces,metrics,
+  session-replay,alerts}`, `administer/{teams-and-users,api-keys,hardening}`,
+  and `ingest/datadog-statsd`. `LOCAL.md` is now a pointer to the quick start.
+- The `1.3` snapshot was re-synced with `docs-version.mjs 1.3.0`, because `main`
+  has only docs changes since `v1.3.0`.
+- Rows from 7.1 to 7.3 that need a running product or maintainer input are in
+  `docs/backlog.md` as D1 (screenshots to add, claims written from source but
+  not run, and two product gaps found while writing).
+- Prettier must not run on the generated pages (`reference/*.md`,
+  `deploy/environment-variables.md`); their sync tests compare exact output.

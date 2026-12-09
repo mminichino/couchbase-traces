@@ -1,29 +1,76 @@
 ---
-title: "Role-based access control"
-description: "Built-in and custom roles, row-level and field-level security, and the audit log."
-sidebar_position: 1
+title: 'Role-based access control'
+description:
+  'Built-in and custom roles, the role-privilege matrix, row-level and
+  field-level security, and the audit log.'
+sidebar_position: 3
 ---
-# Role-based access control and security administration
+
+# Role-based access control
 
 Couchbase Traces enforces role-based access control (RBAC) across every API
 surface (web API, External API v2, MCP server, and OpAMP) and reflects effective
 privileges in the web UI.
 
+To add people to teams and assign roles, see
+[Teams and users](./teams-and-users.md). For keys, see
+[API keys](./api-keys.md).
+
 ## Built-in roles
 
 Four immutable built-in roles are available in every installation:
 
-| Role        | Summary                                                                                                                                                            |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `superuser` | Full access to all features, teams, data sources, system keyspaces, and the **Security** administration area (`manageSecurity`). Assigned to the `Admin` team.     |
-| `admin`     | Team administrator (`manageTeam`): full access to team features (`sources`, `connections`, `dashboards`, `search`, `alerts`, `webhooks`, `apiKeys`, `mcp`, `iac`). |
-| `editor`    | Create and edit saved searches, dashboards, alerts, and webhooks; read sources, connections, traces, sessions, charts, and MCP; export sub-features enabled.       |
-| `viewer`    | Read-only access to search, charts, dashboards, alerts, traces, sessions, sources, and personal API keys.                                                          |
+| Role        | Summary                                                                                                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `superuser` | Global administrator across all teams, users, memberships, roles, SSO providers, and audit logs. Full access to all features, data sources, and system keyspaces, plus the **Security** administration area (`manageSecurity`). Assigned to the `Admin` team. |
+| `admin`     | Team administrator (`manageTeam`): full access within a team, including sources, connections, organization API keys, and team settings.                                                                                                                       |
+| `editor`    | Create and edit saved searches, dashboards, alerts, and webhooks; read sources and run queries. Export sub-features are enabled.                                                                                                                              |
+| `viewer`    | Read-only access to search, charts, dashboards, traces, sessions, alerts, and sources. Export sub-features are disabled.                                                                                                                                      |
+
+### Role-privilege matrix
+
+Each feature privilege has one of three levels: `none`, `read`, or `all`.
+Roughly, `read` lets a user view and use the feature and `all` adds creating,
+changing, and deleting.
+
+| Feature          | `viewer` | `editor` | `admin` | `superuser` |
+| ---------------- | -------- | -------- | ------- | ----------- |
+| `search`         | read     | all      | all     | all         |
+| `charts`         | read     | all      | all     | all         |
+| `dashboards`     | read     | all      | all     | all         |
+| `traces`         | read     | all      | all     | all         |
+| `sessions`       | read     | all      | all     | all         |
+| `presetViews`    | read     | all      | all     | all         |
+| `alerts`         | read     | all      | all     | all         |
+| `webhooks`       | read     | all      | all     | all         |
+| `sources`        | read     | read     | all     | all         |
+| `apiKeys`        | read     | read     | all     | all         |
+| `ai`             | read     | all      | all     | all         |
+| `mcp`            | read     | all      | all     | all         |
+| `clusterMonitor` | read     | all      | all     | all         |
+| `iac`            | none     | read     | all     | all         |
+| `fileUpload`     | none     | none     | all     | all         |
+| `rawQuery`       | none     | read     | all     | all         |
+
+| Sub-feature, flag, or grant          | `viewer` | `editor` | `admin`  | `superuser` |
+| ------------------------------------ | -------- | -------- | -------- | ----------- |
+| `searchExportData`                   | no       | yes      | yes      | yes         |
+| `dashboardsExportData`               | no       | yes      | yes      | yes         |
+| `dashboardsExportPdf`                | no       | yes      | yes      | yes         |
+| `manageTeam`                         | no       | no       | yes      | yes         |
+| `manageSecurity`                     | no       | no       | no       | yes         |
+| Data privileges on all sources (`*`) | `read`   | `read`   | all five | all five    |
+| `systemKeyspaces`                    | no       | no       | yes      | yes         |
+| Bypasses team privilege checks       | no       | no       | no       | yes         |
+
+The five data privileges are `read`, `createDoc`, `write`, `delete`, and
+`manage`.
 
 ## Custom roles
 
-Superusers can create, clone, edit, and delete custom roles in **Team Settings →
-Security → Roles** (or via `/api/security/roles`). Each custom role defines:
+Superusers can create, clone, edit, and delete custom roles in **Team
+settings**, then **Security**, then **Roles** (or via `/api/security/roles`).
+Each custom role defines:
 
 - **Feature privileges**: `none`, `read`, or `all` for `search`, `charts`,
   `dashboards`, `traces`, `sessions`, `presetViews`, `alerts`, `webhooks`,
@@ -31,7 +78,7 @@ Security → Roles** (or via `/api/security/roles`). Each custom role defines:
   `rawQuery`.
 - **Sub-features**: granular export toggles (`searchExportData`,
   `dashboardsExportData`, `dashboardsExportPdf`).
-- **Team & security flags**: `manageTeam` (team name, ingestion API key,
+- **Team and security flags**: `manageTeam` (team name, ingestion API key,
   collector auth, query settings) and `manageSecurity` (users, teams, roles,
   memberships).
 - **Data grants**: source name/glob patterns mapped to data privileges (`read`,
@@ -60,8 +107,8 @@ when they belong to an active team that is flagged `isAdminTeam` or carries
 and source: team privilege checks (feature privileges, data grants, row and
 field policies) do not apply, and they can see and administer all teams, users
 and roles. Inviting someone to the `Admin` team therefore grants them superuser;
-the invite forms and the **Security → Users** tab say so. Grant team-level
-access through a regular team and role instead whenever possible.
+the invite forms and the **Users** tab under **Security** say so. Grant
+team-level access through a regular team and role instead whenever possible.
 
 ## Privilege escalation guards
 
@@ -76,21 +123,22 @@ access through a regular team and role instead whenever possible.
 
 ## Privilege cache and multiple replicas
 
-Resolved privileges are cached per replica (`CBT_RBAC_CACHE_TTL_MS`). Any write
-to roles, memberships, users, or teams bumps the shared `rbac_epoch` counter in
-the `system` collection; each replica compares it every `CBT_RBAC_EPOCH_POLL_MS`
-(default 1 s) and drops its cache when it changed. So a revoked privilege
-applies on every replica within the poll interval plus one read. When the
-counter is unreachable, the cache TTL is the upper bound.
+Resolved privileges are cached per replica for 5 seconds by default
+(`CBT_RBAC_CACHE_TTL_MS`). Any write to roles, memberships, users, or teams
+bumps the shared `rbac_epoch` counter in the `system` collection; each replica
+compares it every `CBT_RBAC_EPOCH_POLL_MS` (default 1 s) and drops its cache
+when it changed. So a revoked privilege applies on every replica within the poll
+interval plus one read. When the counter is unreachable, the cache TTL is the
+upper bound.
 
 ## Organization API keys
 
-Virtual organization API keys (`POST /api/team/org-keys`) carry explicit
+Organization API keys (created with `POST /api/team/api-keys`) carry explicit
 `roleIds` constrained to a subset of the creator's privileges at creation time.
 At request time, an organization API key's effective privileges are the
 **intersection** of its assigned roles and the creator's current effective
 privileges in that team, preventing stale privilege retention if the creator's
-access is later reduced or revoked.
+access is later reduced or revoked. See [API keys](./api-keys.md).
 
 ## Alerts run-as
 
@@ -102,7 +150,7 @@ state (`INVALID_ALERT`) rather than silently running with elevated privileges.
 
 ## Security administration and audit log
 
-Users with `manageSecurity` see the **Security** tab in Team Settings:
+Users with `manageSecurity` see the **Security** tab in **Team settings**:
 
 - **Users**: list users, create local users with initial team and role
   assignments, reset passwords, disable or re-enable accounts, and delete users.
@@ -110,15 +158,17 @@ Users with `manageSecurity` see the **Security** tab in Team Settings:
   roles; manage team members, invitations, and per-member roles.
 - **Roles**: inspect built-in roles and create, clone, edit, or delete custom
   roles.
+- **Single sign-on** (`manageSecurity`): configure OIDC and SAML providers. See
+  [Single sign-on](./sso/overview.md).
 - **Audit log** (superusers): filterable trail of authentication events, user
   lifecycle changes, team and membership updates, role changes, and API key
   operations.
 
 Audit events are emitted both as structured application logs
-(`"cbt.audit": true`) and as documents in `cbt_meta.app.audit_logs` with
-automatic TTL expiration controlled by `CBT_AUDIT_RETENTION_DAYS` (default
-`90`). Sensitive fields (passwords, tokens, API keys, secrets, hashes) are
-automatically redacted before persistence.
+(`"cbt.audit": true`) and as documents in the `audit_logs` collection of the
+metadata bucket with automatic TTL expiration controlled by
+`CBT_AUDIT_RETENTION_DAYS` (default `90`). Sensitive fields (passwords, tokens,
+API keys, secrets, hashes) are automatically redacted before persistence.
 
 ## Query authorization
 
@@ -185,7 +235,7 @@ fields on matching sources:
     visible dynamic maps (`LogAttributes`, `SpanAttributes`,
     `ResourceAttributes`) rewrite to Couchbase 8.0 native object comprehensions
     (`OBJECT p.name: p.val FOR p IN OBJECT_PAIRS(...) WHEN ... END`).
-  - **Inference & oracle protection**: Referencing a denied field in `SELECT`,
+  - **Inference and oracle protection**: Referencing a denied field in `SELECT`,
     Lucene/SQL `WHERE`, `GROUP BY`, `ORDER BY`, or `HAVING` returns
     `403 Forbidden` (`PERMISSION_DENIED`). Unqualified free-text Lucene terms
     expand only across allowed text columns.
@@ -198,11 +248,11 @@ fields on matching sources:
   restrictions on a source cannot run `rawQuery` or any SQL filter fragment
   against that source, and write privileges on restricted grants are limited to
   `read` and `createDoc`.
-- **Role preview (`POST /api/security/roles/preview`)**: In **Team Settings →
-  Security → Roles**, administrators can dry-run (`EXPLAIN`) or sample-execute
-  draft grants against any readable source with simulated principal attributes,
-  inspecting the rendered SQL++, visible columns, and sanitized sample rows
-  bounded by the caller's own privileges.
+- **Role preview (`POST /api/security/roles/preview`)**: In **Team settings**,
+  then **Security**, then **Roles**, administrators can dry-run (`EXPLAIN`) or
+  sample-execute draft grants against any readable source with simulated
+  principal attributes, inspecting the rendered SQL++, visible columns, and
+  sanitized sample rows bounded by the caller's own privileges.
 
 ## Least-privilege Couchbase connection credentials
 
@@ -216,7 +266,7 @@ rather than sharing cluster administrator credentials:
   **`query_system_catalog`** only if `INFER` or cluster monitoring is needed).
 - Avoid cluster-wide roles (`admin`, `ro_admin`, `query_select[*]`,
   `data_reader[*]`) on telemetry connections.
-- When editing a connection in **Team Settings → Connections**, Couchbase Traces
-  checks `system:keyspaces` accessible to the connection's credentials and shows
-  a non-blocking warning if the credentials can read collections outside the
-  team's configured sources.
+- When editing a connection in **Team settings**, then **Data**, then
+  **Connections**, Couchbase Traces checks `system:keyspaces` accessible to the
+  connection's credentials and shows a non-blocking warning if the credentials
+  can read collections outside the team's configured sources.

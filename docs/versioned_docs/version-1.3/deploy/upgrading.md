@@ -1,8 +1,9 @@
 ---
-title: "Upgrading"
-description: "Upgrade notes from earlier releases."
+title: 'Upgrading'
+description: 'Upgrade notes from earlier releases.'
 sidebar_position: 9
 ---
+
 # Upgrading
 
 ## Upgrading from v1.2.x
@@ -63,11 +64,13 @@ What changes for clients:
 - **Uploads stage in Couchbase.** With more than one API replica no shared
   volume or sticky routing is needed. Set `CBT_UPLOAD_STAGING=local` to keep the
   old disk staging. See
-  [File uploads with more than one API replica](./multiple-replicas.md#file-uploads-with-more-than-one-api-replica).
+  [file uploads with more than one API replica](./multiple-replicas.md#file-uploads-with-more-than-one-api-replica).
 - **The reporter pod defaults to `seccompProfile: RuntimeDefault`.** If the PDF
   renderer fails because the runtime profile blocks Chromium's sandbox, use the
-  profile in `packages/reporter/security/seccomp.json` as described in
-  `charts/couchbase-traces/values.yaml`.
+  profile in
+  [`packages/reporter/security/seccomp.json`](https://github.com/mminichino/couchbase-traces/blob/main/packages/reporter/security/seccomp.json)
+  as described in
+  [Kubernetes (Helm chart)](./kubernetes-helm.md#reporter-seccomp-profile).
 
 Pipelines that write straight into your data buckets, for example a Kafka
 connector, are not affected.
@@ -81,9 +84,9 @@ serves traffic.
 Before you upgrade:
 
 1. **Set `CBT_MASTER_KEY`** (`openssl rand -hex 32`; see
-   [Secrets at rest](./bring-your-own-couchbase.md#secrets-at-rest)) before the first v1.2.1 start. v7
-   re-encrypts the existing connection, webhook and SSO secrets with it. Without
-   a key a production API refuses to start, and
+   [secrets at rest](./bring-your-own-couchbase.md#secrets-at-rest)) before the
+   first v1.2.1 start. v7 re-encrypts the existing connection, webhook and SSO
+   secrets with it. Without a key a production API refuses to start, and
    `CBT_ALLOW_PLAINTEXT_SECRETS=true` leaves those secrets unencrypted. In the
    Helm chart, put the key in the `token-encryption-key` Secret entry
    (`auth.tokenEncryptionKey`).

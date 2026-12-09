@@ -5,6 +5,10 @@ It runs on **Couchbase Server Enterprise 8.x** (self-managed) and **Capella**,
 and queries with SQL++. Telemetry and app metadata (teams, users, dashboards,
 alerts) both live in Couchbase; no other database is needed.
 
+Documentation: <https://www.couchbase-traces.com/docs/>
+
+![The Couchbase Traces search page with a log histogram and results table](https://raw.githubusercontent.com/mminichino/couchbase-traces/main/docs/static/img/screenshots/search/results.png)
+
 ## Status
 
 Couchbase Traces includes full observability search, dashboards, traces,
@@ -75,7 +79,7 @@ Couchbase Traces is not a drop-in replacement for an existing deployment:
 Requirements: Docker (6 GB+ memory), Node.js 22+, and Yarn 4.
 
 ```bash
-yarn setup
+yarn install
 make dev              # Couchbase dev stack
 make dev-sample-data  # synthetic OTLP after first login
 

@@ -1,17 +1,20 @@
 ---
-title: "Bring your own Couchbase"
-description: "Connect the stack to your Couchbase cluster: secrets, connection, metadata, ingest, and logging settings."
+title: 'Bring your own Couchbase'
+description:
+  'Connect the stack to your Couchbase cluster: secrets, connection, metadata,
+  ingest, and logging settings.'
 sidebar_position: 5
 ---
-# Bring Your Own Couchbase
+
+# Bring your own Couchbase
 
 If you already run Couchbase Server 8.x or Capella, deploy the API/UI container
 with `CBT_METADATA_CONNSTR` (plus `CBT_METADATA_USER` / `CBT_METADATA_PASSWORD`)
 and a Couchbase connection configured in the UI (or via `DEFAULT_CONNECTIONS`).
 See [self-managed Couchbase](./couchbase-self-managed.md) and
-[Capella](./couchbase-capella.md). The cluster needs the `cbt_meta` bucket and
-a metadata user; `ingest setup` creates both on self-managed clusters (see
-[App metadata settings](#app-metadata-settings)).
+[Capella](./couchbase-capella.md). The cluster needs the `cbt_meta` bucket and a
+metadata user; `ingest setup` creates both on self-managed clusters (see
+[app metadata settings](#app-metadata-settings)).
 
 To get started, you can run the following image:
 
