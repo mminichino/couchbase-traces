@@ -474,3 +474,23 @@ No feature is removed, so no `CHANGELOG.md` sign-off is needed.
     reason.
 14. The naming guard, knip, jscpd, lint, type check, and unit tests are green on
     every phase commit.
+
+## Go-live record (D4)
+
+- Vercel project `couchbase-traces-docs` (team `mminichino-projects`): Root
+  Directory `docs`, framework `docusaurus-2`, Node 22.x, "include source files
+  outside the root directory" on, GitHub repo connected, production branch
+  `main`, Git deployments enabled.
+- Domains: `www.couchbase-traces.com` (production) and `couchbase-traces.com`
+  (308 redirect to `www`), both verified.
+- Cloudflare DNS (zone `couchbase-traces.com`), DNS-only (grey cloud):
+  - `A couchbase-traces.com -> 76.76.21.21`
+  - `CNAME www -> cname.vercel-dns.com`
+- Previous records, kept for rollback: `A couchbase-traces.com -> 208.91.197.27`
+  and `A www -> 208.91.197.27`, both proxied, TTL auto.
+- First deployment came from the CLI (`vercel deploy --archive=tgz`, the repo
+  exceeds the 15,000-file upload limit). Later deployments come from pushes to
+  GitHub.
+- Smoke checks: `https://www.couchbase-traces.com/docs/` returns 200, the apex
+  returns 308 to `www` with the path preserved, and
+  `/openapi/next/openapi.yaml` returns 200.
